@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { getDiseaseSummaries } from "../../../lib/fetch-diseases";
-import { StunningDiseaseDetector } from "../../../components/stunning/StunningDiseaseDetector";
+import { getDiseaseSummaries } from "../../../../lib/fetch-diseases";
+import { StunningDiseaseDetector } from "../../../../components/stunning/StunningDiseaseDetector";
 
 export default async function DiseasePage({
   params
@@ -18,7 +18,7 @@ export default async function DiseasePage({
           <div className="sec-title">Unknown disease</div>
           <div className="sec-sub">{slug}</div>
         </div>
-        <Link href="/" className="btn btn-g" style={{ display: "inline-flex", marginTop: 8 }}>
+        <Link href="/hub" className="btn btn-g" style={{ display: "inline-flex", marginTop: 8 }}>
           ← Disease hub
         </Link>
       </>

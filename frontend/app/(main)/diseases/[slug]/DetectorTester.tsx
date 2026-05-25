@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ImageUploader, type ImagePayload } from "../../../components/ImageUploader";
-import { ClinicalForm } from "../../../components/ClinicalForm";
-import { ResultPanels } from "../../../components/ResultPanels";
-import { CarePlanPanel } from "../../../components/CarePlanPanel";
-import { ReportAnalyzerPanel } from "../../../components/ReportAnalyzerPanel";
-import { fetchCarePlan, predictDisease } from "../../../lib/api";
-import { appendHistory } from "../../../lib/history";
-import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../../lib/types";
+import { ImageUploader, type ImagePayload } from "../../../../components/ImageUploader";
+import { ClinicalForm } from "../../../../components/ClinicalForm";
+import { ResultPanels } from "../../../../components/ResultPanels";
+import { CarePlanPanel } from "../../../../components/CarePlanPanel";
+import { ReportAnalyzerPanel } from "../../../../components/ReportAnalyzerPanel";
+import { fetchCarePlan, predictDisease } from "../../../../lib/api";
+import { appendHistory } from "../../../../lib/history";
+import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../../../lib/types";
 
 export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
   const [image, setImage] = useState<ImagePayload | null>(null);

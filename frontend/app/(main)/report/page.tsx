@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { StunningReportAnalyzer } from "../../components/stunning/StunningReportAnalyzer";
+import { StunningReportAnalyzer } from "../../../components/stunning/StunningReportAnalyzer";
 
 export default function ReportPage() {
   return (

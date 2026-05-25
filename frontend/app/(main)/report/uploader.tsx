@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { analyzeReportPdf } from "../../lib/api";
-import type { ReportAnalysisResult } from "../../lib/types";
-import { ReportFlashCards } from "../../components/ReportFlashCards";
-import { ReportDetectedList } from "../../components/ReportDetectedList";
+import { analyzeReportPdf } from "../../../lib/api";
+import type { ReportAnalysisResult } from "../../../lib/types";
+import { ReportFlashCards } from "../../../components/ReportFlashCards";
+import { ReportDetectedList } from "../../../components/ReportDetectedList";
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
