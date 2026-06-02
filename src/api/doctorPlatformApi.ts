@@ -25,9 +25,35 @@ import {
   hashDigilockerDocumentId
 } from "./digilocker.js";
 import { runRatingValidation } from "../rating/validation.js";
+import { sendSignupConfirmationEmail } from "../lib/platformEmail.js";
 
 const SALT_ROUNDS = 10;
 const digilockerStateToUser = new Map<string, string>();
+
+/** Tags shown in the “Post your question” modal — stored on DiseasePost.tags (PostgreSQL text[]). */
+const ALLOWED_POST_TAGS = [
+  "Liver",
+  "Diabetes",
+  "Heart",
+  "Kidney",
+  "Fatigue",
+  "Pain",
+  "Blood work",
+  "Urgent",
+] as const;
+
+function normalizePostTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const allowed = new Set<string>(ALLOWED_POST_TAGS);
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const t = item.trim();
+    if (!t || !allowed.has(t) || out.includes(t)) continue;
+    out.push(t);
+  }
+  return out;
+}
 
 type PatientProfileFields = {
   age: number | null;
@@ -198,6 +224,29 @@ function issueAuthResponse(res: ServerResponse, status: number, user: PlatformUs
   });
 }
 
+async function issueRegisterResponse(
+  res: ServerResponse,
+  status: number,
+  user: PlatformUserRow
+): Promise<void> {
+  const confirmationEmailSent = await sendSignupConfirmationEmail({
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
+  sendJson(res, status, {
+    ok: true,
+    step: "registered",
+    message: "Your account has been set up successfully",
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    userId: user.id,
+    storedInDatabase: true,
+    confirmationEmailSent,
+  });
+}
+
 function formatPost(
   post: {
   id: string;
@@ -321,7 +370,7 @@ export async function handleDoctorPlatformRequest(
         include: { doctor: true, patient: true },
       });
 
-      issueAuthResponse(res, 201, user);
+      await issueRegisterResponse(res, 201, user);
       return true;
     }
 
@@ -405,6 +454,8 @@ export async function handleDoctorPlatformRequest(
           },
           include: { doctor: true, patient: true },
         });
+        await issueRegisterResponse(res, 201, user);
+        return true;
       } else if (!user.googleId) {
         user = await prisma.platformUser.update({
           where: { id: user.id },
@@ -650,16 +701,21 @@ export async function handleDoctorPlatformRequest(
       }
 
       const body = await readBody<{ title: string; body: string; tags?: string[] }>(req);
-      if (!body?.title || !body.body) {
+      if (!body?.title?.trim() || !body.body?.trim()) {
         sendJson(res, 400, { ok: false, error: "title and body required" });
+        return true;
+      }
+      const tags = normalizePostTags(body.tags);
+      if (tags.length === 0) {
+        sendJson(res, 400, { ok: false, error: "Select at least one tag" });
         return true;
       }
 
       const post = await prisma.diseasePost.create({
         data: {
-          title: body.title,
-          body: body.body,
-          tags: body.tags ?? [],
+          title: body.title.trim(),
+          body: body.body.trim(),
+          tags,
           visibility: "DOCTORS_ONLY",
           authorId: auth.userId,
         },

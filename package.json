@@ -26,6 +26,10 @@
     "integration": "npm run build && tsx demo/mcp_integration.ts",
     "train:diabetes": "tsx src/training/trainDiabetes.ts",
     "train:tb": "tsx src/training/trainTuberculosis.ts",
+    "train:report": "tsx src/training/trainReportFromPdf.ts",
+    "train:report:download": "python ml/scripts/download_report_corpus.py",
+    "train:report:corpus": "tsx src/training/buildReportCorpus.ts",
+    "test:report-corpus": "tsx scripts/test-report-corpus.mjs",
     "train:tb2-ml": "python ml/scripts/train_tuberculosis_tb2_sklearn.py",
     "train:imaging:setup": "pip install -r ml/requirements-imaging.txt",
     "train:imaging:download": "python ml/scripts/download_imaging_datasets.py",
@@ -38,6 +42,7 @@
     "smoke:health": "node scripts/smoke-http-health.mjs",
     "smoke:ayurveda": "node scripts/smoke-ayurveda.mjs",
     "smoke:platform-social": "node scripts/smoke-platform-social.mjs",
+    "test:report-extract": "tsx scripts/test-report-organ-extract.mjs",
     "test:platform-flows": "node scripts/test-platform-flows.mjs",
     "test:medical-hub": "node scripts/test-medical-hub.mjs",
     "test:e2e": "node scripts/test-medical-hub.mjs && node scripts/test-platform-flows.mjs"

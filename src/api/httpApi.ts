@@ -24,6 +24,7 @@ import { executePatientChat } from "./patientChat.js";
 import { handleHealerApiRequest } from "./healerApi.js";
 import { handleDoctorPlatformRequest } from "./doctorPlatformApi.js";
 import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
+import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { isTbSklearnModelAvailable, loadTbSklearnMeta } from "../diseases/predictors/tuberculosisSklearn.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
 
@@ -307,6 +308,19 @@ export async function handleApiRequest(
     } catch (e: any) {
       sendJson(res, 400, { error: e?.message ? String(e.message) : "Q4 failed." });
     }
+    return true;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/report/corpus/aggregate") {
+    const aggregate = loadCorpusOrganAggregate();
+    if (!aggregate) {
+      sendJson(res, 404, {
+        error: "Corpus aggregate not built. Run: npm run train:report:download && npm run train:report:corpus",
+        meta: getCorpusAggregateMeta()
+      });
+      return true;
+    }
+    sendJson(res, 200, { aggregate, meta: getCorpusAggregateMeta() });
     return true;
   }
 

@@ -1,19 +1,13 @@
 "use client";
 
 import { RequireAuth } from "../../components/auth/AuthGate";
+import PlatformApp from "../../components/platform/PlatformApp";
 
-/** Full-screen doctor/patient UI (files 7) after authentication. */
+/** Full-screen doctor/patient UI (native React) after authentication. */
 export default function PlatformPage() {
   return (
     <RequireAuth>
-      <div className="platform-frame-wrap">
-        <iframe
-          className="platform-frame"
-          title="Doctor and patient platform"
-          src="/platform/index.html"
-          allow="clipboard-write"
-        />
-      </div>
+      <PlatformApp />
     </RequireAuth>
   );
 }

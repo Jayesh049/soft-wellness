@@ -37,7 +37,15 @@ export type PlatformUser = {
 export type AuthResult =
   | { step: "complete"; token: string; user: PlatformUser; userId?: string; storedInDatabase?: boolean }
   | { step: "2fa_required"; pendingToken: string; user: PlatformUser }
-  | { step: "needs_role"; email: string; name: string; googleId: string };
+  | { step: "needs_role"; email: string; name: string; googleId: string }
+  | {
+      step: "registered";
+      email: string;
+      name: string;
+      role: "DOCTOR" | "PATIENT";
+      message: string;
+      confirmationEmailSent?: boolean;
+    };
 
 type ApiAuthPayload = {
   ok?: boolean;
@@ -49,6 +57,9 @@ type ApiAuthPayload = {
   storedInDatabase?: boolean;
   email?: string;
   name?: string;
+  role?: "DOCTOR" | "PATIENT";
+  message?: string;
+  confirmationEmailSent?: boolean;
   googleId?: string;
   error?: string;
 };
@@ -61,6 +72,16 @@ export function normalizeAuthResult(data: ApiAuthPayload): AuthResult {
       email: data.email,
       name: data.name ?? data.email,
       googleId: data.googleId
+    };
+  }
+  if (data.step === "registered" && data.email && data.role) {
+    return {
+      step: "registered",
+      email: data.email,
+      name: data.name ?? data.email,
+      role: data.role,
+      message: data.message ?? "Your account has been set up successfully",
+      confirmationEmailSent: data.confirmationEmailSent
     };
   }
   if (data.step === "2fa_required" && data.pendingToken && data.user) {

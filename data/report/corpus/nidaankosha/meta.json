@@ -1,0 +1,11 @@
+{
+  "dataset": "Yivo/NidaanKosha-100k-V1.0",
+  "parquetFiles": [
+    "data/train-00000-of-00002.parquet",
+    "data/train-00001-of-00002.parquet"
+  ],
+  "maxReports": 500,
+  "uniqueDocuments": 500,
+  "rowsWritten": 29167,
+  "rowsScanned": 40000
+}

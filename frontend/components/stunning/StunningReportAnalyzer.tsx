@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { analyzeReportPdf, fetchCarePlan } from "../../lib/api";
 import { demoReportResult } from "../../lib/report-demo";
+import { saveReportOrganSession } from "../../lib/report-organ-session";
 import type { CarePlan, DiseaseHit, ReportAnalysisResult } from "../../lib/types";
 import { HealthFlashcardsReport } from "../HealthFlashcardsReport";
+import { ReportLabCatalog } from "./ReportLabCatalog";
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -56,7 +58,19 @@ function HitList({
   );
 }
 
+function persistOrganSession(data: ReportAnalysisResult, filename?: string) {
+  if (data.organReport?.organs?.length) {
+    saveReportOrganSession({
+      organReport: data.organReport,
+      labCatalog: data.labCatalog,
+      filename,
+      analyzedAt: Date.now()
+    });
+  }
+}
+
 export function StunningReportAnalyzer() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -66,11 +80,15 @@ export function StunningReportAnalyzer() {
   const [result, setResult] = useState<ReportAnalysisResult | null>(null);
   const [hubHits, setHubHits] = useState<DiseaseHit[] | null>(null);
 
-  const applyResult = useCallback((data: ReportAnalysisResult, extraHits?: DiseaseHit[] | null) => {
-    setResult(data);
-    setHubHits(extraHits ?? null);
-    setError(null);
-  }, []);
+  const applyResult = useCallback(
+    (data: ReportAnalysisResult, extraHits?: DiseaseHit[] | null, filename?: string) => {
+      setResult(data);
+      setHubHits(extraHits ?? null);
+      setError(null);
+      persistOrganSession(data, filename);
+    },
+    []
+  );
 
   useEffect(() => {
     const from = searchParams.get("from");
@@ -142,10 +160,10 @@ export function StunningReportAnalyzer() {
         pdfBase64: b64,
         pdfFilename: file?.name
       });
-      applyResult(data);
+      applyResult(data, null, file?.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed.");
-      applyResult(demoReportResult());
+      applyResult(demoReportResult(), null, file?.name);
       const slug = "liver-disease";
       try {
         const plan = await fetchCarePlan(slug);
@@ -175,6 +193,8 @@ export function StunningReportAnalyzer() {
 
   const hits = hubHits ?? result?.detectedDiseases ?? [];
   const primarySlug = result?.primaryDisease?.slug ?? hits[0]?.slug;
+  const canOpenBodyMap = Boolean(result?.organReport?.organs?.length);
+  const organMapMissing = searchParams.get("organMap") === "missing";
 
   return (
     <>
@@ -188,6 +208,12 @@ export function StunningReportAnalyzer() {
           <span className="src-pill rose">Synthetic · no PHI</span>
         </div>
       </div>
+
+      {organMapMissing ? (
+        <p style={{ color: "var(--rose)", fontSize: 12, marginBottom: 12 }}>
+          Pehle report analyze karein, phir Body Health Map khol sakte hain.
+        </p>
+      ) : null}
 
       <div className="two-col">
         <div>
@@ -302,9 +328,32 @@ export function StunningReportAnalyzer() {
         </div>
       ) : null}
 
+      {result?.labCatalog && result.labCatalog.length > 0 ? (
+        <ReportLabCatalog rows={result.labCatalog} lexicon={result.reportLexicon} />
+      ) : null}
+
       {(hits.length > 0 || result?.carePlan) && (
         <HealthFlashcardsReport hits={hits} carePlan={result?.carePlan ?? null} />
       )}
+
+      {canOpenBodyMap ? (
+        <div className="oh-report-cta">
+          <div>
+            <div className="oh-cta-title">Body Health Map</div>
+            <p className="oh-cta-sub">
+              Poora sharir dekhein — organ par click karein, report se values, aur kaun si cheez kyu perfect
+              hai.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-p"
+            onClick={() => router.push("/report/organs")}
+          >
+            Open Body Map →
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }

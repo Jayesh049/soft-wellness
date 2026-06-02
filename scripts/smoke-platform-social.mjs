@@ -53,11 +53,14 @@ const doctor = {
 
 const pReg = await post("/auth/register", patient);
 const dReg = await post("/auth/register", doctor);
-const pToken = pReg.token;
-const dToken = dReg.token;
-if (!pToken || !dToken) throw new Error("Registration did not return tokens");
+const pLogin = await post("/auth/login", { email: patient.email, password: patient.password });
+const dLogin = await post("/auth/login", { email: doctor.email, password: doctor.password });
+const pToken = pLogin.token;
+const dToken = dLogin.token;
+const doctorUserId = dReg.userId ?? dLogin.user?.id ?? dLogin.userId;
+if (!pToken || !dToken) throw new Error("Login after registration did not return tokens");
 
-const created = await post("/posts", { title: "Smoke post", body: "Need guidance", tags: ["smoke"] }, pToken);
+const created = await post("/posts", { title: "Smoke post", body: "Need guidance", tags: ["Urgent"] }, pToken);
 const postId = created.post?.id;
 if (!postId) throw new Error("Post creation returned no post id");
 
@@ -69,7 +72,7 @@ const boardForDoctor = await get("/posts", dToken);
 const consult = await post(
   "/consultations/start",
   {
-    otherUserId: dReg.user?.id ?? dReg.userId,
+    otherUserId: doctorUserId,
     postId
   },
   pToken
@@ -84,7 +87,7 @@ await post(
   "/ratings/doctor",
   {
     consultationId,
-    doctorId: dReg.user?.id ?? dReg.userId,
+    doctorId: doctorUserId,
     score: 8,
     formAnswers: {
       q1: "yes",

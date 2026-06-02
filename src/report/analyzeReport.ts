@@ -1,6 +1,9 @@
 import { buildCarePlan } from "../care/carePlan.js";
 import { isTbSklearnModelAvailable, predictTbSklearnText } from "../diseases/predictors/tuberculosisSklearn.js";
 import { detectDiseasesFromText, type DiseaseHit } from "./detectDiseasesFromText.js";
+import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
+import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
+import { getReportLexiconMeta } from "./reportLexicon.js";
 
 export type ReportAnalysis = {
   extracted: {
@@ -11,6 +14,10 @@ export type ReportAnalysis = {
   detectedDiseases: DiseaseHit[];
   primaryDisease: DiseaseHit | null;
   carePlan: ReturnType<typeof buildCarePlan> | null;
+  organReport: OrganReport;
+  /** All parsed lab rows from the PDF with optional organ mapping. */
+  labCatalog: LabCatalogRow[];
+  reportLexicon?: ReturnType<typeof getReportLexiconMeta>;
   notes: string[];
 };
 
@@ -164,6 +171,9 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       detectedDiseases: [],
       primaryDisease: null,
       carePlan: null,
+      organReport: buildOrganReport(text),
+      labCatalog: buildLabCatalog(text),
+      reportLexicon: getReportLexiconMeta(),
       notes: [
         "Blocked: this document does not look like a medical report (e.g., resume/letter).",
         "Set REPORT_STRICT_GATE=0 to disable blocking."
@@ -184,6 +194,9 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     detectedDiseases: hits,
     primaryDisease: primary,
     carePlan,
+    organReport: buildOrganReport(text),
+    labCatalog: buildLabCatalog(text),
+    reportLexicon: getReportLexiconMeta(),
     notes: [
       ...(tooShort
         ? [

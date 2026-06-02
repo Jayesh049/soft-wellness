@@ -234,6 +234,45 @@
   text-decoration: none;
 }
 
+.auth-success {
+  background: rgba(13, 148, 136, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  border-radius: 12px;
+  padding: 18px 16px;
+  margin-bottom: 20px;
+}
+
+.auth-success-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #5eead4;
+  margin: 0 0 10px;
+}
+
+.auth-success-body {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.auth-success-body strong {
+  color: #fff;
+}
+
+.auth-success-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0;
+}
+
+.auth-btn-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
 .platform-frame-wrap {
   position: fixed;
   inset: 0;

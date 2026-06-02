@@ -1,0 +1,643 @@
+/* Organ Body Map — scoped under .organ-map-root (Report Analyzer feature) */
+
+.organ-map-root,
+.organ-wizard-root {
+  --organ-ok: #16a34a;
+  --organ-warn: #dc2626;
+  --organ-dim: #94a3b8;
+  margin-top: 22px;
+}
+
+.oh-mode-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.oh-mode-btn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.25));
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--txt3, #94a3b8);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.oh-mode-btn.active {
+  border-color: var(--teal, #2dd4bf);
+  color: var(--txt, #f1f5f9);
+  background: rgba(45, 212, 191, 0.12);
+}
+
+.oh-corpus-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  margin-top: 12px;
+}
+
+.oh-corpus-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.oh-corpus-table th,
+.oh-corpus-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.oh-corpus-table th {
+  color: var(--txt3);
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.oh-corpus-unit {
+  color: var(--txt3);
+  font-weight: 400;
+}
+
+.oh-corpus-footer {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--txt3);
+}
+
+.oh-catalog-mini {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.organ-map-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .organ-map-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Body diagram ── */
+.organ-body-col {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+  border-radius: 16px;
+}
+
+.organ-body-svg {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+}
+
+.organ-body-outline circle,
+.organ-body-outline rect,
+.organ-body-outline path {
+  fill: rgba(148, 163, 184, 0.12);
+  stroke: rgba(148, 163, 184, 0.35);
+  stroke-width: 1.5;
+}
+
+.organ-hotspot {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  transform-origin: center;
+}
+
+.organ-hotspot:hover {
+  transform: scale(1.12);
+}
+
+.organ-hotspot.active ellipse {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6));
+}
+
+.organ-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--txt3, #94a3b8);
+}
+
+.organ-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.organ-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.organ-dot.ok {
+  background: var(--organ-ok);
+}
+.organ-dot.warn {
+  background: var(--organ-warn);
+}
+.organ-dot.dim {
+  background: var(--organ-dim);
+}
+
+/* ── Organ cards ── */
+.organ-cards-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.organ-card {
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+  border-radius: 14px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.organ-card.active {
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.organ-card-high,
+.organ-card-low {
+  border-left: 4px solid var(--organ-warn);
+}
+.organ-card-normal {
+  border-left: 4px solid var(--organ-ok);
+}
+
+.organ-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.organ-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--txt1, #f1f5f9);
+}
+
+.organ-card-summary {
+  font-size: 12px;
+  color: var(--txt3, #94a3b8);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+.organ-el-list {
+  display: grid;
+  gap: 10px;
+}
+
+.organ-el {
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.15));
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.organ-el-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.organ-el-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--txt1, #e2e8f0);
+}
+
+.organ-el-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-normal {
+  background: rgba(22, 163, 74, 0.18);
+  color: #4ade80;
+}
+.badge-high,
+.badge-low {
+  background: rgba(220, 38, 38, 0.18);
+  color: #f87171;
+}
+.badge-not-found {
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+}
+
+.organ-el-vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 7px 0;
+  font-size: 12px;
+}
+
+.organ-el-measured {
+  font-weight: 600;
+  color: var(--txt1, #e2e8f0);
+}
+
+.organ-el-normal {
+  color: var(--txt3, #94a3b8);
+}
+
+.organ-el-why {
+  font-size: 12px;
+  color: var(--txt2, #cbd5e1);
+  line-height: 1.55;
+  margin: 6px 0;
+}
+
+.organ-el-fixes-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--txt3, #94a3b8);
+}
+
+.organ-el-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.organ-chip {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.14);
+  border: 1px solid rgba(13, 148, 136, 0.3);
+  color: #5eead4;
+}
+
+.organ-disclaimer {
+  font-size: 11px;
+  color: var(--txt3, #94a3b8);
+  margin-top: 14px;
+  line-height: 1.5;
+}
+
+/* Light theme tweaks */
+[data-theme="light"] .organ-card {
+  background: rgba(0, 0, 0, 0.02);
+}
+[data-theme="light"] .organ-el {
+  background: rgba(0, 0, 0, 0.03);
+}
+[data-theme="light"] .organ-body-col {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* ── Organ Health Wizard (/report/organs) ── */
+
+.organ-wizard-root {
+  --organ-ok: #16a34a;
+  --organ-warn: #dc2626;
+  --organ-dim: #94a3b8;
+}
+
+.oh-loading {
+  padding: 48px;
+  text-align: center;
+  color: var(--txt3, #94a3b8);
+  font-size: 13px;
+}
+
+.oh-progress {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 24px;
+  flex-wrap: wrap;
+}
+
+.oh-progress-item {
+  flex: 1;
+  min-width: 100px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--txt3, #94a3b8);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+}
+
+.oh-progress-item.active {
+  border-color: #0d9488;
+  background: rgba(13, 148, 136, 0.12);
+  color: var(--txt1, #f1f5f9);
+}
+
+.oh-progress-item.done:not(.active) {
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+.oh-progress-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.oh-progress-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.oh-progress-item.active .oh-progress-num {
+  background: #0d9488;
+  color: #fff;
+}
+
+.oh-step-head {
+  margin-bottom: 20px;
+}
+
+.oh-step-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--txt1, #f1f5f9);
+  margin: 0 0 6px;
+  font-family: var(--font-lora, serif);
+}
+
+.oh-step-sub {
+  font-size: 13px;
+  color: var(--txt3, #94a3b8);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.oh-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.oh-back-btn {
+  font-size: 12px !important;
+}
+
+/* Step 1 — body diagram */
+.oh-body-stage {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+  border-radius: 16px;
+  overflow-x: auto;
+}
+
+.oh-body-svg {
+  width: 100%;
+  max-width: 640px;
+  min-width: 320px;
+  height: auto;
+}
+
+.oh-body-silhouette circle,
+.oh-body-silhouette rect,
+.oh-body-silhouette path {
+  fill: rgba(226, 196, 168, 0.35);
+  stroke: rgba(148, 163, 184, 0.4);
+  stroke-width: 1.5;
+}
+
+.oh-leader {
+  pointer-events: none;
+}
+
+.oh-callout-label {
+  pointer-events: none;
+  user-select: none;
+}
+
+.oh-callout-group.clickable:hover circle:first-of-type {
+  filter: drop-shadow(0 0 8px rgba(13, 148, 136, 0.5));
+}
+
+.oh-callout-group.disabled {
+  opacity: 0.65;
+}
+
+.oh-legend {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* Step 2 — organ extract */
+.oh-organ-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 14px;
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+}
+
+@media (max-width: 560px) {
+  .oh-organ-hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .oh-organ-icon-wrap {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+.oh-organ-summary {
+  font-size: 13px;
+  color: var(--txt2, #cbd5e1);
+  line-height: 1.55;
+  margin: 10px 0;
+}
+
+.oh-extract-panel {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
+  background: rgba(0, 0, 0, 0.12);
+  margin-bottom: 20px;
+}
+
+.oh-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--txt3, #94a3b8);
+  margin: 0 0 12px;
+}
+
+.oh-empty-msg {
+  font-size: 13px;
+  color: var(--txt2, #cbd5e1);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.oh-extract-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.oh-extract-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-left: 3px solid var(--organ-dim);
+}
+
+.oh-extract-item.oh-extract-normal {
+  border-left-color: var(--organ-ok);
+}
+.oh-extract-item.oh-extract-high,
+.oh-extract-item.oh-extract-low {
+  border-left-color: var(--organ-warn);
+}
+
+.oh-extract-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--txt1, #e2e8f0);
+  flex: 1;
+  min-width: 120px;
+}
+
+.oh-extract-val {
+  font-size: 13px;
+  color: var(--txt1, #e2e8f0);
+}
+
+.oh-cta {
+  width: 100%;
+  max-width: 400px;
+}
+
+.oh-all-elements-panel {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  background: rgba(13, 148, 136, 0.06);
+  margin-bottom: 20px;
+}
+
+.oh-mini-list {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.oh-mini-el {
+  padding: 8px 10px;
+}
+
+/* Step 3 — elements */
+.oh-elements-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.oh-elements-list {
+  margin-bottom: 16px;
+}
+
+/* Report page CTA */
+.oh-report-cta {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  background: rgba(13, 148, 136, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.oh-cta-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--txt1, #f1f5f9);
+  margin-bottom: 4px;
+}
+
+.oh-cta-sub {
+  font-size: 12px;
+  color: var(--txt3, #94a3b8);
+  margin: 0;
+  max-width: 420px;
+  line-height: 1.5;
+}
+
+[data-theme="light"] .oh-body-stage,
+[data-theme="light"] .oh-organ-hero,
+[data-theme="light"] .oh-extract-panel {
+  background: rgba(0, 0, 0, 0.03);
+}
+[data-theme="light"] .oh-report-cta {
+  background: rgba(13, 148, 136, 0.06);
+}

@@ -412,6 +412,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
   display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;
   background:var(--teal-l);color:var(--teal-d);border:1px solid rgba(13,148,136,.2);
 }
+.post-tag.np-tag{
+  cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3);
+  user-select:none;transition:background .15s,color .15s,border-color .15s;
+}
+.post-tag.np-tag.selected{
+  background:var(--teal-l);color:var(--teal-d);border-color:rgba(13,148,136,.2);
+}
 .post-footer{
   padding:12px 20px;background:var(--paper);border-top:1px solid var(--paper2);
   display:flex;align-items:center;justify-content:space-between;
@@ -429,7 +436,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
 .reply-btn.doctor:hover{background:var(--teal-d)}
 
 /* REPLIES */
-.replies-section{padding:0 20px 16px;border-top:1px solid var(--paper2)}
+.replies-section{padding:0 20px 16px;border-top:1px solid var(--paper2);background:var(--paper)}
+.post-reply-preview:hover{background:var(--paper2)}
 .reply-item{
   display:flex;gap:10px;padding:14px 0;
   border-bottom:1px solid var(--paper2);
@@ -807,7 +815,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
         <span class="sni-icon">👤</span>My Profile
       </button>
       <button class="sni" onclick="showPanel('board')">
-        <span class="sni-icon">📋</span>Disease Board
+        <span class="sni-icon">📋</span><span id="sb-board-lbl">Disease Board</span>
         <span class="sni-badge" id="board-count">3</span>
       </button>
       <button class="sni" onclick="showPanel('doctors')">
@@ -1075,13 +1083,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
       <div class="panel" id="panel-board">
         <div class="board-header">
           <div>
-            <div class="section-title" style="margin-bottom:4px">Disease Board</div>
-            <div style="font-size:12.5px;color:var(--ink3)">Patients post their conditions — doctors reply with advice</div>
+            <div class="section-title" style="margin-bottom:4px" id="board-panel-title">Disease Board</div>
+            <div style="font-size:12.5px;color:var(--ink3)" id="board-panel-sub">Patients post their conditions — doctors reply with advice</div>
           </div>
           <button class="btn-post" id="new-post-btn" onclick="openNewPost()">+ Post a question</button>
         </div>
 
-        <div id="posts-container"></div>
+        <div id="posts-container" class="posts-feed"></div>
       </div>
 
       <!-- ── FIND DOCTORS / PATIENTS LIST ── -->
@@ -1106,8 +1114,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
                 <div class="chat-userstatus"><span class="online-dot"></span>Online — Hepatologist</div>
               </div>
               <div class="chat-actions">
-                <div class="chat-action-btn" title="Video call">📹</div>
-                <div class="chat-action-btn" title="Voice call">📞</div>
                 <div class="chat-action-btn" title="Share report">📎</div>
               </div>
             </div>
@@ -1239,14 +1245,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
       <div style="margin-bottom:12px">
         <div style="font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:500">Tags (select all that apply)</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px" id="np-tags">
-          <span class="post-tag" style="cursor:pointer" onclick="toggleTag(this)">Liver</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Diabetes</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Heart</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Kidney</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Fatigue</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Pain</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Blood work</span>
-          <span class="post-tag" style="cursor:pointer;background:var(--paper2);color:var(--ink3);border-color:var(--paper3)" onclick="toggleTag(this)">Urgent</span>
+          <span class="post-tag np-tag" data-tag="Liver" onclick="toggleTag(this)">Liver</span>
+          <span class="post-tag np-tag" data-tag="Diabetes" onclick="toggleTag(this)">Diabetes</span>
+          <span class="post-tag np-tag" data-tag="Heart" onclick="toggleTag(this)">Heart</span>
+          <span class="post-tag np-tag" data-tag="Kidney" onclick="toggleTag(this)">Kidney</span>
+          <span class="post-tag np-tag" data-tag="Fatigue" onclick="toggleTag(this)">Fatigue</span>
+          <span class="post-tag np-tag" data-tag="Pain" onclick="toggleTag(this)">Pain</span>
+          <span class="post-tag np-tag" data-tag="Blood work" onclick="toggleTag(this)">Blood work</span>
+          <span class="post-tag np-tag" data-tag="Urgent" onclick="toggleTag(this)">Urgent</span>
         </div>
       </div>
       <div class="modal-footer">
@@ -1479,6 +1485,12 @@ function applyPlatformRole(role) {
     document.getElementById('new-post-btn').style.display = 'none';
     document.getElementById('doctors-panel-title').textContent = 'My Patients';
     document.getElementById('doctors-panel-sub').textContent = 'Patients you are consulting with';
+    const bTitleDoc = document.getElementById('board-panel-title');
+    const bSubDoc = document.getElementById('board-panel-sub');
+    if (bTitleDoc) bTitleDoc.textContent = 'Disease Board';
+    if (bSubDoc) bSubDoc.textContent = 'Patients post their conditions — doctors reply with advice';
+    const sbBoardDoc = document.getElementById('sb-board-lbl');
+    if (sbBoardDoc) sbBoardDoc.textContent = 'Disease Board';
   } else {
     document.getElementById('sb-role-badge').textContent = '👤 Patient';
     document.getElementById('sb-role-badge').className = 'role-badge rb-patient';
@@ -1493,6 +1505,12 @@ function applyPlatformRole(role) {
     document.getElementById('profile-doctor').style.display = 'none';
     document.getElementById('profile-patient').style.display = 'block';
     document.getElementById('new-post-btn').style.display = 'inline-flex';
+    const bTitle = document.getElementById('board-panel-title');
+    const bSub = document.getElementById('board-panel-sub');
+    if (bTitle) bTitle.textContent = 'My Questions';
+    if (bSub) bSub.textContent = 'Your posted questions appear here — doctors can reply with advice';
+    const sbBoard = document.getElementById('sb-board-lbl');
+    if (sbBoard) sbBoard.textContent = 'My Questions';
     document.getElementById('doctors-panel-title').textContent = 'Find Doctors';
     document.getElementById('doctors-panel-sub').textContent = 'Connect with verified specialists';
   }
@@ -1548,11 +1566,15 @@ const PANEL_META = {
   settings:{t:'Settings',s:'Manage your account preferences'},
 };
 
-function showPanel(name) {
+function showPanel(name, navEl) {
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
   document.querySelectorAll('.sni').forEach(b=>b.classList.remove('on'));
-  event.currentTarget.classList.add('on');
+  const navBtn = navEl
+    || (typeof event !== 'undefined' && event?.currentTarget)
+    || document.querySelector('.sni[onclick*="showPanel(\''+name+'\')"]')
+    || document.querySelector('.sni[onclick*="showPanel(\"'+name+'\")"]');
+  if (navBtn) navBtn.classList.add('on');
   const m = PANEL_META[name]||{};
   document.getElementById('panel-title').textContent = name==='doctors'
     ? document.getElementById('doctors-panel-title').textContent
@@ -1560,10 +1582,14 @@ function showPanel(name) {
   document.getElementById('panel-sub').textContent = name==='doctors'
     ? document.getElementById('doctors-panel-sub').textContent
     : (m.s||'');
+  if (name === 'board' && typeof window.populatePosts === 'function') {
+    window.populatePosts();
+  }
   if (name === 'profile' && typeof window.loadPlatformProfile === 'function') {
     window.loadPlatformProfile();
   }
 }
+window.showPanel = showPanel;
 
 function savePatientProfile(e) {
   e.preventDefault();
@@ -1615,7 +1641,11 @@ function populateDashboard() {
 }
 
 function populatePosts() {
+  if (localStorage.getItem('platform_token') && window.__platformPopulatePosts) {
+    return window.__platformPopulatePosts();
+  }
   const container = document.getElementById('posts-container');
+  if (!container) return;
   container.innerHTML = BOARD_POSTS.map(post => `
     <div class="post-card" id="post-${post.id}">
       <div class="post-header">
@@ -1672,13 +1702,20 @@ function populatePosts() {
 }
 
 function toggleReplies(id) {
+  if (typeof window.toggleReplies === 'function' && window.toggleReplies !== toggleReplies) {
+    return window.toggleReplies(id);
+  }
   const el = document.getElementById('replies-'+id);
+  if (!el) return;
   el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
 function submitReply(postId) {
+  if (localStorage.getItem('platform_token') && typeof window.submitReply === 'function' && window.submitReply !== submitReply) {
+    return window.submitReply(postId);
+  }
   const inp = document.getElementById('reply-input-'+postId);
-  const text = inp.value.trim();
+  const text = inp?.value?.trim();
   if(!text) { toast('Please write your response'); return; }
   toast('Reply posted successfully','success');
   inp.value = '';
@@ -1838,25 +1875,28 @@ function sendTip() {
 
 // ── NEW POST MODAL ─────────────────────────────────────────────────────────
 function openNewPost() { document.getElementById('new-post-modal').classList.add('open') }
-function closeNewPost() { document.getElementById('new-post-modal').classList.remove('open') }
+function closeNewPost() {
+  document.getElementById('new-post-modal').classList.remove('open');
+  if (typeof resetNewPostForm === 'function') resetNewPostForm();
+}
 function newPostModalBg(e) { if(e.target===e.currentTarget) closeNewPost() }
 
 function toggleTag(el) {
-  const active = el.style.background !== 'rgb(248, 246, 242)' && el.style.background !== '';
-  if(!active || el.classList.contains('post-tag') && el.style.color !== 'var(--ink3)') {
-    el.style.background='var(--teal-l)';el.style.color='var(--teal-d)';el.style.borderColor='rgba(13,148,136,.2)';
-  } else {
-    el.style.background='var(--paper2)';el.style.color='var(--ink3)';el.style.borderColor='var(--paper3)';
-  }
+  el.classList.toggle('selected');
 }
 
-function submitPost() {
-  const title = document.getElementById('np-title').value.trim();
-  const body = document.getElementById('np-body').value.trim();
-  if(!title || !body) { toast('Please fill in title and description'); return; }
-  closeNewPost();
-  toast('Question posted! Doctors will reply soon.','success');
-  document.getElementById('board-count').textContent = parseInt(document.getElementById('board-count').textContent)+1;
+function getSelectedPostTags() {
+  return Array.from(document.querySelectorAll('#np-tags .np-tag.selected'))
+    .map((el) => el.getAttribute('data-tag') || el.textContent.trim())
+    .filter(Boolean);
+}
+
+function resetNewPostForm() {
+  const title = document.getElementById('np-title');
+  const body = document.getElementById('np-body');
+  if (title) title.value = '';
+  if (body) body.value = '';
+  document.querySelectorAll('#np-tags .np-tag').forEach((el) => el.classList.remove('selected'));
 }
 
 function editProfile() { toast('Profile editor opened','success') }

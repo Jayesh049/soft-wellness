@@ -7,6 +7,8 @@
   let authToken = localStorage.getItem("platform_token") || "";
   let activeConsultId = null;
   let activeOtherUserId = null;
+  /** Post IDs whose replies/comments panel should stay open across re-renders */
+  const expandedPostIds = new Set();
 
   function headers(json) {
     const h = json ? { "Content-Type": "application/json" } : {};
@@ -98,6 +100,16 @@
         method: "POST",
         body: JSON.stringify(payload),
       });
+      if (data.step === "registered") {
+        toast(
+          "Your account has been set up successfully. Check " +
+            email +
+            " for a confirmation email, then sign in.",
+          "gold"
+        );
+        document.getElementById("tab-login")?.click?.();
+        return;
+      }
       authToken = data.token;
       localStorage.setItem("platform_token", authToken);
       finishAuth(data, "Account created");
@@ -120,98 +132,178 @@
     toast("Signed out");
   };
 
-  window.populatePosts = async function () {
-    const el = document.getElementById("posts-list");
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function authorInitials(name) {
+    return (name || "P")
+      .split(" ")
+      .map((p) => p[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  }
+
+  function renderPostCard(post) {
+    const replyLabel = post.replies === 1 ? "reply" : "replies";
+    const doctorReplies = post.doctorReplies || [];
+    const comments = post.comments || [];
+    const hasThread = doctorReplies.length + comments.length > 0;
+    const threadOpen = expandedPostIds.has(post.id) || hasThread;
+    const toggleLabel = threadOpen
+      ? "Hide replies"
+      : hasThread
+        ? "View replies"
+        : currentRole === "doctor"
+          ? "Add reply"
+          : "View replies";
+    return `
+    <div class="post-card" id="post-${post.id}">
+      <div class="post-header">
+        <div class="post-avatar">${escapeHtml(authorInitials(post.author))}</div>
+        <div class="post-meta">
+          <div class="post-author">${escapeHtml(post.author || "Patient")}</div>
+          <div class="post-time">${escapeHtml(new Date(post.time).toLocaleString())}</div>
+        </div>
+        <span class="badge badge-new">${post.replies} ${replyLabel}</span>
+      </div>
+      <div class="post-body">
+        <div class="post-title">${escapeHtml(post.title)}</div>
+        <div class="post-text">${escapeHtml(post.body)}</div>
+        <div class="post-tags">${(post.tags || []).map((t) => `<span class="post-tag">${escapeHtml(t)}</span>`).join("")}</div>
+      </div>
+      <div class="post-footer">
+        <div class="post-stats">
+          <span class="post-stat">💬 ${post.replies} ${replyLabel}</span>
+          <span class="post-stat" onclick="toggleReplies('${post.id}')" title="Show replies">🗨️ ${comments.length} comments</span>
+          <span class="post-stat">❤️ ${post.likes || 0} likes</span>
+          <span class="post-stat">👁 ${post.views || 0} views</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="reply-btn" onclick="likePost('${post.id}')">${post.likedByMe ? "💔 Unlike" : "❤️ Like"}</button>
+          <button class="reply-btn ${currentRole === "doctor" ? "doctor" : ""}" id="toggle-replies-${post.id}" onclick="toggleReplies('${post.id}')">${
+            currentRole === "doctor" && !threadOpen ? "✍️ " : "💬 "
+          }${toggleLabel}</button>
+        </div>
+      </div>
+      ${
+        hasThread && !threadOpen
+          ? `<div class="post-reply-preview" onclick="toggleReplies('${post.id}')" style="padding:0 20px 12px;font-size:12.5px;color:var(--ink2);cursor:pointer;border-top:1px solid var(--paper2)">
+              <strong style="color:var(--teal-d)">Latest:</strong>
+              ${
+                doctorReplies.length
+                  ? escapeHtml(doctorReplies[doctorReplies.length - 1].text).slice(0, 140) +
+                    (doctorReplies[doctorReplies.length - 1].text.length > 140 ? "…" : "")
+                  : escapeHtml(comments[comments.length - 1].text).slice(0, 140)
+              }
+              <span style="color:var(--teal);margin-left:6px">Show all →</span>
+            </div>`
+          : ""
+      }
+      <div class="replies-section" id="replies-${post.id}" style="display:${threadOpen ? "block" : "none"}">
+        <div style="margin:12px 0 8px">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:8px">Doctor replies (${doctorReplies.length})</div>
+          ${
+            doctorReplies.length
+              ? doctorReplies
+                  .map(
+                    (r) => `
+          <div class="reply-item">
+            <div class="reply-avatar" style="background:linear-gradient(135deg,var(--teal),#0e7490)">${escapeHtml(r.initials)}</div>
+            <div class="reply-content">
+              <div class="reply-author">${escapeHtml(r.doctor)} <span class="badge badge-verified">${escapeHtml(r.specialty)}</span> <span style="font-size:10.5px;color:var(--ink3);font-weight:400">${escapeHtml(r.time || "")}</span></div>
+              <div class="reply-text">${escapeHtml(r.text)}</div>
+              ${
+                currentRole === "patient"
+                  ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                     <button class="tip-btn" type="button" data-doctor-name="${escapeHtml(r.doctor)}" onclick="openTipModal(this.dataset.doctorName)">💛 Tip</button>
+                     <button class="tip-btn" type="button" onclick="startConsultFromReply('${post.id}','${r.id}','${r.doctorId}')">💬 Consult</button>
+                   </div>`
+                  : ""
+              }
+            </div>
+          </div>`
+                  )
+                  .join("")
+              : `<p style="font-size:12.5px;color:var(--ink3);margin:0 0 12px">No doctor replies yet.${
+                  currentRole === "doctor" ? " Be the first to respond below." : ""
+                }</p>`
+          }
+          ${
+            currentRole === "doctor"
+              ? `<textarea id="reply-input-${post.id}" placeholder="Write your medical response…" style="width:100%;height:80px;margin-top:4px;border:1px solid var(--paper2);border-radius:var(--r2);padding:10px;font-family:inherit;font-size:13px;background:var(--paper);color:var(--ink)"></textarea>
+               <button onclick="submitReply('${post.id}')" style="margin-top:8px;padding:8px 14px;background:var(--teal);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:500">Post doctor reply</button>`
+              : ""
+          }
+        </div>
+        <div style="margin:8px 0 12px;padding-top:12px;border-top:1px solid var(--paper2)">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:8px">Comments (${comments.length})</div>
+          ${comments
+            .map(
+              (c) => `
+            <div class="reply-item" style="margin-bottom:8px">
+              <div class="reply-avatar">${escapeHtml(c.initials)}</div>
+              <div class="reply-content">
+                <div class="reply-author">${escapeHtml(c.author)} <span class="badge">${escapeHtml(c.role)}</span> <span style="font-size:10.5px;color:var(--ink3);font-weight:400">${escapeHtml(c.time || "")}</span></div>
+                <div class="reply-text">${escapeHtml(c.text)}</div>
+              </div>
+            </div>`
+            )
+            .join("")}
+          <textarea id="comment-input-${post.id}" placeholder="Add a comment on this post…" style="width:100%;height:60px;margin-top:6px;border:1px solid var(--paper2);border-radius:var(--r2);padding:10px;font-family:inherit;font-size:13px;background:var(--paper);color:var(--ink)"></textarea>
+          <button onclick="submitComment('${post.id}')" style="margin-top:6px;padding:7px 12px;background:var(--teal);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:500">Post comment</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  window.toggleReplies = function (id) {
+    const el = document.getElementById("replies-" + id);
+    if (!el) return;
+    const opening = el.style.display === "none" || !el.style.display;
+    el.style.display = opening ? "block" : "none";
+    if (opening) expandedPostIds.add(id);
+    else expandedPostIds.delete(id);
+    const btn = document.getElementById("toggle-replies-" + id);
+    if (btn) {
+      btn.textContent =
+        (opening ? "💬 Hide replies" : currentRole === "doctor" ? "✍️ Add reply" : "💬 View replies");
+    }
+    const preview = document.querySelector(`#post-${id} .post-reply-preview`);
+    if (preview) preview.style.display = opening ? "none" : "";
+  };
+
+  window.goToBoardPanel = function () {
+    if (typeof showPanel === "function") showPanel("board");
+  };
+
+  window.__platformPopulatePosts = async function populatePostsFromApi() {
+    const el = document.getElementById("posts-container");
     if (!el) return;
     try {
       const data = await api("/posts");
       const posts = data.posts || [];
       if (!posts.length) {
-        el.innerHTML = '<p style="color:var(--ink3);padding:20px">No posts yet. Patients can ask the first question.</p>';
-        return;
+        el.innerHTML =
+          currentRole === "patient"
+            ? '<p style="color:var(--ink3);padding:20px">No questions yet. Click <strong>+ Post a question</strong> to ask doctors.</p>'
+            : '<p style="color:var(--ink3);padding:20px">No patient questions on the board yet.</p>';
+      } else {
+        el.innerHTML = posts.map((post) => renderPostCard(post)).join("");
       }
-      el.innerHTML = posts
-        .map(
-          (post) => `
-    <div class="post-card">
-      <div class="post-header">
-        <div class="post-avatar pat">${(post.author || "P")[0]}</div>
-        <div>
-          <div class="post-author">${post.author || "Patient"}</div>
-          <div class="post-meta">${new Date(post.time).toLocaleString()}</div>
-        </div>
-        <div class="post-tags">${(post.tags || []).map((t) => `<span class="post-tag">${t}</span>`).join("")}</div>
-      </div>
-      <div class="post-title">${post.title}</div>
-      <div class="post-body">${post.body}</div>
-      <div class="post-footer">
-        <div class="post-stats">
-          <span class="post-stat">💬 ${post.replies} replies</span>
-          <span class="post-stat">🗨️ ${(post.comments || []).length} comments</span>
-          <span class="post-stat">❤️ ${post.likes || 0} likes</span>
-          <span class="post-stat">👁 ${post.views} views</span>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="reply-btn" onclick="likePost('${post.id}')">${post.likedByMe ? "💔 Unlike" : "❤️ Like"}</button>
-          ${
-            currentRole === "doctor"
-              ? `<button class="reply-btn doctor" onclick="toggleReplies('${post.id}')">✍️ Add reply</button>`
-              : `<button class="reply-btn" onclick="toggleReplies('${post.id}')">View replies</button>`
-          }
-        </div>
-      </div>
-      <div class="replies-section" id="replies-${post.id}" style="display:none">
-        <div style="margin:8px 0 12px">
-          <div style="font-size:12px;color:var(--ink3);margin-bottom:6px">Comments</div>
-          ${(post.comments || [])
-            .map(
-              (c) => `
-            <div class="reply-item" style="margin-bottom:8px">
-              <div class="reply-avatar">${c.initials}</div>
-              <div class="reply-content">
-                <div class="reply-author">${c.author} <span class="badge">${c.role}</span></div>
-                <div class="reply-text">${c.text}</div>
-              </div>
-            </div>`
-            )
-            .join("")}
-          <textarea id="comment-input-${post.id}" placeholder="Write a comment…" style="width:100%;height:60px;margin-top:6px"></textarea>
-          <button onclick="submitComment('${post.id}')" style="margin-top:6px;padding:7px 12px;background:var(--teal);color:#fff;border:none;border-radius:8px;cursor:pointer">Post comment</button>
-        </div>
-        ${(post.doctorReplies || [])
-          .map(
-            (r) => `
-          <div class="reply-item">
-            <div class="reply-avatar">${r.initials}</div>
-            <div class="reply-content">
-              <div class="reply-author">${r.doctor} <span class="badge badge-verified">${r.specialty}</span></div>
-              <div class="reply-text">${r.text}</div>
-              ${
-                currentRole === "patient"
-                  ? `<button class="tip-btn" onclick="openTipModal('${r.doctor}')">💛 Tip</button>
-                     <button class="tip-btn" onclick="startConsultFromReply('${post.id}','${r.id}','${r.doctorId}','${r.doctor}','${r.initials}','${r.specialty || "Doctor"}')">💬 Consult</button>`
-                  : ""
-              }
-            </div>
-          </div>`
-          )
-          .join("")}
-        ${
-          currentRole === "doctor"
-            ? `<textarea id="reply-input-${post.id}" placeholder="Write your medical response…" style="width:100%;height:80px;margin-top:8px"></textarea>
-               <button onclick="submitReply('${post.id}')" style="margin-top:8px;padding:8px 14px;background:var(--teal);color:#fff;border:none;border-radius:8px;cursor:pointer">Post reply</button>`
-            : ""
-        }
-      </div>
-    </div>`
-        )
-        .join("");
       const bc = document.getElementById("board-count");
       if (bc) bc.textContent = String(posts.length);
     } catch (e) {
-      el.innerHTML = `<p style="color:var(--rose)">${e.message}</p>`;
+      el.innerHTML = `<p style="color:var(--rose)">${escapeHtml(e.message)}</p>`;
     }
   };
+
+  window.populatePosts = window.__platformPopulatePosts;
 
   window.submitReply = async function (postId) {
     const inp = document.getElementById("reply-input-" + postId);
@@ -227,7 +319,8 @@
       });
       toast("Reply posted", "success");
       inp.value = "";
-      populatePosts();
+      expandedPostIds.add(postId);
+      await populatePosts();
     } catch (e) {
       toast(e.message || "Reply failed");
     }
@@ -247,7 +340,8 @@
       });
       inp.value = "";
       toast("Comment posted", "success");
-      populatePosts();
+      expandedPostIds.add(postId);
+      await populatePosts();
     } catch (e) {
       toast(e.message || "Comment failed");
     }
@@ -262,23 +356,62 @@
     }
   };
 
+  window.toggleTag = function (el) {
+    el.classList.toggle("selected");
+  };
+
+  window.getSelectedPostTags = function () {
+    return Array.from(document.querySelectorAll("#np-tags .np-tag.selected"))
+      .map((el) => el.getAttribute("data-tag") || el.textContent.trim())
+      .filter(Boolean);
+  };
+
+  window.resetNewPostForm = function () {
+    const titleEl = document.getElementById("np-title");
+    const bodyEl = document.getElementById("np-body");
+    if (titleEl) titleEl.value = "";
+    if (bodyEl) bodyEl.value = "";
+    document.querySelectorAll("#np-tags .np-tag").forEach((el) => el.classList.remove("selected"));
+  };
+
   window.submitPost = async function () {
     const title = document.getElementById("np-title")?.value?.trim();
     const body = document.getElementById("np-body")?.value?.trim();
+    const tags =
+      typeof getSelectedPostTags === "function" ? getSelectedPostTags() : [];
     if (!title || !body) {
       toast("Please fill title and description");
       return;
     }
+    if (!tags.length) {
+      toast("Select at least one tag");
+      return;
+    }
+    const btn = document.querySelector("#new-post-modal .modal-pay");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Posting…";
+    }
     try {
       await api("/posts", {
         method: "POST",
-        body: JSON.stringify({ title, body, tags: [] }),
+        body: JSON.stringify({ title, body, tags }),
       });
+      if (typeof resetNewPostForm === "function") resetNewPostForm();
       closeNewPost();
-      toast("Question posted", "success");
-      populatePosts();
+      toast("Question posted — showing on My Questions", "success");
+      if (typeof goToBoardPanel === "function") goToBoardPanel();
+      else if (typeof showPanel === "function") showPanel("board");
+      await populatePosts();
+      const firstCard = document.querySelector("#posts-container .post-card");
+      if (firstCard) firstCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (e) {
       toast(e.message || "Post failed");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Post question →";
+      }
     }
   };
 
@@ -347,6 +480,9 @@
   };
 
   window.startConsultFromReply = async function (postId, replyId, doctorId, doctorName, doctorInitials, doctorSpec) {
+    const name = doctorName || "Doctor";
+    const initials = doctorInitials || "DR";
+    const spec = doctorSpec || "Physician";
     try {
       activeOtherUserId = doctorId;
       const data = await api("/consultations/start", {
@@ -355,10 +491,10 @@
       });
       activeConsultId = data.consultation?.id;
       renderConsultMessages(data.consultation?.messages || []);
-      document.getElementById("consult-name").textContent = doctorName;
-      document.getElementById("cs-name").textContent = doctorName;
-      document.getElementById("cs-sub").textContent = doctorSpec;
-      document.getElementById("cs-avatar").textContent = doctorInitials;
+      document.getElementById("consult-name").textContent = name;
+      document.getElementById("cs-name").textContent = name;
+      document.getElementById("cs-sub").textContent = spec;
+      document.getElementById("cs-avatar").textContent = initials;
       showPanel("consult");
     } catch (e) {
       toast(e.message || "Could not start consultation");

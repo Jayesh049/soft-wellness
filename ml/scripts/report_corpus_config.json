@@ -1,0 +1,27 @@
+{
+  "maxReports": 500,
+  "maxRowsToScan": 2500000,
+  "sources": [
+    {
+      "id": "nidaankosha",
+      "type": "huggingface",
+      "dataset": "Yivo/NidaanKosha-100k-V1.0",
+      "split": "train",
+      "outDir": "data/report/corpus/nidaankosha",
+      "outFile": "rows.jsonl",
+      "columns": {
+        "documentId": "document_id",
+        "testName": "test_name",
+        "value": "value",
+        "unit": "unit",
+        "loinc": "loinc"
+      }
+    }
+  ],
+  "optionalPdfSources": [
+    {
+      "id": "jsl-pdf-deid",
+      "note": "Clone https://github.com/JohnSnowLabs/pdf-deid-dataset into data/report/corpus/pdfs/ manually for PDF parser tests"
+    }
+  ]
+}

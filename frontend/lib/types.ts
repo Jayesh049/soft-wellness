@@ -112,11 +112,110 @@ export type DiseaseHit = {
   evidenceSnippets: string[];
 };
 
+export type ElementStatus = "low" | "normal" | "high" | "not-found";
+
+export type OrganBodyRegion =
+  | "head"
+  | "neck"
+  | "chest"
+  | "upper-abdomen"
+  | "mid-abdomen"
+  | "lower-abdomen"
+  | "skeleton";
+
+export type OrganElementResult = {
+  key: string;
+  name: string;
+  unit: string;
+  normalText: string;
+  whyNormalMatters: string;
+  fixes: string[];
+  measuredValue?: number;
+  measuredUnit?: string;
+  status: ElementStatus;
+  statusNote: string;
+};
+
+export type OrganReportEntry = {
+  organSlug: string;
+  organName: string;
+  bodyRegion: OrganBodyRegion;
+  summary: string;
+  elements: OrganElementResult[];
+  hasData: boolean;
+  overallStatus: ElementStatus;
+};
+
+export type OrganReport = {
+  organs: OrganReportEntry[];
+  organsWithData: number;
+  totalMeasured: number;
+};
+
+export type LabCatalogRow = {
+  testName: string;
+  value: number;
+  valueRaw: string;
+  unit?: string;
+  organSlug?: string;
+  organName?: string;
+  elementKey?: string;
+  elementName?: string;
+};
+
+export type ReportLexiconMeta = {
+  loaded: boolean;
+  sourcePdf?: string;
+  trainedAt?: string;
+  matchedRows?: number;
+};
+
+export type CorpusElementStats = {
+  elementKey: string;
+  name: string;
+  unit: string;
+  reportCount: number;
+  valueCount: number;
+  avg: number;
+  min: number;
+  max: number;
+  pctLow: number;
+  pctHigh: number;
+  pctNormal: number;
+};
+
+export type CorpusOrganAggregateEntry = {
+  organSlug: string;
+  organName: string;
+  reportCount: number;
+  elements: CorpusElementStats[];
+  topUnmappedTests: { testName: string; count: number }[];
+};
+
+export type CorpusOrganAggregate = {
+  version: number;
+  builtAt: string;
+  sources: string[];
+  totalReports: number;
+  totalRows: number;
+  organs: CorpusOrganAggregateEntry[];
+};
+
+export type CorpusAggregateMeta = {
+  loaded: boolean;
+  totalReports?: number;
+  builtAt?: string;
+  sources?: string[];
+};
+
 export type ReportAnalysisResult = {
   input?: { kind: "pdf" | "text" | "xlsx" | "csv"; filename?: string; pages?: number };
   extracted: { pages?: number; textPreview: string; charCount: number };
   detectedDiseases: DiseaseHit[];
   primaryDisease: DiseaseHit | null;
   carePlan: CarePlan | null;
+  organReport?: OrganReport;
+  labCatalog?: LabCatalogRow[];
+  reportLexicon?: ReportLexiconMeta;
   notes: string[];
 };

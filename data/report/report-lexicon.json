@@ -1,0 +1,2158 @@
+{
+  "version": 1,
+  "sourcePdf": "report.pdf",
+  "trainedAt": "2026-05-30T09:55:53.153Z",
+  "pdfCharCount": 49967,
+  "totalParsedRows": 171,
+  "matchedRows": 42,
+  "entries": [
+    {
+      "testName": "Hemoglobin",
+      "testNameNorm": "hemoglobin",
+      "elementKey": "hemoglobin",
+      "organSlug": "blood",
+      "value": 12.3,
+      "valueRaw": "12.3",
+      "unit": "g/dL"
+    },
+    {
+      "testName": "RBC",
+      "testNameNorm": "rbc",
+      "elementKey": "rbc",
+      "organSlug": "blood",
+      "value": 4.59,
+      "valueRaw": "4.59",
+      "unit": "10^6"
+    },
+    {
+      "testName": "HCT",
+      "testNameNorm": "hct",
+      "elementKey": "hematocrit",
+      "organSlug": "blood",
+      "value": 37.3,
+      "valueRaw": "37.3"
+    },
+    {
+      "testName": "Total Leucocyte Count",
+      "testNameNorm": "total leucocyte count",
+      "elementKey": "wbc",
+      "organSlug": "blood",
+      "value": 8.01,
+      "valueRaw": "8.01",
+      "unit": "10^3"
+    },
+    {
+      "testName": "Platelet Count",
+      "testNameNorm": "platelet count",
+      "elementKey": "platelets",
+      "organSlug": "blood",
+      "value": 274,
+      "valueRaw": "274",
+      "unit": "10^3"
+    },
+    {
+      "testName": "(HbA1c)",
+      "testNameNorm": "(hba1c)",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 5.2,
+      "valueRaw": "5.2"
+    },
+    {
+      "testName": "Glucose - Fasting",
+      "testNameNorm": "glucose - fasting",
+      "elementKey": "fasting-glucose",
+      "organSlug": "pancreas",
+      "value": 88,
+      "valueRaw": "88",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Creatinine",
+      "testNameNorm": "creatinine",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 0.77,
+      "valueRaw": "0.77",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Uric Acid",
+      "testNameNorm": "uric acid",
+      "elementKey": "uric-acid",
+      "organSlug": "kidney",
+      "value": 6.2,
+      "valueRaw": "6.2",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Sodium",
+      "testNameNorm": "sodium",
+      "elementKey": "sodium",
+      "organSlug": "kidney",
+      "value": 136,
+      "valueRaw": "136",
+      "unit": "mEq/L"
+    },
+    {
+      "testName": "Potassium",
+      "testNameNorm": "potassium",
+      "elementKey": "potassium",
+      "organSlug": "kidney",
+      "value": 4.96,
+      "valueRaw": "4.96",
+      "unit": "mEq/L"
+    },
+    {
+      "testName": "Triglycerides",
+      "testNameNorm": "triglycerides",
+      "elementKey": "triglycerides",
+      "organSlug": "heart",
+      "value": 111,
+      "valueRaw": "111",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Cholesterol - HDL",
+      "testNameNorm": "cholesterol - hdl",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 55,
+      "valueRaw": "55",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Cholesterol - LDL",
+      "testNameNorm": "cholesterol - ldl",
+      "elementKey": "ldl",
+      "organSlug": "heart",
+      "value": 104,
+      "valueRaw": "104",
+      "unit": "mg/dl"
+    },
+    {
+      "testName": "Bilirubin - Total",
+      "testNameNorm": "bilirubin - total",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.86,
+      "valueRaw": "0.86",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Albumin",
+      "testNameNorm": "albumin",
+      "elementKey": "albumin",
+      "organSlug": "liver",
+      "value": 4.84,
+      "valueRaw": "4.84",
+      "unit": "g/dL"
+    },
+    {
+      "testName": "(SGOT)",
+      "testNameNorm": "(sgot)",
+      "elementKey": "ast",
+      "organSlug": "liver",
+      "value": 23,
+      "valueRaw": "23",
+      "unit": "U/L"
+    },
+    {
+      "testName": "(SGPT)",
+      "testNameNorm": "(sgpt)",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 21,
+      "valueRaw": "21",
+      "unit": "U/L"
+    },
+    {
+      "testName": "Alkaline Phosphatase",
+      "testNameNorm": "alkaline phosphatase",
+      "elementKey": "alp",
+      "organSlug": "liver",
+      "value": 107,
+      "valueRaw": "107",
+      "unit": "U/L"
+    },
+    {
+      "testName": "Glutamyltransferase (GGT)",
+      "testNameNorm": "glutamyltransferase (ggt)",
+      "elementKey": "ggt",
+      "organSlug": "liver",
+      "value": 14,
+      "valueRaw": "14",
+      "unit": "U/L"
+    },
+    {
+      "testName": "Calcium",
+      "testNameNorm": "calcium",
+      "elementKey": "calcium",
+      "organSlug": "bone",
+      "value": 9.5,
+      "valueRaw": "9.5",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Vitamin D (25-OH)",
+      "testNameNorm": "vitamin d (25-oh)",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 4.2,
+      "valueRaw": "<4.20",
+      "unit": "ng/ml"
+    },
+    {
+      "testName": "T3, Total",
+      "testNameNorm": "t3, total",
+      "elementKey": "t3",
+      "organSlug": "thyroid",
+      "value": 1.05,
+      "valueRaw": "1.05",
+      "unit": "ng/mL"
+    },
+    {
+      "testName": "T4, Total",
+      "testNameNorm": "t4, total",
+      "elementKey": "t4",
+      "organSlug": "thyroid",
+      "value": 6.9,
+      "valueRaw": "6.9"
+    },
+    {
+      "testName": "Glycosylated Hemoglobin (HbA1c)",
+      "testNameNorm": "glycosylated hemoglobin (hba1c)",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 5.2,
+      "valueRaw": "5.2"
+    },
+    {
+      "testName": "HbA1c Less than",
+      "testNameNorm": "hba1c less than",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 7,
+      "valueRaw": "7"
+    },
+    {
+      "testName": "Cholesterol : HDL Cholesterol",
+      "testNameNorm": "cholesterol : hdl cholesterol",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 3.3,
+      "valueRaw": "3.3",
+      "unit": "Ratio"
+    },
+    {
+      "testName": "LDL : HDL Cholesterol",
+      "testNameNorm": "ldl : hdl cholesterol",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 1.87,
+      "valueRaw": "1.87",
+      "unit": "Ratio"
+    },
+    {
+      "testName": "Bilirubin-Total",
+      "testNameNorm": "bilirubin-total",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.86,
+      "valueRaw": "0.86",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Bilirubin-Direct",
+      "testNameNorm": "bilirubin-direct",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.23,
+      "valueRaw": "0.23",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "Bilirubin-Indirect",
+      "testNameNorm": "bilirubin-indirect",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.63,
+      "valueRaw": "0.63",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "SGOT (Aspartate Aminotransferase)",
+      "testNameNorm": "sgot (aspartate aminotransferase)",
+      "elementKey": "ast",
+      "organSlug": "liver",
+      "value": 23,
+      "valueRaw": "23",
+      "unit": "U/L"
+    },
+    {
+      "testName": "SGPT (Alanine Transaminase)",
+      "testNameNorm": "sgpt (alanine transaminase)",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 21,
+      "valueRaw": "21",
+      "unit": "U/L"
+    },
+    {
+      "testName": "SGOT/SGPT",
+      "testNameNorm": "sgot/sgpt",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 1.1,
+      "valueRaw": "1.10",
+      "unit": "Ratio"
+    },
+    {
+      "testName": "Gamma Glutamyltransferase (GGT)",
+      "testNameNorm": "gamma glutamyltransferase (ggt)",
+      "elementKey": "ggt",
+      "organSlug": "liver",
+      "value": 14,
+      "valueRaw": "14",
+      "unit": "U/L"
+    },
+    {
+      "testName": "SGOT/SGPT Ratio: Typically",
+      "testNameNorm": "sgot/sgpt ratio: typically",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 1,
+      "valueRaw": "<1"
+    },
+    {
+      "testName": "Blood Urea Nitrogen",
+      "testNameNorm": "blood urea nitrogen",
+      "elementKey": "urea",
+      "organSlug": "kidney",
+      "value": 9,
+      "valueRaw": "9",
+      "unit": "mg/dL"
+    },
+    {
+      "testName": "BUN/Creatinine Ratio",
+      "testNameNorm": "bun/creatinine ratio",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 11.7,
+      "valueRaw": "11.7",
+      "unit": "Ratio"
+    },
+    {
+      "testName": "BUN/Creatinine ratio (normally",
+      "testNameNorm": "bun/creatinine ratio (normally",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 12,
+      "valueRaw": "12"
+    },
+    {
+      "testName": "Unsaturated Iron Binding Capacity",
+      "testNameNorm": "unsaturated iron binding capacity",
+      "elementKey": "uric-acid",
+      "organSlug": "kidney",
+      "value": 230,
+      "valueRaw": "230",
+      "unit": "μg/dL"
+    },
+    {
+      "testName": "Vitamin D is converted to the active hormone",
+      "testNameNorm": "vitamin d is converted to the active hormone",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 1,
+      "valueRaw": "1"
+    },
+    {
+      "testName": "OH vitamin D into the biologically active",
+      "testNameNorm": "oh vitamin d into the biologically active",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 1,
+      "valueRaw": "1"
+    }
+  ],
+  "allRows": [
+    {
+      "testName": "Complete Blood Count",
+      "testNameNorm": "complete blood count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "06",
+      "rawLine": "Complete Blood Count 06 Jan 26",
+      "matched": false
+    },
+    {
+      "testName": "Hemoglobin",
+      "testNameNorm": "hemoglobin",
+      "elementKey": "hemoglobin",
+      "organSlug": "blood",
+      "value": 12.3,
+      "valueRaw": "12.3",
+      "unit": "g/dL",
+      "rawLine": "Hemoglobin 12.3 g/dL 13.0 - 17.0",
+      "matched": true
+    },
+    {
+      "testName": "RBC",
+      "testNameNorm": "rbc",
+      "elementKey": "rbc",
+      "organSlug": "blood",
+      "value": 4.59,
+      "valueRaw": "4.59",
+      "unit": "10^6",
+      "rawLine": "RBC \t4.59 10^6/cu.mm 4.5 - 5.5",
+      "matched": true
+    },
+    {
+      "testName": "HCT",
+      "testNameNorm": "hct",
+      "elementKey": "hematocrit",
+      "organSlug": "blood",
+      "value": 37.3,
+      "valueRaw": "37.3",
+      "rawLine": "HCT \t37.3 % 40 - 50",
+      "matched": true
+    },
+    {
+      "testName": "MCV",
+      "testNameNorm": "mcv",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 81.4,
+      "valueRaw": "81.4",
+      "unit": "fL",
+      "rawLine": "MCV \t81.4 fL 83 - 101",
+      "matched": false
+    },
+    {
+      "testName": "MCH",
+      "testNameNorm": "mch",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 26.8,
+      "valueRaw": "26.8",
+      "unit": "pg",
+      "rawLine": "MCH \t26.8 pg 27 - 32",
+      "matched": false
+    },
+    {
+      "testName": "RDW-CV",
+      "testNameNorm": "rdw-cv",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 16.4,
+      "valueRaw": "16.4",
+      "rawLine": "RDW-CV \t16.4 % 11.5 - 14",
+      "matched": false
+    },
+    {
+      "testName": "Total Leucocyte Count",
+      "testNameNorm": "total leucocyte count",
+      "elementKey": "wbc",
+      "organSlug": "blood",
+      "value": 8.01,
+      "valueRaw": "8.01",
+      "unit": "10^3",
+      "rawLine": "Total Leucocyte Count 8.01 10^3/ÂμL 4 - 10",
+      "matched": true
+    },
+    {
+      "testName": "Neutrophils",
+      "testNameNorm": "neutrophils",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 52.6,
+      "valueRaw": "52.6",
+      "rawLine": "Neutrophils 52.6 % 40 - 80",
+      "matched": false
+    },
+    {
+      "testName": "Lymphocytes",
+      "testNameNorm": "lymphocytes",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 37.5,
+      "valueRaw": "37.5",
+      "rawLine": "Lymphocytes 37.5 % 20 - 40",
+      "matched": false
+    },
+    {
+      "testName": "Monocytes",
+      "testNameNorm": "monocytes",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8.4,
+      "valueRaw": "8.4",
+      "rawLine": "Monocytes \t8.4 % 2 - 10",
+      "matched": false
+    },
+    {
+      "testName": "Eosinophils",
+      "testNameNorm": "eosinophils",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 1.3,
+      "valueRaw": "1.3",
+      "rawLine": "Eosinophils 1.3 % 1 - 6",
+      "matched": false
+    },
+    {
+      "testName": "Basophils",
+      "testNameNorm": "basophils",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.2,
+      "valueRaw": "0.2",
+      "rawLine": "Basophils \t0.2 % 0 - 2",
+      "matched": false
+    },
+    {
+      "testName": "Platelet Count",
+      "testNameNorm": "platelet count",
+      "elementKey": "platelets",
+      "organSlug": "blood",
+      "value": 274,
+      "valueRaw": "274",
+      "unit": "10^3",
+      "rawLine": "Platelet Count 274 10^3/ÂμL 150 - 410",
+      "matched": true
+    },
+    {
+      "testName": "PDW",
+      "testNameNorm": "pdw",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 18.4,
+      "valueRaw": "18.4",
+      "unit": "fL",
+      "rawLine": "PDW \t18.4 fL 9 - 17",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2",
+      "rawLine": "Page 2/6",
+      "matched": false
+    },
+    {
+      "testName": "Inflammatory markers",
+      "testNameNorm": "inflammatory markers",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "06",
+      "rawLine": "Inflammatory markers 06 Jan 26",
+      "matched": false
+    },
+    {
+      "testName": "Rate",
+      "testNameNorm": "rate",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2",
+      "unit": "mm/hr",
+      "rawLine": "Rate 2 mm/hr 0 - 10",
+      "matched": false
+    },
+    {
+      "testName": "(Quantitative)",
+      "testNameNorm": "(quantitative)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.5,
+      "valueRaw": "<0.5",
+      "unit": "mg/L",
+      "rawLine": "(Quantitative) <0.5 mg/L 0 - 3.3",
+      "matched": false
+    },
+    {
+      "testName": "Iron Serum",
+      "testNameNorm": "iron serum",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 65,
+      "valueRaw": "65",
+      "rawLine": "Iron Serum \t65 Âμg/dL 65 - 175",
+      "matched": false
+    },
+    {
+      "testName": "(TIBC)",
+      "testNameNorm": "(tibc)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 295.3,
+      "valueRaw": "295.3",
+      "rawLine": "(TIBC) 295.3 Âμg/dL 250 - 460",
+      "matched": false
+    },
+    {
+      "testName": "(HbA1c)",
+      "testNameNorm": "(hba1c)",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 5.2,
+      "valueRaw": "5.2",
+      "rawLine": "(HbA1c) 5.2 % 4 - 5.6",
+      "matched": true
+    },
+    {
+      "testName": "Glucose - Fasting",
+      "testNameNorm": "glucose - fasting",
+      "elementKey": "fasting-glucose",
+      "organSlug": "pancreas",
+      "value": 88,
+      "valueRaw": "88",
+      "unit": "mg/dL",
+      "rawLine": "Glucose - Fasting 88 mg/dL 70 - 99",
+      "matched": true
+    },
+    {
+      "testName": "Creatinine",
+      "testNameNorm": "creatinine",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 0.77,
+      "valueRaw": "0.77",
+      "unit": "mg/dL",
+      "rawLine": "Creatinine \t0.77 mg/dL 0.7 - 1.3",
+      "matched": true
+    },
+    {
+      "testName": "Uric Acid",
+      "testNameNorm": "uric acid",
+      "elementKey": "uric-acid",
+      "organSlug": "kidney",
+      "value": 6.2,
+      "valueRaw": "6.2",
+      "unit": "mg/dL",
+      "rawLine": "Uric Acid \t6.2 mg/dL 3.5 - 7.2",
+      "matched": true
+    },
+    {
+      "testName": "Sodium",
+      "testNameNorm": "sodium",
+      "elementKey": "sodium",
+      "organSlug": "kidney",
+      "value": 136,
+      "valueRaw": "136",
+      "unit": "mEq/L",
+      "rawLine": "Sodium \t136 mEq/L 136 - 145",
+      "matched": true
+    },
+    {
+      "testName": "Potassium",
+      "testNameNorm": "potassium",
+      "elementKey": "potassium",
+      "organSlug": "kidney",
+      "value": 4.96,
+      "valueRaw": "4.96",
+      "unit": "mEq/L",
+      "rawLine": "Potassium \t4.96 mEq/L 3.5 - 5.1",
+      "matched": true
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3,
+      "valueRaw": "3",
+      "rawLine": "Page 3/6",
+      "matched": false
+    },
+    {
+      "testName": "Cholesterol - Total",
+      "testNameNorm": "cholesterol - total",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 181,
+      "valueRaw": "181",
+      "unit": "mg/dL",
+      "rawLine": "Cholesterol - Total 181 mg/dL <= 199.9",
+      "matched": false
+    },
+    {
+      "testName": "Triglycerides",
+      "testNameNorm": "triglycerides",
+      "elementKey": "triglycerides",
+      "organSlug": "heart",
+      "value": 111,
+      "valueRaw": "111",
+      "unit": "mg/dL",
+      "rawLine": "Triglycerides 111 mg/dL <= 149.9",
+      "matched": true
+    },
+    {
+      "testName": "Cholesterol - HDL",
+      "testNameNorm": "cholesterol - hdl",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 55,
+      "valueRaw": "55",
+      "unit": "mg/dL",
+      "rawLine": "Cholesterol - HDL 55 mg/dL >= 39.9",
+      "matched": true
+    },
+    {
+      "testName": "Cholesterol - LDL",
+      "testNameNorm": "cholesterol - ldl",
+      "elementKey": "ldl",
+      "organSlug": "heart",
+      "value": 104,
+      "valueRaw": "104",
+      "unit": "mg/dl",
+      "rawLine": "Cholesterol - LDL 104 mg/dl <= 99.9",
+      "matched": true
+    },
+    {
+      "testName": "Non HDL Cholesterol",
+      "testNameNorm": "non hdl cholesterol",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 126,
+      "valueRaw": "126",
+      "unit": "mg/dL",
+      "rawLine": "Non HDL Cholesterol 126 mg/dL <= 129.9",
+      "matched": false
+    },
+    {
+      "testName": "Bilirubin - Total",
+      "testNameNorm": "bilirubin - total",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.86,
+      "valueRaw": "0.86",
+      "unit": "mg/dL",
+      "rawLine": "Bilirubin - Total 0.86 mg/dL 0.3 - 1.2",
+      "matched": true
+    },
+    {
+      "testName": "Protein, Total",
+      "testNameNorm": "protein, total",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 7.6,
+      "valueRaw": "7.60",
+      "unit": "g/dL",
+      "rawLine": "Protein, Total 7.60 g/dL 5.7 - 8.2",
+      "matched": false
+    },
+    {
+      "testName": "Albumin",
+      "testNameNorm": "albumin",
+      "elementKey": "albumin",
+      "organSlug": "liver",
+      "value": 4.84,
+      "valueRaw": "4.84",
+      "unit": "g/dL",
+      "rawLine": "Albumin \t4.84 g/dL 3.2 - 4.8",
+      "matched": true
+    },
+    {
+      "testName": "(SGOT)",
+      "testNameNorm": "(sgot)",
+      "elementKey": "ast",
+      "organSlug": "liver",
+      "value": 23,
+      "valueRaw": "23",
+      "unit": "U/L",
+      "rawLine": "(SGOT) 23 U/L 0 - 33.9",
+      "matched": true
+    },
+    {
+      "testName": "(SGPT)",
+      "testNameNorm": "(sgpt)",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 21,
+      "valueRaw": "21",
+      "unit": "U/L",
+      "rawLine": "(SGPT) 21 U/L 10 - 49",
+      "matched": true
+    },
+    {
+      "testName": "Alkaline Phosphatase",
+      "testNameNorm": "alkaline phosphatase",
+      "elementKey": "alp",
+      "organSlug": "liver",
+      "value": 107,
+      "valueRaw": "107",
+      "unit": "U/L",
+      "rawLine": "Alkaline Phosphatase 107 U/L 46 - 116",
+      "matched": true
+    },
+    {
+      "testName": "Glutamyltransferase (GGT)",
+      "testNameNorm": "glutamyltransferase (ggt)",
+      "elementKey": "ggt",
+      "organSlug": "liver",
+      "value": 14,
+      "valueRaw": "14",
+      "unit": "U/L",
+      "rawLine": "Glutamyltransferase (GGT) 14 U/L 0 - 72.9",
+      "matched": true
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 4,
+      "valueRaw": "4",
+      "rawLine": "Page 4/6",
+      "matched": false
+    },
+    {
+      "testName": "Specific gravity",
+      "testNameNorm": "specific gravity",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 1.011,
+      "valueRaw": "1.011",
+      "rawLine": "Specific gravity 1.011 1.000 - 1.030",
+      "matched": false
+    },
+    {
+      "testName": "pH",
+      "testNameNorm": "ph",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "6.0",
+      "rawLine": "pH \t6.0 5 - 8",
+      "matched": false
+    },
+    {
+      "testName": "Pus cells",
+      "testNameNorm": "pus cells",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 10.8,
+      "valueRaw": "10.80",
+      "rawLine": "Pus cells \t10.80 /hpf 0 - 5",
+      "matched": false
+    },
+    {
+      "testName": "Red blood cell",
+      "testNameNorm": "red blood cell",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2.00",
+      "rawLine": "Red blood cell 2.00 /hpf 0 - 2",
+      "matched": false
+    },
+    {
+      "testName": "Calcium",
+      "testNameNorm": "calcium",
+      "elementKey": "calcium",
+      "organSlug": "bone",
+      "value": 9.5,
+      "valueRaw": "9.5",
+      "unit": "mg/dL",
+      "rawLine": "Calcium \t9.5 mg/dL 8.7 - 10.4",
+      "matched": true
+    },
+    {
+      "testName": "Vitamin D (25-OH)",
+      "testNameNorm": "vitamin d (25-oh)",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 4.2,
+      "valueRaw": "<4.20",
+      "unit": "ng/ml",
+      "rawLine": "Vitamin D (25-OH) <4.20 ng/ml 30 - 100",
+      "matched": true
+    },
+    {
+      "testName": "Vitamins & Minerals",
+      "testNameNorm": "vitamins & minerals",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "06",
+      "rawLine": "Vitamins & Minerals 06 Jan 26",
+      "matched": false
+    },
+    {
+      "testName": "Vitamin B12",
+      "testNameNorm": "vitamin b12",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 207,
+      "valueRaw": "207.0",
+      "unit": "pg/ml",
+      "rawLine": "Vitamin B12 207.0 pg/ml 211 - 911",
+      "matched": false
+    },
+    {
+      "testName": "Vitamin B9",
+      "testNameNorm": "vitamin b9",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8.81,
+      "valueRaw": "8.81",
+      "unit": "ng/ml",
+      "rawLine": "Vitamin B9 \t8.81 ng/ml >= 5.38",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 5,
+      "valueRaw": "5",
+      "rawLine": "Page 5/6",
+      "matched": false
+    },
+    {
+      "testName": "T3, Total",
+      "testNameNorm": "t3, total",
+      "elementKey": "t3",
+      "organSlug": "thyroid",
+      "value": 1.05,
+      "valueRaw": "1.05",
+      "unit": "ng/mL",
+      "rawLine": "T3, Total \t1.05 ng/mL 0.60 - 1.81",
+      "matched": true
+    },
+    {
+      "testName": "T4, Total",
+      "testNameNorm": "t4, total",
+      "elementKey": "t4",
+      "organSlug": "thyroid",
+      "value": 6.9,
+      "valueRaw": "6.9",
+      "rawLine": "T4, Total \t6.9 Âμg/dl 4.5 - 12.6",
+      "matched": true
+    },
+    {
+      "testName": "Hormone - Ultra Sensitive",
+      "testNameNorm": "hormone - ultra sensitive",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2.954,
+      "valueRaw": "2.954",
+      "rawLine": "Hormone - Ultra Sensitive 2.954 uIU/ml 0.55 - 4.78",
+      "matched": false
+    },
+    {
+      "testName": "Arthritis Screening",
+      "testNameNorm": "arthritis screening",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "06",
+      "rawLine": "Arthritis Screening 06 Jan 26",
+      "matched": false
+    },
+    {
+      "testName": "Quantitative",
+      "testNameNorm": "quantitative",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3.5,
+      "valueRaw": "<3.5",
+      "rawLine": "Quantitative <3.5 IU/mL 0 - 13.9",
+      "matched": false
+    },
+    {
+      "testName": "Testosterone, total",
+      "testNameNorm": "testosterone, total",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 742.09,
+      "valueRaw": "742.09",
+      "rawLine": "Testosterone, total 742.09 ng/dL 240.24 - 870.68",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "6",
+      "rawLine": "Page 6/6",
+      "matched": false
+    },
+    {
+      "testName": "MCHC",
+      "testNameNorm": "mchc",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 32.9,
+      "valueRaw": "32.9",
+      "unit": "g/dL",
+      "rawLine": "MCHC \t32.9 \tg/dL \t31.5 - 34.5 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Absolute Neutrophil Count",
+      "testNameNorm": "absolute neutrophil count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 4.21,
+      "valueRaw": "4.21",
+      "unit": "10^3",
+      "rawLine": "Absolute Neutrophil Count \t4.21 \t10^3/μL \t2 - 7 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Absolute Lymphocyte Count",
+      "testNameNorm": "absolute lymphocyte count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3,
+      "valueRaw": "3",
+      "unit": "10^3",
+      "rawLine": "Absolute Lymphocyte Count \t3 \t10^3/μL \t1-3 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Absolute Monocyte Count",
+      "testNameNorm": "absolute monocyte count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.67,
+      "valueRaw": "0.67",
+      "unit": "10^3",
+      "rawLine": "Absolute Monocyte Count \t0.67 \t10^3/μL \t0.2 - 1 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Absolute Eosinophil Count",
+      "testNameNorm": "absolute eosinophil count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.1,
+      "valueRaw": "0.1",
+      "unit": "10^3",
+      "rawLine": "Absolute Eosinophil Count \t0.1 \t10^3/μL \t0.02 - 0.5 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Absolute Basophil Count",
+      "testNameNorm": "absolute basophil count",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.02,
+      "valueRaw": "0.02",
+      "unit": "10^3",
+      "rawLine": "Absolute Basophil Count \t0.02 \t10^3/μL \t0.02-0.1 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "MPV",
+      "testNameNorm": "mpv",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 9.4,
+      "valueRaw": "9.4",
+      "unit": "fL",
+      "rawLine": "MPV \t9.4 \tfL \t6.5 - 12 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Age/Gender :",
+      "testNameNorm": "age/gender :",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 25,
+      "valueRaw": "25",
+      "rawLine": "Age/Gender \t: 25/Male \tReferred By \t: Dr.",
+      "matched": false
+    },
+    {
+      "testName": "Lab Visit ID : OKH2691388 Collection Date :",
+      "testNameNorm": "lab visit id : okh2691388 collection date :",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "06",
+      "rawLine": "Lab Visit ID \t: OKH2691388 \tCollection Date \t: 06/Jan/2026 08:38PM",
+      "matched": false
+    },
+    {
+      "testName": "Barcode ID/Order ID : D22121999 /",
+      "testNameNorm": "barcode id/order id : d22121999 /",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 15393562,
+      "valueRaw": "15393562",
+      "rawLine": "Barcode ID/Order ID \t: D22121999 / 15393562 \tReport Date \t: 07/Jan/2026 09:56AM",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 1,
+      "valueRaw": "1",
+      "rawLine": "Page 1 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Erythrocyte Sedimentation Rate",
+      "testNameNorm": "erythrocyte sedimentation rate",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2",
+      "unit": "mm/hr",
+      "rawLine": "Erythrocyte Sedimentation Rate \t2 \tmm/hr \t0-10 \tCapillary Photometry",
+      "matched": false
+    },
+    {
+      "testName": "Glycosylated Hemoglobin (HbA1c)",
+      "testNameNorm": "glycosylated hemoglobin (hba1c)",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 5.2,
+      "valueRaw": "5.2",
+      "rawLine": "Glycosylated Hemoglobin (HbA1c) \t5.2 \t% \t4 - 5.6 \tHPLC (NGSP certified)",
+      "matched": true
+    },
+    {
+      "testName": "Estimated average glucose (eAG)",
+      "testNameNorm": "estimated average glucose (eag)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 102.54,
+      "valueRaw": "102.54",
+      "unit": "mg/dL",
+      "rawLine": "Estimated average glucose (eAG) \t102.54 \tmg/dL \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "A 3 to",
+      "testNameNorm": "a 3 to",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 6,
+      "valueRaw": "6",
+      "rawLine": "A 3 to 6 monthly monitoring is recommended in diabetics. People with diabetes should get the test done more often if their blood",
+      "matched": false
+    },
+    {
+      "testName": "integrated values for blood glucose over the preceding",
+      "testNameNorm": "integrated values for blood glucose over the preceding",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8,
+      "valueRaw": "8",
+      "rawLine": "integrated values for blood glucose over the preceding 8-12 weeks and is not affected by daily glucose fluctuation, exercise &",
+      "matched": false
+    },
+    {
+      "testName": "Fasting Plasma Glucose (mg/dL)",
+      "testNameNorm": "fasting plasma glucose (mg/dl)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2",
+      "rawLine": "Fasting Plasma Glucose (mg/dL) \t2 hr plasma Glucose (mg/dL) \tDiagnosis",
+      "matched": false
+    },
+    {
+      "testName": "99 or below",
+      "testNameNorm": "99 or below",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 139,
+      "valueRaw": "139",
+      "rawLine": "99 or below \t139 or below \tNormal",
+      "matched": false
+    },
+    {
+      "testName": "100 to",
+      "testNameNorm": "100 to",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 125,
+      "valueRaw": "125",
+      "rawLine": "100 to 125 \t140 to 199 \tPre-Diabetes (IGT)",
+      "matched": false
+    },
+    {
+      "testName": "126 or above",
+      "testNameNorm": "126 or above",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 200,
+      "valueRaw": "200",
+      "rawLine": "126 or above \t200 or above \tDiabetes",
+      "matched": false
+    },
+    {
+      "testName": "have it yet. A level of",
+      "testNameNorm": "have it yet. a level of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 126,
+      "valueRaw": "126",
+      "unit": "mg/dL",
+      "rawLine": "have it yet. A level of 126 mg/dL or above, confirmed by repeating the test on another day, means a person has diabetes.",
+      "matched": false
+    },
+    {
+      "testName": "glucose level of",
+      "testNameNorm": "glucose level of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 200,
+      "valueRaw": "200",
+      "unit": "mg/dL",
+      "rawLine": "glucose level of 200 mg/dL or above, confirmed by repeating the test on another day, means a person has diabetes",
+      "matched": false
+    },
+    {
+      "testName": "Before meal",
+      "testNameNorm": "before meal",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 70,
+      "valueRaw": "70",
+      "rawLine": "Before meal \t70-130 mg/dL",
+      "matched": false
+    },
+    {
+      "testName": "2 Hours after meal Less than",
+      "testNameNorm": "2 hours after meal less than",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 180,
+      "valueRaw": "180",
+      "unit": "mg/dL",
+      "rawLine": "2 Hours after meal \tLess than 180 mg/dL",
+      "matched": false
+    },
+    {
+      "testName": "HbA1c Less than",
+      "testNameNorm": "hba1c less than",
+      "elementKey": "hba1c",
+      "organSlug": "pancreas",
+      "value": 7,
+      "valueRaw": "7",
+      "rawLine": "HbA1c Less than 7%",
+      "matched": true
+    },
+    {
+      "testName": "Barcode ID/Order ID : D22122000 /",
+      "testNameNorm": "barcode id/order id : d22122000 /",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 15393562,
+      "valueRaw": "15393562",
+      "rawLine": "Barcode ID/Order ID \t: D22122000 / 15393562 \tReport Date \t: 07/Jan/2026 12:21AM",
+      "matched": false
+    },
+    {
+      "testName": "High: >/=",
+      "testNameNorm": "high: >/=",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 240,
+      "valueRaw": "240",
+      "rawLine": "High: >/= 240",
+      "matched": false
+    },
+    {
+      "testName": "Borderline:",
+      "testNameNorm": "borderline:",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 150,
+      "valueRaw": "150",
+      "rawLine": "Borderline: 150 - 199,",
+      "matched": false
+    },
+    {
+      "testName": "Above desirable:",
+      "testNameNorm": "above desirable:",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "100",
+      "rawLine": "Above desirable: 100 -",
+      "matched": false
+    },
+    {
+      "testName": "Borderline high :",
+      "testNameNorm": "borderline high :",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 130,
+      "valueRaw": "130",
+      "rawLine": "Borderline high : 130 -",
+      "matched": false
+    },
+    {
+      "testName": "High :",
+      "testNameNorm": "high :",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 160,
+      "valueRaw": "160",
+      "rawLine": "High : 160 - 189",
+      "matched": false
+    },
+    {
+      "testName": "Cholesterol- VLDL",
+      "testNameNorm": "cholesterol- vldl",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 22,
+      "valueRaw": "22",
+      "unit": "mg/dl",
+      "rawLine": "Cholesterol- VLDL \t22 \tmg/dl \t<30 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Cholesterol : HDL Cholesterol",
+      "testNameNorm": "cholesterol : hdl cholesterol",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 3.3,
+      "valueRaw": "3.3",
+      "unit": "Ratio",
+      "rawLine": "Cholesterol : HDL Cholesterol \t3.3 \tRatio \tDesirable : 3.5-4.5",
+      "matched": true
+    },
+    {
+      "testName": "LDL : HDL Cholesterol",
+      "testNameNorm": "ldl : hdl cholesterol",
+      "elementKey": "hdl",
+      "organSlug": "heart",
+      "value": 1.87,
+      "valueRaw": "1.87",
+      "unit": "Ratio",
+      "rawLine": "LDL : HDL Cholesterol \t1.87 \tRatio \tDesirable : 2.5-3.0",
+      "matched": true
+    },
+    {
+      "testName": "High:190 -",
+      "testNameNorm": "high:190 -",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 219,
+      "valueRaw": "219",
+      "rawLine": "High:190 - 219,",
+      "matched": false
+    },
+    {
+      "testName": "Very High: >=",
+      "testNameNorm": "very high: >=",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 220,
+      "valueRaw": "220",
+      "rawLine": "Very High: >= 220",
+      "matched": false
+    },
+    {
+      "testName": "Barcode ID/Order ID : D22122001 /",
+      "testNameNorm": "barcode id/order id : d22122001 /",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 15393562,
+      "valueRaw": "15393562",
+      "rawLine": "Barcode ID/Order ID \t: D22122001 / 15393562 \tReport Date \t: 07/Jan/2026 08:04AM",
+      "matched": false
+    },
+    {
+      "testName": "factor; seen in almost two-third of Indians. Values above",
+      "testNameNorm": "factor; seen in almost two-third of indians. values above",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 60,
+      "valueRaw": "60",
+      "unit": "mg/dl",
+      "rawLine": "factor; seen in almost two-third of Indians. Values above 60 mg/dl are considered protective.",
+      "matched": false
+    },
+    {
+      "testName": "Screening of all Indians above the age of",
+      "testNameNorm": "screening of all indians above the age of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 20,
+      "valueRaw": "20",
+      "rawLine": "Screening of all Indians above the age of 20 years for CVD risk factors, esp. lipid profile.",
+      "matched": false
+    },
+    {
+      "testName": "(<55 yrs in males,",
+      "testNameNorm": "(<55 yrs in males,",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 65,
+      "valueRaw": "<65",
+      "rawLine": "(<55 yrs in males, <65 yrs in female or before menopause), current smoking/tobacco use, High blood pressure, Low HDL",
+      "matched": false
+    },
+    {
+      "testName": "(males",
+      "testNameNorm": "(males",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 40,
+      "valueRaw": "<40",
+      "unit": "mg/dl",
+      "rawLine": "(males <40 mg/dl and females <50mg/dl).",
+      "matched": false
+    },
+    {
+      "testName": "initiated only after",
+      "testNameNorm": "initiated only after",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3,
+      "valueRaw": "3",
+      "rawLine": "initiated only after 3 months of unsuccessful lifestyle modification.",
+      "matched": false
+    },
+    {
+      "testName": "Low-risk group",
+      "testNameNorm": "low-risk group",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "<100",
+      "rawLine": "Low-risk group \t<100 \t<130 \t<90",
+      "matched": false
+    },
+    {
+      "testName": "Moderate-risk group",
+      "testNameNorm": "moderate-risk group",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "<100",
+      "rawLine": "Moderate-risk group \t<100",
+      "matched": false
+    },
+    {
+      "testName": "(optional",
+      "testNameNorm": "(optional",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 70,
+      "valueRaw": "<70",
+      "rawLine": "(optional <70)",
+      "matched": false
+    },
+    {
+      "testName": "(optional",
+      "testNameNorm": "(optional",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "<100",
+      "rawLine": "(optional <100) \t<90",
+      "matched": false
+    },
+    {
+      "testName": "High-risk group",
+      "testNameNorm": "high-risk group",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 70,
+      "valueRaw": "<70",
+      "rawLine": "High-risk group \t<70 \t<100 \t<80",
+      "matched": false
+    },
+    {
+      "testName": "Very high-risk group",
+      "testNameNorm": "very high-risk group",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 50,
+      "valueRaw": "<50",
+      "rawLine": "Very high-risk group \t<50 \t<80 \t<65",
+      "matched": false
+    },
+    {
+      "testName": "Extreme-risk group- category A",
+      "testNameNorm": "extreme-risk group- category a",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 50,
+      "valueRaw": "<50",
+      "rawLine": "Extreme-risk group- category A \t<50",
+      "matched": false
+    },
+    {
+      "testName": "(optional ≤60)",
+      "testNameNorm": "(optional ≤60)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 65,
+      "valueRaw": "<65",
+      "rawLine": "(optional ≤60) \t<65",
+      "matched": false
+    },
+    {
+      "testName": "Extreme-risk group- category B ≤30 ≤60",
+      "testNameNorm": "extreme-risk group- category b ≤30 ≤60",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 50,
+      "valueRaw": "<50",
+      "rawLine": "Extreme-risk group- category B \t≤30 \t≤60 \t<50",
+      "matched": false
+    },
+    {
+      "testName": "Extreme-risk group- category C",
+      "testNameNorm": "extreme-risk group- category c",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 10,
+      "valueRaw": "10",
+      "rawLine": "Extreme-risk group- category C \t10-15 \t40-45 \t-",
+      "matched": false
+    },
+    {
+      "testName": "years. Screening before age",
+      "testNameNorm": "years. screening before age",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2",
+      "rawLine": "years. Screening before age 2 yrs is not recommended; from age 2 onward, selective screening is done for children with a family",
+      "matched": false
+    },
+    {
+      "testName": "Bilirubin-Total",
+      "testNameNorm": "bilirubin-total",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.86,
+      "valueRaw": "0.86",
+      "unit": "mg/dL",
+      "rawLine": "Bilirubin-Total \t0.86 \tmg/dL \t0.3 – 1.2 \tVanadate oxidation",
+      "matched": true
+    },
+    {
+      "testName": "Bilirubin-Direct",
+      "testNameNorm": "bilirubin-direct",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.23,
+      "valueRaw": "0.23",
+      "unit": "mg/dL",
+      "rawLine": "Bilirubin-Direct \t0.23 \tmg/dL \t0.0-0.3 \tVanadate oxidation",
+      "matched": true
+    },
+    {
+      "testName": "Bilirubin-Indirect",
+      "testNameNorm": "bilirubin-indirect",
+      "elementKey": "bilirubin",
+      "organSlug": "liver",
+      "value": 0.63,
+      "valueRaw": "0.63",
+      "unit": "mg/dL",
+      "rawLine": "Bilirubin-Indirect \t0.63 \tmg/dL \t0.2-0.8 \tCalculated",
+      "matched": true
+    },
+    {
+      "testName": "Globulin",
+      "testNameNorm": "globulin",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2.8,
+      "valueRaw": "2.8",
+      "unit": "g/dl",
+      "rawLine": "Globulin \t2.8 \tg/dl \t2.1 - 3.9 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "A/G Ratio",
+      "testNameNorm": "a/g ratio",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 1.75,
+      "valueRaw": "1.75",
+      "unit": "Ratio",
+      "rawLine": "A/G Ratio \t1.75 \tRatio \t0.8 - 2.1 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "SGOT (Aspartate Aminotransferase)",
+      "testNameNorm": "sgot (aspartate aminotransferase)",
+      "elementKey": "ast",
+      "organSlug": "liver",
+      "value": 23,
+      "valueRaw": "23",
+      "unit": "U/L",
+      "rawLine": "SGOT (Aspartate Aminotransferase) \t23 \tU/L \t<34 \tModified IFCC",
+      "matched": true
+    },
+    {
+      "testName": "SGPT (Alanine Transaminase)",
+      "testNameNorm": "sgpt (alanine transaminase)",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 21,
+      "valueRaw": "21",
+      "unit": "U/L",
+      "rawLine": "SGPT (Alanine Transaminase) \t21 \tU/L \t10-49 \tModified IFCC",
+      "matched": true
+    },
+    {
+      "testName": "SGOT/SGPT",
+      "testNameNorm": "sgot/sgpt",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 1.1,
+      "valueRaw": "1.10",
+      "unit": "Ratio",
+      "rawLine": "SGOT/SGPT \t1.10 \tRatio \tCalculated",
+      "matched": true
+    },
+    {
+      "testName": "Gamma Glutamyltransferase (GGT)",
+      "testNameNorm": "gamma glutamyltransferase (ggt)",
+      "elementKey": "ggt",
+      "organSlug": "liver",
+      "value": 14,
+      "valueRaw": "14",
+      "unit": "U/L",
+      "rawLine": "Gamma Glutamyltransferase (GGT) \t14 \tU/L \t<73 \tModified IFCC",
+      "matched": true
+    },
+    {
+      "testName": "SGOT/SGPT Ratio: Typically",
+      "testNameNorm": "sgot/sgpt ratio: typically",
+      "elementKey": "alt",
+      "organSlug": "liver",
+      "value": 1,
+      "valueRaw": "<1",
+      "rawLine": "SGOT/SGPT Ratio: Typically <1 in healthy individuals (vary between 0.7-1.4; higher in women than men). High SGPT (ratio",
+      "matched": true
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 7,
+      "valueRaw": "7",
+      "rawLine": "Page 7 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Blood Urea Nitrogen",
+      "testNameNorm": "blood urea nitrogen",
+      "elementKey": "urea",
+      "organSlug": "kidney",
+      "value": 9,
+      "valueRaw": "9",
+      "unit": "mg/dL",
+      "rawLine": "Blood Urea Nitrogen \t9 \tmg/dL \t9.0 - 23.0 \tUrease with GLDH",
+      "matched": true
+    },
+    {
+      "testName": "Urea",
+      "testNameNorm": "urea",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 19.26,
+      "valueRaw": "19.26",
+      "unit": "mg/dL",
+      "rawLine": "Urea \t19.26 \tmg/dL \t19.26 - 49.22 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Chloride",
+      "testNameNorm": "chloride",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "100.0",
+      "unit": "mmol/L",
+      "rawLine": "Chloride \t100.0 \tmmol/L \t98-107 \tIndirect ISE",
+      "matched": false
+    },
+    {
+      "testName": "BUN/Creatinine Ratio",
+      "testNameNorm": "bun/creatinine ratio",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 11.7,
+      "valueRaw": "11.7",
+      "unit": "Ratio",
+      "rawLine": "BUN/Creatinine Ratio \t11.7 \tRatio \t12:1 - 20:1 \tCalculated",
+      "matched": true
+    },
+    {
+      "testName": "BUN/Creatinine ratio (normally",
+      "testNameNorm": "bun/creatinine ratio (normally",
+      "elementKey": "creatinine",
+      "organSlug": "kidney",
+      "value": 12,
+      "valueRaw": "12",
+      "rawLine": "BUN/Creatinine ratio (normally 12:1–20:1) is decreased in acute tubular necrosis, advanced liver disease, low protein intake,",
+      "matched": true
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8,
+      "valueRaw": "8",
+      "rawLine": "Page 8 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 9,
+      "valueRaw": "9",
+      "rawLine": "Page 9 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Iron Serum",
+      "testNameNorm": "iron serum",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 65,
+      "valueRaw": "65",
+      "unit": "μg/dL",
+      "rawLine": "Iron Serum \t65 \tμg/dL \t65-175 \tFerrozine",
+      "matched": false
+    },
+    {
+      "testName": "Unsaturated Iron Binding Capacity",
+      "testNameNorm": "unsaturated iron binding capacity",
+      "elementKey": "uric-acid",
+      "organSlug": "kidney",
+      "value": 230,
+      "valueRaw": "230",
+      "unit": "μg/dL",
+      "rawLine": "Unsaturated Iron Binding Capacity \t230 \tμg/dL \t120 - 470 \tFerene",
+      "matched": true
+    },
+    {
+      "testName": "Total Iron Binding Capacity ( TIBC)",
+      "testNameNorm": "total iron binding capacity ( tibc)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 295.3,
+      "valueRaw": "295.3",
+      "unit": "μg/dL",
+      "rawLine": "Total Iron Binding Capacity ( TIBC) \t295.3 \tμg/dL \t250 - 460 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Transferrin Saturation",
+      "testNameNorm": "transferrin saturation",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 22.01,
+      "valueRaw": "22.01",
+      "rawLine": "Transferrin Saturation \t22.01 \t% \t20 - 50 \tCalculated",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 10,
+      "valueRaw": "10",
+      "rawLine": "Page 10 of 19",
+      "matched": false
+    },
+    {
+      "testName": "C-Reactive Protein (Quantitative)",
+      "testNameNorm": "c-reactive protein (quantitative)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.5,
+      "valueRaw": "<0.5",
+      "unit": "mg/L",
+      "rawLine": "C-Reactive Protein (Quantitative) \t<0.5 \tmg/L \t0-3.3 \tImmunoturbidimetric",
+      "matched": false
+    },
+    {
+      "testName": "Rheumatoid Factor - Quantitative",
+      "testNameNorm": "rheumatoid factor - quantitative",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3.5,
+      "valueRaw": "<3.5",
+      "rawLine": "Rheumatoid Factor - Quantitative \t<3.5 \tIU/mL \t0-14 \tTurbidimetry",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 11,
+      "valueRaw": "11",
+      "rawLine": "Page 11 of 19",
+      "matched": false
+    },
+    {
+      "testName": "T4, Total",
+      "testNameNorm": "t4, total",
+      "elementKey": "t4",
+      "organSlug": "thyroid",
+      "value": 6.9,
+      "valueRaw": "6.9",
+      "unit": "μg/dl",
+      "rawLine": "T4, Total \t6.9 \tμg/dl \t4.5-12.6 \tCLIA",
+      "matched": true
+    },
+    {
+      "testName": "2.954 uIU/ml",
+      "testNameNorm": "2.954 uiu/ml",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.55,
+      "valueRaw": "0.55",
+      "rawLine": "2.954 \tuIU/ml \t0.55-4.78 \tCLIA",
+      "matched": false
+    },
+    {
+      "testName": "1st trimester",
+      "testNameNorm": "1st trimester",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.1,
+      "valueRaw": "0.1",
+      "rawLine": "1st trimester \t0.1-2.5 \t0.81-1.90 \t7.33-14.8",
+      "matched": false
+    },
+    {
+      "testName": "2nd trimester",
+      "testNameNorm": "2nd trimester",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.2,
+      "valueRaw": "0.2",
+      "rawLine": "2nd trimester \t0.2-3.0 \t1.00-2.60 \t7.93-16.1",
+      "matched": false
+    },
+    {
+      "testName": "3rd trimester",
+      "testNameNorm": "3rd trimester",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0.3,
+      "valueRaw": "0.3",
+      "rawLine": "3rd trimester \t0.3-3.0 \t1.00-2.60 \t6.95-15.7",
+      "matched": false
+    },
+    {
+      "testName": "The variation is of the order of",
+      "testNameNorm": "the variation is of the order of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 50,
+      "valueRaw": "50",
+      "rawLine": "The variation is of the order of 50%, hence time of the day has influence on the measured serum TSH concentrations.",
+      "matched": false
+    },
+    {
+      "testName": "is",
+      "testNameNorm": "is",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 30,
+      "valueRaw": "30",
+      "rawLine": "is 30-40%.These pulses occur regularly every 1-3 hrs.",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 12,
+      "valueRaw": "12",
+      "rawLine": "Page 12 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Sufficiency:30 -",
+      "testNameNorm": "sufficiency:30 -",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "100",
+      "rawLine": "Sufficiency:30 - 100,",
+      "matched": false
+    },
+    {
+      "testName": "Toxicity possible:>",
+      "testNameNorm": "toxicity possible:>",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 100,
+      "valueRaw": "100",
+      "rawLine": "Toxicity possible:> 100",
+      "matched": false
+    },
+    {
+      "testName": "Vitamin D is converted to the active hormone",
+      "testNameNorm": "vitamin d is converted to the active hormone",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 1,
+      "valueRaw": "1",
+      "rawLine": "Vitamin D is converted to the active hormone 1,25-(OH)2-vitamin D (Calcitriol) through two hydroxylation reactions. The",
+      "matched": true
+    },
+    {
+      "testName": "OH vitamin D into the biologically active",
+      "testNameNorm": "oh vitamin d into the biologically active",
+      "elementKey": "vitamin-d",
+      "organSlug": "bone",
+      "value": 1,
+      "valueRaw": "1",
+      "rawLine": "OH vitamin D into the biologically active 1,25-(OH)2-vitamin D and occurs in the kidneys as well as in many other cells of",
+      "matched": true
+    },
+    {
+      "testName": "concentration compared to the active",
+      "testNameNorm": "concentration compared to the active",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 1,
+      "valueRaw": "1",
+      "rawLine": "concentration compared to the active 1,25-(OH)2-vitamin D. 25-OH vitamin D has a half-life of 2-3 weeks vs. 4 hours for",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 13,
+      "valueRaw": "13",
+      "rawLine": "Page 13 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Utility Quantitative determination of",
+      "testNameNorm": "utility quantitative determination of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 25,
+      "valueRaw": "25",
+      "rawLine": "Utility Quantitative determination of 25-hydroxyvitamin D (25-OH vitamin D).",
+      "matched": false
+    },
+    {
+      "testName": "Vitamin B9 (Folic Acid)",
+      "testNameNorm": "vitamin b9 (folic acid)",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8.81,
+      "valueRaw": "8.81",
+      "unit": "ng/ml",
+      "rawLine": "Vitamin B9 (Folic Acid) \t8.81 \tng/ml \t0.35-3.37 Deficient",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 14,
+      "valueRaw": "14",
+      "rawLine": "Page 14 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Tanner Stage I",
+      "testNameNorm": "tanner stage i",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2.52,
+      "valueRaw": "2.52",
+      "rawLine": "Tanner Stage I \t2.52 - 29.29 ng/dL \t1.18 - 32.30 ng/dL",
+      "matched": false
+    },
+    {
+      "testName": "Tanner Stage II",
+      "testNameNorm": "tanner stage ii",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3.86,
+      "valueRaw": "3.86",
+      "rawLine": "Tanner Stage II \t3.86 - 278.59 ng/dL \t5.05 - 22.21 ng/dL",
+      "matched": false
+    },
+    {
+      "testName": "Tanner Stage III",
+      "testNameNorm": "tanner stage iii",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 8.91,
+      "valueRaw": "8.91",
+      "rawLine": "Tanner Stage III \t8.91- 655.39 ng/dL \t7.43 - 41.24 ng/dL",
+      "matched": false
+    },
+    {
+      "testName": "Tanner Stage IV",
+      "testNameNorm": "tanner stage iv",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 19.96,
+      "valueRaw": "19.96",
+      "rawLine": "Tanner Stage IV \t19.96 - 754.45 ng/dL \t15.19 - 53.64 ng/dL",
+      "matched": false
+    },
+    {
+      "testName": "Tanner Stage V",
+      "testNameNorm": "tanner stage v",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 16.64,
+      "valueRaw": "16.64",
+      "rawLine": "Tanner Stage V \t16.64 - 902.09 ng/dL \t17.02 - 98.78 ng/dL",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 15,
+      "valueRaw": "15",
+      "rawLine": "Page 15 of 19",
+      "matched": false
+    },
+    {
+      "testName": "In men, there is a diurnal variation in serum testosterone with a",
+      "testNameNorm": "in men, there is a diurnal variation in serum testosterone with a",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 20,
+      "valueRaw": "20",
+      "rawLine": "In men, there is a diurnal variation in serum testosterone with a 20% elevation in levels in the evenings.",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 16,
+      "valueRaw": "16",
+      "rawLine": "Page 16 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Red Blood Cells",
+      "testNameNorm": "red blood cells",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 2,
+      "valueRaw": "2.00",
+      "rawLine": "Red Blood Cells \t2.00 \t/hpf \t0.0-2.0",
+      "matched": false
+    },
+    {
+      "testName": "Barcode ID/Order ID : D26257579 /",
+      "testNameNorm": "barcode id/order id : d26257579 /",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 15393562,
+      "valueRaw": "15393562",
+      "rawLine": "Barcode ID/Order ID \t: D26257579 / 15393562 \tReport Date \t: 07/Jan/2026 10:02AM",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 17,
+      "valueRaw": "17",
+      "rawLine": "Page 17 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Calcium phosphate",
+      "testNameNorm": "calcium phosphate",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 0,
+      "valueRaw": "0.00",
+      "rawLine": "Calcium phosphate \t0.00 \t/hpf \t0.0-0.99",
+      "matched": false
+    },
+    {
+      "testName": "after at least",
+      "testNameNorm": "after at least",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 10,
+      "valueRaw": "10",
+      "rawLine": "after at least 10 hours or next day after stopping vitamin C.",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 18,
+      "valueRaw": "18",
+      "rawLine": "Page 18 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Page",
+      "testNameNorm": "page",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 19,
+      "valueRaw": "19",
+      "rawLine": "Page 19 of 19",
+      "matched": false
+    },
+    {
+      "testName": "Following a",
+      "testNameNorm": "following a",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 3,
+      "valueRaw": "3",
+      "rawLine": "Following a 3-step review process:",
+      "matched": false
+    },
+    {
+      "testName": "experience of",
+      "testNameNorm": "experience of",
+      "elementKey": "",
+      "organSlug": "",
+      "value": 200,
+      "valueRaw": "200",
+      "rawLine": "experience of 200+ years",
+      "matched": false
+    }
+  ]
+}

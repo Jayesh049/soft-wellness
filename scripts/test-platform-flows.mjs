@@ -64,17 +64,24 @@ async function main() {
   };
 
   const pReg = await post("/auth/register", patient);
-  assert("register patient returns 201 + token", pReg.status === 201 && !!pReg.data.token, JSON.stringify(pReg.data));
+  assert("register patient returns 201 + registered step", pReg.status === 201 && pReg.data.step === "registered", JSON.stringify(pReg.data));
   const dReg = await post("/auth/register", doctor);
-  assert("register doctor returns 201 + token", dReg.status === 201 && !!dReg.data.token, JSON.stringify(dReg.data));
+  assert("register doctor returns 201 + registered step", dReg.status === 201 && dReg.data.step === "registered", JSON.stringify(dReg.data));
   const p2Reg = await post("/auth/register", patient2);
-  assert("register second patient returns token", !!p2Reg.data.token, JSON.stringify(p2Reg.data));
+  assert("register second patient returns registered step", p2Reg.data.step === "registered", JSON.stringify(p2Reg.data));
 
-  const pToken = pReg.data.token;
-  const dToken = dReg.data.token;
-  const p2Token = p2Reg.data.token;
-  const doctorId = dReg.data.user?.id ?? dReg.data.userId;
-  const patientId = pReg.data.user?.id ?? pReg.data.userId;
+  const pLogin = await post("/auth/login", { email: patient.email, password: patient.password });
+  assert("login patient after register -> token", !!pLogin.data.token, JSON.stringify(pLogin.data));
+  const dLogin = await post("/auth/login", { email: doctor.email, password: doctor.password });
+  assert("login doctor after register -> token", !!dLogin.data.token, JSON.stringify(dLogin.data));
+  const p2Login = await post("/auth/login", { email: patient2.email, password: patient2.password });
+  assert("login second patient after register -> token", !!p2Login.data.token, JSON.stringify(p2Login.data));
+
+  const pToken = pLogin.data.token;
+  const dToken = dLogin.data.token;
+  const p2Token = p2Login.data.token;
+  const doctorId = dReg.data.userId ?? dLogin.data.user?.id ?? dLogin.data.userId;
+  const patientId = pReg.data.userId ?? pLogin.data.user?.id ?? pLogin.data.userId;
 
   const dup = await post("/auth/register", patient);
   assert("duplicate email registration rejected", dup.status === 400, `status=${dup.status}`);
@@ -107,7 +114,9 @@ async function main() {
   assert("verification-status returns verified flag", typeof verStatus.data.verified === "boolean", JSON.stringify(verStatus.data));
 
   // --- Disease board --------------------------------------------------------
-  const created = await post("/posts", { title: "Chest pain", body: "Intermittent chest pain after walking.", tags: ["cardiac"] }, pToken);
+  const created = await post("/posts", { title: "Chest pain", body: "Intermittent chest pain after walking.", tags: ["Heart", "Pain"] }, pToken);
+  const noTags = await post("/posts", { title: "No tags", body: "Missing tags should fail." }, pToken);
+  assert("post without tags rejected (400)", noTags.status === 400, `status=${noTags.status}`);
   assert("patient can create post", created.status === 201 && !!created.data.post?.id, JSON.stringify(created.data));
   const postId = created.data.post?.id;
 
@@ -238,7 +247,7 @@ async function main() {
   assert("persistence: consultation list reflects messageCount", (consultRow?.messageCount ?? 0) >= 3, JSON.stringify(consultRow));
 
   // --- Flagged rating path (weak evidence) ----------------------------------
-  const c2 = await post("/posts", { title: "Headache", body: "Mild headache for two days." }, p2Token);
+  const c2 = await post("/posts", { title: "Headache", body: "Mild headache for two days.", tags: ["Pain"] }, p2Token);
   const c2PostId = c2.data.post?.id;
   const r2 = await post(`/posts/${c2PostId}/reply`, { body: "Stay hydrated." }, dToken);
   const consult2 = await post("/consultations/start", { otherUserId: doctorId, postId: c2PostId, replyId: r2.data.reply.id }, p2Token);

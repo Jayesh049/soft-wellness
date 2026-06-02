@@ -35,6 +35,11 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
   });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signupSuccess, setSignupSuccess] = useState<{
+    email: string;
+    role: Role;
+    confirmationEmailSent?: boolean;
+  } | null>(null);
 
   const isSignup = mode === "signup";
   const googleRoleFinish = googleFinish || Boolean(googleIdToken);
@@ -82,6 +87,16 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
       setMode("signup");
       return;
     }
+    if (result.step === "registered") {
+      sessionStorage.removeItem("google_id_token");
+      sessionStorage.removeItem("google_signup");
+      setSignupSuccess({
+        email: result.email,
+        role: result.role,
+        confirmationEmailSent: result.confirmationEmailSent
+      });
+      return;
+    }
     sessionStorage.removeItem("google_id_token");
     sessionStorage.removeItem("google_signup");
     completeAuth(result);
@@ -96,7 +111,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
         const raw = await loginGoogle(googleIdToken, role, { specialty, regNo: regNo || "GOOGLE" });
         sessionStorage.removeItem("google_id_token");
         sessionStorage.removeItem("google_signup");
-        completeAuth(normalizeAuthResult(raw));
+        handleGoogleResult(normalizeAuthResult(raw), googleIdToken);
         return;
       }
 
@@ -108,7 +123,16 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           role,
           ...(role === "DOCTOR" ? { specialty, regNo, experience: 0, hospital: "" } : {})
         });
-        completeAuth(normalizeAuthResult(raw));
+        const result = normalizeAuthResult(raw);
+        if (result.step === "registered") {
+          setSignupSuccess({
+            email: result.email,
+            role: result.role,
+            confirmationEmailSent: result.confirmationEmailSent
+          });
+          return;
+        }
+        completeAuth(result);
         return;
       }
 
@@ -136,6 +160,33 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
       : isSignup
         ? "Sign up"
         : "Sign in";
+
+  if (signupSuccess) {
+    const roleLabel = signupSuccess.role === "DOCTOR" ? "Doctor" : "Patient";
+    return (
+      <div className="auth-root">
+        <RedirectIfAuthed />
+        <div className="auth-card">
+          <div className="auth-logo">
+            <div className="auth-logo-mark">✓</div>
+            <h1>Account ready</h1>
+            <p>Medical platform · {roleLabel}</p>
+          </div>
+          <div className="auth-success">
+            <p className="auth-success-title">Your account has been set up successfully</p>
+            <p className="auth-success-body">
+              We{signupSuccess.confirmationEmailSent === false ? " tried to send" : " sent"} a confirmation email to{" "}
+              <strong>{signupSuccess.email}</strong> with a link to sign in.
+            </p>
+            <p className="auth-success-hint">Check your inbox, then sign in to continue.</p>
+          </div>
+          <Link href="/login" className="auth-btn auth-btn-link">
+            Go to sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-root">
