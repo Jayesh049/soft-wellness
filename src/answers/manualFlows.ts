@@ -1,7 +1,7 @@
 import { buildCarePlan } from "../care/carePlan.js";
 import type { Doctor } from "../care/types.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
-import { analyzeReportText } from "../report/analyzeReport.js";
+import { analyzeReportTextAsync } from "../report/analyzeReport.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
 
 const PRIMARILY_CLINIC_SLUGS = new Set([
@@ -31,11 +31,11 @@ function homeVsClinicNarrative(slug: string): {
   };
 }
 
-export function answerQ2HomeRemediesThenDoctors(diseaseSlug: string) {
+export async function answerQ2HomeRemediesThenDoctors(diseaseSlug: string) {
   const disease = getDiseaseBySlug(diseaseSlug);
   if (!disease) throw new Error(`Unknown disease slug: ${diseaseSlug}`);
 
-  const plan = buildCarePlan(diseaseSlug);
+  const plan = await buildCarePlan(diseaseSlug);
   const { curableAtHomeAlone, explanation } = homeVsClinicNarrative(diseaseSlug);
 
   return {
@@ -71,11 +71,11 @@ function orderDoctorsForStage(doctors: Doctor[], stage: 1 | 2 | 3): Doctor[] {
   return [...copy.slice(offset), ...copy.slice(0, offset)];
 }
 
-export function answerQ3DoctorsForStage(diseaseSlug: string, stage: 1 | 2 | 3) {
+export async function answerQ3DoctorsForStage(diseaseSlug: string, stage: 1 | 2 | 3) {
   const disease = getDiseaseBySlug(diseaseSlug);
   if (!disease) throw new Error(`Unknown disease slug: ${diseaseSlug}`);
 
-  const plan = buildCarePlan(diseaseSlug);
+  const plan = await buildCarePlan(diseaseSlug);
   const doctors = orderDoctorsForStage(plan.topDoctors, stage);
 
   return {
@@ -103,7 +103,7 @@ export async function answerQ4HealthReportDiseaseCureSolution(opts: {
     throw new Error("Provide pdfText or pdfBase64 with extractable content.");
   }
 
-  const analysis = analyzeReportText(text);
+  const analysis = await analyzeReportTextAsync(text);
 
   const disease =
     analysis.primaryDisease != null

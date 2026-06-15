@@ -1,0 +1,244 @@
+/* Dr. Jungle welcome splash + universal themed loader.
+   Themed entirely via global tokens (works across all 5 variants). */
+
+@keyframes dr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dr-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.92;
+  }
+}
+@keyframes dr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Universal loader ─────────────────────────────────────────────── */
+.dr-loader {
+  display: grid;
+  place-items: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+}
+.dr-loader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: color-mix(in srgb, var(--c1) 78%, transparent);
+  backdrop-filter: blur(6px);
+  animation: dr-fade-in 0.2s ease;
+}
+.dr-loader-ring {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.dr-loader-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--bdr2);
+  border-top-color: var(--acc);
+  border-right-color: var(--acc);
+  animation: dr-spin 0.9s linear infinite;
+}
+.dr-loader-mark {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--acc-soft);
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  color: var(--acc);
+  animation: dr-pulse 1.8s ease-in-out infinite;
+  overflow: hidden;
+}
+.dr-loader-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--txt2);
+  letter-spacing: 0.01em;
+}
+.dr-loader-sub {
+  font-size: 11.5px;
+  color: var(--txt3);
+  margin-top: -10px;
+}
+
+/* ── Inline loader (drop-in for the old .spin usages) ─────────────── */
+.dr-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--txt2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.dr-inline-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bdr2);
+  border-top-color: var(--acc);
+  animation: dr-spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── Welcome splash ───────────────────────────────────────────────── */
+.dr-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--hero-bg);
+  animation: dr-fade-in 0.25s ease;
+}
+.dr-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--c1) 30%, transparent);
+}
+.dr-welcome.closing {
+  animation: dr-fade-out 0.4s ease forwards;
+}
+@keyframes dr-fade-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.dr-welcome-card {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  background: var(--gls);
+  border: 1px solid var(--bdr2);
+  border-radius: calc(var(--r3) + 6px);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  animation: dr-rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.dr-welcome-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: var(--acc-soft);
+}
+.dr-welcome-art-fallback {
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+  color: var(--acc);
+}
+.dr-welcome-body {
+  padding: 22px 26px 26px;
+  text-align: center;
+}
+.dr-welcome-kick {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.dr-welcome-title {
+  font-family: var(--font-display), serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--txt);
+  margin: 8px 0 6px;
+  line-height: 1.1;
+}
+.dr-welcome-tag {
+  font-size: 13.5px;
+  letter-spacing: 0.05em;
+  color: var(--txt2);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.dr-welcome-tag b {
+  color: var(--acc2);
+  font-weight: 700;
+}
+.dr-welcome-sub {
+  font-size: 13px;
+  color: var(--txt3);
+  line-height: 1.6;
+  max-width: 420px;
+  margin: 12px auto 20px;
+}
+.dr-welcome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--acc), var(--acc2));
+  color: var(--on-acc);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: filter 0.15s, transform 0.15s;
+}
+.dr-welcome-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.dr-welcome-skip {
+  display: block;
+  margin: 12px auto 0;
+  border: none;
+  background: none;
+  color: var(--txt3);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dr-welcome-skip:hover {
+  color: var(--txt2);
+}
+
+/* ── Brand avatar (sidebar) ───────────────────────────────────────── */
+.brand-mark img.brand-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}

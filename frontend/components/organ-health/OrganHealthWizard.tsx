@@ -12,6 +12,7 @@ import { OrganCorpusDetailStep } from "./OrganCorpusDetailStep";
 import { OrganElementsStep } from "./OrganElementsStep";
 import { OrganExtractStep } from "./OrganExtractStep";
 import { WIZARD_STEPS, type WizardStep } from "./organHealthShared";
+import { InlineLoader } from "../ui/Loader";
 
 type Props = {
   demoMode?: boolean;
@@ -165,7 +166,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if (!ready || (mode === "myreport" && !report)) {
     return (
       <div className="oh-loading">
-        <span className="spin" /> Loading body map…
+        <InlineLoader />Loading body map…
       </div>
     );
   }
@@ -173,7 +174,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if (mode === "corpus" && corpusLoading) {
     return (
       <div className="oh-loading">
-        <span className="spin" /> Loading corpus ({">"}500 reports)…
+        <InlineLoader />Loading corpus ({">"}500 reports)…
       </div>
     );
   }
@@ -198,7 +199,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if ((step === "organ" || step === "elements") && mode === "myreport" && (!organSlug || !organ)) {
     return (
       <div className="oh-loading">
-        <span className="spin" /> Loading…
+        <InlineLoader />Loading…
       </div>
     );
   }

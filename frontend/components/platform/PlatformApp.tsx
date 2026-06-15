@@ -127,8 +127,8 @@ function hasThread(p: BoardPost): boolean {
 
 /* ════════════════════════════ MAIN COMPONENT ════════════════════════════ */
 export default function PlatformApp() {
-  const { theme, toggleTheme } = useTheme();
-  const isLight = theme === "light";
+  const { theme, toggleTheme, isDark } = useTheme();
+  const isLight = !isDark;
 
   const [user, setUser] = useState<PlatformUser | null>(null);
   const [role, setRole] = useState<Role>("patient");

@@ -81,7 +81,10 @@ export type AyurvedaIngestResult = {
   failures: Array<{ url: string; error: string }>;
 };
 
-export async function rebuildAyurvedaCorpusForSource(source: AyurvedaSource): Promise<AyurvedaIngestResult> {
+export async function rebuildAyurvedaCorpusForSource(
+  source: AyurvedaSource,
+  preloadedText?: string
+): Promise<AyurvedaIngestResult> {
   const q = await ensureQuestionForSource(source);
   await prisma.ragChunk.deleteMany({ where: { questionId: q.id } });
 
@@ -94,37 +97,46 @@ export async function rebuildAyurvedaCorpusForSource(source: AyurvedaSource): Pr
     20_000
   );
 
-  for (const url of source.urls) {
-    try {
-      const { text } = await fetchText(url);
-      urlsFetched++;
-      if (!text.trim()) continue;
+  async function ingestText(text: string, sourceUrl: string) {
+    if (!text.trim()) return;
+    const pieces = chunkText(text, 1400);
+    for (const piece of pieces) {
+      if (chunksAdded >= maxChunks) break;
+      const content = `[${source.title}]\n${piece}`;
+      const vec = await embedText(content, { purpose: "corpus" });
+      const meta: Prisma.InputJsonValue = {
+        kind: "ayurveda-source-chunk",
+        sourceId: source.id,
+        sourceTitle: source.title,
+        sourceUrl,
+        license: source.license,
+        chunkIndex: chunkIndex++
+      };
+      await prisma.ragChunk.create({
+        data: {
+          questionId: q.id,
+          content,
+          meta,
+          embedding: vec as unknown as Prisma.InputJsonValue
+        }
+      });
+      chunksAdded++;
+    }
+  }
 
-      const pieces = chunkText(text, 1400);
-      for (const piece of pieces) {
-        if (chunksAdded >= maxChunks) break;
-        const content = `[${source.title}]\n${piece}`;
-        const vec = await embedText(content, { purpose: "corpus" });
-        const meta: Prisma.InputJsonValue = {
-          kind: "ayurveda-source-chunk",
-          sourceId: source.id,
-          sourceTitle: source.title,
-          sourceUrl: url,
-          license: source.license,
-          chunkIndex: chunkIndex++
-        };
-        await prisma.ragChunk.create({
-          data: {
-            questionId: q.id,
-            content,
-            meta,
-            embedding: vec as unknown as Prisma.InputJsonValue
-          }
-        });
-        chunksAdded++;
+  if (preloadedText && preloadedText.length > 2000) {
+    // Use local file — no network fetch needed
+    await ingestText(preloadedText, `local:data/ayurveda-books/${source.id}.txt`);
+    urlsFetched = 1;
+  } else {
+    for (const url of source.urls) {
+      try {
+        const { text } = await fetchText(url);
+        urlsFetched++;
+        await ingestText(text, url);
+      } catch (e: any) {
+        failures.push({ url, error: e?.message ? String(e.message) : "Unknown error" });
       }
-    } catch (e: any) {
-      failures.push({ url, error: e?.message ? String(e.message) : "Unknown error" });
     }
   }
 

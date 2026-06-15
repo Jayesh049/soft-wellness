@@ -1,0 +1,71 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Hamid Sheikh | Age: 36 | Gender: Male
+Report Date: 2026-06-06 | Lab: PGI Diagnostics, Chandigarh
+
+===========================================================
+TUBERCULOSIS MONITORING PANEL — MONTH 5 OF TREATMENT
+===========================================================
+
+DIAGNOSIS: Pulmonary Tuberculosis (confirmed sputum AFB positive, 5 months ago)
+TREATMENT: DOTS — HRZE Phase 1 complete; now HR continuation phase (month 5 of 6)
+
+INFLAMMATORY / INFECTION MARKERS
+-----------------------------------
+ESR (Erythrocyte Sedimentation Rate): 42 mm/hr     [HIGH]           Normal: 0–15 mm/hr (male)
+                                                      (was 120 mm/hr at diagnosis — significant improvement)
+CRP (C-Reactive Protein):              8.4 mg/L    [HIGH]           Normal: <5 mg/L
+                                                      (was 88 mg/L at diagnosis — significant improvement)
+Procalcitonin:                          0.18 ng/mL  [BORDERLINE]     Normal: <0.1 ng/mL
+Serum Ferritin:                        288 ng/mL   [BORDERLINE HIGH] Normal: 12–300 ng/mL
+
+SPUTUM TESTS
+-------------
+AFB Smear (Month 5):                 Negative      [GOOD RESPONSE]
+Sputum Culture (Month 5):           No growth at 6 weeks [GOOD RESPONSE]
+GeneXpert MTB/RIF:                   Not Detected  [GOOD RESPONSE]
+
+LIVER FUNCTION (ATT HEPATOTOXICITY MONITORING)
+------------------------------------------------
+SGPT (ALT):                           44 U/L        [BORDERLINE]     Normal: 7–56 U/L
+                                                      (was 88 U/L at month 2 — improving)
+SGOT (AST):                           32 U/L        [NORMAL]         Normal: 10–40 U/L
+Alkaline Phosphatase (ALP):           96 U/L        [NORMAL]         Normal: 44–147 U/L
+Total Bilirubin:                        0.8 mg/dL   [NORMAL]         Normal: 0.2–1.2 mg/dL
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                           11.8 g/dL    [LOW]             Normal: 13–17 g/dL (male)
+WBC Count:                             7,200 /µL   [NORMAL]          Normal: 4,000–11,000 /µL
+Neutrophils:                           68 %         [NORMAL]          Normal: 40–70%
+Lymphocytes:                           24 %         [NORMAL]          Normal: 20–40%
+Platelet Count:                       312,000 /µL   [NORMAL]          Normal: 150,000–400,000 /µL
+
+METABOLIC
+----------
+Serum Creatinine:                       0.9 mg/dL  [NORMAL]          Normal: 0.6–1.2 mg/dL
+Fasting Blood Glucose:                 88 mg/dL    [NORMAL]          Normal: 70–99 mg/dL
+Serum Uric Acid:                        6.2 mg/dL  [BORDERLINE]      Normal: 3.4–7.0 mg/dL (pyrazinamide side effect)
+
+VITAMIN LEVELS
+---------------
+Serum B6 (Pyridoxine):                 18 nmol/L   [LOW NORMAL]      Normal: 20–100 nmol/L
+                                                      (INH causes B6 depletion)
+Vitamin D (25-OH):                     22 ng/mL    [INSUFFICIENT]    Normal: 30–100 ng/mL
+
+PULMONARY FUNCTION
+-------------------
+Sputum: Negative at month 5 (target achieved)
+X-ray Chest (separate report): Resolving infiltrates in right upper lobe. No new lesions.
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Pulmonary TB — good treatment response (AFB negative at month 5)
+- Persistent mild inflammation (ESR 42, CRP 8.4) — expected during recovery
+- Mild anemia of chronic disease (Hb 11.8) — improving trend
+- Borderline ALT elevation — mild ATT hepatotoxicity, improving
+- Pyridoxine depletion from INH — B6 supplement needed
+- Vitamin D deficiency — supplement for immune support
+
+DOCTOR'S NOTE:
+Complete 6-month DOTS regimen (1 more month). Pyridoxine (B6) 25mg daily with INH to prevent peripheral neuropathy. Vitamin D3 60,000 IU/week for 8 weeks. Post-treatment chest X-ray at month 6. Ujjayi Pranayama + Anulom Vilom for lung rehabilitation — can increase FVC by 15–20%. Adequate nutrition: protein 1.2g/kg/day.
+
+Lab Signature: Dr. Manoj Bhat, MD (Pulmonology), PGI Chandigarh

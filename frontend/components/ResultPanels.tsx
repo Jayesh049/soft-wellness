@@ -2,8 +2,37 @@ import type { DiseasePipelineResult } from "../lib/types";
 import { RiskBadge } from "./RiskBadge";
 
 export function ResultPanels({ data }: { data: DiseasePipelineResult }) {
+  const isStub = data.detection.rationale?.includes("SYNTHETIC");
   return (
     <div className="result-cards">
+      {isStub && (
+        <div
+          style={{
+            gridColumn: "1 / -1",
+            padding: "8px 12px",
+            background: "color-mix(in srgb, var(--risk-med) 12%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--risk-med) 32%, transparent)",
+            borderRadius: 8,
+            fontSize: 11,
+            color: "var(--risk-med)",
+            marginBottom: 4
+          }}
+        >
+          ⚠ Stub prediction — trained ML model not available for this disease. Results are heuristic
+          only and not medically meaningful. Run{" "}
+          <code
+            style={{
+              background: "var(--surface2)",
+              padding: "1px 4px",
+              borderRadius: 3,
+              fontSize: 10
+            }}
+          >
+            npm run train:imaging
+          </code>{" "}
+          to enable real classifiers.
+        </div>
+      )}
       <div className="result-card">
         <div className="result-card-label step-detect">
           <span className="step-num">1</span>
@@ -11,8 +40,25 @@ export function ResultPanels({ data }: { data: DiseasePipelineResult }) {
         </div>
         <div className="kv-grid">
           <div className="kv-k">Classification</div>
-          <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <strong>{data.detection.classification}</strong>
+            {isStub && (
+              <span
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: "0.04em",
+                  textTransform: "uppercase",
+                  padding: "2px 7px",
+                  borderRadius: 999,
+                  color: "var(--risk-med)",
+                  background: "color-mix(in srgb, var(--risk-med) 14%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--risk-med) 32%, transparent)"
+                }}
+              >
+                stub · not diagnostic
+              </span>
+            )}
           </div>
           <div className="kv-k">Confidence</div>
           <div>

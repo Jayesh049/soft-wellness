@@ -135,15 +135,15 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
         open={open.ml}
         onToggle={() => setOpen((s) => ({ ...s, ml: !s.ml }))}
       >
-        <Link href="/about" className="ni">
+        <Link href="/ml/training-status" className={`ni${pathname === "/ml/training-status" ? " on" : ""}`}>
           <span className="ni-dot" />
           Training status
         </Link>
-        <Link href="/about" className="ni">
+        <Link href="/ml/api-tokens" className={`ni${pathname === "/ml/api-tokens" ? " on" : ""}`}>
           <span className="ni-dot" />
           Free API tokens
         </Link>
-        <Link href="/about" className="ni">
+        <Link href="/ml/setup" className={`ni${pathname === "/ml/setup" ? " on" : ""}`}>
           <span className="ni-dot" />
           Setup guide
         </Link>

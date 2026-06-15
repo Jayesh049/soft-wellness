@@ -1,0 +1,380 @@
+/* Clean clinical report layout — one accurate "real lab report" view.
+   Themeable via the global tokens (works across all 5 Dr. Jungle themes). */
+
+.cr {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Summary banner ── */
+.cr-summary {
+  background: var(--gls);
+  border: 1px solid var(--bdr);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+}
+.cr-sum-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cr-counts {
+  display: flex;
+  gap: 22px;
+}
+.cr-count b {
+  display: block;
+  font-family: var(--font-display), serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--txt);
+}
+.cr-count.abn b {
+  color: var(--risk-high);
+}
+.cr-count.ok b {
+  color: var(--risk-low);
+}
+.cr-count span {
+  font-size: 11px;
+  color: var(--txt3);
+  margin-top: 4px;
+  display: block;
+}
+.cr-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--acc);
+  background: var(--acc-soft);
+  border: 1px solid color-mix(in srgb, var(--acc) 25%, transparent);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.cr-cond-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  margin: 16px 0 8px;
+}
+.cr-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cr-cond {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bdr);
+  background: var(--surface2);
+  color: var(--txt);
+}
+.cr-cond i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cr-cond.r-high {
+  background: color-mix(in srgb, var(--risk-high) 12%, transparent);
+  border-color: color-mix(in srgb, var(--risk-high) 32%, transparent);
+  color: var(--risk-high);
+}
+.cr-cond.r-med {
+  background: color-mix(in srgb, var(--risk-med) 12%, transparent);
+  border-color: color-mix(in srgb, var(--risk-med) 30%, transparent);
+  color: var(--risk-med);
+}
+.cr-cond.r-low {
+  background: color-mix(in srgb, var(--risk-low) 12%, transparent);
+  border-color: color-mix(in srgb, var(--risk-low) 28%, transparent);
+  color: var(--risk-low);
+}
+.cr-disclaimer {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--txt3);
+  line-height: 1.5;
+  display: flex;
+  gap: 6px;
+}
+
+/* ── Organ result cards ── */
+.cr-organ {
+  background: var(--gls);
+  border: 1px solid var(--bdr);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.cr-organ-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--bdr);
+}
+.cr-organ-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--risk-low);
+}
+.cr-organ-dot.abn {
+  background: var(--risk-high);
+}
+.cr-organ-name {
+  font-family: var(--font-display), serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.cr-organ-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--txt3);
+}
+
+/* table header + rows */
+.cr-thead,
+.cr-row {
+  display: grid;
+  grid-template-columns: 1fr auto 132px 42px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+}
+.cr-thead {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  border-bottom: 1px solid var(--bdr);
+}
+.cr-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--txt) 6%, transparent);
+  cursor: pointer;
+  transition: background 0.12s;
+  border-left: 2px solid transparent;
+  text-align: left;
+  width: 100%;
+  background: none;
+  font-family: inherit;
+  color: var(--txt);
+}
+.cr-row:last-child {
+  border-bottom: none;
+}
+.cr-row:hover {
+  background: var(--surface2);
+}
+.cr-row.abn {
+  border-left-color: var(--risk-high);
+}
+.cr-test {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--txt);
+  min-width: 0;
+}
+.cr-test small {
+  display: block;
+  font-weight: 400;
+  font-size: 10px;
+  color: var(--txt3);
+}
+.cr-val {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--txt);
+  white-space: nowrap;
+}
+.cr-val.h,
+.cr-val.crit {
+  color: var(--risk-high);
+}
+.cr-val.l {
+  color: var(--risk-med);
+}
+.cr-ref {
+  font-size: 11px;
+  color: var(--txt3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-flag {
+  justify-self: end;
+  font-size: 10px;
+  font-weight: 800;
+  width: 26px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+}
+.cr-flag.ok {
+  color: var(--risk-low);
+  background: color-mix(in srgb, var(--risk-low) 14%, transparent);
+}
+.cr-flag.h {
+  color: var(--risk-high);
+  background: color-mix(in srgb, var(--risk-high) 16%, transparent);
+}
+.cr-flag.l {
+  color: var(--risk-med);
+  background: color-mix(in srgb, var(--risk-med) 16%, transparent);
+}
+.cr-flag.crit {
+  color: var(--on-acc);
+  background: var(--risk-high);
+}
+
+/* expanded detail */
+.cr-detail {
+  grid-column: 1 / -1;
+  padding: 12px 18px 16px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--bdr);
+}
+.cr-detail p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--txt2);
+}
+.cr-detail-fixes {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cr-detail-fixes li {
+  font-size: 12px;
+  color: var(--txt2);
+  line-height: 1.5;
+}
+.cr-detail-src {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--txt3);
+}
+
+/* ── Collapsible sections (care, other values) ── */
+.cr-fold {
+  background: var(--gls);
+  border: 1px solid var(--bdr);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.cr-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.cr-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.cr-fold > summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--txt3);
+  transition: transform 0.2s;
+}
+.cr-fold[open] > summary::after {
+  transform: rotate(180deg);
+}
+.cr-fold-body {
+  padding: 4px 18px 16px;
+}
+.cr-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0;
+}
+.cr-chip {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--bdr);
+  color: var(--txt);
+}
+.cr-care-h {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  margin: 12px 0 4px;
+}
+.cr-other-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--txt) 6%, transparent);
+  font-size: 12px;
+}
+.cr-other-row span {
+  color: var(--txt2);
+}
+
+/* Body-map CTA reuses existing .oh-report-cta */
+
+@media (max-width: 640px) {
+  .cr-thead {
+    display: none;
+  }
+  .cr-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "test val" "ref flag";
+  }
+  .cr-test {
+    grid-area: test;
+  }
+  .cr-val {
+    grid-area: val;
+  }
+  .cr-ref {
+    grid-area: ref;
+    text-align: left;
+  }
+  .cr-flag {
+    grid-area: flag;
+    justify-self: start;
+  }
+}

@@ -163,8 +163,8 @@ function normalize(s: string): string {
 }
 
 function scoreToRiskLevel(score: number): ReportRiskLevel {
-  if (score >= 0.65) return "high";
-  if (score >= 0.35) return "medium";
+  if (score >= 0.55) return "high";
+  if (score >= 0.28) return "medium";
   return "low";
 }
 
@@ -215,7 +215,7 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
     );
     if (evidence.length < 2 && !highWeightHit) continue;
 
-    const score = Math.min(1, 0.2 + totalWeight);
+    const score = Math.min(0.95, totalWeight);
     hits.push({
       slug: d.slug,
       name: nameBySlug.get(d.slug) ?? d.slug,

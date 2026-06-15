@@ -1,4 +1,5 @@
 import { PDFParse } from "pdf-parse";
+import { ocrPdfBase64 } from "./ocr.js";
 
 export type PdfExtractResult = {
   pages: number;
@@ -19,13 +20,22 @@ export async function extractTextFromPdfBase64(
   }
 
   const parser = new PDFParse({ data: buf } as any);
+  let text: string;
+  let pages: number;
   try {
     const data = await parser.getText();
-    const text = (data.text ?? "").replace(/\s+\n/g, "\n").trim();
-    const clipped = text.length > maxChars ? text.slice(0, maxChars) : text;
-    return { pages: Number((data as any).total ?? 0), text: clipped };
+    text = (data.text ?? "").replace(/\s+\n/g, "\n").trim();
+    pages = Number((data as any).total ?? 0);
   } finally {
     await parser.destroy();
   }
+
+  // Scanned / image-only PDFs yield little/no text — try optional OCR fallback.
+  if (text.trim().length < 80) {
+    const ocr = await ocrPdfBase64(pdfBase64, { maxChars });
+    if (ocr && ocr.length > text.length) text = ocr;
+  }
+
+  return { pages, text: text.length > maxChars ? text.slice(0, maxChars) : text };
 }
 

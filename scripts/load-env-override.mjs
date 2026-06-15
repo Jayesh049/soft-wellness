@@ -14,9 +14,21 @@ const explicit = process.env.DATABASE_URL?.trim();
 const useProduction =
   process.env.NODE_ENV === "production" || process.env.USE_PRODUCTION_DB === "1";
 
+function withNeonTimeouts(url) {
+  if (!url || !url.includes("neon.tech")) return url;
+  let u = url;
+  if (!u.includes("connect_timeout=")) {
+    u += u.includes("?") ? "&connect_timeout=30" : "?connect_timeout=30";
+  }
+  if (!u.includes("pool_timeout=")) {
+    u += "&pool_timeout=30";
+  }
+  return u;
+}
+
 if (dev || prod) {
   const chosen = useProduction ? prod || dev : dev || prod;
-  if (chosen) process.env.DATABASE_URL = chosen;
-} else if (!explicit) {
-  // neither split nor single URL — Prisma will fail with a clear message
+  if (chosen) process.env.DATABASE_URL = withNeonTimeouts(chosen);
+} else if (explicit) {
+  process.env.DATABASE_URL = withNeonTimeouts(explicit);
 }

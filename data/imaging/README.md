@@ -27,7 +27,7 @@ data/imaging/<slug>/negative/*.jpg   # normal / absent
 | glaucoma | Fundus |
 | cataract | Eye |
 | breast-cancer | Mammogram |
-| lung-cancer | CT / X-ray |
+| lung-cancer | CT / X-ray |    
 | bone-fracture | X-ray |
 | alzheimers | Brain MRI |
 

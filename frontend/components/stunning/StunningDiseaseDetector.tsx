@@ -8,6 +8,7 @@ import { diseaseIcon } from "../../lib/disease-icons";
 import { appendHistory } from "../../lib/history";
 import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../lib/types";
 import { StunningCarePlan } from "./StunningCarePlan";
+import { InlineLoader } from "../ui/Loader";
 import { StunningResultPanels } from "./StunningResultPanels";
 
 type ImagePayload = {
@@ -158,7 +159,7 @@ export function StunningDiseaseDetector({ disease }: { disease: DiseaseSummary }
 
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button type="button" className="btn btn-p" style={{ flex: 1 }} onClick={() => void run()} disabled={loading}>
-              {loading ? <span className="spin" /> : null}
+              {loading ? <InlineLoader /> : null}
               Run detection
             </button>
           </div>
@@ -203,7 +204,7 @@ export function StunningDiseaseDetector({ disease }: { disease: DiseaseSummary }
               }
             }}
           >
-            {carePlanLoading ? <span className="spin" /> : null}
+            {carePlanLoading ? <InlineLoader /> : null}
             Load care plan
           </button>
         </div>

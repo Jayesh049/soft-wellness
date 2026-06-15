@@ -89,32 +89,39 @@ export function calcDiabetesRisk(form: FormFields): RiskResult {
   const age = Number(form.age ?? form.Age ?? 40);
   const familyHistory = form.familyHistory === true || form.FamilyHistory === 1 ? 1 : 0;
 
-  // Feature scaling (approximate population means/stds)
-  const z =
-    -8.404 +
-    0.023 * (glucose - 120) +
-    0.6 * (hba1c - 5.5) +
-    0.039 * (bmi - 25) +
-    0.014 * (age - 40) +
-    0.72 * familyHistory;
-
-  const score = sigmoid(z);
-  const level = bandToRiskLevel(score);
+  // ADA 2024 diagnostic thresholds drive the band (deterministic & exact):
+  //   HbA1c ≥6.5% or FPG ≥126 mg/dL → diabetes
+  //   HbA1c 5.7–6.4% or FPG 100–125 → prediabetes
+  // BMI / age / family history only nudge the confidence, never the band.
+  let level: RiskLevel;
+  let classification: string;
+  if (hba1c >= 6.5 || glucose >= 126) {
+    level = "high";
+    classification = "diabetes_likely";
+  } else if (hba1c >= 5.7 || glucose >= 100) {
+    level = "medium";
+    classification = "prediabetes_risk";
+  } else {
+    level = "low";
+    classification = "normal_glucose";
+  }
+  const score = level === "high" ? 0.85 : level === "medium" ? 0.5 : 0.15;
+  const riskFactors = (bmi >= 30 ? 1 : 0) + (age >= 45 ? 1 : 0) + familyHistory;
 
   return {
-    classification: level === "high" ? "diabetes_likely" : level === "medium" ? "prediabetes_risk" : "normal_glucose",
-    confidence: Math.abs(score - 0.5) * 2,
+    classification,
+    confidence: Math.min(1, Math.abs(score - 0.5) * 2 + riskFactors * 0.03),
     riskLevel: level,
     isStub: false,
     signals: [
       { label: "Fasting glucose (mg/dL)", value: glucose },
       { label: "HbA1c (%)", value: hba1c },
       { label: "BMI", value: bmi },
-      { label: "Logistic score", value: Number(score.toFixed(3)) },
+      { label: "ADA band", value: classification.replace(/_/g, " ") },
     ],
     rationale:
-      `Logistic regression on glucose=${glucose}, HbA1c=${hba1c}%, BMI=${bmi}. ` +
-      `ADA risk thresholds applied. This is an educational model, not a clinical diagnostic.`,
+      `ADA 2024 thresholds — HbA1c ≥6.5% or FPG ≥126 = diabetes; 5.7–6.4% / 100–125 = prediabetes. ` +
+      `glucose=${glucose}, HbA1c=${hba1c}%. Educational only.`,
   };
 }
 

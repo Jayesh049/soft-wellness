@@ -161,7 +161,20 @@ export async function startHttpTransport(
         const chunks: Buffer[] = [];
         for await (const chunk of req) chunks.push(Buffer.from(chunk));
         const raw = Buffer.concat(chunks).toString("utf8");
-        body = raw.length ? JSON.parse(raw) : undefined;
+        if (raw.length) {
+          try {
+            body = JSON.parse(raw);
+          } catch {
+            res.statusCode = 400;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({
+              jsonrpc: "2.0",
+              error: { code: -32700, message: "Parse error: request body is not valid JSON" },
+              id: null
+            }));
+            return;
+          }
+        }
       }
 
       let transport: StreamableHTTPServerTransport | undefined;

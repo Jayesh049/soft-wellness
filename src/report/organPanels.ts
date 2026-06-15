@@ -19,6 +19,21 @@ export type OrganBodyRegion =
   | "lower-abdomen"
   | "skeleton";
 
+/**
+ * Sex/age-specific reference range that overrides normalLow/High when the
+ * patient's sex (and optionally age) is known. The first matching variant wins;
+ * otherwise we fall back to normalLow/normalHigh. Sources cited per element.
+ */
+export type ReferenceVariant = {
+  sex?: "M" | "F";
+  ageMin?: number;
+  ageMax?: number;
+  low?: number;
+  high?: number;
+  /** Human-readable range for this variant, e.g. "13.0-17.0 g/dL". */
+  text: string;
+};
+
 export type OrganElement = {
   /** Stable key, e.g. "alt". */
   key: string;
@@ -33,6 +48,11 @@ export type OrganElement = {
   normalHigh?: number;
   /** Human-readable normal range, e.g. "7-56 U/L". */
   normalText: string;
+  /**
+   * Optional sex/age-specific ranges (override normalLow/High). Used by
+   * interpretLab.ts when the patient's sex/age is known.
+   */
+  variants?: ReferenceVariant[];
   /** Why doctors consider the normal range healthy. */
   whyNormalMatters: string;
   /** Exercises / lifestyle steps that help normalise this value. */
@@ -152,6 +172,42 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Resistance/strength training 2x/week",
           "Treat any underlying infection"
         ]
+      },
+      {
+        key: "direct-bilirubin",
+        name: "Direct Bilirubin",
+        aliases: ["direct bilirubin", "bilirubin direct", "conjugated bilirubin", "d.bilirubin", "dbili"],
+        unit: "mg/dL",
+        normalLow: 0,
+        normalHigh: 0.3,
+        normalText: "0-0.3 mg/dL",
+        whyNormalMatters:
+          "Direct bilirubin is processed by the liver. Elevated levels suggest bile-duct obstruction (stones, tumours).",
+        fixes: ["See a doctor if elevated — may indicate bile duct blockage", "Avoid fatty foods", "Ultrasound abdomen recommended"]
+      },
+      {
+        key: "indirect-bilirubin",
+        name: "Indirect Bilirubin",
+        aliases: ["indirect bilirubin", "bilirubin indirect", "unconjugated bilirubin", "i.bilirubin"],
+        unit: "mg/dL",
+        normalLow: 0.1,
+        normalHigh: 0.8,
+        normalText: "0.1-0.8 mg/dL",
+        whyNormalMatters:
+          "Indirect bilirubin rises when red blood cells break down too fast. A normal level means red cell lifespan is intact.",
+        fixes: ["Check for haemolysis or Gilbert's syndrome if elevated", "Stay hydrated", "Eat iron-rich foods if associated with anaemia"]
+      },
+      {
+        key: "total-protein",
+        name: "Total Protein",
+        aliases: ["total protein", "serum total protein", "protein total"],
+        unit: "g/dL",
+        normalLow: 6.0,
+        normalHigh: 8.3,
+        normalText: "6.0-8.3 g/dL",
+        whyNormalMatters:
+          "Total protein (albumin + globulin) reflects nutritional status and liver/immune function.",
+        fixes: ["Increase dietary protein if low", "Rule out liver or kidney disease", "Check for infection/inflammation if high"]
       }
     ]
   },
@@ -170,6 +226,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 0.6,
         normalHigh: 1.3,
         normalText: "0.6-1.3 mg/dL",
+        // Sex-specific (Mayo Clinic).
+        variants: [
+          { sex: "M", low: 0.74, high: 1.35, text: "0.74-1.35 mg/dL (male)" },
+          { sex: "F", low: 0.59, high: 1.04, text: "0.59-1.04 mg/dL (female)" }
+        ],
         whyNormalMatters:
           "Creatinine is muscle waste cleared only by the kidneys. A normal level means filtration is working well.",
         fixes: [
@@ -214,6 +275,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 3.5,
         normalHigh: 7.2,
         normalText: "3.5-7.2 mg/dL",
+        // Sex-specific (Mayo Clinic).
+        variants: [
+          { sex: "M", low: 3.4, high: 7.0, text: "3.4-7.0 mg/dL (male)" },
+          { sex: "F", low: 2.4, high: 6.0, text: "2.4-6.0 mg/dL (female)" }
+        ],
         whyNormalMatters:
           "High uric acid can crystallise in joints (gout) and kidneys. A normal level protects joints and kidneys.",
         fixes: [
@@ -249,6 +315,30 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Follow your doctor on supplements",
           "Stay hydrated"
         ]
+      },
+      {
+        key: "chloride",
+        name: "Chloride",
+        aliases: ["chloride", "cl-", "serum chloride"],
+        unit: "mEq/L",
+        normalLow: 98,
+        normalHigh: 107,
+        normalText: "98-107 mEq/L",
+        whyNormalMatters:
+          "Chloride works with sodium to maintain fluid balance and acid-base equilibrium.",
+        fixes: ["Balance sodium intake", "Stay well hydrated", "Treat any vomiting or diarrhoea promptly"]
+      },
+      {
+        key: "bicarbonate",
+        name: "Bicarbonate (HCO₃)",
+        aliases: ["bicarbonate", "hco3", "co2", "total co2", "bicarb"],
+        unit: "mEq/L",
+        normalLow: 22,
+        normalHigh: 29,
+        normalText: "22-29 mEq/L",
+        whyNormalMatters:
+          "Bicarbonate buffers blood pH. A normal level means the kidneys and lungs are keeping the blood from becoming too acidic or alkaline.",
+        fixes: ["Ensure adequate hydration", "Treat underlying respiratory or kidney causes if abnormal", "Avoid extreme diets that affect acid-base balance"]
       }
     ]
   },
@@ -281,6 +371,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
         unit: "mg/dL",
         normalLow: 40,
         normalText: "> 40 mg/dL (higher is better)",
+        // Sex-specific low-HDL risk thresholds (NCEP ATP III: M<40, F<50).
+        variants: [
+          { sex: "M", low: 40, text: "> 40 mg/dL (male)" },
+          { sex: "F", low: 50, text: "> 50 mg/dL (female)" }
+        ],
         whyNormalMatters:
           "HDL is the 'good' cholesterol that carries fat away from arteries. A higher level is protective for the heart.",
         fixes: [
@@ -324,6 +419,39 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Emergency marker — seek care if elevated",
           "Control BP, sugar and cholesterol long-term"
         ]
+      },
+      {
+        key: "homocysteine",
+        name: "Homocysteine",
+        aliases: ["homocysteine", "hcy", "total homocysteine"],
+        unit: "µmol/L",
+        normalHigh: 15,
+        normalText: "< 15 µmol/L",
+        whyNormalMatters:
+          "High homocysteine damages artery walls, raising heart disease and stroke risk. A normal level means the arteries are protected.",
+        fixes: ["Increase B6, B12 and folate (leafy greens, legumes)", "Reduce red meat and alcohol", "Quit smoking"]
+      },
+      {
+        key: "lipoprotein-a",
+        name: "Lipoprotein (a)",
+        aliases: ["lipoprotein a", "lp(a)", "lpa", "lipoprotein(a)"],
+        unit: "mg/dL",
+        normalHigh: 30,
+        normalText: "< 30 mg/dL",
+        whyNormalMatters:
+          "Lp(a) is a genetic cardiovascular risk factor. A normal level means lower inherited risk of coronary artery disease.",
+        fixes: ["Mainly genetic — inform your cardiologist", "Manage all other modifiable risk factors aggressively", "Niacin therapy in discussion with cardiologist"]
+      },
+      {
+        key: "bnp",
+        name: "BNP / NT-proBNP",
+        aliases: ["bnp", "brain natriuretic peptide", "nt-probnp", "nt probnp", "proBNP"],
+        unit: "pg/mL",
+        normalHigh: 100,
+        normalText: "< 100 pg/mL (BNP)",
+        whyNormalMatters:
+          "BNP is released when the heart is under mechanical stress. A normal value means the heart chambers are not overstretched.",
+        fixes: ["Elevated BNP requires urgent cardiac evaluation", "Reduce salt and fluid intake as directed", "Diuretics and ACE inhibitors per cardiologist"]
       }
     ]
   },
@@ -364,6 +492,41 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Portion-controlled, low-GI diet",
           "Lose excess weight gradually"
         ]
+      },
+      {
+        key: "post-prandial-glucose",
+        name: "Post-Prandial Glucose",
+        aliases: ["post prandial glucose", "pp glucose", "2 hour glucose", "postprandial blood sugar", "ppbs", "2hr glucose"],
+        unit: "mg/dL",
+        normalHigh: 140,
+        normalText: "< 140 mg/dL (2-hr after meal)",
+        whyNormalMatters:
+          "Post-meal glucose shows how fast insulin lowers sugar after eating. A normal value means healthy insulin response.",
+        fixes: ["Walk 10-15 min after every meal", "Choose low-GI foods (oats, pulses, vegetables)", "Avoid sugary drinks with meals"]
+      },
+      {
+        key: "fasting-insulin",
+        name: "Fasting Insulin",
+        aliases: ["fasting insulin", "insulin fasting", "serum insulin"],
+        unit: "µIU/mL",
+        normalLow: 2,
+        normalHigh: 25,
+        normalText: "2-25 µIU/mL",
+        whyNormalMatters:
+          "Fasting insulin reflects insulin resistance. A normal level means cells respond well to insulin — lower diabetes and heart risk.",
+        fixes: ["Intermittent fasting can lower insulin resistance", "Reduce processed carbohydrates", "30+ min exercise 5 days/week"]
+      },
+      {
+        key: "c-peptide",
+        name: "C-Peptide",
+        aliases: ["c-peptide", "c peptide", "connecting peptide"],
+        unit: "ng/mL",
+        normalLow: 0.5,
+        normalHigh: 2.0,
+        normalText: "0.5-2.0 ng/mL",
+        whyNormalMatters:
+          "C-Peptide measures the pancreas's own insulin production. A normal level means the beta cells are functioning.",
+        fixes: ["Protect beta cell function with weight management", "See endocrinologist if low (may indicate Type 1 diabetes)", "High C-Peptide with high sugar suggests Type 2 insulin resistance"]
       }
     ]
   },
@@ -413,6 +576,41 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "T3 is the active thyroid hormone. A normal level means cells are getting the right metabolic 'speed'.",
         fixes: ["Regular activity", "Adequate protein and micronutrients", "Reduce chronic stress"]
+      },
+      {
+        key: "free-t4",
+        name: "Free T4",
+        aliases: ["free t4", "ft4", "free thyroxine", "t4 free"],
+        unit: "ng/dL",
+        normalLow: 0.8,
+        normalHigh: 1.8,
+        normalText: "0.8-1.8 ng/dL",
+        whyNormalMatters:
+          "Free T4 is the unbound active form. It more accurately reflects thyroid output than total T4.",
+        fixes: ["Follow prescribed levothyroxine dose if on treatment", "Consistent medication timing on empty stomach", "Recheck 6 weeks after any dose change"]
+      },
+      {
+        key: "free-t3",
+        name: "Free T3",
+        aliases: ["free t3", "ft3", "free triiodothyronine", "t3 free"],
+        unit: "pg/mL",
+        normalLow: 2.3,
+        normalHigh: 4.2,
+        normalText: "2.3-4.2 pg/mL",
+        whyNormalMatters:
+          "Free T3 is the most active thyroid hormone. Low Free T3 with normal TSH can cause persistent fatigue ('euthyroid sick').",
+        fixes: ["Ensure adequate selenium and zinc", "Reduce stress (cortisol suppresses T3 conversion)", "Discuss T3 supplementation with endocrinologist if symptomatic"]
+      },
+      {
+        key: "anti-tpo",
+        name: "Anti-TPO Antibodies",
+        aliases: ["anti tpo", "anti-tpo", "thyroid peroxidase antibody", "tpo antibody", "tpo ab"],
+        unit: "IU/mL",
+        normalHigh: 35,
+        normalText: "< 35 IU/mL",
+        whyNormalMatters:
+          "Anti-TPO antibodies indicate autoimmune thyroid disease (Hashimoto's). A normal level means no autoimmune attack on the thyroid.",
+        fixes: ["Gluten-free diet may reduce antibodies in sensitive individuals", "Selenium 200 mcg/day (endocrinologist guidance)", "Regular TSH monitoring annually if elevated"]
       }
     ]
   },
@@ -431,6 +629,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 12,
         normalHigh: 17,
         normalText: "12-17 g/dL",
+        // Sex-specific (Mayo/WHO anemia cutoffs M<13, F<12 g/dL).
+        variants: [
+          { sex: "M", low: 13, high: 17, text: "13-17 g/dL (male)" },
+          { sex: "F", low: 12, high: 15.5, text: "12-15.5 g/dL (female)" }
+        ],
         whyNormalMatters:
           "Hemoglobin carries oxygen. A normal level means tissues get enough oxygen, so no anemia or fatigue.",
         fixes: [
@@ -489,9 +692,146 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 36,
         normalHigh: 50,
         normalText: "36-50 %",
+        // Sex-specific (Mayo Clinic).
+        variants: [
+          { sex: "M", low: 41, high: 50, text: "41-50 % (male)" },
+          { sex: "F", low: 36, high: 48, text: "36-48 % (female)" }
+        ],
         whyNormalMatters:
           "Hematocrit is the share of blood made of red cells. A normal value means blood is neither too thin nor too thick.",
         fixes: ["Stay hydrated", "Iron-rich diet if low", "Regular exercise"]
+      },
+      {
+        key: "mcv",
+        name: "MCV (Mean Corpuscular Volume)",
+        aliases: ["mcv", "mean corpuscular volume", "mean cell volume"],
+        unit: "fL",
+        normalLow: 80,
+        normalHigh: 100,
+        normalText: "80-100 fL",
+        whyNormalMatters:
+          "MCV measures red cell size. Low = iron deficiency, high = B12/folate deficiency. Normal means red cells are the right size.",
+        fixes: ["Low MCV: iron-rich foods, check for chronic bleeding", "High MCV: B12 and folate supplementation", "Recheck after 3 months of treatment"]
+      },
+      {
+        key: "mch",
+        name: "MCH (Mean Corpuscular Hemoglobin)",
+        aliases: ["mch", "mean corpuscular hemoglobin", "mean cell haemoglobin"],
+        unit: "pg",
+        normalLow: 27,
+        normalHigh: 33,
+        normalText: "27-33 pg",
+        whyNormalMatters:
+          "MCH is how much hemoglobin is in each red cell. Low MCH (hypochromia) means each cell carries less oxygen.",
+        fixes: ["Iron-rich diet: spinach, jaggery, lentils", "Vitamin C helps iron absorption", "Rule out thalassaemia if persistently low"]
+      },
+      {
+        key: "rdw-cv",
+        name: "RDW-CV",
+        aliases: ["rdw", "rdw-cv", "rdw cv", "red cell distribution width", "red blood cell distribution width"],
+        unit: "%",
+        normalLow: 11.5,
+        normalHigh: 14.5,
+        normalText: "11.5-14.5 %",
+        whyNormalMatters:
+          "RDW measures variation in red cell sizes. A normal RDW means red cells are uniform — high RDW suggests mixed nutritional deficiency.",
+        fixes: ["High RDW: check iron, B12, and folate levels", "Balanced nutrition with leafy greens and legumes", "See haematologist if persistently elevated"]
+      },
+      {
+        key: "neutrophils",
+        name: "Neutrophils %",
+        aliases: ["neutrophil", "neutrophils", "neutrophil %", "poly", "pmn", "segs"],
+        unit: "%",
+        normalLow: 40,
+        normalHigh: 70,
+        normalText: "40-70 %",
+        whyNormalMatters:
+          "Neutrophils are the first responders to bacterial infection. A normal percentage means your bacterial defence is balanced.",
+        fixes: ["High: usually indicates bacterial infection — see a doctor", "Low (neutropenia): can indicate viral illness, medications, or bone marrow issue", "Avoid immunosuppressants unless prescribed"]
+      },
+      {
+        key: "lymphocytes",
+        name: "Lymphocytes %",
+        aliases: ["lymphocyte", "lymphocytes", "lymphocyte %", "lymph %"],
+        unit: "%",
+        normalLow: 20,
+        normalHigh: 40,
+        normalText: "20-40 %",
+        whyNormalMatters:
+          "Lymphocytes fight viral infections and produce antibodies. A normal percentage means the adaptive immune system is balanced.",
+        fixes: ["Low: may indicate steroid use, HIV, or post-infection — investigate", "High: common in viral infections (COVID, dengue, EBV)", "Sleep, nutrition and stress management support lymphocyte health"]
+      },
+      {
+        key: "monocytes",
+        name: "Monocytes %",
+        aliases: ["monocyte", "monocytes", "monocyte %"],
+        unit: "%",
+        normalLow: 2,
+        normalHigh: 8,
+        normalText: "2-8 %",
+        whyNormalMatters:
+          "Monocytes clean up cellular debris and coordinate immune responses. Normal levels indicate balanced innate immunity.",
+        fixes: ["Elevated monocytes can signal chronic infection or inflammation", "Anti-inflammatory diet (omega-3, turmeric)", "Investigate TB or autoimmune conditions if persistently elevated"]
+      },
+      {
+        key: "eosinophils",
+        name: "Eosinophils %",
+        aliases: ["eosinophil", "eosinophils", "eosinophil %", "eos %"],
+        unit: "%",
+        normalLow: 1,
+        normalHigh: 4,
+        normalText: "1-4 %",
+        whyNormalMatters:
+          "Eosinophils fight parasites and mediate allergic responses. A normal level means no significant allergy or parasitic infection.",
+        fixes: ["High eosinophils: check for allergies, asthma, or parasites", "Deworm if parasitic infection suspected", "Antihistamines for allergic causes per doctor guidance"]
+      },
+      {
+        key: "basophils",
+        name: "Basophils %",
+        aliases: ["basophil", "basophils", "basophil %", "baso %"],
+        unit: "%",
+        normalLow: 0,
+        normalHigh: 1,
+        normalText: "0-1 %",
+        whyNormalMatters:
+          "Basophils release histamine during allergic reactions. A very low count is normal; elevated levels are rare and significant.",
+        fixes: ["Elevated basophils: rare — requires haematologist evaluation for myeloproliferative disorders", "Normal levels require no specific action", "Monitor in context of full WBC differential"]
+      },
+      {
+        key: "pt-inr",
+        name: "PT/INR",
+        aliases: ["pt inr", "pt/inr", "inr", "prothrombin time", "pt"],
+        unit: "ratio",
+        normalLow: 0.9,
+        normalHigh: 1.1,
+        normalText: "0.9-1.1 (therapeutic: 2.0-3.0)",
+        whyNormalMatters:
+          "INR measures how fast blood clots. A normal value means the extrinsic clotting pathway is intact — neither too prone to bleeding nor clotting.",
+        fixes: ["Elevated INR: check liver function, vitamin K intake, and warfarin dose", "Vitamin K (green leafy vegetables) for low INR", "Urgent evaluation if INR > 4.0"]
+      },
+      {
+        key: "aptt",
+        name: "APTT",
+        aliases: ["aptt", "aptt seconds", "activated partial thromboplastin time", "ptt"],
+        unit: "seconds",
+        normalLow: 25,
+        normalHigh: 35,
+        normalText: "25-35 seconds",
+        whyNormalMatters:
+          "APTT tests the intrinsic clotting pathway. A normal value means hemophilia factors (VIII, IX) are working correctly.",
+        fixes: ["Prolonged APTT: check for hemophilia, anticoagulants, or lupus anticoagulant", "Requires haematologist evaluation if persistently elevated", "Stop heparin if therapeutic cause confirmed"]
+      },
+      {
+        key: "fibrinogen",
+        name: "Fibrinogen",
+        aliases: ["fibrinogen", "serum fibrinogen", "plasma fibrinogen"],
+        unit: "mg/dL",
+        normalLow: 200,
+        normalHigh: 400,
+        normalText: "200-400 mg/dL",
+        whyNormalMatters:
+          "Fibrinogen forms blood clots. High fibrinogen is a cardiovascular risk marker. Low fibrinogen means impaired clotting.",
+        fixes: ["Elevated: anti-inflammatory diet, address underlying infection/inflammation", "Low: urgent evaluation for DIC or severe liver disease", "Omega-3 fatty acids reduce fibrinogen levels"]
       }
     ]
   },
@@ -578,6 +918,103 @@ export const ORGAN_PANELS: OrganPanel[] = [
         fixes: ["Balanced diet", "Manage kidney health", "Avoid excess phosphate additives"]
       }
     ]
+  },
+  {
+    organSlug: "immune",
+    organName: "Immune System",
+    bodyRegion: "skeleton",
+    summary:
+      "Inflammatory markers and acute-phase proteins show how actively the immune system is fighting infection or inflammation.",
+    elements: [
+      {
+        key: "crp",
+        name: "C-Reactive Protein (CRP)",
+        aliases: ["crp", "c reactive protein", "c-reactive protein", "hs-crp", "high sensitivity crp"],
+        unit: "mg/L",
+        normalHigh: 10,
+        normalText: "< 10 mg/L (high-sensitivity: < 3 mg/L)",
+        whyNormalMatters:
+          "CRP rises within hours of infection or inflammation. A normal level means no significant active inflammation.",
+        fixes: ["Elevated CRP: identify source of inflammation or infection", "Anti-inflammatory diet (omega-3, turmeric, berries)", "Treat any underlying infection with antibiotics as directed"]
+      },
+      {
+        key: "esr",
+        name: "ESR (Erythrocyte Sedimentation Rate)",
+        aliases: ["esr", "erythrocyte sedimentation rate", "sed rate", "sedimentation rate"],
+        unit: "mm/hr",
+        normalHigh: 20,
+        normalText: "M < 15 mm/hr, F < 20 mm/hr",
+        // Sex-specific (Westergren).
+        variants: [
+          { sex: "M", high: 15, text: "< 15 mm/hr (male)" },
+          { sex: "F", high: 20, text: "< 20 mm/hr (female)" }
+        ],
+        whyNormalMatters:
+          "ESR rises when proteins coat red cells causing them to clump. A normal ESR means no significant systemic inflammation.",
+        fixes: ["Chronically elevated ESR: investigate for TB, autoimmune disease, or malignancy", "Treat identified infection or inflammatory condition", "Recheck after treatment to confirm resolution"]
+      },
+      {
+        key: "procalcitonin",
+        name: "Procalcitonin",
+        aliases: ["procalcitonin", "pct"],
+        unit: "ng/mL",
+        normalHigh: 0.25,
+        normalText: "< 0.25 ng/mL",
+        whyNormalMatters:
+          "Procalcitonin rises specifically in bacterial sepsis. A normal level argues against serious bacterial infection.",
+        fixes: ["Elevated PCT > 0.5: likely bacterial infection — antibiotic treatment needed urgently", "PCT-guided therapy helps determine antibiotic duration", "ICU monitoring required if PCT > 10 ng/mL (sepsis)"]
+      },
+      {
+        key: "ferritin",
+        name: "Ferritin",
+        aliases: ["ferritin", "serum ferritin"],
+        unit: "ng/mL",
+        normalLow: 12,
+        normalHigh: 300,
+        normalText: "12-300 ng/mL",
+        // Sex-specific (Mayo Clinic).
+        variants: [
+          { sex: "M", low: 24, high: 336, text: "24-336 ng/mL (male)" },
+          { sex: "F", low: 11, high: 307, text: "11-307 ng/mL (female)" }
+        ],
+        whyNormalMatters:
+          "Ferritin is the body's iron storage protein. Low ferritin = iron-deficiency anaemia. High ferritin = inflammation or iron overload.",
+        fixes: ["Low ferritin: iron supplementation + iron-rich diet", "High ferritin: check for liver disease, haemochromatosis, or active infection", "Ferritin is an acute-phase reactant — interpret with CRP"]
+      }
+    ]
+  },
+  {
+    organSlug: "brain",
+    organName: "Brain & Nervous System",
+    bodyRegion: "head",
+    summary:
+      "Vitamin B12 and folate are critical for nerve function, myelin production, and brain health. Deficiency causes neurological and psychiatric symptoms.",
+    elements: [
+      {
+        key: "vitamin-b12",
+        name: "Vitamin B12",
+        aliases: ["vitamin b12", "b12", "cobalamin", "cyanocobalamin", "vit b12", "vitamin b 12"],
+        unit: "pg/mL",
+        normalLow: 200,
+        normalHigh: 900,
+        normalText: "200-900 pg/mL",
+        whyNormalMatters:
+          "B12 is essential for myelin (nerve insulation) and red cell production. A normal level prevents neuropathy, memory loss, and megaloblastic anaemia.",
+        fixes: ["Low B12: B12 injections (IM) or high-dose oral supplements", "Vegetarians are at high risk — B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anaemia, malabsorption, or strict vegan diet"]
+      },
+      {
+        key: "folate",
+        name: "Folate (Folic Acid)",
+        aliases: ["folate", "folic acid", "serum folate", "vitamin b9", "folic"],
+        unit: "ng/mL",
+        normalLow: 2.7,
+        normalHigh: 17,
+        normalText: "2.7-17 ng/mL",
+        whyNormalMatters:
+          "Folate is essential for DNA synthesis and neural tube development. Deficiency causes megaloblastic anaemia and birth defects.",
+        fixes: ["Low folate: folic acid 5 mg/day (prescription) or 400 mcg/day preventive", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy — start 3 months before conception"]
+      }
+    ]
   }
 ];
 
@@ -602,4 +1039,20 @@ export function indexElementsByAlias(): Map<string, IndexedElement> {
     }
   }
   return map;
+}
+
+/** Element lookup by stable key (e.g. "alt" → ALT element with organ info). */
+export function indexElementsByKey(): Map<string, IndexedElement> {
+  const map = new Map<string, IndexedElement>();
+  for (const panel of ORGAN_PANELS) {
+    for (const el of panel.elements) {
+      map.set(el.key, { ...el, organSlug: panel.organSlug, organName: panel.organName });
+    }
+  }
+  return map;
+}
+
+/** Organ summary by slug, for plain-language mechanism text. */
+export function organSummaryBySlug(): Map<string, string> {
+  return new Map(ORGAN_PANELS.map((p) => [p.organSlug, p.summary]));
 }

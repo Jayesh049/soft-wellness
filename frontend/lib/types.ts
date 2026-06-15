@@ -161,6 +161,10 @@ export type LabCatalogRow = {
   organName?: string;
   elementKey?: string;
   elementName?: string;
+  refLow?: number;
+  refHigh?: number;
+  refText?: string;
+  printedFlag?: "H" | "L";
 };
 
 export type ReportLexiconMeta = {
@@ -208,6 +212,44 @@ export type CorpusAggregateMeta = {
   sources?: string[];
 };
 
+export type YogaPractice = {
+  name: string;
+  purpose?: string;
+  howTo?: string;
+  duration?: string;
+  frequency?: string;
+};
+
+export type YogaRecommendation = {
+  diseaseSlug: string;
+  diseaseName: string;
+  intent: string;
+  asanas: YogaPractice[];
+  pranayama: YogaPractice[];
+  contraindications: string[];
+  citations: Array<{ sourceId: string; sourceTitle: string; url: string; quote: string }>;
+  meta: { llmProvider: string; embeddingProvider: string; indexedChunksScanned: number };
+};
+
+export type ElementOrganAnalysis = {
+  elementKey: string;
+  elementName: string;
+  organSlug: string;
+  organName: string;
+  organMechanism: string;
+  measuredValue?: number;
+  measuredUnit?: string;
+  /** Reference range used for the flag (printed-on-report or standard). */
+  referenceText?: string;
+  /** Standard lab flag: "H" above range, "L" below, "" in range. */
+  flag?: "H" | "L" | "";
+  status: "low" | "normal" | "high" | "abnormal";
+  whatItMeans: string;
+  howToFix: string[];
+  urgency: "routine" | "soon" | "urgent";
+  citations: Array<{ sourceId: string; sourceTitle: string; url: string }>;
+};
+
 export type ReportAnalysisResult = {
   input?: { kind: "pdf" | "text" | "xlsx" | "csv"; filename?: string; pages?: number };
   extracted: { pages?: number; textPreview: string; charCount: number };
@@ -217,5 +259,9 @@ export type ReportAnalysisResult = {
   organReport?: OrganReport;
   labCatalog?: LabCatalogRow[];
   reportLexicon?: ReportLexiconMeta;
+  yogaRecommendation?: YogaRecommendation | null;
+  yogaNote?: string;
+  medicalAnalysis?: ElementOrganAnalysis[];
+  medicalAnalysisNote?: string;
   notes: string[];
 };

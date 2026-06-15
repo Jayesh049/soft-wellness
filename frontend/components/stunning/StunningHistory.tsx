@@ -8,6 +8,7 @@ import {
   fetchAnswerHistory,
   type AnswerHistoryRow
 } from "../../lib/answer-history";
+import { InlineLoader } from "../ui/Loader";
 
 export function StunningHistory() {
   const [items, setItems] = useState<AnswerHistoryRow[] | null>(null);
@@ -90,7 +91,7 @@ export function StunningHistory() {
 
       {items === null ? (
         <div style={{ color: "var(--txt3)", fontSize: 12 }}>
-          <span className="spin" /> Loading from database…
+          <InlineLoader label="Loading from database…" />
         </div>
       ) : error ? (
         <div style={{ color: "var(--txt3)", fontSize: 12, padding: "16px 0" }}>
@@ -116,7 +117,7 @@ export function StunningHistory() {
                   onClick={() => void onDeleteOne(a.id)}
                   aria-label="Delete history entry"
                 >
-                  {deleting ? <span className="spin" /> : "Delete"}
+                  {deleting ? <InlineLoader /> : "Delete"}
                 </button>
               </div>
               <div className="hi-a">

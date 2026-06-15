@@ -1,0 +1,64 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Ashok Pandey | Age: 48 | Gender: Male
+Report Date: 2026-06-06 | Lab: Fortis Diagnostics, Gurugram
+
+===========================================================
+LIVER FUNCTION + METABOLIC PANEL — NAFLD MONITORING
+===========================================================
+
+LIVER FUNCTION TESTS (LFT)
+----------------------------
+SGPT (ALT):                           82 U/L        [HIGH]           Normal: 7–56 U/L
+SGOT (AST):                           68 U/L        [HIGH]           Normal: 10–40 U/L
+ALT/AST Ratio:                         1.21          [ELEVATED]       (>1.0 favors NAFLD/NASH)
+Alkaline Phosphatase (ALP):           112 U/L        [NORMAL]         Normal: 44–147 U/L
+Gamma-GT (GGT):                        88 U/L        [HIGH]           Normal: 9–48 U/L
+Total Bilirubin:                        1.1 mg/dL    [NORMAL]         Normal: 0.2–1.2 mg/dL
+Direct Bilirubin:                       0.3 mg/dL    [NORMAL]         Normal: 0.0–0.4 mg/dL
+Total Protein:                          7.2 g/dL     [NORMAL]         Normal: 6.3–8.2 g/dL
+Serum Albumin:                          3.9 g/dL     [NORMAL]         Normal: 3.5–5.0 g/dL
+
+METABOLIC
+----------
+Fasting Blood Glucose:                128 mg/dL      [HIGH]           Normal: 70–99 mg/dL
+Post-Prandial Glucose (2hr):          188 mg/dL      [HIGH]           Normal: <140 mg/dL
+HbA1c:                                  6.8 %        [HIGH]           Normal: <5.7%
+Fasting Insulin:                        28 µIU/mL    [HIGH]           Normal: 2–25 µIU/mL
+HOMA-IR:                                8.9           [HIGH]           Normal: <2.5 (significant IR)
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   242 mg/dL       [HIGH]           Normal: <200 mg/dL
+LDL Cholesterol:                     148 mg/dL       [HIGH]           Normal: <130 mg/dL
+HDL Cholesterol:                      36 mg/dL       [LOW]            Normal: >40 mg/dL (male)
+Triglycerides:                        288 mg/dL      [HIGH]           Normal: <150 mg/dL
+
+NAFLD FIBROSIS SCORE CALCULATION:
+- Age: 48 | BMI: 31.4 | Platelets: 212,000 | ALT/AST ratio: 1.21 | Albumin: 3.9 | Diabetes: YES
+- NAFLD Fibrosis Score: -0.48 (Indeterminate zone: -1.455 to 0.676)
+- FIB-4 Score: 1.44 (Indeterminate — liver biopsy or Fibroscan recommended)
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            13.8 g/dL   [NORMAL]          Normal: 13–17 g/dL
+WBC Count:                              8,800 /µL  [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                        212,000 /µL [NORMAL]          Normal: 150,000–400,000 /µL
+
+COAGULATION
+-----------
+PT-INR:                                  1.1         [NORMAL]
+Serum Ferritin:                         248 ng/mL   [BORDERLINE HIGH] Normal: 12–300 ng/mL
+
+IMAGING (ULTRASOUND ABDOMEN — SEPARATE REPORT):
+Liver: Grade 2 fatty liver (moderate echogenicity). No cirrhosis. Mild splenomegaly.
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Non-Alcoholic Fatty Liver Disease (NAFLD) — Grade 2 (ultrasound confirmed)
+- Metabolic syndrome: obesity + T2DM + dyslipidemia + HTN (Metabolic Syndrome criteria met)
+- Significant insulin resistance (HOMA-IR 8.9)
+- Indeterminate fibrosis stage — Fibroscan recommended to rule out NASH → fibrosis
+
+DOCTOR'S NOTE:
+Weight loss 7–10% of body weight is the most effective treatment. Calorie restriction (deficit 500 kcal/day). Aerobic exercise 200 min/week. Consider GLP-1 agonist (semaglutide) for combined diabetes + liver benefit. Avoid alcohol completely. Dhanurasana + Ardha Matsyendrasana yoga for liver health. Repeat LFTs in 3 months.
+
+Lab Signature: Dr. Arvind Kumar, MD (Hepatology), Fortis Hospital

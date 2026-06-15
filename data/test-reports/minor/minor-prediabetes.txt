@@ -1,0 +1,60 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Ananya Singh | Age: 34 | Gender: Female
+Report Date: 2026-06-06 | Lab: Max Diagnostics, New Delhi
+
+===========================================================
+METABOLIC PANEL — ROUTINE HEALTH CHECKUP
+===========================================================
+
+GLUCOSE METABOLISM
+-------------------
+Fasting Blood Glucose (FBG):         108 mg/dL     [BORDERLINE HIGH] Normal: 70–99 mg/dL
+Post-Prandial Glucose (2hr):         152 mg/dL     [BORDERLINE HIGH] Normal: <140 mg/dL
+HbA1c (Glycated Hemoglobin):           6.1 %        [PREDIABETES]    Normal: <5.7% | Diabetes: ≥6.5%
+Fasting Insulin:                      18 µIU/mL     [NORMAL]         Normal: 2–25 µIU/mL
+HOMA-IR:                               4.8           [BORDERLINE]     Normal: <2.5
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   212 mg/dL      [BORDERLINE]     Normal: <200 mg/dL
+LDL Cholesterol:                     128 mg/dL      [BORDERLINE]     Normal: <130 mg/dL
+HDL Cholesterol:                      48 mg/dL      [NORMAL]         Normal: >50 mg/dL (female)
+Triglycerides:                       168 mg/dL      [BORDERLINE]     Normal: <150 mg/dL
+
+KIDNEY FUNCTION
+----------------
+Serum Creatinine:                      0.9 mg/dL    [NORMAL]         Normal: 0.5–1.1 mg/dL
+eGFR (CKD-EPI):                       86 mL/min    [NORMAL]         Normal: >60 mL/min
+
+LIVER FUNCTION
+---------------
+SGPT (ALT):                           42 U/L        [BORDERLINE]     Normal: 7–56 U/L
+SGOT (AST):                           28 U/L        [NORMAL]         Normal: 10–40 U/L
+Total Bilirubin:                       0.8 mg/dL    [NORMAL]         Normal: 0.2–1.2 mg/dL
+
+THYROID
+--------
+TSH:                                   3.8 mIU/L    [NORMAL]         Normal: 0.4–4.0 mIU/L
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                           12.4 g/dL    [BORDERLINE LOW]  Normal: 12–16 g/dL (female)
+WBC Count:                             7,200 /µL   [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                       228,000 /µL  [NORMAL]          Normal: 150,000–400,000 /µL
+
+URINE ANALYSIS
+---------------
+Urine Glucose:                       Negative      [NORMAL]
+Urine Albumin:                       Trace         [BORDERLINE]     Normal: Negative
+Microalbuminuria:                     38 mg/24hr   [BORDERLINE HIGH] Normal: <30 mg/24hr
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Prediabetes (HbA1c 6.1%, FBG 108 mg/dL, 2hr PPG 152)
+- Borderline dyslipidemia — lifestyle modification sufficient at this stage
+- Mild insulin resistance (HOMA-IR 4.8)
+- Borderline microalbuminuria — recheck in 3 months
+
+DOCTOR'S NOTE:
+Lifestyle intervention recommended: Mediterranean diet, 150 min/week moderate exercise, weight management (BMI currently 27.4). No medication needed at this stage. Review HbA1c in 3 months. If HbA1c reaches 6.5%, consider metformin. Yoga and pranayama (Mandukasana, Kapalabhati) may help insulin sensitivity.
+
+Lab Signature: Dr. Pooja Sharma, MD (Internal Medicine), Max Healthcare

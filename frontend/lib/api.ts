@@ -1,4 +1,4 @@
-import type { CarePlan, DiseasePipelineResult, DiseaseSummary, ReportAnalysisResult } from "./types";
+import type { CarePlan, DiseasePipelineResult, DiseaseSummary, ReportAnalysisResult, YogaRecommendation } from "./types";
 import { apiUrl } from "./api-base";
 
 export async function fetchDiseases(): Promise<DiseaseSummary[]> {
@@ -68,4 +68,15 @@ export async function analyzeReportFile(body: {
     throw new Error(text || `Report analysis failed (${res.status})`);
   }
   return (await res.json()) as ReportAnalysisResult;
+}
+
+export async function fetchYoga(diseaseSlug: string): Promise<{ ok: boolean; result: YogaRecommendation }> {
+  const res = await fetch(apiUrl(`/api/ayurveda/yoga?disease=${encodeURIComponent(diseaseSlug)}`), {
+    cache: "no-store"
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Yoga fetch failed (${res.status})`);
+  }
+  return (await res.json()) as { ok: boolean; result: YogaRecommendation };
 }

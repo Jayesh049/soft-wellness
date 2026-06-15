@@ -46,7 +46,7 @@ export function ReportLabCatalog({ rows, lexicon }: Props) {
           overflowY: "auto",
           border: "1px solid var(--bdr)",
           borderRadius: "var(--r2)",
-          background: "rgba(0,0,0,.25)"
+          background: "var(--surface2)"
         }}
       >
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
@@ -60,14 +60,14 @@ export function ReportLabCatalog({ rows, lexicon }: Props) {
           <tbody>
             {rows.map((r) => (
               <tr key={`${r.testName}-${r.valueRaw}-${r.unit ?? ""}`}>
-                <td style={{ padding: "6px 10px", borderBottom: "1px solid rgba(255,255,255,.04)" }}>
+                <td style={{ padding: "6px 10px", borderBottom: "1px solid var(--bdr)" }}>
                   {r.testName}
                 </td>
-                <td style={{ padding: "6px 10px", borderBottom: "1px solid rgba(255,255,255,.04)" }}>
+                <td style={{ padding: "6px 10px", borderBottom: "1px solid var(--bdr)" }}>
                   {r.valueRaw}
                   {r.unit ? ` ${r.unit}` : ""}
                 </td>
-                <td style={{ padding: "6px 10px", borderBottom: "1px solid rgba(255,255,255,.04)" }}>
+                <td style={{ padding: "6px 10px", borderBottom: "1px solid var(--bdr)" }}>
                   {r.organName ?? "—"}
                 </td>
               </tr>

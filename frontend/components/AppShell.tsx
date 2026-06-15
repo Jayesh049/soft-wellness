@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { metaForPath } from "../lib/page-meta";
-import { ThemeToggle, useTheme } from "../lib/theme";
+import { ThemeSwitcher, useTheme } from "../lib/theme";
 import type { DiseaseSummary } from "../lib/types";
 import { SidebarDiseaseDropdowns } from "./SidebarDiseaseDropdowns";
+import { LOADER_IMAGE } from "./ui/Loader";
 
 const MAIN_NAV = [
   { href: "/platform", label: "Doctors & Patients", match: (p: string) => p.startsWith("/platform") },
@@ -35,8 +36,9 @@ export function AppShell({
 }) {
   const pathname = usePathname() ?? "/";
   const meta = metaForPath(pathname);
-  const { theme } = useTheme();
-  const brandIcon = theme === "light" ? "🌿" : "🧬";
+  const { meta: themeInfo } = useTheme();
+  const brandIcon = themeInfo.glyph;
+  const [brandBroken, setBrandBroken] = useState(false);
 
   return (
     <div className="stunning-app">
@@ -46,7 +48,18 @@ export function AppShell({
           <div className="sb-scan" aria-hidden />
           <div className="sb-logo">
             <Link className="brand" href="/platform">
-              <div className="brand-mark">{brandIcon}</div>
+              <div className="brand-mark">
+                {brandBroken ? (
+                  brandIcon
+                ) : (
+                  <img
+                    className="brand-photo"
+                    src={LOADER_IMAGE}
+                    alt="Dr. Jungle"
+                    onError={() => setBrandBroken(true)}
+                  />
+                )}
+              </div>
               <div>
                 <div className="brand-name">
                   Agents
@@ -91,7 +104,7 @@ export function AppShell({
               <div className="tb-sub">{meta.subtitle}</div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <ThemeToggle />
+              <ThemeSwitcher />
               <div className="tab-row" role="tablist" aria-label="Primary sections">
                 {TOP_TABS.map((tab) => {
                   const on =

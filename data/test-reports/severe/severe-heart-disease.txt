@@ -1,0 +1,65 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Arun Patel | Age: 66 | Gender: Male
+Report Date: 2026-06-06 | Lab: Narayana Health City, Bengaluru
+
+===========================================================
+CARDIAC BIOMARKERS + METABOLIC PANEL — ACUTE MI WORKUP
+===========================================================
+
+CARDIAC BIOMARKERS (URGENT)
+-----------------------------
+Troponin I (hsTnI):                  18,400 pg/mL  [CRITICAL HIGH]  Normal: <26.2 pg/mL
+Troponin T (hsTnT):                  4,200 pg/mL   [CRITICAL HIGH]  Normal: <14 pg/mL
+CK-MB (Creatine Kinase-MB):           188 U/L      [CRITICAL HIGH]  Normal: 0–25 U/L
+Total CK (Creatine Kinase):          2,840 U/L     [CRITICAL HIGH]  Normal: 38–174 U/L
+BNP (Brain Natriuretic Peptide):     2,840 pg/mL   [CRITICAL HIGH]  Normal: <100 pg/mL
+Myoglobin:                           1,480 ng/mL   [CRITICAL HIGH]  Normal: 17–106 ng/mL
+LDH (Lactate Dehydrogenase):          890 U/L      [HIGH]           Normal: 140–280 U/L
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   312 mg/dL      [HIGH]           Normal: <200 mg/dL
+LDL Cholesterol:                     214 mg/dL      [CRITICAL HIGH]  Normal: <70 mg/dL (high-risk)
+HDL Cholesterol:                      24 mg/dL      [CRITICAL LOW]   Normal: >40 mg/dL
+Triglycerides:                       398 mg/dL      [HIGH]           Normal: <150 mg/dL
+Lipoprotein(a) [Lp(a)]:              124 mg/dL      [HIGH]           Normal: <30 mg/dL
+Homocysteine:                         28.4 µmol/L   [HIGH]           Normal: 5–15 µmol/L
+Non-HDL Cholesterol:                 288 mg/dL      [CRITICAL HIGH]  Normal: <130 mg/dL
+
+INFLAMMATORY MARKERS
+---------------------
+hsCRP (High-sensitivity CRP):         18.4 mg/L    [CRITICAL HIGH]  Normal: <1.0 mg/L (low cardiac risk)
+ESR (Erythrocyte Sedimentation Rate): 88 mm/hr     [HIGH]           Normal: 0–15 mm/hr (male)
+Fibrinogen:                           680 mg/dL    [HIGH]           Normal: 200–400 mg/dL
+
+METABOLIC
+----------
+Fasting Blood Glucose:               196 mg/dL      [HIGH]           Normal: 70–99 mg/dL
+HbA1c:                                 8.4 %        [HIGH]           Normal: <5.7%
+Serum Creatinine:                      1.8 mg/dL    [HIGH]           Normal: 0.6–1.2 mg/dL
+eGFR (CKD-EPI):                       38 mL/min    [LOW]            Normal: >60 mL/min
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                           10.8 g/dL     [LOW]            Normal: 13–17 g/dL
+WBC:                                  14,200 /µL    [HIGH]           Normal: 4,000–11,000 /µL
+Neutrophils:                          88 %          [HIGH]           Normal: 40–70%
+Platelet Count:                       412,000 /µL   [HIGH]           Normal: 150,000–400,000 /µL
+
+COAGULATION
+-----------
+PT-INR:                                1.2           [NORMAL]
+D-Dimer:                              8,400 ng/mL   [CRITICAL HIGH]  Normal: <500 ng/mL
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Acute ST-Elevation Myocardial Infarction (STEMI) — anterior wall
+  (Troponin I 18,400, Troponin T 4,200 — massive myocardial necrosis)
+- Severe dyslipidemia — LDL 214, Lp(a) 124 (very high atherosclerotic risk)
+- Type 2 Diabetes — contributing to vascular disease
+- Acute kidney injury on CKD (Creatinine 1.8, eGFR 38)
+- High-grade systemic inflammation (hsCRP 18.4)
+
+DOCTOR'S NOTE:
+EMERGENCY CATH LAB ACTIVATION. PCI (percutaneous coronary intervention) within 90 minutes. High-intensity statin (rosuvastatin 40mg). Dual antiplatelet therapy (aspirin + ticagrelor). Urgent cardiac surgery consult for CABG evaluation. ICU monitoring.
+
+Lab Signature: Dr. Priya Venkatesh, MD (Cardiology), Narayana Health

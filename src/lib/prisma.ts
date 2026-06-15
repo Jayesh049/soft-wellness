@@ -14,6 +14,22 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient();
 }
 
+/** Neon cold starts can fail the first connect — retry a few times. */
+export async function ensurePrismaReady(): Promise<void> {
+  const delays = [0, 1500, 3000];
+  let last: unknown;
+  for (const waitMs of delays) {
+    if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+    try {
+      await prisma.$connect();
+      return;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
 if (
   !globalForPrisma.prisma ||
   globalForPrisma.prismaVersion !== PRISMA_CLIENT_VERSION

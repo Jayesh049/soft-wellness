@@ -165,7 +165,7 @@ function DoctorModal({ doctor, onClose }: { doctor: Doctor; onClose: () => void 
               fontSize: 12,
               color: "var(--txt2)",
               lineHeight: 1.55,
-              background: "rgba(79,209,199,.06)",
+              background: "color-mix(in srgb, var(--acc) 6%, transparent)",
               border: "1px solid var(--bdr)",
               borderRadius: "var(--r2)",
               padding: "10px 12px",

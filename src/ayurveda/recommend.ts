@@ -5,6 +5,7 @@ import { getDiseaseBySlug } from "../diseases/registry.js";
 import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
 import { synthesizeFreeLlm } from "../llm/freeLlm.js";
+import { getStaticYogaForDisease } from "./diseaseYogaKnowledge.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.AYURVEDA_TOP_K ?? "6"), 1), 20);
 const MAX_CHUNKS_SCAN = Math.min(
@@ -83,6 +84,47 @@ export type AyurvedaYogaRecommendation = {
     indexedChunksScanned: number;
   };
 };
+
+/**
+ * Instant, synchronous yoga recommendation from the static knowledge base.
+ * Works even when the Ayurveda RAG corpus has not been trained.
+ * Returns an AyurvedaYogaRecommendation shaped object for direct frontend use.
+ */
+export function getInstantYogaRecommendation(diseaseSlug: string): AyurvedaYogaRecommendation | null {
+  const entry = getStaticYogaForDisease(diseaseSlug);
+  if (!entry) return null;
+  return {
+    diseaseSlug,
+    diseaseName: entry.diseaseName,
+    intent: entry.intent,
+    asanas: entry.asanas.map((a) => ({
+      name: a.name,
+      purpose: a.purpose,
+      howTo: a.howTo,
+      duration: a.duration,
+      frequency: a.frequency
+    })),
+    pranayama: entry.pranayama.map((p) => ({
+      name: p.name,
+      purpose: p.purpose,
+      howTo: p.howTo,
+      duration: p.duration,
+      frequency: p.frequency
+    })),
+    contraindications: entry.contraindications,
+    citations: entry.sources.map((src, i) => ({
+      sourceId: `static_${diseaseSlug}_${i}`,
+      sourceTitle: src,
+      url: "",
+      quote: ""
+    })),
+    meta: {
+      llmProvider: "static-vedic-knowledge",
+      embeddingProvider: "none",
+      indexedChunksScanned: 0
+    }
+  };
+}
 
 export async function suggestAyurvedaYogaForDisease(
   diseaseSlug: string

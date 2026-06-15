@@ -1,0 +1,57 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Nalini Krishnan | Age: 56 | Gender: Female
+Report Date: 2026-06-06 | Lab: AIIMS Diagnostics, New Delhi
+
+===========================================================
+KIDNEY FUNCTION PANEL — CKD MONITORING
+===========================================================
+
+KIDNEY FUNCTION (KFT)
+----------------------
+Serum Creatinine:                      1.6 mg/dL    [HIGH]           Normal: 0.5–1.1 mg/dL (female)
+BUN (Blood Urea Nitrogen):             34 mg/dL     [BORDERLINE]     Normal: 7–25 mg/dL
+Serum Urea:                            58 mg/dL     [BORDERLINE]     Normal: 15–45 mg/dL
+Uric Acid:                              6.8 mg/dL   [BORDERLINE]     Normal: 2.5–6.2 mg/dL (female)
+eGFR (CKD-EPI):                        44 mL/min   [LOW]            Normal: >60 mL/min | CKD Stage 3a
+Serum Sodium (Na):                    138 mEq/L     [NORMAL]         Normal: 136–145 mEq/L
+Serum Potassium (K):                    4.8 mEq/L   [BORDERLINE]     Normal: 3.5–5.1 mEq/L
+Serum Phosphorus:                       4.2 mg/dL   [BORDERLINE]     Normal: 2.5–4.5 mg/dL
+Serum Calcium:                          8.8 mg/dL   [NORMAL]         Normal: 8.5–10.5 mg/dL
+
+URINE ANALYSIS
+---------------
+Urine Albumin:                       Positive 1+   [MILD]           Normal: Negative
+Urine Protein:                       Positive 1+   [MILD]
+Microalbuminuria:                     184 mg/24hr  [HIGH]           Normal: <30 mg/24hr | Microalb: 30–300
+Urine Specific Gravity:                 1.018        [NORMAL]         Normal: 1.010–1.030
+RBC in Urine:                         2–4/HPF       [MILD]           Normal: 0–2/HPF
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            11.4 g/dL   [LOW]            Normal: 12–16 g/dL (female)
+WBC Count:                              7,200 /µL  [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                        218,000 /µL [NORMAL]          Normal: 150,000–400,000 /µL
+
+METABOLIC
+----------
+Fasting Blood Glucose:                148 mg/dL     [HIGH]           Normal: 70–99 mg/dL
+HbA1c:                                  7.8 %       [HIGH]           Normal: <5.7%
+Total Cholesterol:                    214 mg/dL     [BORDERLINE]     Normal: <200 mg/dL
+LDL Cholesterol:                      128 mg/dL     [BORDERLINE]     Normal: <100 mg/dL (diabetic target)
+
+PARATHYROID
+-----------
+PTH (Parathyroid Hormone):             92 pg/mL    [HIGH]           Normal: 15–65 pg/mL
+25-OH Vitamin D:                       14 ng/mL    [DEFICIENT]      Normal: 30–100 ng/mL
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Chronic Kidney Disease Stage 3a (eGFR 44 — moderately reduced)
+- Diabetic Nephropathy — microalbuminuria 184 mg/24hr
+- Secondary hyperparathyroidism (PTH 92) with Vitamin D deficiency
+- Renal anemia — Hb 11.4
+- T2DM — suboptimally controlled (HbA1c 7.8%)
+
+DOCTOR'S NOTE:
+Continue ACE inhibitor (enalapril) for proteinuria. Vitamin D3 60,000 IU once/week for 8 weeks, then maintenance. Cinacalcet or low-phosphorus diet for hyperparathyroidism. Target HbA1c <7.5% in CKD. Avoid NSAIDs and nephrotoxic contrast. Nephrologist review every 3 months. Sheetali + Ardha Matsyendrasana for kidney health.
+
+Lab Signature: Dr. Sunita Gupta, MD (Nephrology), AIIMS New Delhi

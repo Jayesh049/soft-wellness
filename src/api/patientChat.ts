@@ -237,11 +237,13 @@ async function callAnthropic(
   history: ChatTurn[],
   message: string
 ): Promise<string> {
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured");
   const model = process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-4-5-20251001";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
-      "x-api-key": process.env.ANTHROPIC_API_KEY!,
+      "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
     },
@@ -272,7 +274,8 @@ async function callGemini(
   history: ChatTurn[],
   message: string
 ): Promise<string> {
-  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)!.trim();
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)?.trim();
+  if (!key) throw new Error("GEMINI_API_KEY (or GOOGLE_API_KEY) is not configured");
   const model = process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-2.0-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 

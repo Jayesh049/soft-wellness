@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/lib/api-base";
+import { InlineLoader } from "../ui/Loader";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -142,7 +143,7 @@ export function StunningPatientChat() {
           <div className="cmsg">
             <div className="cav ai">🧬</div>
             <div className="cbub" style={{ color: "var(--txt3)" }}>
-              <span className="spin" /> Thinking…
+              <InlineLoader label="Thinking…" />
             </div>
           </div>
         ) : null}

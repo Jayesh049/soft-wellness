@@ -12,6 +12,12 @@ export type LabCatalogRow = {
   organName?: string;
   elementKey?: string;
   elementName?: string;
+  /** Lab's OWN printed reference range (preferred over built-in when present). */
+  refLow?: number;
+  refHigh?: number;
+  refText?: string;
+  /** Flag printed by the lab itself. */
+  printedFlag?: "H" | "L";
 };
 
 export function buildLabCatalog(text: string): LabCatalogRow[] {
@@ -35,7 +41,11 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
       organSlug: el?.organSlug,
       organName: el?.organName,
       elementKey: el?.key,
-      elementName: el?.name
+      elementName: el?.name,
+      refLow: row.refLow,
+      refHigh: row.refHigh,
+      refText: row.refText,
+      printedFlag: row.printedFlag
     });
   }
 

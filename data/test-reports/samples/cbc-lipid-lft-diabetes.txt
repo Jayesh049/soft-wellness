@@ -1,0 +1,23 @@
+PERSONAL HEALTH SMART REPORT
+Name: Demo Patient    Sex: Male    Age: 32
+National Reference Lab
+
+COMPLETE BLOOD COUNT
+Hemoglobin 11.2 g/dL 13.0 - 17.0
+Total Leucocyte Count 7500 cells/cu.mm 4000 - 11000
+Platelet Count 250000 /cumm 150000 - 410000
+
+LIPID PROFILE
+Total Cholesterol 245 mg/dL < 200
+LDL Cholesterol 165 mg/dL < 100
+HDL Cholesterol 38 mg/dL > 40
+Triglycerides 210 mg/dL < 150
+
+LIVER FUNCTION TEST
+ALT (SGPT) 78 U/L 7 - 56
+AST (SGOT) 64 U/L 8 - 48
+Total Bilirubin 0.9 mg/dL 0.1 - 1.2
+
+DIABETES PROFILE
+HbA1c 6.4 % < 5.7
+Fasting Glucose 118 mg/dL 70 - 99

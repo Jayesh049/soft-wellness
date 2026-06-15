@@ -116,61 +116,128 @@ export function demoOrganReport(): OrganReport {
   };
 }
 
-/** Demo payload matching agents_assemble_stunning_ui.html */
+const STD_CITE = [
+  { sourceId: "standard-ranges", sourceTitle: "Standard clinical reference ranges (Mayo Clinic, ADA, WHO)", url: "" }
+];
+
+/** Demo payload — a realistic multi-panel report with genuine reference flags. */
 export function demoReportResult(): ReportAnalysisResult {
+  const medicalAnalysis: ReportAnalysisResult["medicalAnalysis"] = [
+    {
+      elementKey: "alt", elementName: "ALT (SGPT)", organSlug: "liver", organName: "Liver",
+      organMechanism: "The liver filters blood and processes nutrients; these enzymes reveal how well its cells are working.",
+      measuredValue: 78, measuredUnit: "U/L", referenceText: "7-56 U/L", flag: "H", status: "high",
+      whatItMeans: "Your ALT is 78 U/L, above the healthy range (7-56 U/L). Mildly raised liver enzymes often reflect fatty liver.",
+      howToFix: ["30 min brisk walking 5×/week", "Cut sugar and alcohol", "Lose 5-10% body weight if overweight", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "ast", elementName: "AST (SGOT)", organSlug: "liver", organName: "Liver",
+      organMechanism: "AST is found in liver and muscle cells; elevation suggests cell stress.",
+      measuredValue: 64, measuredUnit: "U/L", referenceText: "8-48 U/L", flag: "H", status: "high",
+      whatItMeans: "Your AST is 64 U/L, above the healthy range (8-48 U/L), consistent with mild liver strain.",
+      howToFix: ["Aerobic exercise 150 min/week", "Avoid alcohol and unnecessary painkillers", "Stay well hydrated", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "bilirubin", elementName: "Total Bilirubin", organSlug: "liver", organName: "Liver",
+      organMechanism: "Bilirubin is waste from old red cells, cleared by the liver.",
+      measuredValue: 0.9, measuredUnit: "mg/dL", referenceText: "0.1-1.2 mg/dL", flag: "", status: "normal",
+      whatItMeans: "Your Total Bilirubin is 0.9 mg/dL, within the healthy range (0.1-1.2 mg/dL).",
+      howToFix: ["Maintain your current diet and lifestyle.", "Continue routine check-ups."],
+      urgency: "routine", citations: STD_CITE
+    },
+    {
+      elementKey: "hba1c", elementName: "HbA1c", organSlug: "pancreas", organName: "Pancreas & Blood Sugar",
+      organMechanism: "HbA1c reflects average blood sugar over ~3 months.",
+      measuredValue: 6.4, measuredUnit: "%", referenceText: "< 5.7 %", flag: "H", status: "high",
+      whatItMeans: "Your HbA1c is 6.4%, above the healthy range (< 5.7%). 5.7-6.4% is the prediabetes range (ADA).",
+      howToFix: ["Aerobic + resistance exercise", "Low-GI, portion-controlled diet", "Gradual weight loss", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "fasting-glucose", elementName: "Fasting Glucose", organSlug: "pancreas", organName: "Pancreas & Blood Sugar",
+      organMechanism: "Fasting glucose shows your baseline blood sugar.",
+      measuredValue: 118, measuredUnit: "mg/dL", referenceText: "70-99 mg/dL", flag: "H", status: "high",
+      whatItMeans: "Your Fasting Glucose is 118 mg/dL, above the healthy range (70-99 mg/dL). 100-125 is impaired fasting glucose (ADA).",
+      howToFix: ["Walk 10-15 min after meals", "Reduce sugary drinks and refined carbs", "Strength training 2-3×/week", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "ldl", elementName: "LDL Cholesterol", organSlug: "heart", organName: "Heart & Blood Vessels",
+      organMechanism: "LDL is the 'bad' cholesterol that can clog arteries.",
+      measuredValue: 165, measuredUnit: "mg/dL", referenceText: "< 100 mg/dL", flag: "H", status: "high",
+      whatItMeans: "Your LDL is 165 mg/dL, above the healthy range (< 100 mg/dL), which raises cardiovascular risk.",
+      howToFix: ["150 min/week aerobic exercise", "Eat oats, nuts and soluble fibre", "Cut trans/saturated fats", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "triglycerides", elementName: "Triglycerides", organSlug: "heart", organName: "Heart & Blood Vessels",
+      organMechanism: "Triglycerides are blood fats.",
+      measuredValue: 210, measuredUnit: "mg/dL", referenceText: "< 150 mg/dL", flag: "H", status: "high",
+      whatItMeans: "Your Triglycerides are 210 mg/dL, above the healthy range (< 150 mg/dL).",
+      howToFix: ["Reduce sugar and refined carbs", "Exercise regularly", "Limit alcohol", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "hdl", elementName: "HDL Cholesterol", organSlug: "heart", organName: "Heart & Blood Vessels",
+      organMechanism: "HDL is the 'good' cholesterol that clears fat from arteries.",
+      measuredValue: 38, measuredUnit: "mg/dL", referenceText: "> 40 mg/dL (male)", flag: "L", status: "low",
+      whatItMeans: "Your HDL is 38 mg/dL, below the protective level (> 40 mg/dL for men).",
+      howToFix: ["Regular aerobic exercise", "Use healthy fats (olive oil, nuts)", "Quit smoking", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    },
+    {
+      elementKey: "creatinine", elementName: "Creatinine", organSlug: "kidney", organName: "Kidneys",
+      organMechanism: "Creatinine is muscle waste cleared only by the kidneys.",
+      measuredValue: 1.0, measuredUnit: "mg/dL", referenceText: "0.74-1.35 mg/dL (male)", flag: "", status: "normal",
+      whatItMeans: "Your Creatinine is 1.0 mg/dL, within the healthy range — kidney filtration looks normal.",
+      howToFix: ["Maintain your current diet and lifestyle.", "Continue routine check-ups."],
+      urgency: "routine", citations: STD_CITE
+    },
+    {
+      elementKey: "hemoglobin", elementName: "Hemoglobin", organSlug: "blood", organName: "Blood & Bone Marrow",
+      organMechanism: "Hemoglobin carries oxygen around the body.",
+      measuredValue: 11.2, measuredUnit: "g/dL", referenceText: "13-17 g/dL (male)", flag: "L", status: "low",
+      whatItMeans: "Your Hemoglobin is 11.2 g/dL, below the healthy range (13-17 g/dL for men) — this suggests anemia.",
+      howToFix: ["Iron-rich foods (spinach, legumes, lean meat)", "Pair iron with vitamin C", "Treat any source of blood loss", "When to see a doctor: discuss this result within 1–2 weeks."],
+      urgency: "soon", citations: STD_CITE
+    }
+  ];
+
+  const labCatalog: ReportAnalysisResult["labCatalog"] = medicalAnalysis.map((a) => ({
+    testName: a.elementName,
+    value: a.measuredValue ?? 0,
+    valueRaw: String(a.measuredValue ?? ""),
+    unit: a.measuredUnit,
+    organSlug: a.organSlug,
+    organName: a.organName,
+    elementKey: a.elementKey,
+    elementName: a.elementName,
+    refText: a.referenceText,
+    printedFlag: a.flag === "H" ? "H" : a.flag === "L" ? "L" : undefined
+  }));
+
   return {
     extracted: {
       charCount: 49967,
-      pages: 26,
+      pages: 4,
       textPreview:
-        "PERSONAL HEALTH SMART REPORT\nPrepared for Jayesh Kumar Singh\nBasic Info — Male / 25 Yrs\nSample collection date 06/01/2026\nNational Reference Lab, Delhi\n"
+        "PERSONAL HEALTH SMART REPORT\nName: Demo Patient\nSex: Male  Age: 25\nNational Reference Lab\nCBC · Lipid · LFT · Diabetes panel\n"
     },
     detectedDiseases: [
-      {
-        slug: "liver-disease",
-        name: "Liver disease (clinical)",
-        score: 1.0,
-        evidence: ["alt", "ast", "bilirubin", "cirrhosis", "hepatitis", "fatty liver"],
-        evidenceSnippets: []
-      },
-      {
-        slug: "diabetes",
-        name: "Diabetes risk (clinical)",
-        score: 0.8,
-        evidence: ["diabetes", "hbA1c", "a1c"],
-        evidenceSnippets: []
-      },
-      {
-        slug: "tuberculosis",
-        name: "Tuberculosis (chest X-ray)",
-        score: 0.65,
-        evidence: ["tuberculosis", "tb"],
-        evidenceSnippets: []
-      },
-      {
-        slug: "heart-disease",
-        name: "Heart disease risk",
-        score: 0.65,
-        evidence: ["cad", "ascvd"],
-        evidenceSnippets: []
-      },
-      {
-        slug: "kidney-disease",
-        name: "Chronic kidney disease",
-        score: 0.65,
-        evidence: ["creatinine", "proteinuria"],
-        evidenceSnippets: []
-      }
+      { slug: "heart-disease", name: "Heart disease risk", score: 0.55, evidence: ["LDL 165 mg/dL high (≥ 160)", "Triglycerides 210 mg/dL high (≥ 200)", "HDL 38 mg/dL low (< 40)"], evidenceSnippets: [] },
+      { slug: "liver-disease", name: "Liver disease (clinical)", score: 0.5, evidence: ["ALT 78 U/L elevated (> 56)", "AST 64 U/L elevated (> 48)"], evidenceSnippets: [] },
+      { slug: "diabetes", name: "Diabetes / prediabetes", score: 0.45, evidence: ["HbA1c 6.4% in 5.7–6.4% (prediabetes, ADA)", "Fasting glucose 118 mg/dL in 100–125 (IFG, ADA)"], evidenceSnippets: [] }
     ],
-    primaryDisease: {
-      slug: "liver-disease",
-      name: "Liver disease (clinical)",
-      score: 1.0,
-      evidence: [],
-      evidenceSnippets: []
-    },
+    primaryDisease: { slug: "heart-disease", name: "Heart disease risk", score: 0.55, evidence: [], evidenceSnippets: [] },
     carePlan: null,
+    medicalAnalysis,
+    labCatalog,
     organReport: demoOrganReport(),
-    notes: ["Demo data — start backend for live PDF analysis."]
+    notes: [
+      "Demo data — start the backend for live PDF analysis.",
+      "Lab values are flagged against reference ranges. Flags are educational, not a diagnosis."
+    ]
   };
 }

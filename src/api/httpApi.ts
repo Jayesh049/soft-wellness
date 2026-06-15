@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { listDiseases, runDiseasePipeline } from "../diseases/registry.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
@@ -266,7 +268,7 @@ export async function handleApiRequest(
         sendJson(res, 400, { error: "Missing diseaseSlug." });
         return true;
       }
-      const out = answerQ2HomeRemediesThenDoctors(slug);
+      const out = await answerQ2HomeRemediesThenDoctors(slug);
       persistAnswerSafe({ source: AnswerSource.MANUAL_Q2, payload: out });
       sendJson(res, 200, out);
     } catch (e: any) {
@@ -289,7 +291,7 @@ export async function handleApiRequest(
         sendJson(res, 400, { error: "stage must be 1, 2, or 3." });
         return true;
       }
-      const out = answerQ3DoctorsForStage(slug, st as 1 | 2 | 3);
+      const out = await answerQ3DoctorsForStage(slug, st as 1 | 2 | 3);
       persistAnswerSafe({ source: AnswerSource.MANUAL_Q3, payload: out });
       sendJson(res, 200, out);
     } catch (e: any) {
@@ -396,7 +398,7 @@ export async function handleApiRequest(
   if (req.method === "GET" && carePlanMatch) {
     const slug = carePlanMatch[1]!;
     try {
-      const plan = buildCarePlan(slug);
+      const plan = await buildCarePlan(slug);
       sendJson(res, 200, plan);
     } catch (e: any) {
       sendJson(res, 404, { error: e?.message ? String(e.message) : "Care plan not available." });
@@ -430,7 +432,7 @@ export async function handleApiRequest(
         shouldAttachCarePlan(detection.classification, detection.riskLevel)
       ) {
         try {
-          carePlan = buildCarePlan(slug);
+          carePlan = await buildCarePlan(slug);
         } catch {
           carePlan = null;
         }
@@ -439,6 +441,34 @@ export async function handleApiRequest(
     } catch (e: any) {
       sendJson(res, 400, { error: e?.message ? String(e.message) : "Prediction failed." });
     }
+    return true;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/ml/status") {
+    const root = process.cwd();
+    const MODEL_SPECS = [
+      { id: "diabetes-lr", label: "Diabetes LR (logistic regression)", category: "clinical", path: "data/clinical/diabetes-lr.json", trainCmd: "npm run ml:train-diabetes", notes: "Trains on PIMA Indian dataset. Required for diabetes risk scoring." },
+      { id: "tb-sklearn", label: "Tuberculosis sklearn pipeline", category: "clinical", path: "data/tuberculosis/tb2_sklearn_pipeline.joblib", trainCmd: "npm run ml:train-tb", notes: "sklearn pipeline for TB detection. Falls back to keyword lexicon if absent." },
+      { id: "tb-lexicon", label: "TB keyword lexicon (fast fallback)", category: "clinical", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run ml:train-tb-lexicon", notes: "Pre-trained keyword weights for TB detection. Used as fallback." },
+      { id: "report-lexicon", label: "Report lab lexicon", category: "clinical", path: "data/report/report-lexicon.json", trainCmd: "npm run train:report:corpus", notes: "Enables organ-element detection from uploaded lab reports." },
+      { id: "corpus-aggregate", label: "Corpus organ aggregate", category: "corpus", path: "data/report/corpus-organ-aggregate.json", trainCmd: "npm run train:report:corpus", notes: "Pre-aggregated organ data for instant report analysis. Optional enrichment." },
+      { id: "corpus-index", label: "RAG corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Vector index for RAG-enhanced report explanations." },
+      { id: "imaging-download", label: "Imaging datasets (COVID/pneumonia)", category: "imaging", path: "data/imaging/download_summary.json", trainCmd: "npm run ml:download-imaging", notes: "Chest X-ray datasets for pneumonia and COVID detection." },
+      { id: "parkinson-signal", label: "Parkinson's acoustic predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "Heuristic acoustic feature scoring. Always available." },
+      { id: "sleep-apnea-signal", label: "Sleep apnea STOP-BANG predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "STOP-BANG questionnaire scoring. Always available." }
+    ];
+
+    const models = MODEL_SPECS.map((m) => ({
+      id: m.id,
+      label: m.label,
+      category: m.category,
+      trained: m.path === "" ? true : existsSync(join(root, m.path)),
+      path: m.path || "(built-in)",
+      trainCmd: m.trainCmd,
+      notes: m.notes
+    }));
+
+    sendJson(res, 200, { models, checkedAt: new Date().toISOString() });
     return true;
   }
 

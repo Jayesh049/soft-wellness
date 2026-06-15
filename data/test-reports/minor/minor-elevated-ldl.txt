@@ -1,0 +1,57 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Rajiv Joshi | Age: 46 | Gender: Male
+Report Date: 2026-06-06 | Lab: Manipal Diagnostics, Bengaluru
+
+===========================================================
+LIPID PROFILE + CARDIOVASCULAR RISK PANEL
+===========================================================
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   238 mg/dL      [HIGH]           Normal: <200 mg/dL
+LDL Cholesterol:                     162 mg/dL      [HIGH]           Normal: <130 mg/dL
+HDL Cholesterol:                      42 mg/dL      [BORDERLINE]     Normal: >40 mg/dL (male)
+VLDL Cholesterol:                     34 mg/dL      [BORDERLINE]     Normal: <30 mg/dL
+Triglycerides:                       168 mg/dL      [BORDERLINE]     Normal: <150 mg/dL
+Non-HDL Cholesterol:                 196 mg/dL      [HIGH]           Normal: <160 mg/dL
+LDL/HDL Ratio:                         3.86          [HIGH]           Normal: <3.5
+
+CARDIOVASCULAR RISK MARKERS
+-----------------------------
+hsCRP (High-sensitivity CRP):          2.4 mg/L     [MODERATE RISK]  Normal: <1.0 mg/L (low); 1–3 intermediate
+Homocysteine:                         16.8 µmol/L   [BORDERLINE HIGH] Normal: 5–15 µmol/L
+
+METABOLIC
+----------
+Fasting Blood Glucose:                 96 mg/dL     [NORMAL]         Normal: 70–99 mg/dL
+HbA1c:                                  5.5 %       [NORMAL]         Normal: <5.7%
+Serum Creatinine:                       1.0 mg/dL   [NORMAL]         Normal: 0.6–1.2 mg/dL
+
+LIVER FUNCTION
+---------------
+SGPT (ALT):                            38 U/L       [NORMAL]         Normal: 7–56 U/L
+SGOT (AST):                            26 U/L       [NORMAL]         Normal: 10–40 U/L
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            15.2 g/dL   [NORMAL]          Normal: 13–17 g/dL (male)
+WBC Count:                              7,600 /µL  [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                        298,000 /µL [NORMAL]          Normal: 150,000–400,000 /µL
+
+THYROID
+--------
+TSH:                                    1.8 mIU/L  [NORMAL]          Normal: 0.4–4.0 mIU/L
+
+10-YEAR ASCVD RISK (ACC/AHA Pooled Cohort):          8.2%   [MODERATE]   (<5%: low; 5–7.5%: borderline; 7.5–20%: intermediate)
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Hypercholesterolemia — elevated LDL 162 mg/dL
+- Borderline hypertriglyceridemia
+- Intermediate 10-year ASCVD risk (8.2%) — statin indicated per AHA guidelines
+- Borderline hyperhomocysteinemia — folate/B12 supplementation advised
+- No diabetes, no HTN, no CKD
+
+DOCTOR'S NOTE:
+Start low-to-moderate intensity statin (atorvastatin 10–20mg or rosuvastatin 10mg). Dietary counseling: reduce saturated fat (<7% calories), increase omega-3 (fatty fish, flaxseed), increase fiber (oats, psyllium). Aerobic exercise 150 min/week. Folate 1mg/day for homocysteine. Re-check lipid panel in 6 weeks. Target LDL <100 mg/dL.
+
+Lab Signature: Dr. Suresh Kamath, MD (Internal Medicine), Manipal Hospitals

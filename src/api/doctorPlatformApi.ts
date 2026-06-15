@@ -6,7 +6,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { prisma } from "../lib/prisma.js";
+import { ensurePrismaReady, prisma } from "../lib/prisma.js";
+import { userFacingDbError } from "../lib/prismaErrors.js";
 import {
   isJwtSecretConfigured,
   signPending2faToken,
@@ -29,6 +30,26 @@ import { sendSignupConfirmationEmail } from "../lib/platformEmail.js";
 
 const SALT_ROUNDS = 10;
 const digilockerStateToUser = new Map<string, string>();
+
+// Simple in-memory rate limiter: max 10 attempts per IP per 15-minute window
+const authAttempts = new Map<string, { count: number; windowStart: number }>();
+const AUTH_RATE_LIMIT = 10;
+const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
+
+function isRateLimited(req: IncomingMessage): boolean {
+  const ip =
+    (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ||
+    req.socket.remoteAddress ||
+    "unknown";
+  const now = Date.now();
+  const entry = authAttempts.get(ip);
+  if (!entry || now - entry.windowStart > AUTH_RATE_WINDOW_MS) {
+    authAttempts.set(ip, { count: 1, windowStart: now });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > AUTH_RATE_LIMIT;
+}
 
 /** Tags shown in the “Post your question” modal — stored on DiseasePost.tags (PostgreSQL text[]). */
 const ALLOWED_POST_TAGS = [
@@ -67,24 +88,20 @@ type PatientProfileFields = {
 
 /** Save patient row — raw SQL fallback if Prisma client was not regenerated after migration. */
 async function persistPatientProfile(userId: string, fields: PatientProfileFields): Promise<void> {
-  const existing = await prisma.platformPatient.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
-  if (!existing) {
-    await prisma.platformPatient.create({
-      data: {
+  try {
+    await prisma.platformPatient.upsert({
+      where: { userId },
+      create: {
         userId,
+        age: fields.age,
+        bloodGroup: fields.bloodGroup,
+        city: fields.city,
+        languages: fields.languages,
+        medications: fields.medications,
         conditions: fields.conditions,
         allergies: fields.allergies,
       },
-    });
-  }
-
-  try {
-    await prisma.platformPatient.update({
-      where: { userId },
-      data: {
+      update: {
         age: fields.age,
         bloodGroup: fields.bloodGroup,
         city: fields.city,
@@ -95,20 +112,22 @@ async function persistPatientProfile(userId: string, fields: PatientProfileField
       },
     });
   } catch (e) {
+    // Fallback for older Prisma clients missing the languages column
     const msg = e instanceof Error ? e.message : String(e);
     if (!msg.includes("Unknown argument") && !msg.includes("languages")) {
       throw e;
     }
     await prisma.$executeRawUnsafe(
-      `UPDATE "PlatformPatient"
+      `INSERT INTO "PlatformPatient" ("userId", age, "bloodGroup", city, languages, medications, conditions, allergies)
+       VALUES ($8, $1, $2, $3, $4, $5, $6::text[], $7::text[])
+       ON CONFLICT ("userId") DO UPDATE
        SET age = $1,
            "bloodGroup" = $2,
            city = $3,
            languages = $4,
            medications = $5,
            conditions = $6::text[],
-           allergies = $7::text[]
-       WHERE "userId" = $8`,
+           allergies = $7::text[]`,
       fields.age,
       fields.bloodGroup,
       fields.city,
@@ -121,10 +140,15 @@ async function persistPatientProfile(userId: string, fields: PatientProfileField
   }
 }
 
+const PLATFORM_CORS_ORIGIN = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || "*";
+
 function setCors(res: ServerResponse) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Origin", PLATFORM_CORS_ORIGIN);
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+  if (PLATFORM_CORS_ORIGIN !== "*") {
+    res.setHeader("Vary", "Origin");
+  }
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
@@ -324,6 +348,10 @@ export async function handleDoctorPlatformRequest(
   try {
     // ── POST /auth/register ─────────────────────────────────────────────
     if (req.method === "POST" && path === "/auth/register") {
+      if (isRateLimited(req)) {
+        sendJson(res, 429, { ok: false, error: "Too many attempts. Please try again later." });
+        return true;
+      }
       const body = await readBody<{
         email: string;
         password: string;
@@ -339,10 +367,25 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "email, password, name, role required" });
         return true;
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+        sendJson(res, 400, { ok: false, error: "Invalid email address" });
+        return true;
+      }
+      if (body.password.length < 8) {
+        sendJson(res, 400, { ok: false, error: "Password must be at least 8 characters" });
+        return true;
+      }
 
       const existing = await prisma.platformUser.findUnique({ where: { email: body.email } });
       if (existing) {
-        sendJson(res, 400, { ok: false, error: "Email already registered" });
+        // Return 201 shape (not an error) so the email existence is not revealed to callers.
+        // A real signup confirmation email is the correct signal to the legitimate owner.
+        sendJson(res, 201, {
+          ok: true,
+          step: "registered",
+          message: "If this email is new, your account has been created. Check your inbox.",
+          email: body.email,
+        });
         return true;
       }
 
@@ -376,6 +419,10 @@ export async function handleDoctorPlatformRequest(
 
     // ── POST /auth/login ────────────────────────────────────────────────
     if (req.method === "POST" && path === "/auth/login") {
+      if (isRateLimited(req)) {
+        sendJson(res, 429, { ok: false, error: "Too many attempts. Please try again later." });
+        return true;
+      }
       const body = await readBody<{ email: string; password: string }>(req);
       if (!body?.email || !body.password) {
         sendJson(res, 400, { ok: false, error: "email and password required" });
@@ -528,13 +575,22 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/auth/2fa/enable") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      const body = await readBody<{ code: string }>(req);
-      if (!body?.code) {
-        sendJson(res, 400, { ok: false, error: "code required" });
+      const body = await readBody<{ code: string; password: string }>(req);
+      if (!body?.code || !body.password) {
+        sendJson(res, 400, { ok: false, error: "code and current password required" });
         return true;
       }
       const user = await prisma.platformUser.findUnique({ where: { id: auth.userId } });
-      if (!user?.totpSecret || !verifyTotpCode(user.totpSecret, body.code)) {
+      if (!user) {
+        sendJson(res, 401, { ok: false, error: "User not found" });
+        return true;
+      }
+      // Require password confirmation to prevent session-hijack → lockout
+      if (user.passwordHash && !(await bcrypt.compare(body.password, user.passwordHash))) {
+        sendJson(res, 403, { ok: false, error: "Incorrect password" });
+        return true;
+      }
+      if (!user.totpSecret || !verifyTotpCode(user.totpSecret, body.code)) {
         sendJson(res, 400, { ok: false, error: "Invalid code — try again" });
         return true;
       }
@@ -705,6 +761,14 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "title and body required" });
         return true;
       }
+      if (body.title.trim().length > 200) {
+        sendJson(res, 400, { ok: false, error: "title must be 200 characters or fewer" });
+        return true;
+      }
+      if (body.body.trim().length > 5000) {
+        sendJson(res, 400, { ok: false, error: "body must be 5000 characters or fewer" });
+        return true;
+      }
       const tags = normalizePostTags(body.tags);
       if (tags.length === 0) {
         sendJson(res, 400, { ok: false, error: "Select at least one tag" });
@@ -745,6 +809,10 @@ export async function handleDoctorPlatformRequest(
       const body = await readBody<{ body: string }>(req);
       if (!body?.body?.trim()) {
         sendJson(res, 400, { ok: false, error: "comment body required" });
+        return true;
+      }
+      if (body.body.trim().length > 2000) {
+        sendJson(res, 400, { ok: false, error: "comment must be 2000 characters or fewer" });
         return true;
       }
       const comment = await prisma.postComment.create({
@@ -799,6 +867,10 @@ export async function handleDoctorPlatformRequest(
       const body = await readBody<{ body: string }>(req);
       if (!body?.body?.trim()) {
         sendJson(res, 400, { ok: false, error: "body required" });
+        return true;
+      }
+      if (body.body.trim().length > 2000) {
+        sendJson(res, 400, { ok: false, error: "reply must be 2000 characters or fewer" });
         return true;
       }
 
@@ -937,21 +1009,39 @@ export async function handleDoctorPlatformRequest(
       });
 
       if (!consult) {
-        consult = await prisma.consultation.create({
-          data: {
-            user1Id: auth.userId,
-            user2Id: body.otherUserId,
-            status: "REQUESTED",
-            requestedById: auth.userId,
-            requestPostId: body.postId,
-            requestReplyId: body.replyId
-          },
-          include: {
-            messages: true,
-            user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
-            user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
-          },
-        });
+        try {
+          consult = await prisma.consultation.create({
+            data: {
+              user1Id: auth.userId,
+              user2Id: body.otherUserId,
+              status: "REQUESTED",
+              requestedById: auth.userId,
+              requestPostId: body.postId,
+              requestReplyId: body.replyId
+            },
+            include: {
+              messages: true,
+              user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+              user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+            },
+          });
+        } catch {
+          // Concurrent request already created the consultation — re-fetch it
+          consult = await prisma.consultation.findFirst({
+            where: {
+              OR: [
+                { user1Id: auth.userId, user2Id: body.otherUserId },
+                { user1Id: body.otherUserId, user2Id: auth.userId },
+              ],
+            },
+            include: {
+              messages: { orderBy: { sentAt: "asc" }, take: 80 },
+              user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+              user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+            },
+          });
+          if (!consult) throw new Error("Failed to create or find consultation");
+        }
       }
 
       sendJson(res, 200, { ok: true, consultation: consult });
@@ -1657,7 +1747,7 @@ export async function handleDoctorPlatformRequest(
     console.error("[doctorPlatformApi]", e);
     sendJson(res, 500, {
       ok: false,
-      error: e instanceof Error ? e.message : "Platform API error",
+      error: userFacingDbError(e),
     });
     return true;
   }

@@ -1,0 +1,95 @@
+/**
+ * Per-disease accuracy report for the DETERMINISTIC pipelines (clinical + lab).
+ * Run:  npx tsx scripts/eval-disease-accuracy.ts   (or: npm run eval:disease)
+ *
+ * Two kinds of labeled cases:
+ *   • report cases  — lab-report TEXT → analyzeReportText → expected disease detected
+ *   • form cases    — clinical fields → calculateClinicalRisk → expected band
+ *
+ * Clinical + lab paths are deterministic, so this should report 100%. Imaging ML
+ * accuracy is measured separately by ml/scripts/eval_imaging.py (never 100%).
+ */
+
+import { analyzeReportText } from "../src/report/analyzeReport.js";
+import { calculateClinicalRisk } from "../src/diseases/riskCalculator.js";
+
+type Level = "low" | "medium" | "high";
+const RANK: Record<Level, number> = { low: 0, medium: 1, high: 2 };
+
+const reportCases: Array<{ name: string; slug: string; minLevel: Level; text: string }> = [
+  {
+    name: "Liver — high ALT/AST",
+    slug: "liver-disease",
+    minLevel: "medium",
+    text: "LIVER FUNCTION TEST\nALT (SGPT) 130 U/L 7 - 56\nAST (SGOT) 165 U/L 8 - 48\nTotal Bilirubin 2.4 mg/dL 0.1 - 1.2"
+  },
+  {
+    name: "Diabetes — HbA1c 8.2%",
+    slug: "diabetes",
+    minLevel: "high",
+    text: "DIABETES PROFILE\nHbA1c 8.2 % < 5.7\nFasting Glucose 168 mg/dL 70 - 99"
+  },
+  {
+    name: "Kidney — high creatinine / low eGFR",
+    slug: "kidney-disease",
+    minLevel: "medium",
+    text: "KIDNEY FUNCTION TEST\nSerum Creatinine 2.6 mg/dL 0.6 - 1.3\neGFR 34 mL/min 90 - 120\nUrea 58 mg/dL 7 - 20"
+  },
+  {
+    name: "Heart — high LDL, low HDL, high TG",
+    slug: "heart-disease",
+    minLevel: "medium",
+    text: "LIPID PROFILE\nLDL Cholesterol 192 mg/dL < 100\nHDL Cholesterol 28 mg/dL > 40\nTriglycerides 265 mg/dL < 150\nTotal Cholesterol 268 mg/dL < 200"
+  }
+];
+
+const formCases: Array<{ name: string; slug: string; form: Record<string, unknown>; expectClass?: string; expectLevel?: Level }> = [
+  { name: "Hypertension — 185/120", slug: "hypertension", form: { systolic: 185, diastolic: 120 }, expectClass: "hypertensive_crisis", expectLevel: "high" },
+  { name: "Hypertension — 118/75", slug: "hypertension", form: { systolic: 118, diastolic: 75 }, expectClass: "normal_bp", expectLevel: "low" },
+  { name: "Diabetes — HbA1c 7.4", slug: "diabetes", form: { hba1c: 7.4 }, expectClass: "diabetes_likely", expectLevel: "high" },
+  { name: "Kidney — eGFR 40", slug: "kidney-disease", form: { egfr: 40 }, expectClass: "ckd_likely", expectLevel: "high" },
+  { name: "Stroke — age 80 + AFib", slug: "stroke", form: { age: 80, afib: true, hypertension: true, diabetic: true }, expectLevel: "high" },
+  { name: "Liver — ALT130/AST160", slug: "liver-disease", form: { alt: 130, ast: 160, bilirubin: 2.5, albumin: 3.0 }, expectLevel: "high" }
+];
+
+let total = 0;
+let passed = 0;
+const byDisease = new Map<string, { pass: number; total: number }>();
+function tally(slug: string, ok: boolean) {
+  total++;
+  if (ok) passed++;
+  const d = byDisease.get(slug) ?? { pass: 0, total: 0 };
+  d.total++;
+  if (ok) d.pass++;
+  byDisease.set(slug, d);
+}
+
+console.log("\nDeterministic disease accuracy\n" + "-".repeat(60));
+
+for (const c of reportCases) {
+  const res = analyzeReportText(c.text);
+  const hit = res.detectedDiseases.find((h) => h.slug === c.slug);
+  const ok = !!hit && RANK[(hit.riskLevel ?? "low") as Level] >= RANK[c.minLevel];
+  tally(c.slug, ok);
+  console.log(`${ok ? "✓" : "✗"} [report] ${c.name} → ${hit ? `${c.slug}/${hit.riskLevel}` : "not detected"}`);
+}
+
+for (const c of formCases) {
+  const r = calculateClinicalRisk(c.slug, c.form);
+  const okClass = c.expectClass ? r.classification === c.expectClass : true;
+  const okLevel = c.expectLevel ? r.riskLevel === c.expectLevel : true;
+  const ok = okClass && okLevel;
+  tally(c.slug, ok);
+  console.log(`${ok ? "✓" : "✗"} [form]   ${c.name} → ${r.classification}/${r.riskLevel}`);
+}
+
+console.log("-".repeat(60));
+console.log("Per-disease:");
+for (const [slug, d] of [...byDisease.entries()].sort()) {
+  console.log(`  ${slug.padEnd(20)} ${d.pass}/${d.total}  ${((d.pass / d.total) * 100).toFixed(0)}%`);
+}
+console.log("-".repeat(60));
+console.log(`Overall (deterministic): ${passed}/${total} = ${((passed / total) * 100).toFixed(1)}%`);
+console.log("Imaging ML accuracy is measured separately (ml/scripts/eval_imaging.py) and is not 100%.\n");
+
+if (passed !== total) process.exit(1);

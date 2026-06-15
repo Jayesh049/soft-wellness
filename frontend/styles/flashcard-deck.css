@@ -15,8 +15,8 @@
   --color-border-tertiary:rgba(28,37,48,.08);
   --color-border-secondary:rgba(28,37,48,.16);
 
-  --color-background-info:rgba(79,209,199,.12);
-  --color-border-info:rgba(79,209,199,.42);
+  --color-background-info:color-mix(in srgb, var(--acc) 12%, transparent);
+  --color-border-info:color-mix(in srgb, var(--acc) 42%, transparent);
   --color-text-info:#0f8a80;
   --color-background-success:rgba(34,160,90,.12);
   --color-border-success:rgba(34,160,90,.4);

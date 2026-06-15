@@ -8,6 +8,19 @@
   padding: 0;
 }
 
+/* Font-family variables (fonts loaded at runtime via the <link> in layout.tsx,
+   not next/font — keeps production builds offline-safe). Per-theme display fonts
+   override --font-display in themes.css. */
+:root {
+  --font-body: "Outfit", system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-quicksand: "Quicksand", system-ui, sans-serif;
+  --font-newsreader: "Newsreader", Georgia, serif;
+  --font-lora: "Lora", Georgia, serif;
+  --font-dm: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+}
+
 html {
   scroll-behavior: smooth;
 }

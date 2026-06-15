@@ -7,7 +7,7 @@ import { CareGapTableSchema } from "../domain/careGaps.js";
 import { runDiseasePipeline } from "../diseases/registry.js";
 import { buildCarePlan } from "../care/carePlan.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
-import { analyzeReportText } from "../report/analyzeReport.js";
+import { analyzeReportTextAsync } from "../report/analyzeReport.js";
 import { answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
 import {
   answerQ2HomeRemediesThenDoctors,
@@ -154,13 +154,13 @@ export async function handleToolCall(input: ToolCallInput) {
     if (tool.domain === "manual-question") {
       if (input.toolName === "manual_q2_home_remedies_doctors") {
         const { diseaseSlug } = args as { diseaseSlug: string };
-        const result = answerQ2HomeRemediesThenDoctors(diseaseSlug);
+        const result = await answerQ2HomeRemediesThenDoctors(diseaseSlug);
         persistAnswerSafe({ source: AnswerSource.MANUAL_Q2, payload: result });
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
       if (input.toolName === "manual_q3_stage_doctors") {
         const { diseaseSlug, stage } = args as { diseaseSlug: string; stage: 1 | 2 | 3 };
-        const result = answerQ3DoctorsForStage(diseaseSlug, stage);
+        const result = await answerQ3DoctorsForStage(diseaseSlug, stage);
         persistAnswerSafe({ source: AnswerSource.MANUAL_Q3, payload: result });
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
@@ -249,7 +249,7 @@ export async function handleToolCall(input: ToolCallInput) {
     // ---------- Care plan tool ----------
     if (input.toolName === "care_plan_for_disease") {
       const { diseaseSlug } = args as { diseaseSlug: string };
-      const plan = buildCarePlan(diseaseSlug);
+      const plan = await buildCarePlan(diseaseSlug);
       return {
         content: [{ type: "text", text: JSON.stringify(plan, null, 2) }]
       };
@@ -259,7 +259,7 @@ export async function handleToolCall(input: ToolCallInput) {
     if (input.toolName === "analyze_patient_report_pdf") {
       const { pdfBase64, pdfText } = args as { pdfBase64?: string; pdfText?: string };
       if (pdfText && String(pdfText).trim().length > 0) {
-        const analysis = analyzeReportText(String(pdfText));
+        const analysis = await analyzeReportTextAsync(String(pdfText));
         return { content: [{ type: "text", text: JSON.stringify(analysis, null, 2) }] };
       }
       if (!pdfBase64) {
@@ -269,7 +269,7 @@ export async function handleToolCall(input: ToolCallInput) {
         };
       }
       const extracted = await extractTextFromPdfBase64(String(pdfBase64));
-      const analysis = analyzeReportText(extracted.text, extracted.pages);
+      const analysis = await analyzeReportTextAsync(extracted.text, extracted.pages);
       return { content: [{ type: "text", text: JSON.stringify(analysis, null, 2) }] };
     }
 

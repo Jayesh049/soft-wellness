@@ -439,6 +439,7 @@ model DoctorVerification {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
+  @@unique([doctorId, documentHash])
   @@index([doctorId, status])
 }
 
@@ -520,4 +521,28 @@ model RatingValidationRun {
 
   @@index([doctorRatingId])
   @@index([patientRatingId])
+}
+
+/// Verified doctors for the care plan RAG system.
+/// Seeded via `npm run db:seed-doctors`, indexed via `npm run db:train-doctors`.
+model MedicalDoctor {
+  id                String   @id @default(cuid())
+  name              String
+  specialty         String
+  subspecialty      String?
+  hospital          String
+  city              String
+  state             String
+  yearsOfExperience Int
+  rating            Float
+  reviewCount       Int
+  isVerified        Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  bio               String   @db.Text
+  diseases          Json
+  createdAt         DateTime @default(now())
+
+  @@index([specialty])
+  @@index([rating])
+  @@map("MedicalDoctor")
 }

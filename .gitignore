@@ -61,3 +61,13 @@ ml/diseases/*.json
 
 # Flask disease ML local artifacts (also under ml/artifacts/)
 ml/artifacts/disease_ml/
+
+# Large local tooling, downloaded books, generated reports & build cache (not for VCS)
+.tools/
+data/medical-books/
+*.tsbuildinfo
+/project-overview.html
+/project-overview.pdf
+/report.html
+/report.pdf
+/ElevenLabs_image*.png

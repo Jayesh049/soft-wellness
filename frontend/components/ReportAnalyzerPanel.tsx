@@ -5,6 +5,7 @@ import { analyzeReportFile } from "../lib/api";
 import type { ReportAnalysisResult } from "../lib/types";
 import { ReportFlashCards } from "./ReportFlashCards";
 import { ReportDetectedList } from "./ReportDetectedList";
+import { YogaPanel } from "./YogaPanel";
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -133,6 +134,17 @@ export function ReportAnalyzerPanel() {
               <p className="subtle">
                 No care plan available (no primary disease detected).
               </p>
+            </div>
+          )}
+
+          {(result.yogaRecommendation || result.yogaNote) && (
+            <div className="panel">
+              <div className="det-section-title">Yoga &amp; Ayurveda</div>
+              <YogaPanel
+                yoga={result.yogaRecommendation}
+                note={result.yogaNote}
+                diseaseSlug={result.primaryDisease?.slug}
+              />
             </div>
           )}
         </>

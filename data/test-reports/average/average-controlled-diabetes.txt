@@ -1,0 +1,56 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Suresh Pillai | Age: 52 | Gender: Male
+Report Date: 2026-06-06 | Lab: Tata Memorial Diagnostics, Mumbai
+
+===========================================================
+DIABETIC MONITORING PANEL — QUARTERLY REVIEW
+===========================================================
+
+DIABETES MONITORING
+--------------------
+Fasting Blood Glucose (FBG):         138 mg/dL     [HIGH]           Normal: 70–99 mg/dL
+Post-Prandial Glucose (2hr PPG):     196 mg/dL     [HIGH]           Normal: <140 mg/dL
+HbA1c (Glycated Hemoglobin):           7.4 %        [CONTROLLED]     Normal: <5.7% | Diabetic target: <7%
+Fasting Insulin:                      22 µIU/mL     [BORDERLINE]     Normal: 2–25 µIU/mL
+
+KIDNEY FUNCTION
+----------------
+Serum Creatinine:                      1.4 mg/dL    [BORDERLINE]     Normal: 0.6–1.2 mg/dL
+BUN (Blood Urea Nitrogen):             28 mg/dL     [NORMAL]         Normal: 7–25 mg/dL
+eGFR (CKD-EPI):                       54 mL/min    [BORDERLINE]     Normal: >60 mL/min | CKD G2
+Serum Potassium:                        4.2 mEq/L   [NORMAL]         Normal: 3.5–5.1 mEq/L
+Microalbuminuria:                      48 mg/24hr   [MILDLY HIGH]    Normal: <30 mg/24hr
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   198 mg/dL      [NORMAL]         Normal: <200 mg/dL
+LDL Cholesterol:                     116 mg/dL      [BORDERLINE]     Normal: <100 mg/dL (diabetic target)
+HDL Cholesterol:                      38 mg/dL      [BORDERLINE LOW] Normal: >40 mg/dL (male)
+Triglycerides:                       218 mg/dL      [HIGH]           Normal: <150 mg/dL
+
+LIVER FUNCTION
+---------------
+SGPT (ALT):                           52 U/L        [BORDERLINE]     Normal: 7–56 U/L
+SGOT (AST):                           36 mg/dL      [NORMAL]         Normal: 10–40 U/L
+Total Bilirubin:                       0.9 mg/dL    [NORMAL]         Normal: 0.2–1.2 mg/dL
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                           12.8 g/dL    [BORDERLINE]      Normal: 13–17 g/dL (male)
+WBC Count:                             8,200 /µL   [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                       242,000 /µL  [NORMAL]          Normal: 150,000–400,000 /µL
+
+OPHTHALMOLOGY NOTE:
+Background diabetic retinopathy — Grade 1 (mild, non-proliferative) on last eye exam 2 months ago.
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Type 2 Diabetes Mellitus — reasonably controlled (HbA1c 7.4%, target 7%)
+- CKD Stage 2 (eGFR 54) — early diabetic nephropathy (microalbuminuria 48 mg)
+- Borderline dyslipidemia — LDL above diabetic target, triglycerides mildly elevated
+- Mild anemia — likely anemia of chronic disease
+- Early diabetic retinopathy — Grade 1
+
+DOCTOR'S NOTE:
+Optimize glycemic control to get HbA1c <7%: intensify lifestyle, consider adding DPP-4 inhibitor (sitagliptin) to current metformin. Add ACE inhibitor (ramipril 5mg) for microalbuminuria + renal protection. Atorvastatin 20mg for dyslipidemia. Annual eye exam, foot exam. Mandukasana + Kapalabhati yoga 3x/week.
+
+Lab Signature: Dr. Varun Kapoor, MD (Diabetology)

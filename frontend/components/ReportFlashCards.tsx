@@ -106,9 +106,9 @@ async function fetchCarePlan(slug: string): Promise<CarePlan | null> {
 // ---------------------------------------------------------------------------
 function IntensityBadge({ level }: { level: "low" | "moderate" | "high" }) {
   const map = {
-    low: { bg: "rgba(16,185,129,0.18)", color: "#6ee7b7", label: "Low" },
-    moderate: { bg: "rgba(245,158,11,0.18)", color: "#fcd34d", label: "Moderate" },
-    high: { bg: "rgba(239,68,68,0.18)", color: "#fca5a5", label: "High" },
+    low: { bg: "color-mix(in srgb, var(--risk-low) 18%, transparent)", color: "var(--risk-low)", label: "Low" },
+    moderate: { bg: "color-mix(in srgb, var(--risk-med) 18%, transparent)", color: "var(--risk-med)", label: "Moderate" },
+    high: { bg: "color-mix(in srgb, var(--risk-high) 18%, transparent)", color: "var(--risk-high)", label: "High" },
   };
   const s = map[level];
   return (
@@ -135,7 +135,7 @@ function IntensityBadge({ level }: { level: "low" | "moderate" | "high" }) {
 // ---------------------------------------------------------------------------
 function FlashCard({
   children,
-  accent = "#6366f1",
+  accent = "var(--acc)",
   style,
 }: {
   children: React.ReactNode;
@@ -145,7 +145,7 @@ function FlashCard({
   return (
     <div
       style={{
-        background: "rgba(17,17,34,0.72)",
+        background: "var(--gls)",
         border: `1px solid ${accent}44`,
         borderRadius: 16,
         padding: "20px 22px",
@@ -207,9 +207,9 @@ function Carousel({ children, gap = 16 }: { children: React.ReactNode; gap?: num
     position: "absolute",
     top: "50%",
     transform: "translateY(-50%)",
-    background: "rgba(99,102,241,0.22)",
-    border: "1px solid rgba(99,102,241,0.45)",
-    color: "#a5b4fc",
+    background: "color-mix(in srgb, var(--acc) 22%, transparent)",
+    border: "1px solid color-mix(in srgb, var(--acc) 45%, transparent)",
+    color: "var(--acc)",
     borderRadius: 10,
     width: 34,
     height: 34,
@@ -254,9 +254,9 @@ function SectionHeader({ num, title, sub }: { num: string; title: string; sub?: 
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span
           style={{
-            background: "rgba(99,102,241,0.2)",
-            border: "1px solid rgba(99,102,241,0.5)",
-            color: "#a5b4fc",
+            background: "color-mix(in srgb, var(--acc) 20%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--acc) 50%, transparent)",
+            color: "var(--acc)",
             borderRadius: 8,
             padding: "2px 9px",
             fontSize: 11,
@@ -266,9 +266,9 @@ function SectionHeader({ num, title, sub }: { num: string; title: string; sub?: 
         >
           {num}
         </span>
-        <span style={{ color: "#e2e8f0", fontWeight: 600, fontSize: 15 }}>{title}</span>
+        <span style={{ color: "var(--txt)", fontWeight: 600, fontSize: 15 }}>{title}</span>
       </div>
-      {sub && <p style={{ color: "#64748b", fontSize: 12, marginTop: 4, marginLeft: 2 }}>{sub}</p>}
+      {sub && <p style={{ color: "var(--txt3)", fontSize: 12, marginTop: 4, marginLeft: 2 }}>{sub}</p>}
     </div>
   );
 }
@@ -278,37 +278,37 @@ function SectionHeader({ num, title, sub }: { num: string; title: string; sub?: 
 // ---------------------------------------------------------------------------
 function HealthSummaryCard({ plan }: { plan: CarePlan }) {
   return (
-    <FlashCard accent="#6366f1" style={{ maxWidth: 480 }}>
+    <FlashCard accent="var(--acc)" style={{ maxWidth: 480 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontSize: 22 }}>🩺</span>
         <div>
-          <div style={{ color: "#c7d2fe", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+          <div style={{ color: "var(--acc)", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>
             Personal Health Summary
           </div>
-          <div style={{ color: "#f1f5f9", fontSize: 17, fontWeight: 700, marginTop: 2 }}>
+          <div style={{ color: "var(--txt)", fontSize: 17, fontWeight: 700, marginTop: 2 }}>
             {plan.diseaseName}
           </div>
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-        <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px" }}>
-          <div style={{ color: "#94a3b8", fontSize: 11, marginBottom: 3 }}>Exercises</div>
-          <div style={{ color: "#e2e8f0", fontWeight: 600, fontSize: 15 }}>{plan.exercises.length}</div>
+        <div style={{ background: "color-mix(in srgb, var(--txt) 4%, transparent)", borderRadius: 10, padding: "8px 12px" }}>
+          <div style={{ color: "var(--txt2)", fontSize: 11, marginBottom: 3 }}>Exercises</div>
+          <div style={{ color: "var(--txt)", fontWeight: 600, fontSize: 15 }}>{plan.exercises.length}</div>
         </div>
-        <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px" }}>
-          <div style={{ color: "#94a3b8", fontSize: 11, marginBottom: 3 }}>Specialists</div>
-          <div style={{ color: "#e2e8f0", fontWeight: 600, fontSize: 15 }}>{plan.topDoctors.length}</div>
+        <div style={{ background: "color-mix(in srgb, var(--txt) 4%, transparent)", borderRadius: 10, padding: "8px 12px" }}>
+          <div style={{ color: "var(--txt2)", fontSize: 11, marginBottom: 3 }}>Specialists</div>
+          <div style={{ color: "var(--txt)", fontWeight: 600, fontSize: 15 }}>{plan.topDoctors.length}</div>
         </div>
-        <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px" }}>
-          <div style={{ color: "#94a3b8", fontSize: 11, marginBottom: 3 }}>Affirmations</div>
-          <div style={{ color: "#e2e8f0", fontWeight: 600, fontSize: 15 }}>{plan.affirmations.length}</div>
+        <div style={{ background: "color-mix(in srgb, var(--txt) 4%, transparent)", borderRadius: 10, padding: "8px 12px" }}>
+          <div style={{ color: "var(--txt2)", fontSize: 11, marginBottom: 3 }}>Affirmations</div>
+          <div style={{ color: "var(--txt)", fontWeight: 600, fontSize: 15 }}>{plan.affirmations.length}</div>
         </div>
-        <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px" }}>
-          <div style={{ color: "#94a3b8", fontSize: 11, marginBottom: 3 }}>Plan type</div>
-          <div style={{ color: "#6ee7b7", fontWeight: 600, fontSize: 12 }}>Synthetic ✓</div>
+        <div style={{ background: "color-mix(in srgb, var(--txt) 4%, transparent)", borderRadius: 10, padding: "8px 12px" }}>
+          <div style={{ color: "var(--txt2)", fontSize: 11, marginBottom: 3 }}>Plan type</div>
+          <div style={{ color: "var(--risk-low)", fontWeight: 600, fontSize: 12 }}>Synthetic ✓</div>
         </div>
       </div>
-      <div style={{ color: "#475569", fontSize: 11, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 8, marginTop: 4 }}>
+      <div style={{ color: "var(--txt3)", fontSize: 11, borderTop: "1px solid color-mix(in srgb, var(--txt) 6%, transparent)", paddingTop: 8, marginTop: 4 }}>
         Generated {new Date(plan.generatedAt).toLocaleDateString()} · Education only
       </div>
     </FlashCard>
@@ -319,19 +319,19 @@ function HealthSummaryCard({ plan }: { plan: CarePlan }) {
 // 2. Exercise flashcards
 // ---------------------------------------------------------------------------
 function ExerciseCard({ ex }: { ex: Exercise }) {
-  const accent = ex.intensity === "high" ? "#ef4444" : ex.intensity === "moderate" ? "#f59e0b" : "#10b981";
+  const accent = ex.intensity === "high" ? "var(--risk-high)" : ex.intensity === "moderate" ? "var(--risk-med)" : "var(--risk-low)";
   return (
     <FlashCard accent={accent} style={{ minWidth: 240, maxWidth: 260 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span style={{ color: "#f1f5f9", fontWeight: 700, fontSize: 14, lineHeight: 1.3, maxWidth: "70%" }}>
+        <span style={{ color: "var(--txt)", fontWeight: 700, fontSize: 14, lineHeight: 1.3, maxWidth: "70%" }}>
           {ex.name}
         </span>
         <IntensityBadge level={ex.intensity} />
       </div>
-      <p style={{ color: "#94a3b8", fontSize: 13, margin: 0, lineHeight: 1.5 }}>{ex.description}</p>
-      <div style={{ color: "#64748b", fontSize: 12 }}>⏱ {ex.frequency}</div>
+      <p style={{ color: "var(--txt2)", fontSize: 13, margin: 0, lineHeight: 1.5 }}>{ex.description}</p>
+      <div style={{ color: "var(--txt3)", fontSize: 12 }}>⏱ {ex.frequency}</div>
       {ex.cautions.length > 0 && (
-        <div style={{ color: "#fbbf24", fontSize: 11, background: "rgba(251,191,36,0.07)", borderRadius: 6, padding: "4px 8px" }}>
+        <div style={{ color: "var(--risk-med)", fontSize: 11, background: "color-mix(in srgb, var(--risk-med) 7%, transparent)", borderRadius: 6, padding: "4px 8px" }}>
           ⚠ {ex.cautions[0]}
         </div>
       )}
@@ -345,7 +345,7 @@ function ExerciseCard({ ex }: { ex: Exercise }) {
 function DoctorCard({ doc, onClick }: { doc: Doctor; onClick: () => void }) {
   return (
     <FlashCard
-      accent="#0ea5e9"
+      accent="var(--acc)"
       style={{ minWidth: 220, maxWidth: 235, cursor: "pointer" }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
@@ -354,7 +354,7 @@ function DoctorCard({ doc, onClick }: { doc: Doctor; onClick: () => void }) {
             width: 38,
             height: 38,
             borderRadius: "50%",
-            background: "linear-gradient(135deg,#0ea5e9,#6366f1)",
+            background: "linear-gradient(135deg,var(--acc),var(--acc))",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -365,20 +365,20 @@ function DoctorCard({ doc, onClick }: { doc: Doctor; onClick: () => void }) {
           👨‍⚕️
         </div>
         <div>
-          <div style={{ color: "#f1f5f9", fontWeight: 700, fontSize: 13 }}>{doc.name}</div>
-          <div style={{ color: "#7dd3fc", fontSize: 11 }}>{doc.specialty}</div>
+          <div style={{ color: "var(--txt)", fontWeight: 700, fontSize: 13 }}>{doc.name}</div>
+          <div style={{ color: "var(--acc)", fontSize: 11 }}>{doc.specialty}</div>
         </div>
       </div>
-      <div style={{ color: "#94a3b8", fontSize: 12, lineHeight: 1.4 }}>{doc.bio}</div>
+      <div style={{ color: "var(--txt2)", fontSize: 12, lineHeight: 1.4 }}>{doc.bio}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ color: "#64748b", fontSize: 11 }}>
+        <span style={{ color: "var(--txt3)", fontSize: 11 }}>
           {doc.hospital.name} · {doc.hospital.city}
         </span>
         <span
           style={{
-            color: "#7dd3fc",
+            color: "var(--acc)",
             fontSize: 11,
-            background: "rgba(14,165,233,0.12)",
+            background: "color-mix(in srgb, var(--acc) 12%, transparent)",
             borderRadius: 6,
             padding: "2px 8px",
           }}
@@ -389,9 +389,9 @@ function DoctorCard({ doc, onClick }: { doc: Doctor; onClick: () => void }) {
       <button
         onClick={onClick}
         style={{
-          background: "rgba(14,165,233,0.15)",
-          border: "1px solid rgba(14,165,233,0.4)",
-          color: "#7dd3fc",
+          background: "color-mix(in srgb, var(--acc) 15%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--acc) 40%, transparent)",
+          color: "var(--acc)",
           borderRadius: 8,
           padding: "6px 0",
           fontSize: 12,
@@ -431,8 +431,8 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
     >
       <div
         style={{
-          background: "#0f0f1f",
-          border: "1px solid rgba(14,165,233,0.3)",
+          background: "var(--c1)",
+          border: "1px solid color-mix(in srgb, var(--acc) 30%, transparent)",
           borderRadius: 20,
           padding: "28px 30px",
           maxWidth: 600,
@@ -450,7 +450,7 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
                 width: 56,
                 height: 56,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg,#0ea5e9,#6366f1)",
+                background: "linear-gradient(135deg,var(--acc),var(--acc))",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -461,16 +461,16 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
               👨‍⚕️
             </div>
             <div>
-              <h2 style={{ color: "#f1f5f9", margin: 0, fontSize: 20, fontWeight: 700 }}>{doc.name}</h2>
-              <div style={{ color: "#7dd3fc", fontSize: 13, marginTop: 2 }}>{doc.specialty}</div>
-              <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>
+              <h2 style={{ color: "var(--txt)", margin: 0, fontSize: 20, fontWeight: 700 }}>{doc.name}</h2>
+              <div style={{ color: "var(--acc)", fontSize: 13, marginTop: 2 }}>{doc.specialty}</div>
+              <div style={{ color: "var(--txt3)", fontSize: 12, marginTop: 2 }}>
                 {doc.hospital.name} · {doc.hospital.city}, {doc.hospital.country}
               </div>
             </div>
           </div>
           <button
             onClick={onClose}
-            style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: 22, lineHeight: 1 }}
+            style={{ background: "none", border: "none", color: "var(--txt3)", cursor: "pointer", fontSize: 22, lineHeight: 1 }}
           >
             ×
           </button>
@@ -493,13 +493,13 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
             <div
               key={s.label}
               style={{
-                background: "rgba(255,255,255,0.04)",
+                background: "color-mix(in srgb, var(--txt) 4%, transparent)",
                 borderRadius: 10,
                 padding: "10px 12px",
               }}
             >
-              <div style={{ color: "#64748b", fontSize: 11, marginBottom: 3 }}>{s.label}</div>
-              <div style={{ color: "#e2e8f0", fontWeight: 600, fontSize: 13 }}>{s.value}</div>
+              <div style={{ color: "var(--txt3)", fontSize: 11, marginBottom: 3 }}>{s.label}</div>
+              <div style={{ color: "var(--txt)", fontWeight: 600, fontSize: 13 }}>{s.value}</div>
             </div>
           ))}
         </div>
@@ -507,11 +507,11 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
         {/* Bio */}
         <div
           style={{
-            background: "rgba(14,165,233,0.07)",
-            border: "1px solid rgba(14,165,233,0.2)",
+            background: "color-mix(in srgb, var(--acc) 7%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--acc) 20%, transparent)",
             borderRadius: 10,
             padding: "12px 16px",
-            color: "#94a3b8",
+            color: "var(--txt2)",
             fontSize: 13,
             lineHeight: 1.6,
             marginBottom: 20,
@@ -524,7 +524,7 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
         <div style={{ marginBottom: 10 }}>
           <div
             style={{
-              color: "#c7d2fe",
+              color: "var(--acc)",
               fontSize: 12,
               fontWeight: 700,
               letterSpacing: "0.08em",
@@ -543,23 +543,23 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
                   gridTemplateColumns: "auto 1fr 1fr",
                   gap: 10,
                   alignItems: "start",
-                  background: "rgba(255,255,255,0.03)",
+                  background: "color-mix(in srgb, var(--txt) 3%, transparent)",
                   borderRadius: 8,
                   padding: "8px 12px",
-                  borderLeft: "2px solid rgba(99,102,241,0.4)",
+                  borderLeft: "2px solid color-mix(in srgb, var(--acc) 40%, transparent)",
                 }}
               >
-                <span style={{ color: "#64748b", fontSize: 11, paddingTop: 1 }}>#{i + 1}</span>
+                <span style={{ color: "var(--txt3)", fontSize: 11, paddingTop: 1 }}>#{i + 1}</span>
                 <div>
-                  <div style={{ color: "#f1f5f9", fontWeight: 600, fontSize: 13 }}>{med.name}</div>
-                  <div style={{ color: "#94a3b8", fontSize: 12 }}>{med.dose} · {med.schedule}</div>
+                  <div style={{ color: "var(--txt)", fontWeight: 600, fontSize: 13 }}>{med.name}</div>
+                  <div style={{ color: "var(--txt2)", fontSize: 12 }}>{med.dose} · {med.schedule}</div>
                   {med.cautions.length > 0 && (
-                    <div style={{ color: "#fbbf24", fontSize: 11, marginTop: 2 }}>
+                    <div style={{ color: "var(--risk-med)", fontSize: 11, marginTop: 2 }}>
                       ⚠ {med.cautions.join(", ")}
                     </div>
                   )}
                 </div>
-                <div style={{ color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>{med.rationale}</div>
+                <div style={{ color: "var(--txt3)", fontSize: 12, lineHeight: 1.4 }}>{med.rationale}</div>
               </div>
             ))}
           </div>
@@ -568,9 +568,9 @@ function DoctorDetailModal({ doc, onClose }: { doc: Doctor; onClose: () => void 
         {/* Disclaimer */}
         <div
           style={{
-            color: "#475569",
+            color: "var(--txt3)",
             fontSize: 11,
-            borderTop: "1px solid rgba(255,255,255,0.06)",
+            borderTop: "1px solid color-mix(in srgb, var(--txt) 6%, transparent)",
             paddingTop: 12,
             marginTop: 8,
             lineHeight: 1.5,
@@ -601,12 +601,12 @@ const AFFIRMATION_ICONS: Record<string, string> = {
 function AffirmationCard({ aff }: { aff: Affirmation }) {
   const icon = AFFIRMATION_ICONS[aff.theme.toLowerCase()] ?? "✨";
   return (
-    <FlashCard accent="#8b5cf6" style={{ minWidth: 220, maxWidth: 240 }}>
+    <FlashCard accent="var(--acc2)" style={{ minWidth: 220, maxWidth: 240 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 22 }}>{icon}</span>
         <span
           style={{
-            color: "#c4b5fd",
+            color: "var(--acc2)",
             fontSize: 11,
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -618,12 +618,12 @@ function AffirmationCard({ aff }: { aff: Affirmation }) {
       </div>
       <p
         style={{
-          color: "#e2e8f0",
+          color: "var(--txt)",
           fontSize: 14,
           fontStyle: "italic",
           margin: 0,
           lineHeight: 1.6,
-          borderLeft: "2px solid rgba(139,92,246,0.5)",
+          borderLeft: "2px solid color-mix(in srgb, var(--acc2) 50%, transparent)",
           paddingLeft: 10,
         }}
       >
@@ -682,7 +682,7 @@ export function ReportFlashCards({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       {loading && (
-        <div style={{ color: "#64748b", fontSize: 12, textAlign: "right" }}>
+        <div style={{ color: "var(--txt3)", fontSize: 12, textAlign: "right" }}>
           ↻ Refreshing care plan data…
         </div>
       )}
@@ -738,14 +738,14 @@ export function ReportFlashCards({
       {/* Disclaimers */}
       <div
         style={{
-          background: "rgba(255,255,255,0.02)",
-          border: "1px solid rgba(255,255,255,0.07)",
+          background: "color-mix(in srgb, var(--txt) 2%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--txt) 7%, transparent)",
           borderRadius: 10,
           padding: "12px 16px",
         }}
       >
         {plan.disclaimers.map((d, i) => (
-          <p key={i} style={{ color: "#475569", fontSize: 11, margin: "2px 0", lineHeight: 1.5 }}>
+          <p key={i} style={{ color: "var(--txt3)", fontSize: 11, margin: "2px 0", lineHeight: 1.5 }}>
             — {d}
           </p>
         ))}

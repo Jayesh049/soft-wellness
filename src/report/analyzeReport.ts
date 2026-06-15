@@ -1,9 +1,16 @@
 import { buildCarePlan } from "../care/carePlan.js";
+import type { CarePlan } from "../care/types.js";
 import { isTbSklearnModelAvailable, predictTbSklearnText } from "../diseases/predictors/tuberculosisSklearn.js";
 import { detectDiseasesFromText, type DiseaseHit } from "./detectDiseasesFromText.js";
+import { inferDiseasesFromLabs } from "./inferDiseasesFromLabs.js";
+import { clinicalRisksFromLabs } from "./labsToClinicalForm.js";
+import { listDiseases } from "../diseases/registry.js";
 import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
 import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
 import { getReportLexiconMeta } from "./reportLexicon.js";
+import { getInstantYogaRecommendation, suggestAyurvedaYogaForDisease, type AyurvedaYogaRecommendation } from "../ayurveda/recommend.js";
+import { analyzeElementsDeterministic, analyzeElementsWithMedicalCorpus, type ElementOrganAnalysis } from "../medical/recommend.js";
+import type { Patient } from "./interpretLab.js";
 
 export type ReportAnalysis = {
   extracted: {
@@ -13,11 +20,19 @@ export type ReportAnalysis = {
   };
   detectedDiseases: DiseaseHit[];
   primaryDisease: DiseaseHit | null;
-  carePlan: ReturnType<typeof buildCarePlan> | null;
+  carePlan: CarePlan | null;
   organReport: OrganReport;
   /** All parsed lab rows from the PDF with optional organ mapping. */
   labCatalog: LabCatalogRow[];
   reportLexicon?: ReturnType<typeof getReportLexiconMeta>;
+  /** Yoga/asana recommendations for the primary detected disease. */
+  yogaRecommendation?: AyurvedaYogaRecommendation | null;
+  /** Explains why yoga is unavailable (e.g. corpus not trained). */
+  yogaNote?: string;
+  /** MBBS-level organ-element analysis from medical RAG corpus. */
+  medicalAnalysis?: ElementOrganAnalysis[];
+  /** Explains why medical analysis is unavailable (corpus not yet trained). */
+  medicalAnalysisNote?: string;
   notes: string[];
 };
 
@@ -73,6 +88,62 @@ function scoreToRiskLevel(score: number): DiseaseHit["riskLevel"] {
   if (score >= 0.65) return "high";
   if (score >= 0.35) return "medium";
   return "low";
+}
+
+/**
+ * Merge keyword-based disease hits with value-based lab signals. Lab signals
+ * only contribute slugs that exist in the disease registry. Scores are combined
+ * (max), evidence concatenated; sorted, top 5.
+ */
+function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof buildLabCatalog>, patient: Patient): DiseaseHit[] {
+  const nameBySlug = new Map(listDiseases().map((d) => [d.slug, d.name]));
+  const bySlug = new Map<string, DiseaseHit>();
+  for (const h of keywordHits) bySlug.set(h.slug, { ...h, evidence: [...h.evidence], evidenceSnippets: [...h.evidenceSnippets] });
+
+  for (const sig of inferDiseasesFromLabs(labRows, patient)) {
+    const name = nameBySlug.get(sig.slug);
+    if (!name) continue; // never invent diseases the registry doesn't know
+    const existing = bySlug.get(sig.slug);
+    if (existing) {
+      existing.score = Math.min(0.95, Math.max(existing.score, sig.score));
+      existing.evidence.push(...sig.evidence);
+      existing.riskLevel = scoreToRiskLevel(existing.score);
+    } else {
+      bySlug.set(sig.slug, {
+        slug: sig.slug,
+        name,
+        score: sig.score,
+        riskLevel: scoreToRiskLevel(sig.score),
+        evidence: sig.evidence,
+        evidenceSnippets: []
+      });
+    }
+  }
+
+  // Validated clinical formulas (NAFLD-FS, CKD-EPI, Framingham, ADA) on the
+  // parsed labs — a calibrated band that complements the threshold rules above.
+  for (const c of clinicalRisksFromLabs(labRows, patient)) {
+    const name = nameBySlug.get(c.slug);
+    if (!name) continue;
+    const ev = `Formula risk (${c.riskLevel}): ${c.rationale}`;
+    const existing = bySlug.get(c.slug);
+    if (existing) {
+      existing.score = Math.min(0.95, Math.max(existing.score, c.score));
+      existing.evidence.push(ev);
+      existing.riskLevel = scoreToRiskLevel(existing.score);
+    } else {
+      bySlug.set(c.slug, {
+        slug: c.slug,
+        name,
+        score: c.score,
+        riskLevel: scoreToRiskLevel(c.score),
+        evidence: [ev],
+        evidenceSnippets: []
+      });
+    }
+  }
+
+  return [...bySlug.values()].sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
 /** Merge TB2-trained sklearn probability into disease hits when model is present. */
@@ -136,22 +207,94 @@ export async function enhanceTbMlDetection(
   };
 }
 
+/** Parse patient sex/age from common report headers (improves range accuracy). */
+export function parsePatient(text: string): Patient {
+  const patient: Patient = {};
+  const sex = /\b(?:sex|gender)\s*[:\-]?\s*(male|female|m|f)\b/i.exec(text);
+  if (sex) {
+    const v = sex[1]!.toLowerCase();
+    patient.sex = v.startsWith("m") ? "M" : "F";
+  }
+  const age = /\bage\s*[:\-]?\s*(\d{1,3})\b/i.exec(text);
+  if (age) {
+    const a = Number(age[1]);
+    if (a > 0 && a < 130) patient.age = a;
+  }
+  return patient;
+}
+
+/** Overlay optional LLM wording onto the deterministic analysis (status stays deterministic). */
+function mergeLlmWording(
+  base: ElementOrganAnalysis[],
+  enriched: ElementOrganAnalysis[]
+): void {
+  const byKey = new Map(enriched.map((e) => [e.elementKey, e]));
+  for (const item of base) {
+    const e = byKey.get(item.elementKey);
+    if (e?.whatItMeans) item.whatItMeans = e.whatItMeans; // wording only — never the flag
+  }
+}
+
 export async function analyzeReportTextAsync(text: string, pages?: number): Promise<ReportAnalysis> {
   const base = analyzeReportText(text, pages);
-  const { hits, mlNote } = await enhanceTbMlDetection(text, base.detectedDiseases);
+  const patient = parsePatient(text);
+
+  // Instant yoga: always available from static knowledge base (no LLM needed).
+  const primarySlug = base.detectedDiseases[0]?.slug ?? null;
+  const yogaRecommendation: AyurvedaYogaRecommendation | null = primarySlug
+    ? getInstantYogaRecommendation(primarySlug)
+    : null;
+
+  // Deterministic organ-element analysis — reference-range based, always available.
+  const medicalAnalysis: ElementOrganAnalysis[] = base.labCatalog.length
+    ? analyzeElementsDeterministic(base.labCatalog, patient)
+    : [];
+
+  // TB-ML enhancement (optional sklearn model).
+  let hits = base.detectedDiseases;
+  let mlNote: string | undefined;
+  try {
+    const r = await enhanceTbMlDetection(text, hits);
+    hits = r.hits;
+    mlNote = r.mlNote;
+  } catch {
+    /* keep keyword/lab hits */
+  }
+
   const primary = hits[0] ?? null;
-  const carePlan = primary ? buildCarePlan(primary.slug) : null;
+  const carePlan = primary ? await buildCarePlan(primary.slug) : null;
+
+  // Optional LLM enrichment — reword explanations only; the deterministic flag stays authoritative.
+  if (process.env.MEDICAL_LLM_ENRICH === "1" && medicalAnalysis.length) {
+    try {
+      const enriched = await analyzeElementsWithMedicalCorpus(base.labCatalog);
+      if (enriched.length) mergeLlmWording(medicalAnalysis, enriched);
+    } catch {
+      /* enrichment is best-effort */
+    }
+  }
+
+  // Optionally fire RAG-enhanced yoga in background (non-blocking).
+  if (primarySlug) {
+    suggestAyurvedaYogaForDisease(primarySlug).catch(() => {
+      /* corpus may not be trained yet */
+    });
+  }
+
   return {
     ...base,
     detectedDiseases: hits,
     primaryDisease: primary,
     carePlan,
+    yogaRecommendation,
+    medicalAnalysis,
+    medicalAnalysisNote: undefined,
     notes: [
       ...base.notes,
       ...(mlNote ? [mlNote] : []),
       ...(isTbSklearnModelAvailable()
         ? ["TB detection uses real sklearn ML trained from TB2.pdf (TF-IDF + LR/RF)."]
-        : ["Run npm run train:tb2-ml to enable TB2 sklearn model."])
+        : [])
     ]
   };
 }
@@ -181,9 +324,12 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     };
   }
 
-  const hits = detectDiseasesFromText(text);
+  const labCatalog = buildLabCatalog(text);
+  const patient = parsePatient(text);
+  // Disease detection = keyword matches MERGED with value-based lab inference.
+  const hits = mergeLabSignals(detectDiseasesFromText(text), labCatalog, patient);
   const primary = hits[0] ?? null;
-  const carePlan = primary ? buildCarePlan(primary.slug) : null;
+  const carePlan: CarePlan | null = null; // populated by analyzeReportTextAsync
 
   return {
     extracted: {
@@ -195,7 +341,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     primaryDisease: primary,
     carePlan,
     organReport: buildOrganReport(text),
-    labCatalog: buildLabCatalog(text),
+    labCatalog,
     reportLexicon: getReportLexiconMeta(),
     notes: [
       ...(tooShort
@@ -206,10 +352,10 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       ...(medicalish
         ? []
         : [
-            "Warning: this document may not be a medical report. Detection is keyword-based and can produce false positives."
+            "Warning: this document may not be a medical report. Detection can produce false positives."
           ]),
-      "This parser runs locally and uses simple keyword matching for disease detection.",
-      "For hackathon safety: do not upload PHI. Use synthetic/de-identified reports only."
+      "Lab values are flagged against reference ranges (the report's own printed range when present, else standard clinical ranges). Disease detection combines lab values with keyword matching.",
+      "Educational only — flags are not a diagnosis. Do not upload PHI; use de-identified reports."
     ]
   };
 }

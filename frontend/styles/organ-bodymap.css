@@ -2,9 +2,9 @@
 
 .organ-map-root,
 .organ-wizard-root {
-  --organ-ok: #16a34a;
-  --organ-warn: #dc2626;
-  --organ-dim: #94a3b8;
+  --organ-ok: var(--risk-low);
+  --organ-warn: var(--risk-high);
+  --organ-dim: var(--txt3);
   margin-top: 22px;
 }
 
@@ -19,16 +19,16 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.25));
-  background: rgba(0, 0, 0, 0.2);
-  color: var(--txt3, #94a3b8);
+  background: var(--surface2);
+  color: var(--txt3, var(--txt3));
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .oh-mode-btn.active {
-  border-color: var(--teal, #2dd4bf);
-  color: var(--txt, #f1f5f9);
+  border-color: var(--acc, var(--acc));
+  color: var(--txt, var(--txt));
   background: rgba(45, 212, 191, 0.12);
 }
 
@@ -49,7 +49,7 @@
 .oh-corpus-table td {
   padding: 8px 10px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid color-mix(in srgb, var(--txt) 6%, transparent);
 }
 
 .oh-corpus-table th {
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--surface2);
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
   border-radius: 16px;
 }
@@ -128,7 +128,7 @@
 }
 
 .organ-hotspot.active ellipse {
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--txt) 60%, transparent));
 }
 
 .organ-legend {
@@ -136,7 +136,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 11px;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
 }
 
 .organ-legend span {
@@ -172,14 +172,14 @@
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
   border-radius: 14px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--txt) 2%, transparent);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .organ-card.active {
-  border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border-color: color-mix(in srgb, var(--txt) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--txt) 18%, transparent);
 }
 
 .organ-card-high,
@@ -201,12 +201,12 @@
 .organ-card-name {
   font-size: 15px;
   font-weight: 600;
-  color: var(--txt1, #f1f5f9);
+  color: var(--txt1, var(--txt));
 }
 
 .organ-card-summary {
   font-size: 12px;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   margin-top: 3px;
   line-height: 1.5;
 }
@@ -220,7 +220,7 @@
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.15));
   border-radius: 10px;
   padding: 10px 12px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--surface2);
 }
 
 .organ-el-head {
@@ -233,7 +233,7 @@
 .organ-el-name {
   font-size: 13px;
   font-weight: 600;
-  color: var(--txt1, #e2e8f0);
+  color: var(--txt1, var(--txt));
 }
 
 .organ-el-badge {
@@ -248,16 +248,16 @@
 
 .badge-normal {
   background: rgba(22, 163, 74, 0.18);
-  color: #4ade80;
+  color: var(--risk-low);
 }
 .badge-high,
 .badge-low {
   background: rgba(220, 38, 38, 0.18);
-  color: #f87171;
+  color: var(--risk-high);
 }
 .badge-not-found {
   background: rgba(148, 163, 184, 0.15);
-  color: #cbd5e1;
+  color: var(--txt2);
 }
 
 .organ-el-vals {
@@ -270,16 +270,16 @@
 
 .organ-el-measured {
   font-weight: 600;
-  color: var(--txt1, #e2e8f0);
+  color: var(--txt1, var(--txt));
 }
 
 .organ-el-normal {
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
 }
 
 .organ-el-why {
   font-size: 12px;
-  color: var(--txt2, #cbd5e1);
+  color: var(--txt2, var(--txt2));
   line-height: 1.55;
   margin: 6px 0;
 }
@@ -289,7 +289,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
 }
 
 .organ-el-chips {
@@ -305,39 +305,39 @@
   border-radius: 999px;
   background: rgba(13, 148, 136, 0.14);
   border: 1px solid rgba(13, 148, 136, 0.3);
-  color: #5eead4;
+  color: var(--acc);
 }
 
 .organ-disclaimer {
   font-size: 11px;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   margin-top: 14px;
   line-height: 1.5;
 }
 
 /* Light theme tweaks */
 [data-theme="light"] .organ-card {
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--surface2);
 }
 [data-theme="light"] .organ-el {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--surface2);
 }
 [data-theme="light"] .organ-body-col {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--surface2);
 }
 
 /* ── Organ Health Wizard (/report/organs) ── */
 
 .organ-wizard-root {
-  --organ-ok: #16a34a;
-  --organ-warn: #dc2626;
-  --organ-dim: #94a3b8;
+  --organ-ok: var(--risk-low);
+  --organ-warn: var(--risk-high);
+  --organ-dim: var(--txt3);
 }
 
 .oh-loading {
   padding: 48px;
   text-align: center;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   font-size: 13px;
 }
 
@@ -357,17 +357,17 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
-  background: rgba(0, 0, 0, 0.12);
-  color: var(--txt3, #94a3b8);
+  background: var(--surface2);
+  color: var(--txt3, var(--txt3));
   cursor: pointer;
   font-size: 12px;
   text-align: left;
 }
 
 .oh-progress-item.active {
-  border-color: #0d9488;
+  border-color: var(--acc);
   background: rgba(13, 148, 136, 0.12);
-  color: var(--txt1, #f1f5f9);
+  color: var(--txt1, var(--txt));
 }
 
 .oh-progress-item.done:not(.active) {
@@ -383,7 +383,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--txt) 8%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,7 +393,7 @@
 }
 
 .oh-progress-item.active .oh-progress-num {
-  background: #0d9488;
+  background: var(--acc);
   color: #fff;
 }
 
@@ -404,14 +404,14 @@
 .oh-step-title {
   font-size: 20px;
   font-weight: 600;
-  color: var(--txt1, #f1f5f9);
+  color: var(--txt1, var(--txt));
   margin: 0 0 6px;
   font-family: var(--font-lora, serif);
 }
 
 .oh-step-sub {
   font-size: 13px;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   margin: 0;
   line-height: 1.5;
 }
@@ -432,7 +432,7 @@
   display: flex;
   justify-content: center;
   padding: 12px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface2);
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
   border-radius: 16px;
   overflow-x: auto;
@@ -483,7 +483,7 @@
   align-items: center;
   margin-bottom: 24px;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--surface2);
   border-radius: 14px;
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
 }
@@ -501,7 +501,7 @@
 
 .oh-organ-summary {
   font-size: 13px;
-  color: var(--txt2, #cbd5e1);
+  color: var(--txt2, var(--txt2));
   line-height: 1.55;
   margin: 10px 0;
 }
@@ -510,7 +510,7 @@
   padding: 18px;
   border-radius: 12px;
   border: 1px solid var(--bdr, rgba(148, 163, 184, 0.2));
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--surface2);
   margin-bottom: 20px;
 }
 
@@ -519,13 +519,13 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   margin: 0 0 12px;
 }
 
 .oh-empty-msg {
   font-size: 13px;
-  color: var(--txt2, #cbd5e1);
+  color: var(--txt2, var(--txt2));
   line-height: 1.55;
   margin: 0;
 }
@@ -545,7 +545,7 @@
   gap: 10px 16px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface2);
   border-left: 3px solid var(--organ-dim);
 }
 
@@ -560,14 +560,14 @@
 .oh-extract-name {
   font-weight: 600;
   font-size: 13px;
-  color: var(--txt1, #e2e8f0);
+  color: var(--txt1, var(--txt));
   flex: 1;
   min-width: 120px;
 }
 
 .oh-extract-val {
   font-size: 13px;
-  color: var(--txt1, #e2e8f0);
+  color: var(--txt1, var(--txt));
 }
 
 .oh-cta {
@@ -621,13 +621,13 @@
 .oh-cta-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--txt1, #f1f5f9);
+  color: var(--txt1, var(--txt));
   margin-bottom: 4px;
 }
 
 .oh-cta-sub {
   font-size: 12px;
-  color: var(--txt3, #94a3b8);
+  color: var(--txt3, var(--txt3));
   margin: 0;
   max-width: 420px;
   line-height: 1.5;
@@ -636,7 +636,7 @@
 [data-theme="light"] .oh-body-stage,
 [data-theme="light"] .oh-organ-hero,
 [data-theme="light"] .oh-extract-panel {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--surface2);
 }
 [data-theme="light"] .oh-report-cta {
   background: rgba(13, 148, 136, 0.06);

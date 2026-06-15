@@ -112,7 +112,7 @@
 .hub-standalone-root .health-summary{background:linear-gradient(135deg,var(--sage-light),var(--mist-light));border:1px solid var(--sage);border-radius:var(--r);padding:22px 26px;margin-bottom:24px;max-width:520px}
 .hub-standalone-root .hs-disease{font-family:'Lora',serif;font-size:19px;font-weight:600;color:var(--ink);margin-bottom:12px}
 .hub-standalone-root .hs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.hub-standalone-root .hs-cell{background:rgba(255,255,255,.65);border-radius:var(--r-sm);padding:10px 12px}
+.hub-standalone-root .hs-cell{background:color-mix(in srgb, var(--txt) 65%, transparent);border-radius:var(--r-sm);padding:10px 12px}
 .hub-standalone-root .hs-num{font-family:'Lora',serif;font-size:20px;font-weight:600;color:var(--sage-dark)}
 .hub-standalone-root .hs-lbl{font-size:11px;color:var(--ink-muted);margin-top:2px}
 .hub-standalone-root .doctor-card{flex-shrink:0;width:230px;background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:all .2s;cursor:pointer}

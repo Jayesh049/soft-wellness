@@ -1,4 +1,6 @@
 import "./load-env-override.mjs";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import { AYURVEDA_SOURCES } from "../src/ayurveda/sources.js";
 import { rebuildAyurvedaCorpusForSource } from "../src/ayurveda/ingest.js";
 import { prisma } from "../src/lib/prisma.js";
@@ -9,6 +11,14 @@ process.env.RAG_EMBEDDING_PROVIDER =
 
 const label = process.env.AYURVEDA_TRAIN_LABEL?.trim() || "ayurveda-yoga-corpus";
 const includeDisabled = (process.env.AYURVEDA_INCLUDE_DISABLED ?? "0") === "1";
+const LOCAL_DIR = join(process.cwd(), "data", "ayurveda-books");
+
+function loadLocalText(id: string): string | null {
+  const p = join(LOCAL_DIR, `${id}.txt`);
+  if (!existsSync(p)) return null;
+  const txt = readFileSync(p, "utf-8");
+  return txt.length > 2000 ? txt : null;
+}
 
 async function main() {
   const run = await prisma.ragTrainingRun.create({
@@ -23,8 +33,11 @@ async function main() {
   let totalFailures = 0;
 
   for (const s of sources) {
-    process.stdout.write(`[train-ayurveda] ingest ${s.id} (${s.urls.length} urls)\n`);
-    const r = await rebuildAyurvedaCorpusForSource(s);
+    const localText = loadLocalText(s.id);
+    const tag = localText ? "[local]" : "[fetch]";
+    process.stdout.write(`[train-ayurveda] ingest ${s.id} ${tag}\n`);
+
+    const r = await rebuildAyurvedaCorpusForSource(s, localText ?? undefined);
     results.push(r);
     totalChunks += r.chunksAdded;
     totalFailures += r.failures.length;
@@ -56,4 +69,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect().catch(() => {});
   });
-

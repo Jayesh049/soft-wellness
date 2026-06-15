@@ -1,8 +1,11 @@
 import "./load-env-override.mjs";
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { spawnSync } from "child_process";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { resolveNodeExe } from "./resolve-node.mjs";
+
+const nodeExe = resolveNodeExe();
 
 const args = process.argv.slice(2);
 if (!args.length) {
@@ -13,6 +16,7 @@ if (!args.length) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 const prismaEntry = path.join(repoRoot, "node_modules", "prisma", "build", "index.js");
+const tsxEntry = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 
 let cmd = args[0];
 let rest = args.slice(1);
@@ -25,8 +29,20 @@ if (cmd === "prisma") {
     );
     process.exit(1);
   }
-  cmd = process.execPath;
+  cmd = nodeExe;
   rest = [prismaEntry, ...rest];
+}
+
+/** Windows: `npx` is a .cmd shim — spawnSync(shell:false) fails silently. Use local tsx. */
+if (cmd === "npx" && rest[0] === "tsx") {
+  if (!fs.existsSync(tsxEntry)) {
+    process.stderr.write(
+      `tsx not found at ${tsxEntry}. Run npm install in the repo root.\n`
+    );
+    process.exit(1);
+  }
+  cmd = nodeExe;
+  rest = [tsxEntry, ...rest.slice(1)];
 }
 
 const r = spawnSync(cmd, rest, { stdio: "inherit", shell: false, env: process.env });

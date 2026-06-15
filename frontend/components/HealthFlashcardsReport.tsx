@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CarePlan, DiseaseHit } from "../lib/types";
+import type { CarePlan, DiseaseHit, YogaRecommendation } from "../lib/types";
 import {
   mapAffirmations,
   mapDiseaseHits,
@@ -12,6 +12,7 @@ import {
   type DoctorFlashView,
   type ExerciseFlashView
 } from "../lib/health-flashcard-mappers";
+import { YogaPoseIllustration } from "./YogaPoseIllustration";
 
 function ProgressDots({ total, current }: { total: number; current: number }) {
   return (
@@ -119,6 +120,11 @@ function DiseasePopupBody({ d }: { d: DiseaseFlashView }) {
 function ExercisePopupBody({ e }: { e: ExerciseFlashView }) {
   return (
     <>
+      {e.intensityBadge === "teal" && (
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+          <YogaPoseIllustration name={e.name} />
+        </div>
+      )}
       <div className="hfc-info-row">
         <span className="hfc-ir-label">Description</span>
         <span className="hfc-ir-val">{e.desc}</span>
@@ -355,7 +361,7 @@ function ExerciseDeck({ exercises }: { exercises: ExerciseFlashView[] }) {
 
   return (
     <div className="hfc-deck-section">
-      <DeckHeader sectionNum="02" title="Exercises" pill="synthetic · daily refresh" />
+      <DeckHeader sectionNum="02" title="Yoga · Pranayama · Exercises" pill="vedic · evidence-based" />
       <div className="hfc-deck-label">👆 Click an exercise card for full details</div>
 
       <div ref={deck.overlayRef} className={`hfc-popup-overlay${deck.open ? " open" : ""}`}>
@@ -384,7 +390,7 @@ function ExerciseDeck({ exercises }: { exercises: ExerciseFlashView[] }) {
               <ExercisePopupBody e={e} />
             </div>
             <div className="hfc-rag-note">
-              📚 Source: care plan synthesis · illustrative exercise guidance — not a prescription.
+              📚 Sources: Hatha Yoga Pradipika · Gheranda Samhita · Siva Samhita · Charaka Samhita · Clinical care plan — not a prescription.
             </div>
             <PopupNav
               index={deck.index}
@@ -406,7 +412,13 @@ function ExerciseDeck({ exercises }: { exercises: ExerciseFlashView[] }) {
             role="button"
             tabIndex={0}
           >
-            <span className="hfc-hc-icon">{item.icon}</span>
+            {item.intensityBadge === "teal" ? (
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <YogaPoseIllustration name={item.name} />
+              </div>
+            ) : (
+              <span className="hfc-hc-icon">{item.icon}</span>
+            )}
             <div className="hfc-hc-title">{item.name}</div>
             <div className="hfc-hc-sub">{item.desc}</div>
             <span className={`hfc-hc-badge ${item.intensityBadge}`}>{item.intensity}</span>
@@ -423,7 +435,7 @@ function DoctorDeck({ doctors }: { doctors: DoctorFlashView[] }) {
 
   return (
     <div className="hfc-deck-section">
-      <DeckHeader sectionNum="03" title="Top specialists" pill="fictional · date-seeded" />
+      <DeckHeader sectionNum="03" title="Top specialists" pill="illustrative · disease-matched" />
       <div className="hfc-deck-label">👆 Click a doctor card for profile and medications</div>
 
       <div ref={deck.overlayRef} className={`hfc-popup-overlay${deck.open ? " open" : ""}`}>
@@ -493,7 +505,7 @@ function AffirmationDeck({ affirmations }: { affirmations: AffirmationFlashView[
 
   return (
     <div className="hfc-deck-section">
-      <DeckHeader sectionNum="04" title="Positive manifestations" pill="mindfulness · care plan" />
+      <DeckHeader sectionNum="04" title="Positive manifestations" pill="vedic wisdom · mindfulness" />
       <div className="hfc-deck-label">👆 Each card is a daily affirmation — click to read</div>
 
       <div ref={deck.overlayRef} className={`hfc-popup-overlay${deck.open ? " open" : ""}`}>
@@ -502,7 +514,7 @@ function AffirmationDeck({ affirmations }: { affirmations: AffirmationFlashView[
             <div className="hfc-pc-rainbow" />
             <div className="hfc-pc-head">
               <div className="hfc-pc-head-left">
-                <div className="hfc-pc-av" style={{ background: "rgba(234, 179, 8, 0.12)" }}>
+                <div className="hfc-pc-av" style={{ background: "color-mix(in srgb, var(--risk-med) 14%, transparent)" }}>
                   {a.sym}
                 </div>
                 <div>
@@ -558,15 +570,17 @@ function AffirmationDeck({ affirmations }: { affirmations: AffirmationFlashView[
 
 export function HealthFlashcardsReport({
   hits,
-  carePlan
+  carePlan,
+  yogaRecommendation
 }: {
   hits: DiseaseHit[];
   carePlan: CarePlan | null;
+  yogaRecommendation?: YogaRecommendation | null;
 }) {
   const diseases = useMemo(() => mapDiseaseHits(hits, carePlan), [hits, carePlan]);
   const exercises = useMemo(
-    () => (carePlan ? mapExercises(carePlan, carePlan.topDoctors) : []),
-    [carePlan]
+    () => (carePlan ? mapExercises(carePlan, carePlan.topDoctors, yogaRecommendation) : []),
+    [carePlan, yogaRecommendation]
   );
   const doctors = useMemo(() => (carePlan ? mapDoctors(carePlan) : []), [carePlan]);
   const affirmations = useMemo(() => (carePlan ? mapAffirmations(carePlan) : []), [carePlan]);

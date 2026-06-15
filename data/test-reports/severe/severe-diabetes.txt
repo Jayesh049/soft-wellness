@@ -1,0 +1,61 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Ramesh Kumar | Age: 58 | Gender: Male
+Report Date: 2026-06-06 | Lab: Apollo Diagnostics, New Delhi
+
+===========================================================
+COMPLETE METABOLIC PANEL + HbA1c + LIPID PROFILE
+===========================================================
+
+DIABETES & GLUCOSE
+------------------
+Fasting Blood Glucose (FBG):        318 mg/dL     [CRITICAL HIGH]  Normal: 70–99 mg/dL
+Post-Prandial Glucose (2hr PPG):    422 mg/dL     [CRITICAL HIGH]  Normal: <140 mg/dL
+HbA1c (Glycated Hemoglobin):         12.4 %        [CRITICAL HIGH]  Normal: <5.7%
+Fasting Insulin:                     42 µIU/mL     [HIGH]           Normal: 2–25 µIU/mL
+C-Peptide:                            4.8 ng/mL     [HIGH]           Normal: 0.5–2.0 ng/mL
+
+KIDNEY FUNCTION (KFT)
+----------------------
+Serum Creatinine:                     3.2 mg/dL     [CRITICAL HIGH]  Normal: 0.6–1.2 mg/dL
+Blood Urea Nitrogen (BUN):            62 mg/dL      [HIGH]           Normal: 7–25 mg/dL
+Uric Acid:                            8.9 mg/dL     [HIGH]           Normal: 3.4–7.0 mg/dL
+eGFR (CKD-EPI):                       18 mL/min     [CRITICAL LOW]   Normal: >60 mL/min
+Serum Urea:                           98 mg/dL      [HIGH]           Normal: 15–45 mg/dL
+
+LIVER FUNCTION (LFT)
+---------------------
+SGPT (ALT):                           78 U/L        [HIGH]           Normal: 7–56 U/L
+SGOT (AST):                           65 U/L        [HIGH]           Normal: 10–40 U/L
+Total Bilirubin:                       1.9 mg/dL     [HIGH]           Normal: 0.2–1.2 mg/dL
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   298 mg/dL      [HIGH]           Normal: <200 mg/dL
+LDL Cholesterol:                     188 mg/dL      [HIGH]           Normal: <100 mg/dL
+HDL Cholesterol:                      28 mg/dL      [CRITICAL LOW]   Normal: >40 mg/dL
+Triglycerides:                       468 mg/dL      [CRITICAL HIGH]  Normal: <150 mg/dL
+
+COMPLETE BLOOD COUNT (CBC)
+---------------------------
+Hemoglobin (Hb):                      9.2 g/dL      [LOW]            Normal: 13–17 g/dL (male)
+HbA1c:                               12.4%          [CRITICAL]
+WBC Count:                           11,200 /µL     [HIGH]           Normal: 4,000–11,000 /µL
+Platelet Count:                       98,000 /µL    [LOW]            Normal: 150,000–400,000 /µL
+
+URINE ANALYSIS
+---------------
+Urine Albumin:                       Positive 3+   [CRITICAL]       Normal: Negative
+Urine Glucose:                       Positive 3+   [CRITICAL]       Normal: Negative
+Microalbuminuria:                    1480 mg/24hr  [CRITICAL HIGH]  Normal: <30 mg/24hr
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Severe uncontrolled Type 2 Diabetes Mellitus (HbA1c 12.4%)
+- Diabetic Nephropathy — CKD Stage 5 (eGFR 18, Creatinine 3.2)
+- Diabetic Dyslipidemia — severe hypertriglyceridemia
+- Anemia of chronic kidney disease
+- Microalbuminuria 3+ — significant protein loss
+
+DOCTOR'S NOTE:
+Urgent nephrology consultation required. Consider insulin intensification and SGLT2 inhibitor review given CKD stage. Dialysis planning may be needed in near term. Strict dietary protein restriction (0.6g/kg/day). Follow-up in 2 weeks.
+
+Lab Signature: Dr. Neha Malhotra, MD (Pathology)

@@ -6,9 +6,10 @@ import { ClinicalForm } from "../../../../components/ClinicalForm";
 import { ResultPanels } from "../../../../components/ResultPanels";
 import { CarePlanPanel } from "../../../../components/CarePlanPanel";
 import { ReportAnalyzerPanel } from "../../../../components/ReportAnalyzerPanel";
-import { fetchCarePlan, predictDisease } from "../../../../lib/api";
+import { YogaPanel } from "../../../../components/YogaPanel";
+import { fetchCarePlan, fetchYoga, predictDisease } from "../../../../lib/api";
 import { appendHistory } from "../../../../lib/history";
-import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../../../lib/types";
+import type { CarePlan, DiseasePipelineResult, DiseaseSummary, YogaRecommendation } from "../../../../lib/types";
 
 export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
   const [image, setImage] = useState<ImagePayload | null>(null);
@@ -19,6 +20,8 @@ export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
   const [carePlan, setCarePlan] = useState<CarePlan | null>(null);
   const [carePlanLoading, setCarePlanLoading] = useState(false);
   const [carePlanError, setCarePlanError] = useState<string | null>(null);
+  const [yoga, setYoga] = useState<YogaRecommendation | null>(null);
+  const [yogaNote, setYogaNote] = useState<string | null>(null);
 
   async function run() {
     setLoading(true);
@@ -26,6 +29,8 @@ export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
     setResult(null);
     setCarePlan(null);
     setCarePlanError(null);
+    setYoga(null);
+    setYogaNote(null);
     try {
       const body =
         disease.inputSpec.kind === "image"
@@ -49,6 +54,15 @@ export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
       setCarePlan(r.carePlan ?? null);
       setCarePlanError(null);
       appendHistory(r);
+
+      // Fetch yoga recommendations for this disease after detection
+      fetchYoga(disease.slug)
+        .then((y) => setYoga(y.result))
+        .catch(() =>
+          setYogaNote(
+            "Yoga recommendations unavailable — run `npm run db:train-ayurveda` to enable the Vedic corpus."
+          )
+        );
     } catch (e: any) {
       setError(e?.message ? String(e.message) : "Request failed.");
     } finally {
@@ -128,6 +142,13 @@ export function DetectorTester({ disease }: { disease: DiseaseSummary }) {
         )}
 
         {carePlan && <CarePlanPanel plan={carePlan} />}
+
+        {(yoga || yogaNote) && (
+          <div className="panel">
+            <div className="det-section-title">Yoga &amp; Ayurveda</div>
+            <YogaPanel yoga={yoga} note={yogaNote} diseaseSlug={disease.slug} />
+          </div>
+        )}
 
         <ReportAnalyzerPanel />
       </div>

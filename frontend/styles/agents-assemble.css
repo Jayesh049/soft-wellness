@@ -659,7 +659,7 @@
 /* Spinner */
 .agents-root .spinner {
   width: 18px; height: 18px;
-  border: 2px solid rgba(255,255,255,0.2);
+  border: 2px solid color-mix(in srgb, var(--txt) 20%, transparent);
   border-top-color: #fff;
   border-radius: 50%;
   animation: aa-spin 0.6s linear infinite;
