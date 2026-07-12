@@ -68,13 +68,28 @@ export type RowMatchScore = {
 };
 
 /**
+ * Generic names that only mean a reproductive element inside a semen-analysis
+ * report (otherwise "volume"/"ph"/"concentration" are far too generic).
+ */
+const SEMEN_GENERIC: Record<string, string> = {
+  volume: "semen-volume",
+  concentration: "sperm-concentration",
+  motility: "total-motility",
+  "total motility": "total-motility",
+  morphology: "sperm-morphology",
+  ph: "semen-ph"
+};
+
+/**
  * Best organ-panel element for a parsed lab row (longest alias + guards).
+ * `semenContext` enables generic semen-row names when the report is a semen analysis.
  */
 export function scoreRowAgainstIndex(
   testName: string,
   index: Map<string, IndexedElement>,
   unit?: string,
-  lexiconExact?: Map<string, string>
+  lexiconExact?: Map<string, string>,
+  semenContext?: boolean
 ): RowMatchScore | null {
   const namePart = normalizeName(testName);
 
@@ -82,6 +97,17 @@ export function scoreRowAgainstIndex(
   if (lexKey) {
     const el = findElementByKey(lexKey, index);
     if (el) return { element: el, matchedAlias: namePart, score: 1000 };
+  }
+
+  if (semenContext) {
+    // Match a bare generic name, or one carrying a parenthetical suffix
+    // (e.g. "volume : ", "morphology (% normal)").
+    const bare = namePart.replace(/\s*[(:].*$/, "").trim();
+    const key = SEMEN_GENERIC[namePart] ?? SEMEN_GENERIC[bare];
+    if (key) {
+      const el = findElementByKey(key, index);
+      if (el) return { element: el, matchedAlias: bare, score: 900 };
+    }
   }
 
   let best: RowMatchScore | null = null;
@@ -107,7 +133,8 @@ export function matchRowToElement(
   testName: string,
   index: Map<string, IndexedElement>,
   unit?: string,
-  lexiconExact?: Map<string, string>
+  lexiconExact?: Map<string, string>,
+  semenContext?: boolean
 ): IndexedElement | null {
-  return scoreRowAgainstIndex(testName, index, unit, lexiconExact)?.element ?? null;
+  return scoreRowAgainstIndex(testName, index, unit, lexiconExact, semenContext)?.element ?? null;
 }

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agents Assemble · Yoga &amp; Exercises</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="aa-theme.css" />
+<style>
+.cp-back{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--teal);margin-bottom:14px;cursor:pointer}
+.cp-back .ch{transform:rotate(180deg)}
+.cp-jump{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 4px}
+.cp-jump a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--border2);background:var(--panel2);color:var(--soft);cursor:pointer}
+.cp-jump a:hover{border-color:var(--teal-deep);color:#bff0e8}
+.yg-card{scroll-margin-top:14px}
+.yg-head{display:flex;align-items:center;gap:13px}
+.yg-head .em{font-size:30px}
+.yg-head h3{margin:0;font-size:20px;font-weight:600}
+.yg-head span{font-size:12.5px;color:var(--soft)}
+.yg-goal{margin:12px 0 0;padding:11px 15px;border-radius:12px;background:var(--teal-soft);border:1px solid var(--border2);font-size:13px;color:#bff0e8}
+.yg-group{margin-top:18px}
+.yg-glbl{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:11px}
+.yg-items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yg-item{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:13px;background:var(--panel);border:1px solid var(--border)}
+.yg-item .em{font-size:23px;flex:none}
+.yg-item b{font-size:14px}
+.yg-item .nt{display:block;font-size:11.5px;color:var(--soft);margin-top:1px}
+.yg-item .dur{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--teal);background:var(--teal-soft);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.yg-caution{display:flex;gap:10px;margin-top:16px;padding:13px 16px;border-radius:13px;background:rgba(239,125,123,.07);border:1px solid rgba(239,125,123,.3);font-size:13px;line-height:1.55;color:#f3c3c2}
+.yg-caution .em{font-size:18px}
+@media(max-width:1080px){.aa{grid-template-columns:1fr}.aa-side{display:none}.yg-items{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="js/hub-icons.jsx"></script>
+<script type="text/babel" src="js/aa-shell.jsx"></script>
+<script type="text/babel" src="js/aa-data.jsx"></script>
+<script type="text/babel">
+const { AASidebar, AATopBar, Icon } = window;
+const { YOGA } = window;
+
+function Group({ lbl, items }) {
+  if (!items || !items.length) return null;
+  return (
+    <div className="yg-group">
+      <div className="yg-glbl">{lbl}</div>
+      <div className="yg-items">
+        {items.map(it => (
+          <div className="yg-item" key={it.name}>
+            <span className="em">{it.em}</span>
+            <div><b>{it.name}</b><span className="nt">{it.note}</span></div>
+            <span className="dur">{it.dur}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function YogaCard({ y }) {
+  return (
+    <div className="aa-card yg-card" id={y.id}>
+      <div className="yg-head">
+        <span className="em">{y.em}</span>
+        <div><h3>{y.name}</h3><span>Practice plan from your report</span></div>
+      </div>
+      <div className="yg-goal">🎯 Goal — {y.goal}</div>
+      <Group lbl="🧘 Asanas" items={y.asanas} />
+      <Group lbl="🌬️ Pranayama (breathing)" items={y.pranayama} />
+      <Group lbl="🏃 Exercise" items={y.exercise} />
+      <div className="yg-caution"><span className="em">⚠️</span><div><b>Caution:</b> {y.caution}</div></div>
+      <div className="aa-srcs"><span className="lbl">Sources</span>{y.src.map(s => <span key={s} className="aa-chip src">{s}</span>)}</div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <div className="aa">
+      <AASidebar active="report" />
+      <div className="aa-main">
+        <AATopBar title="Yoga & Exercises" sub="Asanas, pranayama and movement for your conditions" tab="Report" />
+        <div className="aa-scroll">
+          <div className="aa-wrap">
+            <a className="cp-back" href="Report Analyzer.html"><span className="ch"><Icon name="chevron" size={15} /></span> Back to report</a>
+            <div className="aa-pagehead">
+              <div>
+                <h2>Yoga &amp; Exercises 🧘</h2>
+                <p className="sub">A safe, personalised movement plan for each detected condition — drawn from classical yoga texts and modern exercise guidance, with clear cautions on what to avoid.</p>
+              </div>
+              <div className="aa-tags"><span className="aa-pill">🧘 {YOGA.length} plans</span><span className="aa-pill amber">🌿 AYUSH + clinical</span></div>
+            </div>
+            <div className="cp-jump">
+              {YOGA.map(y => <a key={y.id} href={'#' + y.id}>{y.em} {y.name}</a>)}
+            </div>
+            {YOGA.map(y => <YogaCard key={y.id} y={y} />)}
+            <p className="aa-disc">Practice gently and stop if you feel pain, dizziness or breathlessness. If you are pregnant, recently had surgery, or have severe disease, consult a qualified yoga therapist or doctor first.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

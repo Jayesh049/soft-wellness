@@ -1,0 +1,89 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 908 >>
+stream
+BT
+/F1 11 Tf
+14 TL
+42 752 Td
+(PERSONAL HEALTH SMART REPORT ? CBC Lipid LFT Diabetes) Tj
+T*
+(De-identified sample · for testing only) Tj
+T*
+() Tj
+T*
+(PERSONAL HEALTH SMART REPORT) Tj
+T*
+(Name: Demo Patient    Sex: Male    Age: 32) Tj
+T*
+(National Reference Lab) Tj
+T*
+() Tj
+T*
+(COMPLETE BLOOD COUNT) Tj
+T*
+(Hemoglobin 11.2 g/dL 13.0 - 17.0) Tj
+T*
+(Total Leucocyte Count 7500 cells/cu.mm 4000 - 11000) Tj
+T*
+(Platelet Count 250000 /cumm 150000 - 410000) Tj
+T*
+() Tj
+T*
+(LIPID PROFILE) Tj
+T*
+(Total Cholesterol 245 mg/dL < 200) Tj
+T*
+(LDL Cholesterol 165 mg/dL < 100) Tj
+T*
+(HDL Cholesterol 38 mg/dL > 40) Tj
+T*
+(Triglycerides 210 mg/dL < 150) Tj
+T*
+() Tj
+T*
+(LIVER FUNCTION TEST) Tj
+T*
+(ALT \(SGPT\) 78 U/L 7 - 56) Tj
+T*
+(AST \(SGOT\) 64 U/L 8 - 48) Tj
+T*
+(Total Bilirubin 0.9 mg/dL 0.1 - 1.2) Tj
+T*
+() Tj
+T*
+(DIABETES PROFILE) Tj
+T*
+(HbA1c 6.4 % < 5.7) Tj
+T*
+(Fasting Glucose 118 mg/dL 70 - 99) Tj
+T*
+() Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001200 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1297
+%%EOF

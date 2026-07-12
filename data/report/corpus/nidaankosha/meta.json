@@ -4,8 +4,8 @@
     "data/train-00000-of-00002.parquet",
     "data/train-00001-of-00002.parquet"
   ],
-  "maxReports": 500,
-  "uniqueDocuments": 500,
-  "rowsWritten": 29167,
-  "rowsScanned": 40000
+  "maxReports": 10000,
+  "uniqueDocuments": 10000,
+  "rowsWritten": 586348,
+  "rowsScanned": 700000
 }

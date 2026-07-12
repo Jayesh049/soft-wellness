@@ -24,6 +24,65 @@ import {
   type ProfileStats,
   type ReceivedTip,
 } from "./platform-api";
+import {
+  joinConsult,
+  leaveConsult,
+  sendConsultMessage,
+  emitTyping,
+  onMessage,
+  onTyping,
+  onPresence,
+  onNotification,
+  isSocketConnected,
+  type LiveMessage,
+} from "../../lib/consult-socket";
+import { loadReportOrganSession } from "../../lib/report-organ-session";
+import { nutritionForReport, foodsSummaryText } from "../../lib/nutrition-kb";
+import { SectionArt, type SectionKey } from "../../lib/section-art";
+import { TourLauncher } from "../tour/TourLauncher";
+import { PLATFORM_TOUR, DOCTORS_TOUR, CHATS_TOUR } from "../../lib/tour/tours";
+
+type NotifRow = {
+  id: string;
+  type: string;
+  title: string;
+  body?: string | null;
+  link?: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+type DashStats = {
+  consultations: number;
+  activeConsultations: number;
+  posts: number;
+  replies: number;
+  tipsReceivedTotal: number;
+  tipsReceivedCount: number;
+  tipsGivenTotal: number;
+  tipsGivenCount: number;
+  rating: number | null;
+  ratingCount: number;
+};
+
+type EarningsAgg = { total: number; thisMonth: number; count: number; avg: number };
+
+/** Razorpay Checkout constructor, loaded lazily from the gateway script. */
+type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void };
+function loadRazorpay(): Promise<RazorpayCtor | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  const existing = (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve((window as unknown as { Razorpay?: RazorpayCtor }).Razorpay ?? null);
+    s.onerror = () => resolve(null);
+    document.body.appendChild(s);
+  });
+}
+
+const rupee = (n: number) => "₹" + (n || 0).toLocaleString("en-IN");
 
 /* ─────────────────────────── demo / static data ──────────────────────────
  * Reproduced verbatim from the legacy inline <script> so the dashboard,
@@ -37,30 +96,6 @@ type PanelName =
   | "consult"
   | "earnings"
   | "settings";
-
-const DEMO_PENDING = [
-  { title: "Persistent elevated ALT and fatigue for 3 months", author: "Priya Rajan", time: "2 hours ago", icon: "🍃" },
-  { title: "Unexplained shortness of breath and chest tightness at rest", author: "Rajesh Kumar", time: "5 hours ago", icon: "❤️" },
-  { title: "HbA1c 9.4 despite being on Metformin 1000mg for 6 months", author: "Sunita Nair", time: "1 day ago", icon: "🩸" },
-];
-
-const DEMO_EARNINGS = [
-  { patient: "Priya Rajan", initials: "PR", amount: "₹200", type: "Consultation tip", time: "Today, 10:15 AM" },
-  { patient: "Rajesh Kumar", initials: "RK", amount: "₹500", type: "Board reply tip", time: "Yesterday, 3:20 PM" },
-  { patient: "Sunita Nair", initials: "SN", amount: "₹100", type: "Board reply tip", time: "2 days ago" },
-  { patient: "Ankit Gupta", initials: "AG", amount: "₹1,000", type: "Consultation tip", time: "3 days ago" },
-  { patient: "Deepa Verma", initials: "DV", amount: "₹200", type: "Board reply tip", time: "4 days ago" },
-];
-
-type DemoMsg = { from: "doctor" | "patient"; text: string; time: string };
-const DEMO_CONSULT_MSGS: DemoMsg[] = [
-  { from: "patient", text: "Hello Dr. Sharma, thank you for your detailed reply on the board. I have been concerned about my liver test results. Can you help me understand what the next steps should be?", time: "10:02 AM" },
-  { from: "doctor", text: "Hello Priya, of course. I reviewed your case — the combination of Type 2 Diabetes with elevated ALT at 78 is very suggestive of NAFLD (non-alcoholic fatty liver disease). This is very common in diabetic patients. Tell me, have you done an abdominal ultrasound recently?", time: "10:05 AM" },
-  { from: "patient", text: "No, I have not. My GP only did the blood tests. Should I get one done urgently?", time: "10:07 AM" },
-  { from: "doctor", text: "Yes — an ultrasound is the first step. It is non-invasive, inexpensive, and will tell us if there is fat in the liver and whether the liver size is enlarged. In parallel, I would like you to get an AST test alongside your ALT, and a fasting lipid profile. These together will give us the full picture.", time: "10:09 AM" },
-  { from: "patient", text: "Okay, I will schedule that this week. One more thing — my HbA1c is 7.2. Is that contributing to the liver issue?", time: "10:12 AM" },
-  { from: "doctor", text: "Absolutely. Elevated blood glucose over time leads to fat deposition in liver cells (hepatocytes). The good news is that improving your HbA1c to below 7 often leads to significant improvement in liver enzymes as well. So controlling your diabetes IS treating your liver. I will send you a brief management plan.", time: "10:14 AM" },
-];
 
 const TIP_AMOUNTS: { value: number | "custom"; label: string; val: string }[] = [
   { value: 50, label: "Small thanks", val: "₹50" },
@@ -81,42 +116,139 @@ const PANEL_META: Record<PanelName, { t: string; s: string }> = {
   settings: { t: "Settings", s: "Manage your account preferences" },
 };
 
+const PANEL_ART: Record<PanelName, SectionKey> = {
+  dashboard: "dashboard",
+  profile: "profile",
+  board: "board",
+  doctors: "doctors",
+  consult: "consult",
+  earnings: "earnings",
+  settings: "settings",
+};
+
 /* render-model for consultation messages (demo or live) */
 type RenderMsg = { mine: boolean; text: string; time: string; avatar?: "doc" | "pat"; avatarText?: string };
 
+type ConsultStatus = "REQUESTED" | "ACTIVE" | "REJECTED" | "CLOSED";
+
+type ConsultParticipant = {
+  id: string;
+  name: string;
+  role?: string;
+  doctor?: { specialty?: string | null; hospital?: string | null } | null;
+  patient?: { age?: number | null; bloodGroup?: string | null; conditions?: string[] | null } | null;
+};
+
+type ConsultApiRow = {
+  id: string;
+  status: ConsultStatus;
+  requestedById?: string | null;
+  notes?: string | null;
+  startedAt?: string | null;
+  closedAt?: string | null;
+  messages?: ConsultMessage[];
+  user1?: ConsultParticipant | null;
+  user2?: ConsultParticipant | null;
+};
+
+type ConsultDetail = { lbl: string; val: string };
+
 type ConsultState = {
+  id: string | null;
   name: string;
   sub: string;
   cardTitle: string;
   avatar: string;
   status: string;
+  consultStatus: ConsultStatus | null;
+  requestedById: string | null;
+  details: ConsultDetail[];
+  notes: string;
   messages: RenderMsg[];
 };
 
+function otherConsultParticipant(consult: ConsultApiRow, myId: string) {
+  if (consult.user1?.id === myId) return consult.user2;
+  return consult.user1;
+}
+
+function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role): Omit<ConsultState, "messages"> {
+  const other = otherConsultParticipant(consult, myId);
+  const otherRole = (other?.role || "").toLowerCase();
+  const initials = authorInitials(other?.name);
+  const sub =
+    otherRole === "doctor"
+      ? other?.doctor?.specialty || "Physician"
+      : other?.patient?.age != null
+        ? `${other.patient.age} yrs`
+        : "Patient";
+  const statusLabel =
+    consult.status === "ACTIVE"
+      ? "Online"
+      : consult.status === "REQUESTED"
+        ? "Awaiting approval"
+        : consult.status === "REJECTED"
+          ? "Declined"
+          : consult.status === "CLOSED"
+            ? "Closed"
+            : consult.status;
+  const details: ConsultDetail[] = [];
+  if (otherRole === "doctor") {
+    if (other?.doctor?.specialty) details.push({ lbl: "Specialty", val: other.doctor.specialty });
+    if (other?.doctor?.hospital) details.push({ lbl: "Hospital", val: other.doctor.hospital });
+  } else {
+    const conds = (other?.patient?.conditions ?? []).filter(Boolean) as string[];
+    if (conds.length) details.push({ lbl: "Conditions", val: conds.join(", ") });
+    if (other?.patient?.bloodGroup) details.push({ lbl: "Blood group", val: other.patient.bloodGroup });
+    if (other?.patient?.age != null) details.push({ lbl: "Age", val: `${other.patient.age} yrs` });
+  }
+  details.push({ lbl: "Messages", val: String(consult.messages?.length ?? 0) });
+  if (consult.startedAt) {
+    details.push({ lbl: "Started", val: new Date(consult.startedAt).toLocaleDateString([], { day: "numeric", month: "short" }) });
+  }
+  return {
+    id: consult.id,
+    name: other?.name || "Participant",
+    sub,
+    avatar: initials,
+    cardTitle: myRole === "patient" ? "Doctor Details" : "Patient Details",
+    status: statusLabel,
+    consultStatus: consult.status,
+    requestedById: consult.requestedById ?? null,
+    details,
+    notes: consult.notes ?? "",
+  };
+}
+
 function demoConsultFor(role: Role): ConsultState {
-  const messages: RenderMsg[] = DEMO_CONSULT_MSGS.map((m) => ({
-    mine: m.from === role,
-    text: m.text,
-    time: m.time,
-    avatar: m.from === "doctor" ? "doc" : "pat",
-    avatarText: m.from === "doctor" ? "AS" : "PR",
-  }));
+  // Live messages are loaded from the backend; no demo seed.
+  const messages: RenderMsg[] = [];
   if (role === "patient") {
     return {
-      name: "Dr. Arjun Sharma",
-      sub: "Hepatologist · Delhi",
+      id: null,
+      name: "No active consultation",
+      sub: "Start one from a board reply or the doctors list",
       cardTitle: "Doctor Details",
-      avatar: "AS",
-      status: "Online — Hepatologist",
+      avatar: "—",
+      status: "No consultation yet",
+      consultStatus: null,
+      requestedById: null,
+      details: [],
+      notes: "",
       messages,
     };
   }
   return {
-    name: "Priya Rajan",
-    sub: "28 yrs · Mumbai",
+    id: null,
+    name: "No active consultation",
+    sub: "Patient requests will appear here",
     cardTitle: "Patient Details",
-    avatar: "PR",
-    status: "Online — Hepatologist",
+    avatar: "—",
+    status: "No consultation yet",
+    consultStatus: null,
+    requestedById: null,
+    details: [],
+    notes: "",
     messages,
   };
 }
@@ -127,8 +259,7 @@ function hasThread(p: BoardPost): boolean {
 
 /* ════════════════════════════ MAIN COMPONENT ════════════════════════════ */
 export default function PlatformApp() {
-  const { theme, toggleTheme, isDark } = useTheme();
-  const isLight = !isDark;
+  const { theme } = useTheme();
 
   const [user, setUser] = useState<PlatformUser | null>(null);
   const [role, setRole] = useState<Role>("patient");
@@ -158,6 +289,20 @@ export default function PlatformApp() {
   const activeOtherUserId = useRef<string | null>(null);
   const [consultInput, setConsultInput] = useState("");
   const chatBoxRef = useRef<HTMLDivElement | null>(null);
+  const [otherOnline, setOtherOnline] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const seenMsgIds = useRef<Set<string>>(new Set());
+  const seenClientIds = useRef<Set<string>>(new Set());
+  const consultPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [consultKey, setConsultKey] = useState<string | null>(null);
+  const [ratedConsultId, setRatedConsultId] = useState<string | null>(null);
+  const [savingConsult, setSavingConsult] = useState(false);
+  const [notifs, setNotifs] = useState<NotifRow[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dashStats, setDashStats] = useState<DashStats | null>(null);
+  const [earnings, setEarnings] = useState<EarningsAgg | null>(null);
 
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
@@ -177,6 +322,62 @@ export default function PlatformApp() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
+
+  /* ── notifications ── */
+  const loadNotifications = useCallback(async () => {
+    try {
+      const d = await platformApi<{ notifications: NotifRow[]; unread: number }>("/notifications");
+      setNotifs(d.notifications || []);
+      setUnread(d.unread || 0);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const markAllNotifsRead = useCallback(async () => {
+    setUnread(0);
+    setNotifs((n) => n.map((x) => ({ ...x, read: true })));
+    try {
+      await platformApi("/notifications/read", { method: "POST", body: JSON.stringify({ all: true }) });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    void loadNotifications();
+    const off = onNotification((raw) => {
+      const n = raw as unknown as NotifRow;
+      setNotifs((arr) => [n, ...arr].slice(0, 50));
+      setUnread((u) => u + 1);
+    });
+    return off;
+  }, [user, loadNotifications]);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const d = await platformApi<{ stats: DashStats }>("/dashboard");
+      setDashStats(d.stats);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const loadEarningsAgg = useCallback(async () => {
+    try {
+      const d = await platformApi<EarningsAgg>("/earnings");
+      setEarnings({ total: d.total, thisMonth: d.thisMonth, count: d.count, avg: d.avg });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    if (panel === "dashboard") void loadDashboard();
+    if (panel === "earnings") void loadEarningsAgg();
+  }, [user, panel, loadDashboard, loadEarningsAgg]);
 
   /* ── data loaders ── */
   const applyPosts = useCallback((list: BoardPost[]) => {
@@ -416,13 +617,19 @@ export default function PlatformApp() {
 
   /* ── consultation ── */
   const renderConsultMessages = useCallback(
-    (msgs: ConsultMessage[]) =>
-      msgs.map<RenderMsg>((m) => ({
-        mine: m.senderId === user?.id,
-        text: m.body,
-        time: new Date(m.sentAt).toLocaleString(),
-      })),
-    [user]
+    (msgs: ConsultMessage[]): RenderMsg[] =>
+      msgs.map((m) => {
+        const mine = m.senderId === user?.id;
+        const senderRole = mine ? role : role === "doctor" ? "patient" : "doctor";
+        return {
+          mine,
+          text: m.body,
+          time: new Date(m.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          avatar: senderRole === "doctor" ? "doc" : "pat",
+          avatarText: senderRole === "doctor" ? "Dr" : "Pt",
+        };
+      }),
+    [user, role]
   );
 
   const startConsult = useCallback(
@@ -432,41 +639,362 @@ export default function PlatformApp() {
         const payload: Record<string, unknown> = { otherUserId };
         if (postId) payload.postId = postId;
         if (replyId) payload.replyId = replyId;
-        const data = await platformApi<{ consultation?: { id: string; messages?: ConsultMessage[] } }>(
+        const data = await platformApi<{ consultation?: ConsultApiRow }>(
           "/consultations/start",
           { method: "POST", body: JSON.stringify(payload) }
         );
-        activeConsultId.current = data.consultation?.id ?? null;
+        const row = data.consultation;
+        const cid = row?.id ?? null;
+        activeConsultId.current = cid;
+        seenMsgIds.current = new Set(
+          (row?.messages ?? []).map((m) => (m as { id?: string }).id ?? "")
+        );
+        seenClientIds.current = new Set();
+        setOtherTyping(false);
         setConsult((c) => ({
           ...c,
-          name,
-          sub,
-          avatar: initials,
-          cardTitle: role === "patient" ? "Doctor Details" : "Patient Details",
-          messages: renderConsultMessages(data.consultation?.messages || []),
+          ...(row && user ? consultMetaFromApi(row, user.id, role) : { name, sub, avatar: initials }),
+          name: row && user ? consultMetaFromApi(row, user.id, role).name : name,
+          sub: row && user ? consultMetaFromApi(row, user.id, role).sub : sub,
+          avatar: row && user ? consultMetaFromApi(row, user.id, role).avatar : initials,
+          messages: renderConsultMessages(row?.messages || []),
         }));
+        setConsultKey(cid);
         setPanel("consult");
       } catch (e) {
         showToast((e as Error).message || "Could not start consultation");
       }
     },
-    [role, renderConsultMessages, showToast]
+    [role, user, renderConsultMessages, showToast]
   );
+
+  const loadConsultById = useCallback(
+    async (id: string) => {
+      if (!user) return;
+      const data = await platformApi<{ consultation?: ConsultApiRow }>("/consultations/" + id);
+      const row = data.consultation;
+      if (!row) return;
+      const other = otherConsultParticipant(row, user.id);
+      activeConsultId.current = row.id;
+      activeOtherUserId.current = other?.id ?? null;
+      seenMsgIds.current = new Set(
+        (row.messages ?? []).map((m) => (m as { id?: string }).id ?? "").filter(Boolean)
+      );
+      setConsult((c) => ({
+        ...c,
+        ...consultMetaFromApi(row, user.id, role),
+        messages: renderConsultMessages(row.messages || []),
+      }));
+      setConsultKey(row.id);
+      setPanel("consult");
+    },
+    [user, role, renderConsultMessages]
+  );
+
+  const ensureConsultLoaded = useCallback(async () => {
+    if (!user) return;
+    if (activeConsultId.current) {
+      try {
+        await loadConsultById(activeConsultId.current);
+      } catch {
+        /* keep current thread */
+      }
+      return;
+    }
+    try {
+      const data = await platformApi<{
+        consultations?: Array<{ id: string; status: ConsultStatus; requestedById?: string | null }>;
+      }>("/consultations");
+      const rows = data.consultations ?? [];
+      const pick =
+        (role === "doctor"
+          ? rows.find((c) => c.status === "REQUESTED" && c.requestedById !== user.id)
+          : undefined) ||
+        rows.find((c) => c.status === "ACTIVE" || c.status === "REQUESTED");
+      if (pick) await loadConsultById(pick.id);
+    } catch {
+      /* empty consult view */
+    }
+  }, [user, role, loadConsultById]);
+
+  const respondToConsult = useCallback(
+    async (decision: "ACCEPT" | "REJECT") => {
+      const cid = activeConsultId.current;
+      if (!cid) return;
+      try {
+        const data = await platformApi<{ consultation?: ConsultApiRow }>(
+          "/consultations/" + cid + "/respond",
+          { method: "POST", body: JSON.stringify({ decision }) }
+        );
+        const row = data.consultation;
+        if (row && user) {
+          setConsult((c) => ({
+            ...c,
+            ...consultMetaFromApi(row, user.id, role),
+            messages: c.messages,
+          }));
+        }
+        showToast(
+          decision === "ACCEPT" ? "Consultation approved — you can reply now" : "Consultation declined",
+          decision === "ACCEPT" ? "success" : ""
+        );
+      } catch (e) {
+        showToast((e as Error).message || "Could not update consultation");
+      }
+    },
+    [user, role, showToast]
+  );
+
+  const closeConsult = useCallback(async () => {
+    const cid = activeConsultId.current;
+    if (!cid) return;
+    try {
+      const data = await platformApi<{ consultation?: ConsultApiRow }>(
+        "/consultations/" + cid + "/close",
+        { method: "POST" }
+      );
+      setConsult((c) => ({ ...c, consultStatus: data.consultation?.status ?? "CLOSED", status: "Closed" }));
+      showToast("Consultation closed — you can now leave a rating", "success");
+    } catch (e) {
+      showToast((e as Error).message || "Could not close consultation");
+    }
+  }, [showToast]);
+
+  const saveConsultNotes = useCallback(async (notes: string) => {
+    const cid = activeConsultId.current;
+    if (!cid) return;
+    setSavingConsult(true);
+    try {
+      await platformApi("/consultations/" + cid + "/notes", {
+        method: "PUT",
+        body: JSON.stringify({ notes }),
+      });
+      setConsult((c) => ({ ...c, notes }));
+      showToast("Notes saved", "success");
+    } catch (e) {
+      showToast((e as Error).message || "Could not save notes");
+    } finally {
+      setSavingConsult(false);
+    }
+  }, [showToast]);
+
+  const shareReport = useCallback(async () => {
+    const cid = activeConsultId.current;
+    if (!cid) {
+      showToast("Open a consultation first");
+      return;
+    }
+    const session = loadReportOrganSession();
+    if (!session) {
+      showToast("No analyzed report found — run the Report Analyzer first");
+      return;
+    }
+    const r = session.organReport;
+    const flagged = r.organs
+      .filter((o) => o.hasData && o.overallStatus !== "normal")
+      .map((o) => `${o.organName} (${o.overallStatus})`);
+    const lines = [
+      `📋 Shared report${session.filename ? `: ${session.filename}` : ""}`,
+      `${r.organsWithData} organ system(s) measured · ${r.totalMeasured} values.`,
+      flagged.length ? `Flagged: ${flagged.join(", ")}` : "No out-of-range organ systems.",
+    ];
+    const foods = foodsSummaryText(nutritionForReport(r, null));
+    if (foods) lines.push("", foods);
+    const text = lines.join("\n");
+    const clientId =
+      typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+    seenClientIds.current.add(clientId);
+    const myAvatar: "doc" | "pat" = role === "doctor" ? "doc" : "pat";
+    setConsult((c) => ({
+      ...c,
+      messages: [
+        ...c.messages,
+        {
+          mine: true,
+          text,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          avatar: myAvatar,
+          avatarText: role === "doctor" ? "Dr" : "Pt",
+        },
+      ],
+    }));
+    const viaSocket = await sendConsultMessage(cid, text, clientId);
+    if (viaSocket.ok && viaSocket.message?.id) {
+      seenMsgIds.current.add(viaSocket.message.id);
+      showToast("Report shared in chat", "success");
+      return;
+    }
+    try {
+      const resp = await platformApi<{ message?: { id?: string } }>(
+        "/consultations/" + cid + "/message",
+        { method: "POST", body: JSON.stringify({ body: text }) }
+      );
+      if (resp.message?.id) seenMsgIds.current.add(resp.message.id);
+      showToast("Report shared in chat", "success");
+    } catch (e) {
+      showToast((e as Error).message || "Could not share report");
+    }
+  }, [role, showToast]);
+
+  const submitConsultRating = useCallback(async (score: number, answers: Record<string, boolean>) => {
+    const cid = activeConsultId.current;
+    const otherId = activeOtherUserId.current;
+    if (!cid || !otherId) return;
+    setSavingConsult(true);
+    try {
+      if (role === "patient") {
+        await platformApi("/ratings/doctor", {
+          method: "POST",
+          body: JSON.stringify({ consultationId: cid, doctorId: otherId, score, formAnswers: answers }),
+        });
+      } else {
+        await platformApi("/ratings/patient", {
+          method: "POST",
+          body: JSON.stringify({ consultationId: cid, patientId: otherId, score, formAnswers: answers }),
+        });
+      }
+      setRatedConsultId(cid);
+      showToast("Thanks — your rating was submitted", "success");
+    } catch (e) {
+      showToast((e as Error).message || "Could not submit rating");
+    } finally {
+      setSavingConsult(false);
+    }
+  }, [role, showToast]);
+
+  const onNotifClick = useCallback(
+    (n: NotifRow) => {
+      setNotifs((arr) => arr.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      if (!n.read) setUnread((u) => Math.max(0, u - 1));
+      void platformApi("/notifications/read", { method: "POST", body: JSON.stringify({ id: n.id }) }).catch(() => {});
+      if (n.link?.startsWith("consult:")) {
+        const cid = n.link.slice("consult:".length);
+        if (cid) void loadConsultById(cid);
+        else setPanel("consult");
+      }
+      setNotifOpen(false);
+    },
+    [loadConsultById]
+  );
+
+  const handleConsultInput = useCallback((v: string) => {
+    setConsultInput(v);
+    const cid = activeConsultId.current;
+    if (!cid) return;
+    emitTyping(cid, true);
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => emitTyping(cid, false), 1500);
+  }, []);
 
   const sendConsultMsg = useCallback(async () => {
     const text = consultInput.trim();
-    if (!text || !activeConsultId.current) return;
+    const cid = activeConsultId.current;
+    if (!text || !cid) return;
     setConsultInput("");
+    const clientId =
+      typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+    seenClientIds.current.add(clientId);
+    const myAvatar: "doc" | "pat" = role === "doctor" ? "doc" : "pat";
+    setConsult((c) => ({
+      ...c,
+      messages: [
+        ...c.messages,
+        {
+          mine: true,
+          text,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          avatar: myAvatar,
+          avatarText: role === "doctor" ? "Dr" : "Pt",
+        },
+      ],
+    }));
+    emitTyping(cid, false);
+    // Socket-first; fall back to REST if the socket isn't connected.
+    const viaSocket = await sendConsultMessage(cid, text, clientId);
+    if (viaSocket.ok && viaSocket.message?.id) {
+      seenMsgIds.current.add(viaSocket.message.id);
+      return;
+    }
     try {
-      await platformApi("/consultations/" + activeConsultId.current + "/message", {
-        method: "POST",
-        body: JSON.stringify({ body: text }),
-      });
-      setConsult((c) => ({ ...c, messages: [...c.messages, { mine: true, text, time: "Just now" }] }));
+      const r = await platformApi<{ message?: { id?: string } }>(
+        "/consultations/" + cid + "/message",
+        { method: "POST", body: JSON.stringify({ body: text }) }
+      );
+      if (r.message?.id) seenMsgIds.current.add(r.message.id);
     } catch (e) {
       showToast((e as Error).message || "Send failed");
     }
-  }, [consultInput, showToast]);
+  }, [consultInput, role, showToast]);
+
+  // Live consultation: socket subscribe + polling fallback while the panel is open.
+  useEffect(() => {
+    if (panel !== "consult" || !consultKey || !user) return;
+    const cid = consultKey;
+    let cancelled = false;
+
+    void joinConsult(cid);
+    setOtherOnline(isSocketConnected());
+
+    const offMsg = onMessage((m: LiveMessage) => {
+      if (m.consultationId !== cid) return;
+      if (m.id && seenMsgIds.current.has(m.id)) return;
+      if (m.clientId && seenClientIds.current.has(m.clientId)) {
+        if (m.id) seenMsgIds.current.add(m.id);
+        return;
+      }
+      if (m.id) seenMsgIds.current.add(m.id);
+      setConsult((c) => ({
+        ...c,
+        messages: [...c.messages, ...renderConsultMessages([{ id: m.id, senderId: m.senderId, body: m.body, sentAt: m.sentAt }])],
+      }));
+    });
+    const offTyping = onTyping((p) => {
+      if (p.userId !== user.id) setOtherTyping(p.typing);
+    });
+    const offPresence = onPresence((p) => {
+      if (p.userId !== user.id) setOtherOnline(p.online);
+    });
+
+    const poll = async () => {
+      try {
+        const data = await platformApi<{
+          consultation?: ConsultApiRow & { messages?: Array<ConsultMessage & { id?: string }> };
+        }>("/consultations/" + cid);
+        const row = data.consultation;
+        const msgs = row?.messages ?? [];
+        const fresh = msgs.filter((m) => m.id && !seenMsgIds.current.has(m.id));
+        if (fresh.length && !cancelled) {
+          fresh.forEach((m) => m.id && seenMsgIds.current.add(m.id));
+          setConsult((c) => ({ ...c, messages: [...c.messages, ...renderConsultMessages(fresh)] }));
+        }
+        if (row && user && !cancelled) {
+          setConsult((c) => ({
+            ...c,
+            ...consultMetaFromApi(row, user.id, role),
+            messages: c.messages,
+          }));
+        }
+      } catch {
+        /* offline — socket will catch up */
+      }
+    };
+    consultPollRef.current = setInterval(poll, 4000);
+
+    return () => {
+      cancelled = true;
+      offMsg();
+      offTyping();
+      offPresence();
+      if (consultPollRef.current) clearInterval(consultPollRef.current);
+      leaveConsult(cid);
+      setOtherTyping(false);
+    };
+  }, [panel, user, consultKey, renderConsultMessages]);
+
+  useEffect(() => {
+    if (panel === "consult" && user) void ensureConsultLoaded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel, user?.id]);
 
   /* ── tips ── */
   const openTipModal = useCallback((doctorName?: string) => {
@@ -484,17 +1012,53 @@ export default function PlatformApp() {
       setTipModal((t) => ({ ...t, open: false }));
       return;
     }
+    const receiverId = activeOtherUserId.current;
     try {
-      await platformApi("/tips", {
-        method: "POST",
-        body: JSON.stringify({ receiverId: activeOtherUserId.current, amount, note: "Patient tip" }),
-      });
+      const order = await platformApi<{
+        simulated: boolean; tipId: string; orderId: string | null; keyId: string; amount: number; currency: string;
+      }>("/tips/order", { method: "POST", body: JSON.stringify({ receiverId, amount, note: "Patient tip" }) });
+
+      // Simulated mode (no Razorpay keys) — recorded as paid.
+      if (order.simulated || !order.orderId || !order.keyId) {
+        setTipModal((t) => ({ ...t, open: false }));
+        showToast(`₹${amount} sent${order.simulated ? " (demo)" : ""}`, "gold");
+        void loadEarnings?.();
+        return;
+      }
+
+      // Real Razorpay Checkout.
+      const Razorpay = await loadRazorpay();
+      if (!Razorpay) {
+        showToast("Could not load the payment gateway");
+        return;
+      }
       setTipModal((t) => ({ ...t, open: false }));
-      showToast("₹" + amount + " sent", "gold");
+      const rzp = new Razorpay({
+        key: order.keyId,
+        amount: order.amount * 100,
+        currency: order.currency,
+        name: "Dr. Jungle · Tip",
+        description: "Thank-you tip",
+        order_id: order.orderId,
+        theme: { color: "#6b7f67" },
+        handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          try {
+            await platformApi("/tips/verify", {
+              method: "POST",
+              body: JSON.stringify({ tipId: order.tipId, ...resp })
+            });
+            showToast(`₹${amount} sent — thank you!`, "gold");
+            void loadEarnings?.();
+          } catch (e) {
+            showToast((e as Error).message || "Payment verification failed");
+          }
+        }
+      });
+      rzp.open();
     } catch (e) {
       showToast((e as Error).message || "Tip failed");
     }
-  }, [tipModal, showToast]);
+  }, [tipModal, showToast, loadEarnings, theme]);
 
   /* ── profile save (patient) ── */
   const saveProfile = useCallback(
@@ -513,6 +1077,12 @@ export default function PlatformApp() {
             medications: profile.medications,
             conditions: Array.isArray(profile.conditions) ? profile.conditions.join(", ") : profile.conditions,
             allergies: Array.isArray(profile.allergies) ? profile.allergies.join(", ") : profile.allergies,
+            specialty: profile.specialty,
+            regNo: profile.regNo,
+            hospital: profile.hospital,
+            experience: profile.experience,
+            bio: profile.bio,
+            fee: profile.fee,
           }),
         });
         if (data.user) setUser(mapUser(data.user as { id: string; name: string; role?: string }));
@@ -562,16 +1132,21 @@ export default function PlatformApp() {
           <Topbar
             title={title}
             sub={sub}
-            isLight={isLight}
-            onToggleTheme={toggleTheme}
+            section={PANEL_ART[panel]}
             role={role}
             accountRole={accountRole}
             onSwitchRole={onSwitchRole}
             onOpenHub={onOpenHub}
+            unread={unread}
+            notifs={notifs}
+            notifOpen={notifOpen}
+            onToggleNotif={() => setNotifOpen((o) => !o)}
+            onReadAll={markAllNotifsRead}
+            onNotifClick={onNotifClick}
           />
 
           <div className="app-content">
-            <DashboardPanel active={panel === "dashboard"} role={role} onNav={goPanel} />
+            <DashboardPanel active={panel === "dashboard"} role={role} onNav={goPanel} stats={dashStats} posts={posts} tips={tips} />
 
             <ProfilePanel
               active={panel === "profile"}
@@ -620,17 +1195,36 @@ export default function PlatformApp() {
               consult={consult}
               chatRef={chatBoxRef}
               input={consultInput}
-              onInput={setConsultInput}
+              onInput={handleConsultInput}
               onSend={sendConsultMsg}
               onOpenTip={() => openTipModal()}
+              role={role}
+              userId={user?.id}
+              otherOnline={otherOnline}
+              otherTyping={otherTyping}
+              onApprove={() => respondToConsult("ACCEPT")}
+              onReject={() => respondToConsult("REJECT")}
+              onClose={closeConsult}
+              onSaveNotes={saveConsultNotes}
+              onShareReport={shareReport}
+              onSubmitRating={submitConsultRating}
+              alreadyRated={ratedConsultId === consult.id}
+              busy={savingConsult}
             />
 
-            <EarningsPanel active={panel === "earnings"} tips={tips} error={tipsError} />
+            <EarningsPanel active={panel === "earnings"} tips={tips} error={tipsError} agg={earnings} />
 
             <SettingsPanel active={panel === "settings"} onToast={showToast} />
           </div>
         </main>
       </div>
+
+      <TourLauncher
+        def={panel === "doctors" ? DOCTORS_TOUR : panel === "consult" ? CHATS_TOUR : PLATFORM_TOUR}
+        onNavigate={(k) => goPanel(k as PanelName)}
+        label="Take a tour"
+        auto
+      />
 
       <TipModal
         state={tipModal}
@@ -676,9 +1270,9 @@ function Sidebar({
   onLogout: () => void;
 }) {
   const isDoctor = role === "doctor";
-  const navBtn = (name: PanelName, icon: string, label: string, badge?: number, extra?: CSSProperties) => (
-    <button className={`sni${panel === name ? " on" : ""}`} onClick={() => onNav(name)} style={extra}>
-      <span className="sni-icon">{icon}</span>
+  const navBtn = (name: PanelName, _icon: string, label: string, badge?: number, extra?: CSSProperties) => (
+    <button className={`sni${panel === name ? " on" : ""}`} onClick={() => onNav(name)} style={extra} data-tour={`nav-${name}`}>
+      <span className="sni-icon"><SectionArt section={PANEL_ART[name]} size={20} /></span>
       {label}
       {badge != null && <span className="sni-badge">{badge}</span>}
     </button>
@@ -702,8 +1296,8 @@ function Sidebar({
         <div className="nav-sec-lbl">Main</div>
         {navBtn("dashboard", "📊", "Dashboard")}
         {navBtn("profile", "👤", "My Profile")}
-        <button className={`sni${panel === "board" ? " on" : ""}`} onClick={() => onNav("board")}>
-          <span className="sni-icon">📋</span>
+        <button className={`sni${panel === "board" ? " on" : ""}`} onClick={() => onNav("board")} data-tour="nav-board">
+          <span className="sni-icon"><SectionArt section="board" size={20} /></span>
           <span>{isDoctor ? "Disease Board" : "My Questions"}</span>
           <span className="sni-badge">{boardCount}</span>
         </button>
@@ -735,21 +1329,31 @@ function Sidebar({
 function Topbar({
   title,
   sub,
-  isLight,
-  onToggleTheme,
+  section,
   role,
   accountRole,
   onSwitchRole,
   onOpenHub,
+  unread,
+  notifs,
+  notifOpen,
+  onToggleNotif,
+  onReadAll,
+  onNotifClick,
 }: {
   title: string;
   sub: string;
-  isLight: boolean;
-  onToggleTheme: () => void;
+  section: SectionKey;
   role: Role;
   accountRole: Role | null;
   onSwitchRole: (r: Role) => void;
   onOpenHub: () => void;
+  unread: number;
+  notifs: NotifRow[];
+  notifOpen: boolean;
+  onToggleNotif: () => void;
+  onReadAll: () => void;
+  onNotifClick: (n: NotifRow) => void;
 }) {
   const trsBtn = (r: Role, label: string) => {
     const on = r === role;
@@ -766,26 +1370,14 @@ function Topbar({
   };
   return (
     <header className="app-topbar">
-      <div className="page-title-area">
-        <h2>{title}</h2>
-        <p>{sub}</p>
+      <div className="page-title-area" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <SectionArt section={section} size={40} bob />
+        <div>
+          <h2>{title}</h2>
+          <p>{sub}</p>
+        </div>
       </div>
       <div className="topbar-actions">
-        <button
-          type="button"
-          className="platform-theme-toggle"
-          onClick={onToggleTheme}
-          title="Toggle dark / light theme (syncs with Medical Hub)"
-          aria-label="Toggle theme"
-        >
-          <span className="ptt-track" aria-hidden>
-            <span className={`ptt-thumb${isLight ? " light" : ""}`} />
-          </span>
-          <span className="ptt-label">{isLight ? "Light" : "Dark"}</span>
-          <span className="ptt-icon" aria-hidden>
-            {isLight ? "☀" : "☽"}
-          </span>
-        </button>
         <button type="button" className="topbar-hub-btn" onClick={onOpenHub} title="Disease Hub & MCP tools">
           🧬 Medical Hub
         </button>
@@ -793,8 +1385,57 @@ function Topbar({
           {trsBtn("doctor", "🩺 Doctor")}
           {trsBtn("patient", "👤 Patient")}
         </div>
-        <div className="notif-btn" title="Notifications">
-          🔔<span className="notif-dot" />
+        <div style={{ position: "relative" }}>
+          <button type="button" className="notif-btn" title="Notifications" onClick={onToggleNotif}>
+            🔔
+            {unread > 0 && (
+              <span
+                style={{
+                  position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, padding: "0 4px",
+                  borderRadius: 999, background: "var(--rose)", color: "#fff", fontSize: 9.5,
+                  fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1
+                }}
+              >
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </button>
+          {notifOpen && (
+            <div
+              style={{
+                position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320, maxHeight: 380,
+                overflowY: "auto", background: "var(--card-bg)", border: "1px solid var(--paper2)",
+                borderRadius: "var(--r2)", boxShadow: "var(--shadow-lg)", zIndex: 50
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", borderBottom: "1px solid var(--paper2)" }}>
+                <strong style={{ fontSize: 13, color: "var(--ink)" }}>Notifications</strong>
+                {unread > 0 && (
+                  <button type="button" onClick={onReadAll} style={{ border: "none", background: "none", color: "var(--teal)", fontSize: 11.5, cursor: "pointer", fontFamily: "inherit" }}>
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              {notifs.length === 0 ? (
+                <div style={{ padding: "20px 14px", textAlign: "center", color: "var(--ink3)", fontSize: 12 }}>No notifications yet</div>
+              ) : (
+                notifs.map((n) => (
+                  <button
+                    key={n.id} type="button" onClick={() => onNotifClick(n)}
+                    style={{
+                      display: "block", width: "100%", textAlign: "left", border: "none", cursor: "pointer",
+                      padding: "10px 14px", borderBottom: "1px solid var(--paper2)", fontFamily: "inherit",
+                      background: n.read ? "transparent" : "var(--teal-l)"
+                    }}
+                  >
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink)" }}>{n.title}</div>
+                    {n.body && <div style={{ fontSize: 11.5, color: "var(--ink3)", marginTop: 2 }}>{n.body}</div>}
+                    <div style={{ fontSize: 10, color: "var(--ink3)", marginTop: 3 }}>{new Date(n.createdAt).toLocaleString()}</div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
       </div>
     </header>
@@ -819,28 +1460,42 @@ function StatCard({ icon, bg, val, lbl, chg, chgColor }: { icon: string; bg: str
   );
 }
 
-function DashboardPanel({ active, role, onNav }: { active: boolean; role: Role; onNav: (p: PanelName) => void }) {
+function DashboardPanel({ active, role, onNav, stats, posts, tips }: { active: boolean; role: Role; onNav: (p: PanelName) => void; stats: DashStats | null; posts: BoardPost[]; tips: ReceivedTip[] }) {
+  const v = (n?: number | null) => (stats && n != null ? String(n) : "—");
+  const tagIcon = (t?: string) => {
+    const s = (t || "").toLowerCase();
+    if (s.includes("liver")) return "🍃";
+    if (s.includes("heart")) return "❤️";
+    if (s.includes("diabet") || s.includes("blood")) return "🩸";
+    if (s.includes("kidney")) return "💧";
+    return "🩺";
+  };
+  const pendingQ = posts.filter((p) => (p.doctorReplies?.length || 0) === 0).slice(0, 4);
+  const repliedPosts = posts.filter((p) => (p.doctorReplies?.length || 0) > 0).slice(0, 4);
   return (
     <div className={`panel${active ? " active" : ""}`}>
       {role === "doctor" ? (
         <div>
           <div className="grid4" style={{ marginBottom: 20 }}>
-            <StatCard icon="🏥" bg="var(--teal-l)" val="24" lbl="Total consultations" chg="↑ 4 this week" chgColor="var(--green)" />
-            <StatCard icon="💬" bg="var(--violet-l)" val="12" lbl="Board replies given" chg="↑ 2 today" chgColor="var(--green)" />
-            <StatCard icon="💰" bg="var(--gold-l)" val="₹4,800" lbl="Total tips received" chg="↑ ₹600 this week" chgColor="var(--green)" />
-            <StatCard icon="⭐" bg="var(--rose-l)" val="4.9" lbl="Patient rating" chg="Based on 18 reviews" chgColor="var(--ink3)" />
+            <StatCard icon="🏥" bg="var(--teal-l)" val={v(stats?.consultations)} lbl="Total consultations" chg={`${stats?.activeConsultations ?? 0} active`} chgColor="var(--green)" />
+            <StatCard icon="💬" bg="var(--violet-l)" val={v(stats?.replies)} lbl="Board replies given" chgColor="var(--green)" />
+            <StatCard icon="💰" bg="var(--gold-l)" val={stats ? rupee(stats.tipsReceivedTotal) : "—"} lbl="Total tips received" chg={`${stats?.tipsReceivedCount ?? 0} tips`} chgColor="var(--green)" />
+            <StatCard icon="⭐" bg="var(--rose-l)" val={stats?.rating != null ? String(stats.rating) : "—"} lbl="Patient rating" chg={`Based on ${stats?.ratingCount ?? 0} reviews`} chgColor="var(--ink3)" />
           </div>
           <div className="grid2">
             <div className="card card-pad">
               <div className="section-title">Pending board questions</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {DEMO_PENDING.map((p, i) => (
+                {pendingQ.length === 0 && (
+                  <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No open questions right now.</div>
+                )}
+                {pendingQ.map((p) => (
                   <div
-                    key={i}
+                    key={p.id}
                     style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer" }}
                     onClick={() => onNav("board")}
                   >
-                    <div style={{ fontSize: 20 }}>{p.icon}</div>
+                    <div style={{ fontSize: 20 }}>{tagIcon(p.tags?.[0])}</div>
                     <div>
                       <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)", lineHeight: 1.3 }}>{p.title}</div>
                       <div style={{ fontSize: 11, color: "var(--ink3)", marginTop: 3 }}>
@@ -854,15 +1509,18 @@ function DashboardPanel({ active, role, onNav }: { active: boolean; role: Role; 
             <div className="card card-pad">
               <div className="section-title">Recent tips received</div>
               <div>
-                {DEMO_EARNINGS.slice(0, 4).map((t, i) => (
+                {tips.length === 0 && (
+                  <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No tips received yet.</div>
+                )}
+                {tips.slice(0, 5).map((t, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid var(--paper2)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--violet-l)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "var(--violet-d)" }}>
-                        {t.initials}
+                        {authorInitials(t.patient)}
                       </div>
                       <div>
                         <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)" }}>{t.patient}</div>
-                        <div style={{ fontSize: "10.5px", color: "var(--ink3)" }}>{t.time}</div>
+                        <div style={{ fontSize: "10.5px", color: "var(--ink3)" }}>{t.type}</div>
                       </div>
                     </div>
                     <span style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 16, fontWeight: 600, color: "var(--gold-d)" }}>{t.amount}</span>
@@ -875,35 +1533,52 @@ function DashboardPanel({ active, role, onNav }: { active: boolean; role: Role; 
       ) : (
         <div>
           <div className="grid3" style={{ marginBottom: 20 }}>
-            <StatCard icon="📋" bg="var(--teal-l)" val="3" lbl="My disease posts" chg="7 doctor replies" chgColor="var(--sky)" />
-            <StatCard icon="💬" bg="var(--violet-l)" val="2" lbl="Active consultations" chg="1 online now" chgColor="var(--green)" />
-            <StatCard icon="💸" bg="var(--gold-l)" val="₹1,200" lbl="Tips given" chg="3 doctors thanked" chgColor="var(--ink3)" />
+            <StatCard icon="📋" bg="var(--teal-l)" val={v(stats?.posts)} lbl="My disease posts" chgColor="var(--sky)" />
+            <StatCard icon="💬" bg="var(--violet-l)" val={v(stats?.activeConsultations)} lbl="Active consultations" chgColor="var(--green)" />
+            <StatCard icon="💸" bg="var(--gold-l)" val={stats ? rupee(stats.tipsGivenTotal) : "—"} lbl="Tips given" chg={`${stats?.tipsGivenCount ?? 0} doctors thanked`} chgColor="var(--ink3)" />
           </div>
           <div className="grid2">
             <div className="card card-pad">
-              <div className="section-title">Recent replies to my posts</div>
-              <div style={{ display: "flex", gap: 10, padding: 10, background: "var(--teal-l)", borderRadius: "var(--r2)", marginBottom: 8 }}>
-                <div style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--teal)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#fff", flexShrink: 0 }}>AS</div>
-                <div>
-                  <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--teal-d)" }}>Dr. Arjun Sharma replied to your post</div>
-                  <div style={{ fontSize: "11.5px", color: "var(--teal-d)", marginTop: 3, opacity: 0.8 }}>Hello Priya — elevated ALT in the context of T2DM is very suggestive of NAFLD…</div>
-                  <div style={{ fontSize: 11, color: "var(--teal-d)", opacity: 0.6, marginTop: 4 }}>1 hour ago</div>
-                </div>
-              </div>
+              <div className="section-title">Recent replies on the board</div>
+              {repliedPosts.length === 0 ? (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No doctor replies yet — post a question on the board.</div>
+              ) : (
+                repliedPosts.map((p) => {
+                  const r = p.doctorReplies[p.doctorReplies.length - 1];
+                  return (
+                    <div
+                      key={p.id}
+                      style={{ display: "flex", gap: 10, padding: 10, background: "var(--teal-l)", borderRadius: "var(--r2)", marginBottom: 8, cursor: "pointer" }}
+                      onClick={() => onNav("board")}
+                    >
+                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--teal)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#fff", flexShrink: 0 }}>{r?.initials || "DR"}</div>
+                      <div>
+                        <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--teal-d)" }}>{r?.doctor || "A doctor"} replied to “{p.title}”</div>
+                        <div style={{ fontSize: "11.5px", color: "var(--teal-d)", marginTop: 3, opacity: 0.8 }}>{(r?.text || "").slice(0, 90)}{(r?.text?.length || 0) > 90 ? "…" : ""}</div>
+                        <div style={{ fontSize: 11, color: "var(--teal-d)", opacity: 0.6, marginTop: 4 }}>{r?.time}</div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
             <div className="card card-pad">
               <div className="section-title">My active consultations</div>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer", border: "1px solid var(--paper2)" }}
-                onClick={() => onNav("consult")}
-              >
-                <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,var(--teal),#0e7490)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, color: "#fff", flexShrink: 0 }}>AS</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: "var(--ink)" }}>Dr. Arjun Sharma</div>
-                  <div style={{ fontSize: 11, color: "var(--teal)" }}>● Online now · Hepatologist</div>
+              {(stats?.activeConsultations ?? 0) > 0 ? (
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer", border: "1px solid var(--paper2)" }}
+                  onClick={() => onNav("consult")}
+                >
+                  <div className="reply-avatar avatar-doc">🧑‍⚕️</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: "var(--ink)" }}>{stats?.activeConsultations} active consultation{(stats?.activeConsultations ?? 0) > 1 ? "s" : ""}</div>
+                    <div style={{ fontSize: 11, color: "var(--teal)" }}>● Tap to open secure chat</div>
+                  </div>
+                  <div style={{ fontSize: "11.5px", color: "var(--ink3)" }}>Open →</div>
                 </div>
-                <div style={{ fontSize: "11.5px", color: "var(--ink3)" }}>Now →</div>
-              </div>
+              ) : (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No active consultations. Start one from the Doctors tab.</div>
+              )}
             </div>
           </div>
         </div>
@@ -935,7 +1610,56 @@ function ProfilePanel({
   onToast: (m: string, t?: string) => void;
 }) {
   const set = (patch: Partial<ProfileData>) => onChange({ ...profile, ...patch });
+  const [editing, setEditing] = useState(false);
+  const [verifs, setVerifs] = useState<Array<{ id: string; provider: string; status: string; createdAt: string; documentUri?: string | null }>>([]);
+  const [credLoaded, setCredLoaded] = useState(false);
+  const [digiConfigured, setDigiConfigured] = useState(true);
+  const [simulating, setSimulating] = useState(false);
   const asText = (v: string[] | string | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
+
+  const loadCreds = useCallback(async () => {
+    try {
+      const d = await platformApi<{ verifications?: Array<{ id: string; provider: string; status: string; createdAt: string; documentUri?: string | null }>; configured?: boolean }>("/doctors/verification-status");
+      setVerifs(d.verifications ?? []);
+      setDigiConfigured(d.configured ?? false);
+    } catch {
+      /* ignore */
+    } finally {
+      setCredLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (role !== "doctor" || !active || credLoaded) return;
+    void loadCreds();
+  }, [role, active, credLoaded, loadCreds]);
+
+  const simulateVerification = useCallback(async () => {
+    setSimulating(true);
+    try {
+      await platformApi("/doctors/verification/simulate", { method: "POST" });
+      onToast("Demo verification added — marked Verified", "success");
+      await loadCreds();
+    } catch (e) {
+      onToast((e as Error).message || "Could not simulate verification", "");
+    } finally {
+      setSimulating(false);
+    }
+  }, [loadCreds, onToast]);
+
+  const startDigilocker = useCallback(async () => {
+    try {
+      const d = await platformApi<{ authUrl?: string }>("/doctors/digilocker/start");
+      if (d.authUrl) {
+        window.open(d.authUrl, "_blank", "noopener,noreferrer");
+        onToast("Complete DigiLocker verification in the new tab, then refresh", "");
+      } else {
+        onToast("DigiLocker is not configured on this server", "");
+      }
+    } catch (e) {
+      onToast((e as Error).message || "Could not start DigiLocker", "");
+    }
+  }, [onToast]);
   const initials = user.initials || authorInitials(profile.name || user.name);
   return (
     <div className={`panel${active ? " active" : ""}`}>
@@ -946,65 +1670,119 @@ function ProfilePanel({
               <div className="profile-avatar-lg">{initials}</div>
               <div className="profile-hero-info">
                 <div className="profile-hero-name">{user.name}</div>
-                <div className="profile-hero-spec">Hepatologist · Mountain View Hospital, Delhi</div>
+                <div className="profile-hero-spec">
+                  {(profile.specialty || "General Physician")}
+                  {profile.hospital ? ` · ${profile.hospital}` : ""}
+                </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                   <span className="badge badge-verified">✓ Degree verified</span>
                   <span className="badge badge-online">● Online</span>
                 </div>
                 <div className="profile-hero-stats">
-                  <div className="phs"><div className="phs-val">24</div><div className="phs-lbl">Consultations</div></div>
-                  <div className="phs"><div className="phs-val">4.9</div><div className="phs-lbl">Rating</div></div>
-                  <div className="phs"><div className="phs-val">16</div><div className="phs-lbl">Yrs exp.</div></div>
+                  <div className="phs"><div className="phs-val">{stats.consultations ?? "—"}</div><div className="phs-lbl">Consultations</div></div>
+                  <div className="phs"><div className="phs-val">{profile.experience ?? "—"}</div><div className="phs-lbl">Yrs exp.</div></div>
+                  <div className="phs"><div className="phs-val">{profile.fee != null ? `₹${profile.fee}` : "—"}</div><div className="phs-lbl">Fee</div></div>
                 </div>
               </div>
-              <div className="profile-actions">
-                <button className="btn-outline-white" onClick={() => onToast("Profile editing coming soon", "")}>
-                  Edit profile
-                </button>
+              <div className="profile-actions" style={{ display: "flex", gap: 8 }}>
+                {editing ? (
+                  <>
+                    <button className="btn-outline-white" onClick={(e) => { onSave(e as unknown as React.FormEvent); setEditing(false); }} disabled={saving}>
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                    <button className="btn-outline-white" onClick={() => setEditing(false)}>Cancel</button>
+                  </>
+                ) : (
+                  <button className="btn-outline-white" onClick={() => setEditing(true)}>Edit profile</button>
+                )}
               </div>
             </div>
           </div>
           <div className="grid2">
             <div className="card card-pad">
               <div className="section-title">Professional details</div>
-              <div className="info-row"><span className="info-lbl">Specialisation</span><span className="info-val">Hepatology</span></div>
-              <div className="info-row"><span className="info-lbl">Registration no.</span><span className="info-val">MCI-48271</span></div>
-              <div className="info-row"><span className="info-lbl">Experience</span><span className="info-val">16 years</span></div>
-              <div className="info-row"><span className="info-lbl">Hospital</span><span className="info-val">Mountain View Hospital, Delhi</span></div>
-              <div className="info-row"><span className="info-lbl">Consultation fee</span><span className="info-val">₹500 / session</span></div>
-              <div className="info-row"><span className="info-lbl">Languages</span><span className="info-val">Hindi, English</span></div>
+              {editing ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Specialisation
+                    <input className="np-input" value={profile.specialty ?? ""} onChange={(e) => set({ specialty: e.target.value })} />
+                  </label>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Hospital
+                    <input className="np-input" value={profile.hospital ?? ""} onChange={(e) => set({ hospital: e.target.value })} />
+                  </label>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Experience (years)
+                    <input className="np-input" type="number" min={0} value={profile.experience ?? ""} onChange={(e) => set({ experience: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+                  </label>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Consultation fee (₹)
+                    <input className="np-input" type="number" min={0} value={profile.fee ?? ""} onChange={(e) => set({ fee: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+                  </label>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Languages
+                    <input className="np-input" value={profile.languages ?? ""} onChange={(e) => set({ languages: e.target.value })} />
+                  </label>
+                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Bio
+                    <textarea className="np-textarea" rows={2} value={profile.bio ?? ""} onChange={(e) => set({ bio: e.target.value })} />
+                  </label>
+                </div>
+              ) : (
+                <>
+                  <div className="info-row"><span className="info-lbl">Specialisation</span><span className="info-val">{profile.specialty || "—"}</span></div>
+                  <div className="info-row"><span className="info-lbl">Registration no.</span><span className="info-val">{profile.regNo || "—"}</span></div>
+                  <div className="info-row"><span className="info-lbl">Experience</span><span className="info-val">{profile.experience != null ? `${profile.experience} years` : "—"}</span></div>
+                  <div className="info-row"><span className="info-lbl">Hospital</span><span className="info-val">{profile.hospital || "—"}</span></div>
+                  <div className="info-row"><span className="info-lbl">Consultation fee</span><span className="info-val">{profile.fee != null ? `₹${profile.fee} / session` : "—"}</span></div>
+                  <div className="info-row"><span className="info-lbl">Languages</span><span className="info-val">{profile.languages || "—"}</span></div>
+                  {profile.bio ? <div className="info-row"><span className="info-lbl">Bio</span><span className="info-val">{profile.bio}</span></div> : null}
+                </>
+              )}
             </div>
             <div className="card card-pad">
-              <div className="section-title">Uploaded credentials</div>
-              {[
-                { icon: "📜", name: "MBBS — AIIMS Delhi", meta: "Uploaded 12 Jan 2025 · Verified ✓" },
-                { icon: "🎓", name: "MD (Hepatology) — PGI Chandigarh", meta: "Uploaded 12 Jan 2025 · Verified ✓" },
-                { icon: "📋", name: "MCI Registration Certificate", meta: "Uploaded 12 Jan 2025 · Verified ✓" },
-              ].map((c, i) => (
-                <div className="degree-card" key={i} style={{ marginBottom: 10 }}>
-                  <div className="degree-icon">{c.icon}</div>
-                  <div className="degree-info">
-                    <div className="degree-name">{c.name}</div>
-                    <div className="degree-meta">{c.meta}</div>
-                  </div>
-                  <span className="badge badge-verified">✓ Verified</span>
+              <div className="section-title">Verified credentials</div>
+              {!credLoaded ? (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>Loading…</div>
+              ) : verifs.length === 0 ? (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0", lineHeight: 1.6 }}>
+                  No credentials verified yet. Verify your medical degree securely via DigiLocker below.
                 </div>
-              ))}
+              ) : (
+                verifs.map((c) => (
+                  <div className="degree-card" key={c.id} style={{ marginBottom: 10 }}>
+                    <div className="degree-icon">{c.status === "VERIFIED" ? "📜" : "⏳"}</div>
+                    <div className="degree-info">
+                      <div className="degree-name">{c.provider === "digilocker" ? "DigiLocker degree" : c.provider}</div>
+                      <div className="degree-meta">
+                        {new Date(c.createdAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })} · {c.status}
+                      </div>
+                    </div>
+                    <span className={`badge ${c.status === "VERIFIED" ? "badge-verified" : "badge-new"}`}>
+                      {c.status === "VERIFIED" ? "✓ Verified" : c.status}
+                    </span>
+                  </div>
+                ))
+              )}
               <div
                 className="upload-area"
                 style={{ marginTop: 12, background: "var(--paper)", border: "1px dashed var(--paper3)", borderRadius: "var(--r2)", padding: 14, textAlign: "center", cursor: "pointer" }}
-                onClick={() => onToast("Upload new credential", "")}
+                onClick={startDigilocker}
               >
-                <div style={{ fontSize: 13, color: "var(--ink3)" }}>+ Upload additional credential</div>
+                <div style={{ fontSize: 13, color: "var(--ink3)" }}>🔐 Verify a credential via DigiLocker</div>
               </div>
+              {credLoaded && !digiConfigured && (
+                <button
+                  type="button"
+                  onClick={simulateVerification}
+                  disabled={simulating}
+                  style={{ marginTop: 8, width: "100%", padding: 12, background: "var(--paper)", border: "1px dashed var(--paper3)", borderRadius: "var(--r2)", fontSize: 13, color: "var(--ink3)", cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}
+                >
+                  {simulating ? "Verifying…" : "🧪 Simulate verification (demo — DigiLocker keys not set)"}
+                </button>
+              )}
             </div>
           </div>
         </div>
       ) : (
         <div>
-          <div className="profile-hero" style={{ background: "linear-gradient(135deg,#4c1d95,#6d28d9)" }}>
+          <div className="profile-hero profile-hero-patient">
             <div className="profile-hero-inner">
-              <div className="profile-avatar-lg" style={{ background: "linear-gradient(135deg,var(--violet),#7c3aed)" }}>
+              <div className="profile-avatar-lg avatar-pat">
                 {initials}
               </div>
               <div className="profile-hero-info">
@@ -1249,7 +2027,7 @@ function PostCard({
             {doctorReplies.length ? (
               doctorReplies.map((r) => (
                 <div className="reply-item" key={r.id}>
-                  <div className="reply-avatar" style={{ background: "linear-gradient(135deg,var(--teal),#0e7490)" }}>
+                  <div className="reply-avatar avatar-doc">
                     {r.initials}
                   </div>
                   <div className="reply-content">
@@ -1342,6 +2120,34 @@ function DoctorsPanel({
   error: string | null;
   onConsult: (id: string, name: string, initials: string, sub: string) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [spec, setSpec] = useState("all");
+  const specialties = Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean))).sort();
+  const q = query.trim().toLowerCase();
+  const filteredDoctors = doctors.filter((d) => {
+    if (spec !== "all" && d.specialty !== spec) return false;
+    if (!q) return true;
+    return (`${d.name} ${d.specialty} ${d.hospital}`).toLowerCase().includes(q);
+  });
+  const filteredPatients = patients.filter((p) =>
+    !q ? true : (`${p.name} ${p.condition}`).toLowerCase().includes(q)
+  );
+  const availDot = (status?: string) => {
+    const s = (status || "online").toLowerCase();
+    const color = s === "online" ? "var(--green)" : s === "away" ? "var(--gold-d)" : "var(--ink3)";
+    const label = s === "online" ? "Online" : s === "away" ? "Away" : "Offline";
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--ink3)" }}>
+        <span style={{ width: 7, height: 7, borderRadius: "50%", background: color, display: "inline-block" }} />
+        {label}
+      </span>
+    );
+  };
+  const inputStyle: CSSProperties = {
+    flex: 1, minWidth: 180, border: "1px solid var(--paper2)", borderRadius: "var(--r2)",
+    padding: "9px 12px", fontSize: 13, fontFamily: "'DM Sans',sans-serif", color: "var(--ink)",
+    outline: "none", background: "transparent",
+  };
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="sec-row">
@@ -1354,18 +2160,42 @@ function DoctorsPanel({
           </div>
         </div>
       </div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <input
+          style={inputStyle}
+          data-tour="doctor-search"
+          placeholder={role === "doctor" ? "Search patients by name or condition…" : "Search by name, specialty or hospital…"}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {role === "patient" && (
+          <select style={{ ...inputStyle, flex: "0 0 auto", minWidth: 160 }} value={spec} onChange={(e) => setSpec(e.target.value)}>
+            <option value="all">All specialties</option>
+            {specialties.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        )}
+      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {error && <p style={{ color: "var(--rose)" }}>{error}</p>}
-        {role === "patient"
-          ? doctors.map((d) => (
-              <div className="doctor-card" key={d.id}>
+        {role === "patient" ? (
+          filteredDoctors.length === 0 ? (
+            <p style={{ color: "var(--ink3)", fontSize: 13 }}>No doctors match your search.</p>
+          ) : (
+            filteredDoctors.map((d, i) => (
+              <div className="doctor-card" key={d.id} data-tour={i === 0 ? "doctor-card" : undefined}>
                 <div className="doctor-avatar">{d.initials}</div>
                 <div className="doctor-info">
-                  <div className="doctor-name">{d.name}</div>
+                  <div className="doctor-name" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {d.name}
+                    {d.verified && <span className="badge badge-verified" style={{ fontSize: 9 }}>✓</span>}
+                  </div>
                   <div className="doctor-spec">{d.specialty} · {d.hospital}</div>
                   <div className="doctor-stats">
                     <span className="ds">⭐ {d.rating}</span>
                     <span className="ds">💬 {d.consults}</span>
+                    {availDot(d.status)}
                   </div>
                 </div>
                 <button className="doctor-action" onClick={() => onConsult(d.id, d.name, d.initials, d.specialty)}>
@@ -1373,26 +2203,36 @@ function DoctorsPanel({
                 </button>
               </div>
             ))
-          : patients.map((p) => (
-              <div className="doctor-card" key={p.id}>
-                <div className="doctor-avatar" style={{ background: "linear-gradient(135deg,var(--violet),#7c3aed)" }}>
-                  {p.initials}
-                </div>
-                <div className="doctor-info">
-                  <div className="doctor-name">{p.name}</div>
-                  <div className="doctor-spec">{p.condition}</div>
-                </div>
-                <button className="doctor-action" onClick={() => onConsult(p.id, p.name, p.initials, p.condition)}>
-                  💬 Message
-                </button>
+          )
+        ) : filteredPatients.length === 0 ? (
+          <p style={{ color: "var(--ink3)", fontSize: 13 }}>No patients match your search.</p>
+        ) : (
+          filteredPatients.map((p) => (
+            <div className="doctor-card" key={p.id}>
+              <div className="doctor-avatar avatar-pat">
+                {p.initials}
               </div>
-            ))}
+              <div className="doctor-info">
+                <div className="doctor-name">{p.name}</div>
+                <div className="doctor-spec">{p.condition}</div>
+              </div>
+              <button className="doctor-action" onClick={() => onConsult(p.id, p.name, p.initials, p.condition)}>
+                💬 Message
+              </button>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
 }
 
 /* ════════════════════════════ CONSULT ════════════════════════════ */
+const CHAT_EMOJIS = ["😀","😊","🙏","👍","👌","❤️","🩺","💊","🤒","🤕","😷","🥗","🏃","💧","😴","✅","⚠️","🙂","😢","🎉"];
+function consultRoleEmoji(a?: "doc" | "pat"): string {
+  return a === "doc" ? "🧑‍⚕️" : "🙂";
+}
+
 function ConsultPanel({
   active,
   consult,
@@ -1401,6 +2241,18 @@ function ConsultPanel({
   onInput,
   onSend,
   onOpenTip,
+  role,
+  userId,
+  otherOnline,
+  otherTyping,
+  onApprove,
+  onReject,
+  onClose,
+  onSaveNotes,
+  onShareReport,
+  onSubmitRating,
+  alreadyRated,
+  busy,
 }: {
   active: boolean;
   consult: ConsultState;
@@ -1409,31 +2261,85 @@ function ConsultPanel({
   onInput: (v: string) => void;
   onSend: () => void;
   onOpenTip: () => void;
+  role: Role;
+  userId?: string;
+  otherOnline: boolean;
+  otherTyping: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  onClose: () => void;
+  onSaveNotes: (notes: string) => void;
+  onShareReport: () => void;
+  onSubmitRating: (score: number, answers: Record<string, boolean>) => void;
+  alreadyRated: boolean;
+  busy: boolean;
 }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [notesDraft, setNotesDraft] = useState(consult.notes);
+  useEffect(() => { setNotesDraft(consult.notes); }, [consult.id, consult.notes]);
+  const isClosed = consult.consultStatus === "CLOSED";
+  const isActive = consult.consultStatus === "ACTIVE";
+  const hasConsult = !!consult.id;
+  const otherEmoji = role === "patient" ? "🧑‍⚕️" : "🙂";
+  const needsApproval =
+    role === "doctor" &&
+    consult.consultStatus === "REQUESTED" &&
+    !!userId &&
+    consult.requestedById !== userId;
+  const chatLocked =
+    needsApproval || consult.consultStatus === "REJECTED" || consult.consultStatus === "CLOSED";
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="consult-layout">
         <div className="chat-area">
           <div className="chat-top">
-            <div className="msg-av doc" style={{ width: 38, height: 38, fontSize: 14 }}>
-              {consult.avatar}
+            <div className="msg-av doc" style={{ width: 38, height: 38, fontSize: 20 }} title={consult.avatar}>
+              {otherEmoji}
             </div>
             <div className="chat-user-info">
               <div className="chat-username">{consult.name}</div>
               <div className="chat-userstatus">
-                <span className="online-dot" />
-                {consult.status}
+                <span className="online-dot" style={{ background: otherOnline ? "var(--green)" : "var(--ink3)" }} />
+                {otherTyping ? "typing…" : otherOnline ? "Online" : consult.status}
               </div>
             </div>
-            <div className="chat-actions">
-              <div className="chat-action-btn" title="Share report">📎</div>
+            <div className="chat-actions" style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                className="chat-action-btn"
+                data-tour="consult-share"
+                title="Share latest analyzed report"
+                onClick={onShareReport}
+                disabled={!hasConsult || isClosed}
+                style={{ border: "none", background: "none", cursor: hasConsult && !isClosed ? "pointer" : "not-allowed" }}
+              >
+                📎
+              </button>
+              {isActive && (
+                <button
+                  type="button"
+                  className="chat-action-btn"
+                  title="Close consultation"
+                  onClick={onClose}
+                  style={{ border: "none", background: "none", cursor: "pointer", fontSize: 12, color: "var(--ink3)" }}
+                >
+                  ✕ Close
+                </button>
+              )}
             </div>
           </div>
-          <div className="chat-messages" ref={chatRef}>
+          <div className="chat-messages" ref={chatRef} data-tour="consult-thread">
+            {consult.messages.length === 0 && (
+              <div style={{ textAlign: "center", color: "var(--ink3)", fontSize: 12, padding: "28px 0" }}>
+                No messages yet — say hello 👋
+              </div>
+            )}
             {consult.messages.map((m, i) => (
               <div className={`msg-row${m.mine ? " sent" : ""}`} key={i}>
                 {m.avatar && (
-                  <div className={`msg-av ${m.avatar}`}>{m.avatarText}</div>
+                  <div className={`msg-av ${m.avatar}`} title={m.avatarText} style={{ fontSize: 18 }}>
+                    {consultRoleEmoji(m.avatar)}
+                  </div>
                 )}
                 <div>
                   <div className={`msg-bubble ${m.mine ? "sent" : "received"}`}>{m.text}</div>
@@ -1443,22 +2349,90 @@ function ConsultPanel({
                 </div>
               </div>
             ))}
+            {otherTyping && (
+              <div className="msg-row">
+                <div className="msg-av pat" style={{ fontSize: 18 }}>{otherEmoji}</div>
+                <div className="msg-bubble received" style={{ opacity: 0.6 }}>…</div>
+              </div>
+            )}
           </div>
-          <div className="chat-input-area">
+          {needsApproval && (
+            <div className="consult-pending-banner">
+              <div className="consult-pending-text">
+                <strong>Consultation request</strong>
+                <span>{consult.name} wants to consult with you. Approve to start secure messaging.</span>
+              </div>
+              <div className="consult-pending-actions">
+                <button type="button" className="consult-approve-btn" onClick={onApprove}>
+                  ✓ Approve
+                </button>
+                <button type="button" className="consult-reject-btn" onClick={onReject}>
+                  ✕ Decline
+                </button>
+              </div>
+            </div>
+          )}
+          {consult.consultStatus === "REJECTED" && (
+            <div className="consult-pending-banner consult-pending-rejected">
+              <span>This consultation was declined.</span>
+            </div>
+          )}
+          {isClosed && (
+            <div className="consult-pending-banner consult-pending-rejected">
+              <span>This consultation is closed.{alreadyRated ? " Thanks for your rating." : " You can leave a rating in the sidebar."}</span>
+            </div>
+          )}
+          <div className="chat-input-area" style={{ position: "relative", opacity: chatLocked ? 0.55 : 1 }}>
+            {pickerOpen && (
+              <div
+                style={{
+                  position: "absolute", bottom: "100%", left: 8, marginBottom: 8,
+                  background: "var(--card-bg)", border: "1px solid var(--paper2)",
+                  borderRadius: "var(--r2)", padding: 8, display: "grid",
+                  gridTemplateColumns: "repeat(10, 1fr)", gap: 2,
+                  boxShadow: "var(--shadow-md)", zIndex: 5
+                }}
+              >
+                {CHAT_EMOJIS.map((e) => (
+                  <button
+                    key={e} type="button"
+                    style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer", padding: 2 }}
+                    onClick={() => { onInput(input + e); setPickerOpen(false); }}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button" className="chat-action-btn" title="Emoji"
+              onClick={() => setPickerOpen((o) => !o)} style={{ marginRight: 4 }}
+            >
+              😊
+            </button>
             <textarea
               className="chat-textarea"
+              data-tour="consult-input"
               rows={1}
-              placeholder="Type your message…"
+              placeholder={
+                needsApproval
+                  ? "Approve the consultation to reply…"
+                  : consult.consultStatus === "REJECTED"
+                    ? "Consultation declined"
+                    : "Type your message…"
+              }
               value={input}
+              disabled={chatLocked}
               onChange={(e) => onInput(e.target.value)}
               onKeyDown={(e) => {
+                if (chatLocked) return;
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   onSend();
                 }
               }}
             />
-            <button className="chat-send" onClick={onSend}>
+            <button className="chat-send" onClick={onSend} disabled={chatLocked}>
               ↑
             </button>
           </div>
@@ -1474,50 +2448,131 @@ function ConsultPanel({
                 <div className="pb-age">{consult.sub}</div>
               </div>
             </div>
-            <div className="info-row"><span className="info-lbl">Condition</span><span className="info-val">Type 2 Diabetes</span></div>
-            <div className="info-row"><span className="info-lbl">Blood group</span><span className="info-val">B+</span></div>
-            <div className="info-row"><span className="info-lbl">Last report</span><span className="info-val">2 days ago</span></div>
-            <div className="info-row"><span className="info-lbl">Session</span><span className="info-val">23 min</span></div>
+            <div className="info-row"><span className="info-lbl">Status</span><span className="info-val">{consult.status}</span></div>
+            {consult.details.map((d, i) => (
+              <div className="info-row" key={i}><span className="info-lbl">{d.lbl}</span><span className="info-val">{d.val}</span></div>
+            ))}
+            {consult.details.length === 0 && (
+              <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No additional details on file.</div>
+            )}
           </div>
 
-          <div className="consult-card">
-            <div className="consult-card-title">Send a tip</div>
-            <div style={{ fontSize: 12, color: "var(--ink3)", lineHeight: 1.55, marginBottom: 10 }}>
-              Happy with the consultation? Send a thank-you tip to the doctor.
-            </div>
-            <div className="payment-section">
-              <div style={{ fontSize: 11, color: "var(--ink3)", textAlign: "center" }}>Suggested tip</div>
-              <div className="pay-amount">₹200</div>
-              <div className="pay-desc">for this session</div>
-              <button className="pay-btn" onClick={onOpenTip}>💛 Send tip to doctor</button>
-            </div>
-          </div>
+          {isClosed && !alreadyRated && (
+            <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
+          )}
 
-          <div className="consult-card">
-            <div className="consult-card-title">Consultation notes</div>
-            <textarea
-              style={{ width: "100%", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", padding: "8px 10px", fontSize: 12, fontFamily: "'DM Sans',sans-serif", color: "var(--ink)", resize: "none", outline: "none", height: 80, background: "var(--paper)" }}
-              placeholder="Add session notes…"
-            />
-            <button style={{ marginTop: 8, width: "100%", padding: 8, background: "var(--paper)", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", fontSize: 12, cursor: "pointer", fontFamily: "'DM Sans',sans-serif", color: "var(--ink2)" }}>
-              Save notes
-            </button>
-          </div>
+          {role === "patient" && (
+            <div className="consult-card">
+              <div className="consult-card-title">Send a tip</div>
+              <div style={{ fontSize: 12, color: "var(--ink3)", lineHeight: 1.55, marginBottom: 10 }}>
+                Happy with the consultation? Send a thank-you tip to the doctor.
+              </div>
+              <div className="payment-section">
+                <div style={{ fontSize: 11, color: "var(--ink3)", textAlign: "center" }}>Suggested tip</div>
+                <div className="pay-amount">₹200</div>
+                <div className="pay-desc">for this session</div>
+                <button className="pay-btn" data-tour="consult-tip" onClick={onOpenTip} disabled={!hasConsult}>💛 Send tip to doctor</button>
+              </div>
+            </div>
+          )}
+
+          {role === "doctor" && (
+            <div className="consult-card">
+              <div className="consult-card-title">Consultation notes</div>
+              <textarea
+                value={notesDraft}
+                onChange={(e) => setNotesDraft(e.target.value)}
+                disabled={!hasConsult}
+                style={{ width: "100%", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", padding: "8px 10px", fontSize: 12, fontFamily: "'DM Sans',sans-serif", color: "var(--ink)", resize: "none", outline: "none", height: 80, background: "var(--paper)" }}
+                placeholder="Add private session notes…"
+              />
+              <button
+                onClick={() => onSaveNotes(notesDraft)}
+                disabled={!hasConsult || busy || notesDraft === consult.notes}
+                style={{ marginTop: 8, width: "100%", padding: 8, background: "var(--paper)", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", fontSize: 12, cursor: hasConsult ? "pointer" : "not-allowed", fontFamily: "'DM Sans',sans-serif", color: "var(--ink2)" }}
+              >
+                {busy ? "Saving…" : "Save notes"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
+/* ──────────────────────────── RATING CARD ──────────────────────────── */
+const DOCTOR_RATING_Q = [
+  "Listened carefully to my concerns",
+  "Explained things clearly",
+  "Was punctual and responsive",
+  "Showed empathy and respect",
+  "Gave a clear management plan",
+  "Answered all my questions",
+  "Reviewed my reports thoroughly",
+  "Recommended appropriate tests",
+  "Made me feel comfortable",
+  "I would consult again",
+];
+const PATIENT_RATING_Q = [
+  "Described symptoms clearly",
+  "Shared relevant reports",
+  "Was respectful and courteous",
+  "Responded promptly",
+  "Followed the advice given",
+  "Asked relevant questions",
+  "Provided accurate history",
+  "Was cooperative",
+  "Communication was easy",
+  "I would consult again",
+];
+
+function RatingCard({ role, busy, onSubmit }: { role: Role; busy: boolean; onSubmit: (score: number, answers: Record<string, boolean>) => void }) {
+  const questions = role === "patient" ? DOCTOR_RATING_Q : PATIENT_RATING_Q;
+  const [checks, setChecks] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(questions.map((q) => [q, true]))
+  );
+  const yes = Object.values(checks).filter(Boolean).length;
+  const score = Math.round((yes / questions.length) * 10);
+  return (
+    <div className="consult-card">
+      <div className="consult-card-title">Rate this consultation</div>
+      <div style={{ fontSize: 11, color: "var(--ink3)", marginBottom: 8 }}>
+        Tick what applied — your score is {score}/10.
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 200, overflowY: "auto" }}>
+        {questions.map((q) => (
+          <label key={q} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink2)", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={!!checks[q]}
+              onChange={(e) => setChecks((c) => ({ ...c, [q]: e.target.checked }))}
+            />
+            {q}
+          </label>
+        ))}
+      </div>
+      <button
+        className="pay-btn"
+        style={{ marginTop: 10 }}
+        disabled={busy}
+        onClick={() => onSubmit(score, checks)}
+      >
+        {busy ? "Submitting…" : `Submit rating (${score}/10)`}
+      </button>
+    </div>
+  );
+}
+
 /* ════════════════════════════ EARNINGS ════════════════════════════ */
-function EarningsPanel({ active, tips, error }: { active: boolean; tips: ReceivedTip[]; error: string | null }) {
+function EarningsPanel({ active, tips, error, agg }: { active: boolean; tips: ReceivedTip[]; error: string | null; agg: EarningsAgg | null }) {
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="grid4" style={{ marginBottom: 20 }}>
-        <StatCard icon="💰" bg="var(--gold-l)" val="₹4,800" lbl="Total earned" />
-        <StatCard icon="📅" bg="var(--teal-l)" val="₹1,200" lbl="This month" />
-        <StatCard icon="✓" bg="var(--green-l)" val="18" lbl="Tips received" />
-        <StatCard icon="⭐" bg="var(--sky-l)" val="₹267" lbl="Avg tip size" />
+        <StatCard icon="💰" bg="var(--gold-l)" val={agg ? rupee(agg.total) : "—"} lbl="Total earned" />
+        <StatCard icon="📅" bg="var(--teal-l)" val={agg ? rupee(agg.thisMonth) : "—"} lbl="This month" />
+        <StatCard icon="✓" bg="var(--green-l)" val={agg ? String(agg.count) : "—"} lbl="Tips received" />
+        <StatCard icon="⭐" bg="var(--sky-l)" val={agg ? rupee(agg.avg) : "—"} lbl="Avg tip size" />
       </div>
       <div className="card card-pad">
         <div className="section-title">Recent tips</div>
@@ -1544,20 +2599,52 @@ function EarningsPanel({ active, tips, error }: { active: boolean; tips: Receive
 
 /* ════════════════════════════ SETTINGS ════════════════════════════ */
 function SettingsPanel({ active, onToast }: { active: boolean; onToast: (m: string, t?: string) => void }) {
-  const inputStyle: CSSProperties = {
-    width: "100%",
-    border: "1px solid var(--paper2)",
-    borderRadius: "var(--r2)",
-    padding: "9px 12px",
-    fontSize: 13,
-    fontFamily: "'DM Sans',sans-serif",
-    color: "var(--ink)",
-    outline: "none",
-    background: "transparent",
+  const [loaded, setLoaded] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [availability, setAvailability] = useState("ONLINE");
+  const [prefs, setPrefs] = useState<Record<string, boolean>>({ board: true, messages: true, tips: true, consults: false });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!active || loaded) return;
+    void platformApi<{ settings: { name?: string; email?: string; availability?: string; notifPrefs?: Record<string, boolean> | null } }>("/settings")
+      .then((d) => {
+        setName(d.settings.name ?? "");
+        setEmail(d.settings.email ?? "");
+        setAvailability(d.settings.availability ?? "ONLINE");
+        if (d.settings.notifPrefs) setPrefs((p) => ({ ...p, ...d.settings.notifPrefs }));
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, [active, loaded]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await platformApi("/settings", { method: "PUT", body: JSON.stringify({ availability, notifPrefs: prefs }) });
+      onToast("Settings saved", "success");
+    } catch (e) {
+      onToast((e as Error).message || "Could not save settings");
+    } finally {
+      setSaving(false);
+    }
   };
-  const toggle = (on: boolean) => (
-    <span style={{ width: 40, height: 22, background: on ? "var(--teal)" : "var(--paper2)", borderRadius: 20, cursor: "pointer", position: "relative", flexShrink: 0 }} />
+
+  const inputStyle: CSSProperties = {
+    width: "100%", border: "1px solid var(--paper2)", borderRadius: "var(--r2)",
+    padding: "9px 12px", fontSize: 13, fontFamily: "'DM Sans',sans-serif",
+    color: "var(--ink)", outline: "none", background: "transparent",
+  };
+  const toggle = (key: string) => (
+    <span
+      onClick={() => setPrefs((p) => ({ ...p, [key]: !p[key] }))}
+      style={{ width: 40, height: 22, background: prefs[key] ? "var(--teal)" : "var(--paper2)", borderRadius: 20, cursor: "pointer", position: "relative", flexShrink: 0, transition: "background .15s" }}
+    >
+      <span style={{ position: "absolute", top: 2, left: prefs[key] ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left .15s" }} />
+    </span>
   );
+
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="grid2">
@@ -1565,36 +2652,42 @@ function SettingsPanel({ active, onToast }: { active: boolean; onToast: (m: stri
           <div className="section-title">Account settings</div>
           <div className="form-group">
             <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Full name</label>
-            <input style={inputStyle} defaultValue="Dr. Arjun Sharma" />
+            <input style={{ ...inputStyle, opacity: 0.7 }} value={name} readOnly />
           </div>
           <div className="form-group">
             <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Email</label>
-            <input style={inputStyle} defaultValue="arjun@example.com" />
+            <input style={{ ...inputStyle, opacity: 0.7 }} value={email} readOnly />
           </div>
           <div className="form-group">
             <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Availability status</label>
-            <select style={{ ...inputStyle, appearance: "none" }}>
-              <option>Online — available now</option>
-              <option>Busy — in consultation</option>
-              <option>Away</option>
-              <option>Offline</option>
+            <select style={{ ...inputStyle, appearance: "none" }} value={availability} onChange={(e) => setAvailability(e.target.value)}>
+              <option value="ONLINE">Online — available now</option>
+              <option value="AWAY">Away</option>
+              <option value="OFFLINE">Offline</option>
             </select>
           </div>
           <button
-            style={{ padding: "10px 18px", background: "var(--teal)", color: "#fff", border: "none", borderRadius: "var(--r2)", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}
-            onClick={() => onToast("Settings saved", "success")}
+            style={{ padding: "10px 18px", background: "var(--teal)", color: "#fff", border: "none", borderRadius: "var(--r2)", fontSize: 13, fontWeight: 500, cursor: saving ? "default" : "pointer", opacity: saving ? 0.7 : 1, fontFamily: "'DM Sans',sans-serif" }}
+            onClick={() => void save()}
+            disabled={saving}
           >
-            Save changes
+            {saving ? "Saving…" : "Save changes"}
           </button>
         </div>
         <div className="card card-pad">
           <div className="section-title">Notifications</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="info-row"><span className="info-lbl">New board questions</span>{toggle(true)}</div>
-            <div className="info-row"><span className="info-lbl">Direct messages</span>{toggle(true)}</div>
-            <div className="info-row"><span className="info-lbl">Tips received</span>{toggle(true)}</div>
-            <div className="info-row"><span className="info-lbl">Consultation reminders</span>{toggle(false)}</div>
+            <div className="info-row"><span className="info-lbl">New board questions</span>{toggle("board")}</div>
+            <div className="info-row"><span className="info-lbl">Direct messages</span>{toggle("messages")}</div>
+            <div className="info-row"><span className="info-lbl">Tips received</span>{toggle("tips")}</div>
+            <div className="info-row"><span className="info-lbl">Consultation reminders</span>{toggle("consults")}</div>
           </div>
+          <button
+            style={{ marginTop: 14, padding: "10px 18px", background: "var(--paper)", color: "var(--ink2)", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}
+            onClick={() => void save()}
+          >
+            Save notification prefs
+          </button>
         </div>
       </div>
     </div>
@@ -1677,7 +2770,7 @@ function NewPostModal({
   return (
     <div className={`modal-bg${state.open ? " open" : ""}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-box np-modal">
-        <div className="modal-top" style={{ background: "linear-gradient(135deg,#0f766e,#0e7490)" }}>
+        <div className="modal-top modal-top-tip">
           <div style={{ fontSize: 26, marginBottom: 8 }}>📋</div>
           <h3>Post your question</h3>
           <p>Describe your condition — verified doctors will reply</p>

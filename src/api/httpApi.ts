@@ -27,8 +27,11 @@ import { handleHealerApiRequest } from "./healerApi.js";
 import { handleDoctorPlatformRequest } from "./doctorPlatformApi.js";
 import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
+import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
+import { loadReportAccuracyBaselines, reportAccuracySummary } from "../report/loadReportBaselines.js";
 import { isTbSklearnModelAvailable, loadTbSklearnMeta } from "../diseases/predictors/tuberculosisSklearn.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
+import { retrieveNutritionPassages } from "./nutrition.js";
 
 function setCors(res: ServerResponse) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -136,6 +139,19 @@ export async function handleApiRequest(
 
   if (req.method === "GET" && url.pathname === "/api/rag/catalog") {
     sendJson(res, 200, getFullRagCatalog());
+    return true;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/nutrition/sources") {
+    const organ = String(url.searchParams.get("organ") ?? "").trim() || undefined;
+    const disease = String(url.searchParams.get("disease") ?? "").trim() || undefined;
+    try {
+      const passages = await retrieveNutritionPassages({ organ, disease });
+      sendJson(res, 200, { ok: true, passages });
+    } catch {
+      // Offline-safe: the curated KB still renders without grounded quotes.
+      sendJson(res, 200, { ok: true, passages: [] });
+    }
     return true;
   }
 
@@ -313,16 +329,34 @@ export async function handleApiRequest(
     return true;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/report/corpus/aggregate") {
-    const aggregate = loadCorpusOrganAggregate();
-    if (!aggregate) {
+  if (req.method === "GET" && url.pathname === "/api/report/accuracy/baselines") {
+    const baselines = loadReportAccuracyBaselines();
+    if (!baselines) {
       sendJson(res, 404, {
-        error: "Corpus aggregate not built. Run: npm run train:report:download && npm run train:report:corpus",
-        meta: getCorpusAggregateMeta()
+        error: "No accuracy baselines yet. Run: npm run report:gen-corpus && npm run report:score"
       });
       return true;
     }
-    sendJson(res, 200, { aggregate, meta: getCorpusAggregateMeta() });
+    sendJson(res, 200, {
+      baselines,
+      summary: reportAccuracySummary(baselines),
+      policy: "docs/report-reading-accuracy.md"
+    });
+    return true;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/report/corpus/aggregate") {
+    const aggregate = loadCorpusOrganAggregate();
+    const dbMeta = await getReportCorpusDbMeta();
+    if (!aggregate) {
+      sendJson(res, 404, {
+        error: "Corpus aggregate not built. Run: npm run train:report:download && npm run train:report:corpus",
+        meta: getCorpusAggregateMeta(),
+        db: dbMeta
+      });
+      return true;
+    }
+    sendJson(res, 200, { aggregate, meta: getCorpusAggregateMeta(), db: dbMeta });
     return true;
   }
 
@@ -452,7 +486,7 @@ export async function handleApiRequest(
       { id: "tb-lexicon", label: "TB keyword lexicon (fast fallback)", category: "clinical", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run ml:train-tb-lexicon", notes: "Pre-trained keyword weights for TB detection. Used as fallback." },
       { id: "report-lexicon", label: "Report lab lexicon", category: "clinical", path: "data/report/report-lexicon.json", trainCmd: "npm run train:report:corpus", notes: "Enables organ-element detection from uploaded lab reports." },
       { id: "corpus-aggregate", label: "Corpus organ aggregate", category: "corpus", path: "data/report/corpus-organ-aggregate.json", trainCmd: "npm run train:report:corpus", notes: "Pre-aggregated organ data for instant report analysis. Optional enrichment." },
-      { id: "corpus-index", label: "RAG corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Vector index for RAG-enhanced report explanations." },
+      { id: "corpus-index", label: "Report corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Per-document lab summaries from lawful de-id NidaanKosha rows — lexicon/aggregate only, not RAG parsing." },
       { id: "imaging-download", label: "Imaging datasets (COVID/pneumonia)", category: "imaging", path: "data/imaging/download_summary.json", trainCmd: "npm run ml:download-imaging", notes: "Chest X-ray datasets for pneumonia and COVID detection." },
       { id: "parkinson-signal", label: "Parkinson's acoustic predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "Heuristic acoustic feature scoring. Always available." },
       { id: "sleep-apnea-signal", label: "Sleep apnea STOP-BANG predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "STOP-BANG questionnaire scoring. Always available." }

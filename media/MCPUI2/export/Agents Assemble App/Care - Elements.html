@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agents Assemble · Element Details</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="aa-theme.css" />
+<style>
+.cp-back{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--teal);margin-bottom:14px;cursor:pointer}
+.cp-back .ch{transform:rotate(180deg)}
+.el-filter{display:flex;gap:9px;margin:18px 0 6px;flex-wrap:wrap}
+.el-fl{padding:8px 15px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--border2);background:var(--panel2);color:var(--soft);cursor:pointer;transition:.14s}
+.el-fl.on{background:var(--teal-soft);color:#bff0e8;border-color:var(--teal-deep)}
+.el-list{display:flex;flex-direction:column;gap:13px;margin-top:8px}
+.el-card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:.16s}
+.el-card.flagged{border-color:rgba(239,125,123,.3)}
+.el-top{display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer}
+.el-flag{width:54px;height:54px;border-radius:13px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700}
+.el-flag b{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.el-flag .v{font-size:15px;line-height:1}
+.el-name{flex:1;min-width:0}
+.el-name b{font-size:15.5px;font-weight:600}
+.el-name span{display:block;font-size:12px;color:var(--soft);margin-top:1px}
+.el-vals{text-align:right;flex:none}
+.el-vals .val{font-size:19px;font-weight:700}
+.el-vals .ref{font-size:11.5px;color:var(--mute)}
+.el-chev{color:var(--mute);transition:.2s;flex:none}
+.el-card.open .el-chev{transform:rotate(90deg)}
+.el-body{max-height:0;overflow:hidden;transition:max-height .28s ease}
+.el-card.open .el-body{max-height:340px}
+.el-inner{padding:0 20px 18px;border-top:1px solid var(--border);margin-top:0;padding-top:16px}
+.el-row{display:flex;gap:11px;margin-bottom:13px;font-size:13.5px;line-height:1.55}
+.el-row .ic{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:14px;background:var(--panel2)}
+.el-row .tx b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.el-row .tx span{color:var(--soft)}
+@media(max-width:1080px){.aa{grid-template-columns:1fr}.aa-side{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="js/hub-icons.jsx"></script>
+<script type="text/babel" src="js/aa-shell.jsx"></script>
+<script type="text/babel" src="js/aa-data.jsx"></script>
+<script type="text/babel">
+const { useState } = React;
+const { AASidebar, AATopBar, Icon } = window;
+const { ELEMENTS, FLAG } = window;
+
+function ElCard({ e, open, onToggle }) {
+  const f = FLAG[e.flag];
+  return (
+    <div className={'el-card' + (e.flag !== 'ok' ? ' flagged' : '') + (open ? ' open' : '')}>
+      <div className="el-top" onClick={onToggle}>
+        <div className="el-flag" style={{ background: f.soft, color: f.color }}>
+          <b>{f.label}</b><span className="v">{e.flag === 'hi' ? '▲' : e.flag === 'lo' ? '▼' : '✓'}</span>
+        </div>
+        <div className="el-name"><b>{e.name}</b><span>{e.panel} panel</span></div>
+        <div className="el-vals">
+          <div className="val" style={{ color: f.color }}>{e.value} <span style={{ fontSize: '12px', color: 'var(--mute)' }}>{e.unit}</span></div>
+          <div className="ref">ref {e.ref}</div>
+        </div>
+        <span className="el-chev"><Icon name="chevron" size={18} /></span>
+      </div>
+      <div className="el-body">
+        <div className="el-inner">
+          <div className="el-row">
+            <span className="ic">❓</span>
+            <div className="tx"><b>What it means</b><span>{e.why}</span></div>
+          </div>
+          <div className="el-row">
+            <span className="ic">{e.flag === 'ok' ? '✅' : '🛠️'}</span>
+            <div className="tx"><b>{e.flag === 'hi' ? 'How to lower it' : e.flag === 'lo' ? 'How to raise it' : 'Keep it here'}</b><span>{e.lower}</span></div>
+          </div>
+          <div className="aa-srcs"><span className="lbl">Sources</span>{e.src.map(s => <span key={s} className="aa-chip src">{s}</span>)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState('ldl');
+  const counts = { all: ELEMENTS.length, flagged: ELEMENTS.filter(e => e.flag !== 'ok').length, normal: ELEMENTS.filter(e => e.flag === 'ok').length };
+  const list = ELEMENTS.filter(e => filter === 'all' ? true : filter === 'flagged' ? e.flag !== 'ok' : e.flag === 'ok');
+  return (
+    <div className="aa">
+      <AASidebar active="report" />
+      <div className="aa-main">
+        <AATopBar title="Element Details" sub="Every lab value explained in plain language" tab="Report" />
+        <div className="aa-scroll">
+          <div className="aa-wrap">
+            <a className="cp-back" href="Report Analyzer.html"><span className="ch"><Icon name="chevron" size={15} /></span> Back to report</a>
+            <div className="aa-pagehead">
+              <div>
+                <h2>Element Details 🔬</h2>
+                <p className="sub">Each parsed lab element with its value, reference range and flag — tap any to learn what it means, why it's high or low, and exactly how to improve it.</p>
+              </div>
+              <div className="aa-tags"><span className="aa-pill">🔬 {window.REPORT.parsedElements} parsed</span><span className="aa-pill amber">📋 {counts.flagged} need attention</span></div>
+            </div>
+            <div className="el-filter">
+              <button className={'el-fl' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>All ({counts.all})</button>
+              <button className={'el-fl' + (filter === 'flagged' ? ' on' : '')} onClick={() => setFilter('flagged')}>Needs attention ({counts.flagged})</button>
+              <button className={'el-fl' + (filter === 'normal' ? ' on' : '')} onClick={() => setFilter('normal')}>Normal ({counts.normal})</button>
+            </div>
+            <div className="el-list">
+              {list.map(e => <ElCard key={e.id} e={e} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)} />)}
+            </div>
+            <p className="aa-disc">Showing key elements from the panel. Reference ranges vary by lab and individual — always interpret results with your doctor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

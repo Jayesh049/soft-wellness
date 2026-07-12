@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agents Assemble · Patient Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="aa-theme.css" />
+<style>
+.pc-wrap{max-width:980px;margin:0 auto;padding:24px 30px 150px;min-height:100%}
+.pc-grid{display:grid;grid-template-columns:1fr 252px;gap:22px;align-items:start}
+.pc-thread{display:flex;flex-direction:column;gap:18px}
+.pc-msg{display:flex;gap:13px;max-width:90%}
+.pc-msg.me{align-self:flex-end;flex-direction:row-reverse;max-width:78%}
+.pc-av{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:18px;background:var(--panel2);border:1px solid var(--border)}
+.pc-msg.bot .pc-av{background:linear-gradient(140deg,#155e54,#2bbfa9)}
+.pc-bub{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px 17px;font-size:14px;line-height:1.62;color:var(--text)}
+.pc-msg.bot .pc-bub{border-top-left-radius:5px}
+.pc-msg.me .pc-bub{background:rgba(52,211,191,.1);border-color:var(--border2);border-top-right-radius:5px}
+.pc-bub p{margin:0 0 9px}.pc-bub p:last-child{margin:0}
+.pc-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.pc-srcchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--panel2);color:var(--soft)}
+.pc-srcchip.warn{color:var(--amber);border-color:rgba(232,183,101,.4);background:rgba(232,183,101,.07)}
+.pc-srcchip.ai{color:var(--teal);border-color:var(--border2)}
+.pc-typing{display:flex;gap:5px;padding:4px 2px}
+.pc-typing span{width:8px;height:8px;border-radius:50%;background:var(--teal);opacity:.6;animation:pcb 1s infinite}
+.pc-typing span:nth-child(2){animation-delay:.16s}.pc-typing span:nth-child(3){animation-delay:.32s}
+@keyframes pcb{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.pc-suggest{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+.pc-sug{padding:9px 14px;border-radius:999px;font-size:12.5px;font-weight:500;border:1px solid var(--border2);background:var(--panel2);color:var(--soft);cursor:pointer;transition:.14s}
+.pc-sug:hover{border-color:var(--teal-deep);color:#bff0e8;background:var(--panel3)}
+.pc-aside{position:sticky;top:8px;display:flex;flex-direction:column;gap:14px}
+.pc-side-card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--border);border-radius:16px;padding:16px}
+.pc-side-h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700;margin-bottom:12px}
+.pc-topic{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-size:13px;color:var(--soft);cursor:pointer;transition:.14s}
+.pc-topic:hover{background:var(--panel2);color:var(--text)}
+.pc-topic .em{font-size:16px}
+.pc-cap{display:flex;gap:9px;font-size:12px;color:var(--soft);line-height:1.5;padding:7px 0}
+.pc-cap .em{font-size:15px}
+.pc-composer{position:fixed;left:264px;right:0;bottom:0;padding:16px 30px 20px;background:linear-gradient(0deg,var(--bg) 60%,transparent);z-index:30}
+.pc-composer-in{max-width:980px;margin:0 auto;display:flex;gap:12px;align-items:flex-end}
+.pc-field{flex:1;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border2);border-radius:15px;padding:6px 6px 6px 18px}
+.pc-field:focus-within{border-color:var(--teal-deep)}
+.pc-field textarea{flex:1;border:0;background:none;outline:0;resize:none;font:inherit;font-size:14px;color:var(--text);padding:12px 0;max-height:120px;line-height:1.4}
+.pc-field textarea::placeholder{color:var(--mute)}
+.pc-send{display:flex;align-items:center;gap:7px;height:46px;padding:0 20px;border-radius:12px;border:0;background:var(--grad);color:#062019;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pc-send:disabled{opacity:.5;cursor:default}
+.pc-hint{max-width:980px;margin:9px auto 0;font-size:11px;color:var(--mute);text-align:center}
+@media(max-width:1080px){.aa{grid-template-columns:1fr}.aa-side{display:none}.pc-composer{left:0}.pc-grid{grid-template-columns:1fr}.pc-aside{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="js/hub-icons.jsx"></script>
+<script type="text/babel" src="js/aa-shell.jsx"></script>
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+const { AASidebar, AATopBar, Icon } = window;
+
+const TOPICS = [
+  { em: '🩸', q: 'What does a high HbA1c mean?' },
+  { em: '🍎', q: 'Best foods to lower cholesterol?' },
+  { em: '🧘', q: 'Which yoga helps with hypertension?' },
+  { em: '💊', q: 'How is iron-deficiency anaemia treated?' },
+  { em: '🫀', q: 'What raises heart-disease risk?' },
+  { em: '🌿', q: 'Ayurvedic tips for better digestion?' },
+];
+const STARTERS = [
+  'Explain my thyroid result simply',
+  'Foods for a healthy liver',
+  'Is my blood pressure dangerous?',
+];
+
+const GREETING = "Hello — I'm your patient-education assistant. Most answers come from the medical corpus; for date/year or “latest” topics I check Wikipedia first. Your questions are saved to history. Ask me anything about your report, symptoms, foods, or healthy habits.";
+
+function Bubble({ m }) {
+  return (
+    <div className={'pc-msg ' + (m.role === 'bot' ? 'bot' : 'me')}>
+      <div className="pc-av">{m.role === 'bot' ? '🌿' : '🧑'}</div>
+      <div>
+        <div className="pc-bub">
+          {m.text.split('\n').filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}
+          {m.typing && <div className="pc-typing"><span /><span /><span /></div>}
+        </div>
+        {m.role === 'bot' && !m.typing && (
+          <div className="pc-meta">
+            <span className="pc-srcchip ai">🤖 {m.src || 'Corpus'}</span>
+            <span className="pc-srcchip warn">Education only · not clinical advice</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [msgs, setMsgs] = useState([{ role: 'bot', text: GREETING, src: 'Groq' }]);
+  const [val, setVal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef(null);
+  const taRef = useRef(null);
+
+  useEffect(() => { endRef.current && endRef.current.scrollIntoView({ block: 'end' }); }, [msgs]);
+
+  const send = async (text) => {
+    const q = (text || val).trim();
+    if (!q || busy) return;
+    setVal(''); setBusy(true);
+    setMsgs(m => [...m, { role: 'me', text: q }, { role: 'bot', text: '', typing: true }]);
+    let answer = '';
+    try {
+      if (window.claude && window.claude.complete) {
+        answer = await window.claude.complete(
+          `You are a careful patient-education assistant for a medical app (not a doctor). Answer the patient's question in 3-5 short sentences, plain language, India-friendly examples where relevant. Add one line of practical guidance. Never diagnose; remind them to confirm with their doctor only if clinically important. Question: ${q}`
+        );
+      }
+    } catch (e) {}
+    if (!answer || !answer.trim()) {
+      answer = "I couldn't reach the live model just now. In general: focus on whole foods, regular movement, sleep and hydration, and review any abnormal report value with your doctor. Try asking again in a moment.";
+    }
+    setMsgs(m => { const c = m.slice(0, -1); return [...c, { role: 'bot', text: answer.trim(), src: 'Groq' }]; });
+    setBusy(false);
+  };
+
+  const onKey = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+
+  return (
+    <div className="aa">
+      <AASidebar active="chat" />
+      <div className="aa-main">
+        <AATopBar title="Patient Chat" sub="Groq-first answers · stored Q&A · Wikipedia for live/date questions" tab="Chat" />
+        <div className="aa-scroll">
+          <div className="pc-wrap">
+            <div className="pc-grid">
+              <div>
+                <div className="pc-thread">
+                  {msgs.map((m, i) => <Bubble key={i} m={m} />)}
+                  {msgs.length === 1 && (
+                    <div className="pc-suggest">
+                      {STARTERS.map(s => <button key={s} className="pc-sug" onClick={() => send(s)}>{s}</button>)}
+                    </div>
+                  )}
+                  <div ref={endRef} />
+                </div>
+              </div>
+              <aside className="pc-aside">
+                <div className="pc-side-card">
+                  <div className="pc-side-h">Popular topics</div>
+                  {TOPICS.map(t => (
+                    <div key={t.q} className="pc-topic" onClick={() => send(t.q)}>
+                      <span className="em">{t.em}</span><span>{t.q}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pc-side-card">
+                  <div className="pc-side-h">How it works</div>
+                  <div className="pc-cap"><span className="em">🤖</span> Answers from the medical corpus, then live AI.</div>
+                  <div className="pc-cap"><span className="em">📚</span> Date/“latest” questions check Wikipedia first.</div>
+                  <div className="pc-cap"><span className="em">🔒</span> Educational only — no diagnosis, no PHI stored.</div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="pc-composer">
+        <div className="pc-composer-in">
+          <div className="pc-field">
+            <textarea ref={taRef} rows="1" placeholder="Ask a health question…" value={val}
+              onChange={e => setVal(e.target.value)} onKeyDown={onKey} />
+          </div>
+          <button className="pc-send" disabled={busy || !val.trim()} onClick={() => send()}>
+            Send <Icon name="chevron" size={16} />
+          </button>
+        </div>
+        <div className="pc-hint">Educational information only · not a substitute for professional medical advice.</div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

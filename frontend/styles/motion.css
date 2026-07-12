@@ -1,0 +1,130 @@
+/* ============================================================================
+   motion.css — Shared motion tokens from theme2.mp4 + Interactive Video.mp4
+   Applied app-wide via data-theme; uses existing --acc / --shadow tokens.
+   ========================================================================== */
+
+:root {
+  --motion-fast: 0.2s;
+  --motion-med: 0.32s;
+  --motion-slow: 0.55s;
+  --motion-ease: cubic-bezier(0.22, 0.68, 0, 1.08);
+  --motion-pulse: 2s;
+  --motion-shimmer: 6s;
+  --motion-glow: 0 0 18px 3px color-mix(in srgb, var(--acc) 45%, transparent);
+  --motion-glow-strong: 0 0 28px 6px color-mix(in srgb, var(--acc) 65%, transparent);
+}
+
+/* Glass card depth (theme2 DISSEMINATE / SPECTRA glass panels) */
+html[data-theme="interactive"] .card,
+html[data-theme="interactive"] .post-card,
+html[data-theme="interactive"] .doctor-card,
+html[data-theme="interactive"] .consult-card,
+html[data-theme="interactive"] .stat-card,
+html[data-theme="interactive"] .stunning-tb {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Data-pulse accent line (theme2 connection-line animation) */
+@keyframes dj-data-pulse {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+html[data-theme="interactive"] .bg-mesh::before,
+html[data-theme="interactive"] .bg-mesh::after {
+  animation-duration: var(--motion-shimmer);
+}
+
+html[data-theme="interactive"] .stunning-tb::after {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--acc) 80%, transparent),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: dj-data-pulse 2.4s ease-in-out infinite;
+}
+
+/* Glow pulse on primary buttons and active nav (theme2 copper bloom + Qgen tab underline) */
+@keyframes dj-glow-pulse {
+  0%, 100% { box-shadow: var(--motion-glow); }
+  50% { box-shadow: var(--motion-glow-strong); }
+}
+
+html[data-theme="interactive"] .btn-primary,
+html[data-theme="interactive"] .hub-standalone-root .btn-primary,
+html[data-theme="interactive"] .tour-btn-primary,
+html[data-theme="interactive"] .ni.on,
+html[data-theme="interactive"] .platform-root .consult-approve-btn {
+  animation: dj-glow-pulse var(--motion-pulse) ease-in-out infinite;
+}
+
+/* Interactive Video row-highlight / modal entrance timing */
+@keyframes dj-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+html[data-theme="interactive"] .card,
+html[data-theme="interactive"] .post-card,
+html[data-theme="interactive"] .platform-root .panel.on,
+html[data-theme="interactive"] .stunning-content > *,
+html[data-theme="interactive"] .tour-bubble {
+  animation: dj-fade-up var(--motion-med) var(--motion-ease) both;
+}
+
+/* Tour spotlight aligned to video pulse rate */
+html[data-theme="interactive"] .tour-hole {
+  animation: tour-pulse var(--motion-pulse) ease-in-out infinite;
+}
+
+/* Welcome loader — mint spin with soft pulse */
+html[data-theme="interactive"] .dr-loader-ring {
+  border-top-color: var(--acc);
+  box-shadow: var(--motion-glow);
+}
+
+html[data-theme="interactive"] .dr-loader-mark {
+  animation: dr-pulse 1.6s ease-in-out infinite;
+}
+
+/* Platform consult pending banner slide-in */
+html[data-theme="interactive"] .consult-pending-banner {
+  animation: dj-fade-up var(--motion-med) var(--motion-ease) both;
+}
+
+/* Subtle ambient background gradient shift (Qgen virus-sphere aura) */
+@keyframes dj-aura-shift {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.03); }
+}
+
+html[data-theme="interactive"] body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 50% at 70% 20%,
+    color-mix(in srgb, var(--acc) 22%, transparent),
+    transparent 70%
+  );
+  animation: dj-aura-shift 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="interactive"] .btn-primary,
+  html[data-theme="interactive"] .hub-standalone-root .btn-primary,
+  html[data-theme="interactive"] .tour-btn-primary,
+  html[data-theme="interactive"] .ni.on,
+  html[data-theme="interactive"] .platform-root .consult-approve-btn,
+  html[data-theme="interactive"] body::before {
+    animation: none;
+  }
+}

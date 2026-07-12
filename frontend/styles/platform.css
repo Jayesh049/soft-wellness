@@ -10,25 +10,48 @@
 .platform-root *::before,
 .platform-root *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Platform local palette derives from the global theme tokens (themes.css),
-   so the platform page follows all 5 Dr. Jungle variants. Names that collide
-   with globals (--gold, --rose, --r*, --shadow*) are intentionally NOT
-   redeclared here — they inherit, which avoids var() self-reference cycles. */
+/* Platform theme — the calm sage/warm LIGHT palette ported from the Medical Hub
+   (.hub-standalone-root). This is a full self-contained palette (fixed light,
+   no dark mode): it overrides the surface/text/accent aliases AND the
+   border/shadow/radius tokens that would otherwise inherit the dark global
+   theme, so the whole platform reskins from this one block. */
 .platform-root {
-  --ink: var(--txt); --ink2: var(--txt2); --ink3: var(--txt3);
-  --paper: var(--c1); --paper2: var(--c2); --paper3: var(--surface2);
-  --teal: var(--acc); --teal-l: var(--acc-soft); --teal-d: var(--acc);
-  --gold-l: var(--acc2-soft); --gold-d: var(--gold);
-  --rose-l: color-mix(in srgb, var(--rose) 16%, transparent); --rose-d: var(--rose);
-  --sky: var(--acc); --sky-l: var(--acc-soft); --sky-d: var(--acc);
-  --violet: var(--acc2); --violet-l: var(--acc2-soft); --violet-d: var(--acc2);
-  --green: var(--risk-low); --green-l: color-mix(in srgb, var(--risk-low) 16%, transparent); --green-d: var(--risk-low);
-  --shadow-lg: var(--shadow-md);
-  --surface-sidebar: var(--side-bg); --surface-topbar: var(--c2);
-  --card-bg: var(--gls); --card-bg2: var(--surface2);
-  --bdr-glow: var(--bdr); --hub-btn-bg: var(--gls);
+  /* text */
+  --ink: #2c3a2e; --ink2: #4a5e4c; --ink3: #7a8f7c;
+  --txt: #2c3a2e; --txt2: #4a5e4c; --txt3: #7a8f7c;
+  /* surfaces */
+  --paper: #f7f4ef; --paper2: #fdfcfb; --paper3: #f5f0ea;
+  --c1: #f7f4ef; --c2: #fdfcfb; --c3: #fdfcfb; --surface2: #f5f0ea; --gls: #fdfcfb;
+  --card-bg: #fdfcfb; --card-bg2: #f5f0ea;
+  --surface-sidebar: #fdfcfb; --surface-topbar: #fdfcfb; --hub-btn-bg: #fdfcfb;
+  /* accents — sage primary, mist + warm secondary */
+  --teal: #6b7f67; --teal-l: #dce8d6; --teal-d: #6b7f67;
+  --acc: #6b7f67; --acc2: #8fa3b8; --acc3: #8fb08a;
+  --acc-soft: #dce8d6; --acc2-soft: #edf2f7; --on-acc: #ffffff;
+  --sky: #8fa3b8; --sky-l: #edf2f7; --sky-d: #8fa3b8;
+  --violet: #8fa3b8; --violet-l: #edf2f7; --violet-d: #8fa3b8;
+  --gold: #c4a882; --gold-l: #f5f0ea; --gold-d: #c4a882;
+  --rose: #c98b6b; --rose-l: color-mix(in srgb, #c98b6b 16%, transparent); --rose-d: #c98b6b;
+  --green: #6ba368; --green-l: color-mix(in srgb, #6ba368 16%, transparent); --green-d: #6ba368;
+  /* borders / rings */
+  --bdr: rgba(44, 58, 46, 0.1); --bdr2: rgba(44, 58, 46, 0.16);
+  --bdr-glow: rgba(44, 58, 46, 0.1); --ring: rgba(107, 127, 103, 0.35);
+  /* shadows (soft, hub-matched) */
+  --shadow-sm: 0 2px 12px rgba(44, 58, 46, 0.06);
+  --shadow-md: 0 6px 30px rgba(44, 58, 46, 0.09);
+  --shadow-lg: 0 16px 60px rgba(44, 58, 46, 0.12);
+  --shadow: 0 6px 30px rgba(44, 58, 46, 0.09);
+  /* radius (softer, hub-matched) */
+  --r: 14px; --r2: 8px; --r3: 20px;
+  /* semantic risk, light-tuned */
+  --risk-low: #6ba368; --risk-med: #c4a882; --risk-high: #cf6b5f;
   font-family: var(--font-body), 'DM Sans', sans-serif;
-  background: var(--c1); color: var(--txt); min-height: 100vh;
+  background: #f7f4ef; color: #2c3a2e; min-height: 100vh;
+}
+.platform-root h1,
+.platform-root h2,
+.platform-root h3 {
+  font-family: 'Lora', Georgia, serif;
 }
 .platform-root[data-theme="moonlit"] {
   --surface-topbar: color-mix(in srgb, var(--c1) 92%, transparent);
@@ -37,31 +60,140 @@
     radial-gradient(ellipse 55% 45% at 85% 15%, color-mix(in srgb, var(--acc) 10%, transparent) 0%, transparent 55%),
     radial-gradient(ellipse 40% 40% at 10% 90%, color-mix(in srgb, var(--gold) 6%, transparent) 0%, transparent 55%);
 }
-.platform-root[data-theme="moonlit"] .app-shell{background:transparent}
-.platform-root[data-theme="moonlit"] .app-sidebar{background:var(--surface-sidebar);border-right-color:var(--bdr-glow)}
-.platform-root[data-theme="moonlit"] .sidebar-header,.platform-root[data-theme="moonlit"] .sidebar-footer{border-color:var(--bdr-glow)}
-.platform-root[data-theme="moonlit"] .app-topbar{background:var(--surface-topbar);border-bottom-color:var(--bdr-glow);backdrop-filter:blur(12px)}
-.platform-root[data-theme="moonlit"] .card,.platform-root[data-theme="moonlit"] .stat-card,.platform-root[data-theme="moonlit"] .post-card,
-.platform-root[data-theme="moonlit"] .chat-area,.platform-root[data-theme="moonlit"] .consult-card,.platform-root[data-theme="moonlit"] .degree-card,
-.platform-root[data-theme="moonlit"] .modal-body,.platform-root[data-theme="moonlit"] .toast,.platform-root[data-theme="moonlit"] .doctor-card{
-  background:var(--card-bg);border-color:var(--bdr-glow);
+
+/* Interactive — Qgen medical dark + theme2 glass/motion (doctor & patient platform) */
+.platform-root[data-theme="interactive"] {
+  --surface-topbar: color-mix(in srgb, var(--c1) 88%, transparent);
+  --hub-btn-bg: var(--c3);
+  background-image:
+    radial-gradient(ellipse 55% 45% at 80% 12%, color-mix(in srgb, var(--acc) 18%, transparent) 0%, transparent 58%),
+    radial-gradient(ellipse 42% 38% at 8% 88%, color-mix(in srgb, var(--acc2) 10%, transparent) 0%, transparent 55%);
 }
-.platform-root[data-theme="moonlit"] .sni:hover{background:color-mix(in srgb, var(--acc) 6%, transparent)}
-.platform-root[data-theme="moonlit"] .sni.on{background:var(--teal-l);color:var(--teal-d)}
-.platform-root[data-theme="moonlit"] .topbar-hub-btn{background:var(--hub-btn-bg);border-color:var(--bdr-glow);color:var(--ink2)}
-.platform-root[data-theme="moonlit"] .topbar-hub-btn:hover{background:color-mix(in srgb, var(--acc) 12%, transparent);border-color:var(--teal);color:var(--teal)}
-.platform-root[data-theme="moonlit"] .topbar-role-switch,.platform-root[data-theme="moonlit"] .notif-btn{background:var(--card-bg2);border-color:var(--bdr-glow)}
-.platform-root[data-theme="moonlit"] .reply-btn{background:var(--card-bg2)}
-.platform-root[data-theme="moonlit"] .modal-box{background:var(--paper2);border:1px solid var(--bdr-glow)}
-.platform-root[data-theme="moonlit"] .form-input,.platform-root[data-theme="moonlit"] .chat-input,.platform-root[data-theme="moonlit"] .post-textarea{
+
+.platform-root[data-theme="moonlit"],
+.platform-root[data-theme="interactive"] {
+  --surface-topbar: color-mix(in srgb, var(--c1) 92%, transparent);
+}
+.platform-root[data-theme="interactive"] {
+  --surface-topbar: color-mix(in srgb, var(--c1) 88%, transparent);
+}
+.platform-root[data-theme="moonlit"] .app-shell,
+.platform-root[data-theme="interactive"] .app-shell{background:transparent}
+.platform-root[data-theme="moonlit"] .app-sidebar,
+.platform-root[data-theme="interactive"] .app-sidebar{background:var(--surface-sidebar);border-right-color:var(--bdr-glow)}
+.platform-root[data-theme="moonlit"] .sidebar-header,
+.platform-root[data-theme="moonlit"] .sidebar-footer,
+.platform-root[data-theme="interactive"] .sidebar-header,
+.platform-root[data-theme="interactive"] .sidebar-footer{border-color:var(--bdr-glow)}
+.platform-root[data-theme="moonlit"] .app-topbar,
+.platform-root[data-theme="interactive"] .app-topbar{
+  background:var(--surface-topbar);border-bottom-color:var(--bdr-glow);backdrop-filter:blur(12px);position:relative;
+}
+.platform-root[data-theme="interactive"] .app-topbar::after{
+  content:"";position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--acc) 70%, transparent),transparent);
+  background-size:200% 100%;animation:pf-data-pulse 2.4s ease-in-out infinite;
+}
+.platform-root[data-theme="moonlit"] .card,
+.platform-root[data-theme="moonlit"] .stat-card,
+.platform-root[data-theme="moonlit"] .post-card,
+.platform-root[data-theme="moonlit"] .chat-area,
+.platform-root[data-theme="moonlit"] .consult-card,
+.platform-root[data-theme="moonlit"] .degree-card,
+.platform-root[data-theme="moonlit"] .modal-body,
+.platform-root[data-theme="moonlit"] .toast,
+.platform-root[data-theme="moonlit"] .doctor-card,
+.platform-root[data-theme="interactive"] .card,
+.platform-root[data-theme="interactive"] .stat-card,
+.platform-root[data-theme="interactive"] .post-card,
+.platform-root[data-theme="interactive"] .chat-area,
+.platform-root[data-theme="interactive"] .consult-card,
+.platform-root[data-theme="interactive"] .degree-card,
+.platform-root[data-theme="interactive"] .modal-body,
+.platform-root[data-theme="interactive"] .toast,
+.platform-root[data-theme="interactive"] .doctor-card{
+  background:var(--card-bg);border-color:var(--bdr-glow);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.platform-root[data-theme="moonlit"] .sni:hover,
+.platform-root[data-theme="interactive"] .sni:hover{background:color-mix(in srgb, var(--acc) 6%, transparent)}
+.platform-root[data-theme="moonlit"] .sni.on,
+.platform-root[data-theme="interactive"] .sni.on{background:var(--teal-l);color:var(--teal-d)}
+.platform-root[data-theme="interactive"] .sni.on .sni-icon{
+  background:var(--teal);color:var(--on-acc);
+  box-shadow:0 0 14px color-mix(in srgb, var(--acc) 45%, transparent);
+}
+.platform-root[data-theme="moonlit"] .topbar-hub-btn,
+.platform-root[data-theme="interactive"] .topbar-hub-btn{background:var(--hub-btn-bg);border-color:var(--bdr-glow);color:var(--ink2)}
+.platform-root[data-theme="moonlit"] .topbar-hub-btn:hover,
+.platform-root[data-theme="interactive"] .topbar-hub-btn:hover{background:color-mix(in srgb, var(--acc) 12%, transparent);border-color:var(--teal);color:var(--teal)}
+.platform-root[data-theme="moonlit"] .topbar-role-switch,
+.platform-root[data-theme="moonlit"] .notif-btn,
+.platform-root[data-theme="interactive"] .topbar-role-switch,
+.platform-root[data-theme="interactive"] .notif-btn{background:var(--card-bg2);border-color:var(--bdr-glow)}
+.platform-root[data-theme="moonlit"] .reply-btn,
+.platform-root[data-theme="interactive"] .reply-btn{background:var(--card-bg2)}
+.platform-root[data-theme="moonlit"] .modal-box,
+.platform-root[data-theme="interactive"] .modal-box{background:var(--paper2);border:1px solid var(--bdr-glow)}
+.platform-root[data-theme="moonlit"] .form-input,
+.platform-root[data-theme="moonlit"] .chat-input,
+.platform-root[data-theme="moonlit"] .post-textarea,
+.platform-root[data-theme="interactive"] .form-input,
+.platform-root[data-theme="interactive"] .chat-input,
+.platform-root[data-theme="interactive"] .post-textarea{
   background:color-mix(in srgb, var(--txt) 5%, transparent);border-color:var(--bdr-glow);color:var(--ink);
 }
-.platform-root[data-theme="moonlit"] .notif-dot{border-color:var(--surface-topbar)}
-.platform-root[data-theme="moonlit"] .modal-bg{background:rgba(0,0,0,.72)}
-.platform-root[data-theme="moonlit"] .amount-btn,.platform-root[data-theme="moonlit"] .np-input,.platform-root[data-theme="moonlit"] .np-textarea{background:var(--card-bg2);border-color:var(--bdr-glow);color:var(--ink)}
-.platform-root[data-theme="moonlit"] .custom-amount{background:color-mix(in srgb, var(--txt) 5%, transparent);border-color:var(--bdr-glow);color:var(--ink)}
-.platform-root[data-theme="moonlit"] .msg-bubble.received{background:var(--paper2);color:var(--ink)}
+.platform-root[data-theme="moonlit"] .notif-dot,
+.platform-root[data-theme="interactive"] .notif-dot{border-color:var(--surface-topbar)}
+.platform-root[data-theme="moonlit"] .modal-bg,
+.platform-root[data-theme="interactive"] .modal-bg{background:rgba(0,0,0,.72)}
+.platform-root[data-theme="moonlit"] .amount-btn,
+.platform-root[data-theme="moonlit"] .np-input,
+.platform-root[data-theme="moonlit"] .np-textarea,
+.platform-root[data-theme="interactive"] .amount-btn,
+.platform-root[data-theme="interactive"] .np-input,
+.platform-root[data-theme="interactive"] .np-textarea{background:var(--card-bg2);border-color:var(--bdr-glow);color:var(--ink)}
+.platform-root[data-theme="moonlit"] .custom-amount,
+.platform-root[data-theme="interactive"] .custom-amount{background:color-mix(in srgb, var(--txt) 5%, transparent);border-color:var(--bdr-glow);color:var(--ink)}
+.platform-root[data-theme="moonlit"] .msg-bubble.received,
+.platform-root[data-theme="interactive"] .msg-bubble.received{background:var(--paper2);color:var(--ink)}
 .platform-root[data-theme="moonlit"] .profile-hero{background:linear-gradient(135deg,#0d1829 0%,#162a47 50%,#1a365d 100%)}
+.platform-root[data-theme="interactive"] .profile-hero{
+  background:linear-gradient(135deg,#0a1414 0%,#152220 45%,color-mix(in srgb, var(--acc) 22%, #1a2229) 100%);
+}
+.platform-root[data-theme="interactive"] .profile-hero::before{
+  background:radial-gradient(circle,color-mix(in srgb, var(--acc) 28%, transparent),transparent 70%);
+}
+.platform-root[data-theme="interactive"] .profile-hero::after{
+  background:radial-gradient(circle,color-mix(in srgb, var(--acc2) 18%, transparent),transparent 70%);
+}
+.platform-root[data-theme="interactive"] .profile-hero-patient{
+  background:linear-gradient(135deg,#0a1414 0%,color-mix(in srgb, var(--acc2) 35%, #1a2229) 100%) !important;
+}
+.platform-root[data-theme="interactive"] .stat-card:hover,
+.platform-root[data-theme="interactive"] .doctor-card:hover,
+.platform-root[data-theme="interactive"] .post-card:hover{
+  border-color:color-mix(in srgb, var(--acc) 40%, var(--bdr-glow));
+  box-shadow:0 0 20px color-mix(in srgb, var(--acc) 12%, transparent);
+}
+.platform-root[data-theme="interactive"] .consult-pending-banner{
+  background:color-mix(in srgb, var(--acc) 14%, transparent);
+  border-color:color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.platform-root[data-theme="interactive"] .consult-approve-btn{
+  color:var(--on-acc);
+  box-shadow:0 0 16px color-mix(in srgb, var(--acc) 40%, transparent);
+}
+.platform-root .platform-theme-slot .theme-switcher-btn{
+  border:1px solid var(--bdr-glow);background:var(--hub-btn-bg);color:var(--ink2);
+  font-size:11px;padding:6px 10px;
+}
+.platform-root .platform-theme-slot .theme-menu{z-index:9500}
+@keyframes pf-data-pulse{
+  0%{background-position:100% 0;opacity:.4}
+  50%{opacity:1}
+  100%{background-position:-100% 0;opacity:.4}
+}
 @keyframes pf-fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pf-fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pf-slideRight{from{transform:translateX(-20px);opacity:0}to{transform:translateX(0);opacity:1}}
@@ -88,7 +220,7 @@
   width:40px;height:40px;border-radius:50%;
   background:linear-gradient(135deg,var(--teal),var(--sky));
   display:flex;align-items:center;justify-content:center;
-  flex-shrink:0;color:#fff;font-weight:600;font-size:14px;
+  flex-shrink:0;color:var(--on-acc);font-weight:600;font-size:14px;
 }
 .platform-root .user-name{font-size:13.5px;font-weight:500;color:var(--ink)}
 .platform-root .user-role{font-size:11px;color:var(--ink3);margin-top:1px;display:flex;align-items:center;gap:4px}
@@ -106,7 +238,7 @@
 .platform-root .sni:hover{background:var(--paper);color:var(--ink)}
 .platform-root .sni.on{background:var(--teal-l);color:var(--teal-d);font-weight:500}
 .platform-root .sni-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:var(--paper2)}
-.platform-root .sni.on .sni-icon{background:var(--teal);color:#fff}
+.platform-root .sni.on .sni-icon{background:var(--teal);color:var(--on-acc)}
 .platform-root .sni-badge{margin-left:auto;background:var(--rose);color:#fff;border-radius:20px;padding:1px 7px;font-size:10px;font-weight:600}
 .platform-root .sidebar-footer{padding:12px 10px;border-top:1px solid var(--paper2)}
 .platform-root .verified-badge{
@@ -179,18 +311,18 @@
 .platform-root .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:500}
 .platform-root .badge-verified{background:var(--green-l);color:var(--green-d);border:1px solid rgba(21,128,61,.2)}
 .platform-root .badge-pending{background:var(--gold-l);color:var(--gold-d);border:1px solid rgba(180,83,9,.2)}
-.platform-root .badge-online{background:var(--teal-l);color:var(--teal-d);border:1px solid rgba(13,148,136,.2)}
+.platform-root .badge-online{background:var(--teal-l);color:var(--teal-d);border:1px solid color-mix(in srgb, var(--acc) 25%, transparent)}
 .platform-root .badge-busy{background:var(--rose-l);color:var(--rose-d);border:1px solid rgba(190,24,93,.2)}
 .platform-root .badge-new{background:var(--sky-l);color:var(--sky-d);border:1px solid rgba(3,105,161,.2)}
 
 /* ── PROFILE ── */
-.platform-root .profile-hero{background:linear-gradient(135deg,var(--ink) 0%,#2d3561 100%);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;margin-bottom:20px}
-.platform-root .profile-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(13,148,136,.2),transparent 70%)}
-.platform-root .profile-hero::after{content:'';position:absolute;bottom:-40px;left:40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(109,40,217,.1),transparent 70%)}
+.platform-root .profile-hero{background:linear-gradient(135deg,var(--c1) 0%,color-mix(in srgb, var(--acc2) 30%, var(--c2)) 100%);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;margin-bottom:20px}
+.platform-root .profile-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb, var(--acc) 22%, transparent),transparent 70%)}
+.platform-root .profile-hero::after{content:'';position:absolute;bottom:-40px;left:40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb, var(--acc2) 14%, transparent),transparent 70%)}
 .platform-root .profile-hero-inner{position:relative;z-index:1;display:flex;align-items:flex-start;gap:20px}
-.platform-root .profile-avatar-lg{width:72px;height:72px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),#0e7490);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;color:#fff;border:3px solid color-mix(in srgb, var(--txt) 20%, transparent)}
+.platform-root .profile-avatar-lg{width:72px;height:72px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),color-mix(in srgb, var(--acc) 65%, #000));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;color:var(--on-acc);border:3px solid color-mix(in srgb, var(--txt) 20%, transparent)}
 .platform-root .profile-hero-info{flex:1}
-.platform-root .profile-hero-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+.platform-root .profile-hero-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--txt)}
 .platform-root .profile-hero-spec{font-size:13px;color:color-mix(in srgb, var(--txt) 60%, transparent);margin-top:3px}
 .platform-root .profile-hero-stats{display:flex;gap:24px;margin-top:14px}
 .platform-root .phs{text-align:center}
@@ -212,7 +344,7 @@
 .platform-root .post-card{background:var(--card-bg);border:1px solid var(--paper2);border-radius:var(--r);margin-bottom:14px;overflow:hidden;transition:all .2s}
 .platform-root .post-card:hover{box-shadow:var(--shadow-md);border-color:var(--paper3)}
 .platform-root .post-header{padding:18px 20px 14px;display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--paper2)}
-.platform-root .post-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--violet),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff}
+.platform-root .post-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--violet),color-mix(in srgb, var(--acc2) 70%, #000));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--on-acc)}
 .platform-root .post-meta{flex:1}
 .platform-root .post-author{font-size:13.5px;font-weight:500;color:var(--ink)}
 .platform-root .post-time{font-size:11px;color:var(--ink3);margin-top:1px}
@@ -236,7 +368,7 @@
 .platform-root .post-reply-preview:hover{background:var(--paper2)}
 .platform-root .reply-item{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid var(--paper2)}
 .platform-root .reply-item:last-child{border-bottom:none}
-.platform-root .reply-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),#0e7490);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff}
+.platform-root .reply-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),color-mix(in srgb, var(--acc) 65%, #000));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--on-acc)}
 .platform-root .reply-content{flex:1}
 .platform-root .reply-author{font-size:13px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:7px}
 .platform-root .reply-text{font-size:12.5px;color:var(--ink2);margin-top:5px;line-height:1.6}
@@ -259,8 +391,8 @@
 .platform-root .msg-row{display:flex;gap:8px;animation:pf-slideRight .2s ease}
 .platform-root .msg-row.sent{flex-direction:row-reverse}
 .platform-root .msg-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff}
-.platform-root .msg-av.doc{background:linear-gradient(135deg,var(--teal),#0e7490)}
-.platform-root .msg-av.pat{background:linear-gradient(135deg,var(--violet),#7c3aed)}
+.platform-root .msg-av.doc{background:linear-gradient(135deg,var(--teal),color-mix(in srgb, var(--acc) 65%, #000))}
+.platform-root .msg-av.pat{background:linear-gradient(135deg,var(--violet),color-mix(in srgb, var(--acc2) 70%, #000))}
 .platform-root .msg-bubble{max-width:68%;padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.55;color:var(--ink)}
 .platform-root .msg-bubble.received{background:var(--paper);border-radius:4px 14px 14px 14px;border:1px solid var(--paper2)}
 .platform-root .msg-bubble.sent{background:var(--teal);color:#fff;border-radius:14px 4px 14px 14px}
@@ -274,7 +406,7 @@
 .platform-root .consult-card{background:var(--card-bg);border:1px solid var(--paper2);border-radius:var(--r);padding:16px 18px}
 .platform-root .consult-card-title{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--ink);margin-bottom:12px}
 .platform-root .patient-brief{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.platform-root .pb-avatar{width:44px;height:44px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--violet),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff}
+.platform-root .pb-avatar{width:44px;height:44px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--violet),color-mix(in srgb, var(--acc2) 70%, #000));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--on-acc)}
 .platform-root .pb-name{font-size:14px;font-weight:500;color:var(--ink)}
 .platform-root .pb-age{font-size:12px;color:var(--ink3);margin-top:1px}
 .platform-root .info-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--paper2);font-size:12.5px}
@@ -292,7 +424,7 @@
 .platform-root .modal-bg.open{opacity:1;pointer-events:auto}
 .platform-root .modal-box{background:var(--card-bg);border-radius:var(--r3);max-width:420px;width:100%;box-shadow:var(--shadow-lg);transform:translateY(14px) scale(.98);transition:all .25s}
 .platform-root .modal-bg.open .modal-box{transform:translateY(0) scale(1)}
-.platform-root .modal-top{padding:24px 24px 0;border-radius:var(--r3) var(--r3) 0 0;background:linear-gradient(135deg,var(--ink),#2d3561);padding-bottom:24px;text-align:center}
+.platform-root .modal-top{padding:24px 24px 0;border-radius:var(--r3) var(--r3) 0 0;background:linear-gradient(135deg,var(--c1),color-mix(in srgb, var(--acc2) 30%, var(--c2)));padding-bottom:24px;text-align:center}
 .platform-root .modal-top h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
 .platform-root .modal-top p{font-size:12.5px;color:color-mix(in srgb, var(--txt) 60%, transparent);margin-top:4px}
 .platform-root .modal-body{padding:24px}
@@ -315,6 +447,10 @@
 .platform-root .np-textarea{width:100%;border:1px solid var(--paper2);border-radius:var(--r2);padding:10px 13px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--ink);outline:none;transition:border-color .2s;resize:none;height:100px;margin-bottom:12px;background:var(--card-bg)}
 .platform-root .np-textarea:focus{border-color:var(--teal)}
 
+.platform-root .avatar-doc{background:linear-gradient(135deg,var(--teal),color-mix(in srgb, var(--acc) 65%, #000))}
+.platform-root .avatar-pat{background:linear-gradient(135deg,var(--violet),color-mix(in srgb, var(--acc2) 70%, #000))}
+.platform-root .modal-top-tip{background:linear-gradient(135deg,var(--c1),color-mix(in srgb, var(--acc) 35%, var(--c2)))}
+
 /* ── MISC ── */
 .platform-root .spinner{width:16px;height:16px;border:2px solid color-mix(in srgb, var(--txt) 30%, transparent);border-top-color:#fff;border-radius:50%;animation:pf-spin .5s linear infinite;display:inline-block}
 .platform-root .section-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--ink);margin-bottom:16px}
@@ -331,15 +467,36 @@
 /* ── DOCTOR LIST ── */
 .platform-root .doctor-card{background:var(--card-bg);border:1px solid var(--paper2);border-radius:var(--r);padding:18px;display:flex;gap:14px;align-items:flex-start;transition:all .2s;cursor:pointer}
 .platform-root .doctor-card:hover{box-shadow:var(--shadow-md);border-color:var(--paper3);transform:translateY(-1px)}
-.platform-root .doctor-avatar{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),#0e7490);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:600;border:2px solid rgba(13,148,136,.2)}
+.platform-root .doctor-avatar{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--teal),color-mix(in srgb, var(--acc) 65%, #000));display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--on-acc);font-weight:600;border:2px solid color-mix(in srgb, var(--acc) 25%, transparent)}
 .platform-root .doctor-info{flex:1}
 .platform-root .doctor-name{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;color:var(--ink)}
 .platform-root .doctor-spec{font-size:12px;color:var(--ink3);margin-top:2px}
 .platform-root .doctor-stats{display:flex;gap:14px;margin-top:8px}
 .platform-root .ds{font-size:12px;color:var(--ink3)}
 .platform-root .ds strong{color:var(--ink);font-weight:500}
-.platform-root .doctor-action{padding:7px 14px;background:var(--teal-l);color:var(--teal-d);border:1px solid rgba(13,148,136,.2);border-radius:var(--r2);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all .2s}
-.platform-root .doctor-action:hover{background:var(--teal);color:#fff}
+.platform-root .doctor-action{padding:7px 14px;background:var(--teal-l);color:var(--teal-d);border:1px solid color-mix(in srgb, var(--acc) 25%, transparent);border-radius:var(--r2);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all .2s}
+.platform-root .doctor-action:hover{background:var(--teal);color:var(--on-acc)}
+
+/* Consultation approval (doctor) */
+.platform-root .consult-pending-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:0 12px 10px;padding:12px 14px;border-radius:var(--r2);
+  background:var(--teal-l);border:1px solid color-mix(in srgb, var(--acc) 28%, transparent);
+}
+.platform-root .consult-pending-text{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--teal-d)}
+.platform-root .consult-pending-text strong{font-size:13px}
+.platform-root .consult-pending-actions{display:flex;gap:8px;flex-shrink:0}
+.platform-root .consult-approve-btn{
+  padding:8px 16px;background:var(--teal);color:var(--on-acc);border:none;border-radius:var(--r2);
+  font-size:12.5px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;
+}
+.platform-root .consult-approve-btn:hover{background:var(--teal-d)}
+.platform-root .consult-reject-btn{
+  padding:8px 14px;background:var(--paper);color:var(--ink2);border:1px solid var(--paper2);border-radius:var(--r2);
+  font-size:12.5px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;
+}
+.platform-root .consult-reject-btn:hover{background:var(--rose-l);border-color:rgba(190,18,60,.25);color:var(--rose-d)}
+.platform-root .consult-pending-rejected{background:var(--rose-l);border-color:rgba(190,18,60,.2);color:var(--rose-d);font-size:12px}
 
 /* ── TOAST ── */
 .platform-root .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;border-radius:var(--r2);padding:12px 18px;font-size:13px;z-index:200;max-width:320px;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;display:flex;align-items:center;gap:9px}

@@ -17,6 +17,10 @@ export const PAGE_META: Record<string, PageMeta> = {
     title: "Report Analyzer",
     subtitle: "AI-assisted PDF disease detection & synthetic care plans"
   },
+  "/test-lab": {
+    title: "Test Lab",
+    subtitle: "Every disease's test images & lab reports — open one to test it live"
+  },
   "/history": {
     title: "Answer History",
     subtitle: "Past Q&A sessions persisted in Postgres database"
@@ -24,6 +28,18 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/about": {
     title: "About & Sources",
     subtitle: "Where every piece of data in this platform comes from"
+  },
+  "/care/foods": {
+    title: "Foods & Nutrition",
+    subtitle: "What to eat, what to limit — for each detected condition"
+  },
+  "/care/elements": {
+    title: "Element Details",
+    subtitle: "Every lab value explained in plain language"
+  },
+  "/care/yoga": {
+    title: "Yoga & Exercises",
+    subtitle: "Asanas, pranayama and movement for your conditions"
   }
 };
 

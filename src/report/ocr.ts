@@ -4,12 +4,11 @@
  * Pure-text PDFs are parsed by pdf-parse (pdfText.ts). Scanned reports contain
  * no extractable text, so this rasterises each page and runs OCR.
  *
- * This path is OFF by default and uses optional peer dependencies so the core
- * build stays lean. To enable:
- *     npm i tesseract.js pdfjs-dist @napi-rs/canvas
- *     OCR_ENABLED=1
- * If any dependency is missing or anything fails, it returns null and the
- * caller falls back to the normal "scanned PDF — add OCR" note.
+ * Dependencies (tesseract.js, pdfjs-dist, @napi-rs/canvas) ship with the app, so
+ * OCR runs automatically when a PDF yields almost no text (a scanned/image-only
+ * report). Set OCR_ENABLED=0 to force it off. If any dependency is missing or
+ * anything fails, it returns null and the caller falls back to the normal
+ * "scanned PDF" note. First run downloads the language model (~eng.traineddata).
  *
  * The dynamic import specifiers are cast to `string` so the TypeScript compiler
  * treats them as dynamic (no hard module-resolution dependency at build time).
@@ -19,7 +18,7 @@ export async function ocrPdfBase64(
   base64: string,
   opts?: { maxPages?: number; maxChars?: number; lang?: string }
 ): Promise<string | null> {
-  if (process.env.OCR_ENABLED !== "1") return null;
+  if (process.env.OCR_ENABLED === "0") return null; // on by default; opt out with OCR_ENABLED=0
 
   const maxPages = opts?.maxPages ?? 8;
   const maxChars = opts?.maxChars ?? 60_000;

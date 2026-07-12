@@ -89,4 +89,8 @@ export type DiseaseSummary = {
   modelKind: ModelKind;
   modelNotes: string;
   inputSpec: DiseaseInputSpec;
+  /** Held-out test accuracy (0..1) for ML-backed diseases; null for rule-based. */
+  accuracy?: number | null;
+  /** Cross-validated ROC-AUC (0..1) when available. */
+  cvAuc?: number | null;
 };

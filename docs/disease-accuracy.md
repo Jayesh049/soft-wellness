@@ -9,7 +9,7 @@ things for each**, and it's important to be honest about it.
 |---|---|---|---|
 | **Clinical** | diabetes, heart, kidney, liver, hypertension, stroke | Validated formulas (ADA, CKD‑EPI, Framingham, NAFLD‑FS, ACC/AHA, CHA₂DS₂‑VASc) | **Exact** — deterministic, 100% faithful to the formula |
 | **Signal** | parkinsons, sleep‑apnea | Rule scores (STOP‑BANG, voice features) | **Exact** — deterministic |
-| **Lab report** | the Report Analyzer | Reference‑range flagging (printed range, else standard) | **Exact** — deterministic |
+| **Lab report** | the Report Analyzer | Reference‑range flagging (printed range, else standard) | **Exact on parsed inputs**; **measured** extraction/flags on gold corpus — see [`report-reading-accuracy.md`](report-reading-accuracy.md) |
 | **Imaging** | brain‑tumor, pneumonia, TB, COVID, skin, retinopathy, glaucoma, cataract, breast, lung, fracture, alzheimers | ML classifier (sklearn HOG+hist / HF / Flask) | **Measured, NOT 100%** |
 
 > Medical‑image AI cannot reach 100% — claiming it would be dishonest and unsafe.
@@ -22,9 +22,14 @@ things for each**, and it's important to be honest about it.
 npm run test:disease-accuracy   # asserts formula bands for known inputs
 npm run eval:disease            # per-disease report card (clinical + lab)
 npm run test:report-accuracy    # lab reference-range flagging + inference
+npm run report:score            # synthetic gold: extraction / flags / disease P-R
+npm run report:score:gate       # CI gate on holdout extraction + flags
 ```
 
-These are exact by construction. If any case fails, it's a real bug — fix it.
+Formula / `interpretRow` paths are exact by construction given parsed inputs.
+Parser recall on varied layouts is **measured** on the labeled corpus (train/holdout);
+disease inference precision/recall is reported separately. Full policy:
+[`report-reading-accuracy.md`](report-reading-accuracy.md).
 
 ## Measure imaging (honest, model‑bounded)
 

@@ -46,7 +46,11 @@ export function parseReferenceRange(raw: string | undefined | null): ParsedRange
     .trim();
 
   // Two-sided: "a - b" or "a to b" (take the FIRST such pair; trailing units ignored).
-  const between = new RegExp(`(${NUM})\\s*(?:-|to)\\s*(${NUM})`, "i").exec(s);
+  // First try with no unit between the numbers, then allow a unit inline
+  // ("1.4ml to 5.5ml", "12.5 pg/mL - 166 pg/mL").
+  const between =
+    new RegExp(`(${NUM})\\s*(?:-|to)\\s*(${NUM})`, "i").exec(s) ??
+    new RegExp(`(${NUM})\\s*[a-zµμ/%]+\\s*(?:-|to)\\s*(${NUM})`, "i").exec(s);
   if (between) {
     const low = num(between[1]!);
     const high = num(between[2]!);

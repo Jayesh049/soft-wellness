@@ -1,0 +1,18 @@
+# dependencies / build
+node_modules
+dist
+
+# secrets — MongoDB credentials, etc. (never commit)
+.env
+.env.local
+
+# Her private photos and song stay on your machine only — never committed
+photos/*
+!photos/.gitkeep
+public/audio/*
+!public/audio/.gitkeep
+
+# generated from her photos by `npm run photos`
+public/tiles
+public/full
+src/photo-manifest.json

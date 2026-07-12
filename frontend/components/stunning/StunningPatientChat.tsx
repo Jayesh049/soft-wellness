@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/lib/api-base";
 import { InlineLoader } from "../ui/Loader";
+import { Icon } from "../ui/Icon";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -15,13 +16,13 @@ type PatientChatApi = {
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  web_rag: "📖 Wikipedia (live)",
-  trained_rag: "📚 Trained RAG",
-  pdf_excerpt: "📄 PDF",
-  llm_groq: "🤖 Groq",
-  llm_gemini: "🤖 Gemini",
-  llm_anthropic: "🤖 Claude",
-  llm_openai: "🤖 OpenAI"
+  web_rag: "Wikipedia (live)",
+  trained_rag: "Trained RAG",
+  pdf_excerpt: "PDF",
+  llm_groq: "Groq",
+  llm_gemini: "Gemini",
+  llm_anthropic: "Claude",
+  llm_openai: "OpenAI"
 };
 
 function sourceLabel(s: string): string {
@@ -42,17 +43,17 @@ export function StunningPatientChat() {
   const [history, setHistory] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [llmBadge, setLlmBadge] = useState("🤖 LLM: detecting…");
+  const [llmBadge, setLlmBadge] = useState("LLM: detecting…");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void fetch(apiUrl("/api/healer/status"))
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { llmProvider?: string } | null) => {
-        if (d?.llmProvider) setLlmBadge(`🤖 LLM: ${d.llmProvider}`);
-        else setLlmBadge("🤖 Set GROQ_API_KEY (then GEMINI)");
+        if (d?.llmProvider) setLlmBadge(`LLM: ${d.llmProvider}`);
+        else setLlmBadge("Set GROQ_API_KEY (then GEMINI)");
       })
-      .catch(() => setLlmBadge("🤖 Set GROQ_API_KEY (then GEMINI)"));
+      .catch(() => setLlmBadge("Set GROQ_API_KEY (then GEMINI)"));
   }, []);
 
   useEffect(() => {
@@ -109,9 +110,9 @@ export function StunningPatientChat() {
           <div className="sec-sub">Groq first · stored Q&A · Wikipedia for live/date questions</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 5, alignItems: "flex-end" }}>
-          <span className="src-pill">🤖 Groq-first</span>
+          <span className="src-pill"><Icon name="ti-cpu" /> Groq-first</span>
           <span className="src-pill" style={{ color: "var(--acc)" }}>
-            {llmBadge}
+            <Icon name="ti-cpu" /> {llmBadge}
           </span>
         </div>
       </div>
@@ -119,7 +120,9 @@ export function StunningPatientChat() {
       <div className="chat-msgs" ref={scrollRef}>
         {messages.map((m, i) => (
           <div key={i} className={`cmsg ${m.role === "user" ? "u" : ""}`}>
-            <div className={`cav ${m.role === "ai" ? "ai" : "u"}`}>{m.role === "ai" ? "🧬" : "👤"}</div>
+            <div className={`cav ${m.role === "ai" ? "ai" : "u"}`}>
+              <Icon name={m.role === "ai" ? "ti-robot" : "ti-user"} />
+            </div>
             <div>
               <div className={`cbub ${m.role === "user" ? "u" : ""}`} style={{ whiteSpace: "pre-wrap" }}>
                 {m.text}
@@ -141,7 +144,7 @@ export function StunningPatientChat() {
         ))}
         {loading ? (
           <div className="cmsg">
-            <div className="cav ai">🧬</div>
+            <div className="cav ai"><Icon name="ti-robot" /></div>
             <div className="cbub" style={{ color: "var(--txt3)" }}>
               <InlineLoader label="Thinking…" />
             </div>
@@ -164,7 +167,7 @@ export function StunningPatientChat() {
           }}
         />
         <button type="button" className="btn btn-p" onClick={() => void send()} disabled={loading}>
-          Send ↗
+          Send <Icon name="ti-send-2" />
         </button>
       </div>
     </div>

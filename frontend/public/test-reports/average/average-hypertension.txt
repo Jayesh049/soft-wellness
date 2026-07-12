@@ -1,0 +1,66 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Deepa Iyer | Age: 50 | Gender: Female
+Report Date: 2026-06-06 | Lab: Narayana Diagnostics, Bengaluru
+
+===========================================================
+HYPERTENSION MONITORING PANEL — 6-MONTH REVIEW
+===========================================================
+
+BLOOD PRESSURE (CLINIC READINGS)
+----------------------------------
+BP Today:                            152/94 mmHg    [Stage 2 HTN]    Normal: <120/80 mmHg
+BP 1 month ago (records):           148/92 mmHg    [Stage 2 HTN]
+Average Home BP (last 2 weeks):      146/90 mmHg    [Stage 2 HTN]
+
+KIDNEY FUNCTION
+----------------
+Serum Creatinine:                      1.2 mg/dL    [BORDERLINE]     Normal: 0.5–1.1 mg/dL (female)
+BUN:                                   22 mg/dL     [NORMAL]         Normal: 7–25 mg/dL
+eGFR (CKD-EPI):                       58 mL/min    [BORDERLINE]     Normal: >60 mL/min
+Serum Potassium (K):                    3.2 mEq/L   [LOW]            Normal: 3.5–5.1 mEq/L
+Serum Sodium (Na):                    142 mEq/L     [NORMAL]         Normal: 136–145 mEq/L
+Urine Albumin:                       Positive 1+   [MILD]
+Microalbuminuria:                      62 mg/24hr   [HIGH]           Normal: <30 mg/24hr
+
+METABOLIC
+----------
+Fasting Blood Glucose:                112 mg/dL     [BORDERLINE]     Normal: 70–99 mg/dL
+HbA1c:                                  6.0 %       [PREDIABETES]    Normal: <5.7%
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   228 mg/dL      [HIGH]           Normal: <200 mg/dL
+LDL Cholesterol:                     144 mg/dL      [HIGH]           Normal: <130 mg/dL
+HDL Cholesterol:                      46 mg/dL      [BORDERLINE]     Normal: >50 mg/dL (female)
+Triglycerides:                        192 mg/dL     [HIGH]           Normal: <150 mg/dL
+
+CARDIAC MARKERS
+----------------
+hsCRP:                                  3.8 mg/L    [HIGH RISK]      Normal: <1.0 mg/L (low risk)
+ECG: Left ventricular hypertrophy pattern noted (separate ECG report)
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            12.2 g/dL   [BORDERLINE LOW]  Normal: 12–16 g/dL (female)
+WBC Count:                              7,800 /µL  [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                        284,000 /µL [NORMAL]          Normal: 150,000–400,000 /µL
+
+THYROID
+--------
+TSH:                                    2.8 mIU/L  [NORMAL]          Normal: 0.4–4.0 mIU/L
+
+10-YEAR ASCVD RISK (ACC/AHA):          14.2%        [INTERMEDIATE]   (5–20% intermediate risk)
+Framingham HTN Risk Score:            Stage 2 HTN confirmed — recommend pharmacotherapy intensification
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Stage 2 Hypertension — not at target despite 1 antihypertensive medication
+- LVH on ECG — end-organ damage present
+- Microalbuminuria (62 mg) — early hypertensive nephropathy
+- Prediabetes (HbA1c 6.0%) — high risk of T2DM
+- Hypokalemia (K 3.2) — possibly from thiazide diuretic use
+- Intermediate ASCVD risk (14.2%)
+
+DOCTOR'S NOTE:
+Add ARB (telmisartan 40mg) to existing amlodipine — preferred for LVH + microalbuminuria. Increase potassium: dietary (bananas, coconut water) + supplement. Target BP <130/80 mmHg. DASH diet. Yoga: Shavasana, Nadi Shodhana — can reduce systolic BP 5–10 mmHg. Prediabetes — lifestyle urgently needed.
+
+Lab Signature: Dr. Rajesh Sharma, MD (Cardiology), Narayana Health

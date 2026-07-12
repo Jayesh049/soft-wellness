@@ -27,6 +27,8 @@ export type DiseaseSummary = {
   modelKind: ModelKind;
   modelNotes: string;
   inputSpec: DiseaseInputSpec;
+  accuracy?: number | null;
+  cvAuc?: number | null;
 };
 
 export type Prediction = {

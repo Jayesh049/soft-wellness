@@ -1,230 +1,112 @@
 /* ============================================================================
-   themes.css — Dr. Jungle Medical Hub · 5 calm theme variants
-   Source palettes: MCPUI/js/hub-data.jsx (THEMES)
+   themes.css — Design system tokens (two modes)
 
-   One [data-theme="<key>"] block per variant defines the FULL token contract,
-   so every stylesheet that consumes --c1/--acc/--txt/--r etc. re-themes
-   automatically. Richer tokens (risk colors, soft accents, sidebar, hero, ring)
-   are added on top of the original set. Legacy aliases keep older CSS working.
+   A single token contract is consumed by every stylesheet in the app. Only two
+   modes exist now: a Linear-style DARK (default) and a clean LIGHT counterpart,
+   sharing one indigo accent. Redefining the tokens here re-themes the whole app.
 
-   Variants: dawn · green (default) · moonlit (dark) · mist · canopy
+   Legacy palette ids (lab / moonlit / interactive / green / dawn / mist / canopy)
+   are aliased onto the two modes so any stale data-theme value still resolves.
    ========================================================================== */
 
-/* ---- 01 · Pastel Dawn — warm terracotta & rose, storybook calm ---------- */
-html[data-theme="dawn"] {
-  --c1: #f7ede4;
-  --c2: #fbf3ec;
-  --c3: #fffaf6;
-  --surface2: #fdf0e8;
-  --gls: #fffaf6;
+/* ---- DARK (default) — near-black surfaces, indigo accent, hairline borders - */
+:root,
+html[data-theme="dark"],
+html[data-theme="lab"],
+html[data-theme="moonlit"],
+html[data-theme="interactive"] {
+  --c1: #08090a;
+  --c2: #0e0f11;
+  --c3: #141517;
+  --surface2: #191a1d;
+  --gls: rgba(20, 21, 23, 0.72);
 
-  --bdr: #f0ddcf;
-  --bdr2: #e7cdbb;
-  --ring: #f0ddcf;
+  --bdr: rgba(255, 255, 255, 0.08);
+  --bdr2: rgba(255, 255, 255, 0.14);
+  --ring: rgba(94, 106, 210, 0.45);
 
-  --txt: #4a382e;
-  --txt2: #8c7466;
-  --txt3: #b6a293;
+  --txt: #f7f8f8;
+  --txt2: #9ca0a8;
+  --txt3: #62666d;
 
-  --acc: #d97a52;
-  --acc2: #e0879f;
-  --acc3: #e9a98a;
-  --acc-soft: #fbe6da;
-  --acc2-soft: #fae3ea;
-  --on-acc: #fffaf6;
-  --gold: #e0879f;
-  --rose: #e0879f;
+  --acc: #5e6ad2;
+  --acc2: #8a93e8;
+  --acc3: #7b83e0;
+  --acc-soft: rgba(94, 106, 210, 0.15);
+  --acc2-soft: rgba(138, 147, 232, 0.12);
+  --on-acc: #ffffff;
+  --gold: #e2b45e;
+  --rose: #eb6f6f;
+  --lime: #4cc38a;
 
-  --risk-low: #7fae84;
-  --risk-med: #e0a35e;
-  --risk-high: #d97070;
+  --risk-low: #4cc38a;
+  --risk-med: #e2b45e;
+  --risk-high: #eb6f6f;
 
-  --r: 16px;
-  --r2: 11px;
-  --r3: 22px;
-  --shadow: 0 14px 36px -22px rgba(120, 70, 40, 0.55);
-  --shadow-sm: 0 2px 14px -8px rgba(120, 70, 40, 0.4);
-  --shadow-md: 0 10px 30px -18px rgba(120, 70, 40, 0.5);
+  --grad: linear-gradient(100deg, #5e6ad2, #8a93e8);
 
-  --side-bg: #fdf0e8;
-  --side-text: #7a6356;
-  --side-active-bg: #ffffff;
-  --side-active: #d97a52;
-  --hero-bg: linear-gradient(120deg, #fbe6da, #fae3ea);
+  --r: 8px;
+  --r2: 6px;
+  --r3: 12px;
+  --shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.7);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px -4px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+
+  --side-bg: #0b0c0e;
+  --side-text: #9ca0a8;
+  --side-active-bg: rgba(255, 255, 255, 0.06);
+  --side-active: #f7f8f8;
+  --hero-bg: radial-gradient(120% 90% at 50% -20%, #14161f, #08090a 70%);
 }
 
-/* ---- 02 · Healing Green — fresh forest sage, the clinical default -------- */
+/* ---- LIGHT — white surfaces, neutral grays, same indigo accent ----------- */
+html[data-theme="light"],
 html[data-theme="green"],
-:root {
-  --c1: #eaf1ea;
-  --c2: #f1f6f0;
+html[data-theme="dawn"],
+html[data-theme="mist"],
+html[data-theme="canopy"] {
+  --c1: #fbfbfb;
+  --c2: #ffffff;
   --c3: #ffffff;
-  --surface2: #f4f9f4;
-  --gls: #ffffff;
+  --surface2: #f4f4f5;
+  --gls: rgba(255, 255, 255, 0.8);
 
-  --bdr: #dbe8dc;
-  --bdr2: #c8dcca;
-  --ring: #dbe8dc;
+  --bdr: #e8e8ea;
+  --bdr2: #d9d9dc;
+  --ring: rgba(94, 106, 210, 0.4);
 
-  --txt: #1e3a2b;
-  --txt2: #577061;
-  --txt3: #8ea596;
+  --txt: #1a1b1e;
+  --txt2: #6b7280;
+  --txt3: #9ca3af;
 
-  --acc: #3d8c61;
-  --acc2: #c69a3c;
-  --acc3: #5fae82;
-  --acc-soft: #e1efe5;
-  --acc2-soft: #f6edd6;
+  --acc: #5e6ad2;
+  --acc2: #4d58c4;
+  --acc3: #6b76d8;
+  --acc-soft: rgba(94, 106, 210, 0.1);
+  --acc2-soft: rgba(94, 106, 210, 0.08);
   --on-acc: #ffffff;
-  --gold: #c69a3c;
-  --rose: #d5685a;
+  --gold: #b7791f;
+  --rose: #dc5f5f;
+  --lime: #37a06e;
 
-  --risk-low: #4ea773;
-  --risk-med: #d3a23f;
-  --risk-high: #d5685a;
+  --risk-low: #2f9e6b;
+  --risk-med: #c98a2b;
+  --risk-high: #d95757;
 
-  --r: 14px;
-  --r2: 9px;
-  --r3: 18px;
-  --shadow: 0 12px 30px -20px rgba(30, 70, 45, 0.5);
-  --shadow-sm: 0 2px 12px -8px rgba(30, 70, 45, 0.35);
-  --shadow-md: 0 8px 26px -18px rgba(30, 70, 45, 0.45);
+  --grad: linear-gradient(100deg, #5e6ad2, #8a93e8);
+
+  --r: 8px;
+  --r2: 6px;
+  --r3: 12px;
+  --shadow: 0 12px 32px -18px rgba(20, 22, 40, 0.18);
+  --shadow-sm: 0 1px 2px rgba(20, 22, 40, 0.06), 0 1px 3px rgba(20, 22, 40, 0.1);
+  --shadow-md: 0 6px 20px -10px rgba(20, 22, 40, 0.14);
 
   --side-bg: #ffffff;
-  --side-text: #577061;
-  --side-active-bg: #e1efe5;
-  --side-active: #3d8c61;
-  --hero-bg: linear-gradient(120deg, #e1efe5, #eef6ea);
-}
-
-/* ---- 03 · Moonlit Calm — indigo & lavender, soothing night mode (dark) -- */
-html[data-theme="moonlit"],
-html[data-theme="dark"] {
-  --c1: #14182f;
-  --c2: #1a1f3c;
-  --c3: #1e2342;
-  --surface2: #262c50;
-  --gls: #1e2342;
-
-  --bdr: rgba(255, 255, 255, 0.09);
-  --bdr2: rgba(255, 255, 255, 0.16);
-  --ring: rgba(255, 255, 255, 0.12);
-
-  --txt: #e9e6ff;
-  --txt2: #aaa6d4;
-  --txt3: #6f6c98;
-
-  --acc: #8b7fe0;
-  --acc2: #ffd98a;
-  --acc3: #b3a9f0;
-  --acc-soft: rgba(139, 127, 224, 0.16);
-  --acc2-soft: rgba(255, 217, 138, 0.14);
-  --on-acc: #ffffff;
-  --gold: #ffd98a;
-  --rose: #e88a8a;
-
-  --risk-low: #5fc99a;
-  --risk-med: #e7c06a;
-  --risk-high: #e88a8a;
-
-  --r: 14px;
-  --r2: 9px;
-  --r3: 18px;
-  --shadow: 0 18px 44px -24px rgba(0, 0, 0, 0.7);
-  --shadow-sm: 0 4px 18px -10px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 14px 38px -20px rgba(0, 0, 0, 0.66);
-
-  --side-bg: #171b35;
-  --side-text: #aaa6d4;
-  --side-active-bg: rgba(139, 127, 224, 0.18);
-  --side-active: #cfc7ff;
-  --hero-bg: linear-gradient(120deg, #262c50, #3a2f63);
-}
-
-/* ---- 04 · Misty Teal — zen teal, airy & minimal ------------------------- */
-html[data-theme="mist"] {
-  --c1: #eaf3f0;
-  --c2: #f1f8f6;
-  --c3: #ffffff;
-  --surface2: #f3faf8;
-  --gls: #ffffff;
-
-  --bdr: #dceae6;
-  --bdr2: #c7ddd8;
-  --ring: #dceae6;
-
-  --txt: #1f4a44;
-  --txt2: #5a8079;
-  --txt3: #93b3ac;
-
-  --acc: #369a8c;
-  --acc2: #5fc4a8;
-  --acc3: #6fc2b4;
-  --acc-soft: #e0f1ee;
-  --acc2-soft: #e3f5ee;
-  --on-acc: #ffffff;
-  --gold: #d6a85c;
-  --rose: #d77a6e;
-
-  --risk-low: #43b39d;
-  --risk-med: #d6a85c;
-  --risk-high: #d77a6e;
-
-  --r: 14px;
-  --r2: 9px;
-  --r3: 16px;
-  --shadow: 0 10px 28px -22px rgba(20, 70, 64, 0.4);
-  --shadow-sm: 0 2px 12px -8px rgba(20, 70, 64, 0.28);
-  --shadow-md: 0 8px 24px -18px rgba(20, 70, 64, 0.36);
-
-  --side-bg: #f1f8f6;
-  --side-text: #5a8079;
-  --side-active-bg: #ffffff;
-  --side-active: #369a8c;
-  --hero-bg: linear-gradient(120deg, #e0f1ee, #eaf6f1);
-}
-
-/* ---- 05 · Canopy — deep forest, amber sun, serif headings, dark sidebar - */
-html[data-theme="canopy"] {
-  --c1: #f3efe4;
-  --c2: #f8f5ec;
-  --c3: #fffdf6;
-  --surface2: #f4efe1;
-  --gls: #fffdf6;
-
-  --bdr: #e6ddc9;
-  --bdr2: #d9ceb3;
-  --ring: #e6ddc9;
-
-  --txt: #22362a;
-  --txt2: #5d6c57;
-  --txt3: #9aa48f;
-
-  --acc: #2f6b4b;
-  --acc2: #cf9a3a;
-  --acc3: #4e9b6a;
-  --acc-soft: #e3ece1;
-  --acc2-soft: #f6ecd2;
-  --on-acc: #fffdf6;
-  --gold: #cf9a3a;
-  --rose: #c2613f;
-
-  --risk-low: #4e9b6a;
-  --risk-med: #cf9a3a;
-  --risk-high: #c2613f;
-
-  --r: 11px;
-  --r2: 8px;
-  --r3: 13px;
-  --shadow: 0 14px 34px -22px rgba(40, 55, 40, 0.5);
-  --shadow-sm: 0 2px 14px -8px rgba(40, 55, 40, 0.36);
-  --shadow-md: 0 10px 30px -18px rgba(40, 55, 40, 0.46);
-
-  --side-bg: #22362a;
-  --side-text: #b9cbb3;
-  --side-active-bg: rgba(255, 255, 255, 0.12);
-  --side-active: #f4e6c0;
-  --hero-bg: linear-gradient(120deg, #2f6b4b, #3f7a4a);
+  --side-text: #6b7280;
+  --side-active-bg: #f0f1fb;
+  --side-active: #5e6ad2;
+  --hero-bg: linear-gradient(120deg, #f0f1fb, #fbfbfb);
 }
 
 /* ---- Legacy aliases — keep older CSS that references these names working - */
@@ -239,21 +121,8 @@ html[data-theme="canopy"] {
   --organ-ok: var(--risk-low);
   --organ-warn: var(--risk-high);
   --organ-dim: var(--txt3);
-}
-
-/* Per-theme display font. Scoped to `html[data-theme=...]` so it reliably
-   overrides the next/font --font-display (Playfair) class on <html>.
-   --font-quicksand / --font-newsreader / --font-body are next/font variables. */
-html[data-theme="dawn"] {
-  --font-display: var(--font-quicksand), "Quicksand", system-ui, sans-serif;
-}
-html[data-theme="canopy"] {
-  --font-display: var(--font-newsreader), "Newsreader", Georgia, serif;
-}
-html[data-theme="green"],
-html[data-theme="mist"],
-html[data-theme="moonlit"] {
-  --font-display: var(--font-body), "Outfit", system-ui, sans-serif;
+  /* one professional UI face everywhere (no per-theme display serif) */
+  --font-display: var(--font-sans);
 }
 
 body {

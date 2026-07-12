@@ -1,0 +1,58 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Sunita Sharma | Age: 62 | Gender: Female
+Report Date: 2026-06-06 | Lab: Fortis Diagnostics, Gurugram
+
+===========================================================
+KIDNEY FUNCTION PANEL — CRITICAL RENAL FAILURE
+===========================================================
+
+KIDNEY FUNCTION (KFT)
+----------------------
+Serum Creatinine:                     8.6 mg/dL     [CRITICAL HIGH]  Normal: 0.5–1.1 mg/dL (female)
+Blood Urea Nitrogen (BUN):           112 mg/dL      [CRITICAL HIGH]  Normal: 7–25 mg/dL
+Serum Urea:                          210 mg/dL      [CRITICAL HIGH]  Normal: 15–45 mg/dL
+Uric Acid:                           11.2 mg/dL     [CRITICAL HIGH]  Normal: 2.5–6.2 mg/dL (female)
+eGFR (CKD-EPI):                        6 mL/min     [CRITICAL LOW]   Normal: >60 mL/min
+Serum Sodium (Na):                   122 mEq/L      [CRITICAL LOW]   Normal: 136–145 mEq/L
+Serum Potassium (K):                   6.8 mEq/L    [CRITICAL HIGH]  Normal: 3.5–5.1 mEq/L
+Serum Chloride (Cl):                  88 mEq/L      [LOW]            Normal: 98–107 mEq/L
+Bicarbonate (HCO3):                   12 mEq/L      [CRITICAL LOW]   Normal: 22–29 mEq/L
+Serum Phosphorus:                      7.4 mg/dL    [HIGH]           Normal: 2.5–4.5 mg/dL
+Serum Calcium:                         6.8 mg/dL    [CRITICAL LOW]   Normal: 8.5–10.5 mg/dL
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            6.4 g/dL     [CRITICAL LOW]   Normal: 12–16 g/dL (female)
+Hematocrit:                           19.8 %        [CRITICAL LOW]   Normal: 36–48%
+WBC Count:                           13,400 /µL     [HIGH]           Normal: 4,000–11,000 /µL
+Platelet Count:                       72,000 /µL    [CRITICAL LOW]   Normal: 150,000–400,000 /µL
+MCV:                                   72 fL        [LOW]            Normal: 80–100 fL
+MCH:                                   22 pg        [LOW]            Normal: 27–33 pg
+
+METABOLIC
+----------
+Fasting Blood Glucose:               188 mg/dL      [HIGH]           Normal: 70–99 mg/dL
+HbA1c:                                 9.2 %        [HIGH]           Normal: <5.7%
+Total Protein:                         4.8 g/dL     [LOW]            Normal: 6.3–8.2 g/dL
+Serum Albumin:                         2.4 g/dL     [CRITICAL LOW]   Normal: 3.5–5.0 g/dL
+
+URINE ANALYSIS
+---------------
+Urine Output (24hr):                  310 mL        [OLIGURIA]       Normal: 800–2000 mL/day
+Urine Albumin:                       Positive 4+   [CRITICAL]
+Urine Casts:                         Present (granular casts noted)
+Urine Specific Gravity:                1.008         [LOW]            Normal: 1.010–1.030
+Microalbuminuria:                    5600 mg/24hr  [CRITICAL HIGH]  Normal: <30 mg/24hr
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- End-Stage Renal Disease (ESRD) — CKD Stage 5 (eGFR 6)
+- Uremia with hyperkalemia (K+ 6.8 — risk of fatal arrhythmia)
+- Metabolic acidosis (HCO3 12)
+- Hyponatremia + severe hypoalbuminemia
+- Severe anemia of CKD
+- Oliguria — dialysis urgently indicated
+
+DOCTOR'S NOTE:
+EMERGENCY — Hemodialysis must be initiated within 24 hours given hyperkalemia (K+ 6.8), oliguria, and metabolic acidosis. Nephrology emergency consult done. Patient admitted to ICU. EPO therapy for anemia. Restrict K+ and phosphorus diet.
+
+Lab Signature: Dr. Ravi Gupta, MD (Nephrology), Fortis Memorial

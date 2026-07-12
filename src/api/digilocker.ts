@@ -14,6 +14,15 @@ export type DigilockerProfile = {
   rawMeta?: Record<string, unknown>;
 };
 
+/** True when DigiLocker OAuth credentials are present (real verification possible). */
+export function digilockerConfigured(): boolean {
+  return Boolean(
+    process.env.DIGILOCKER_CLIENT_ID?.trim() &&
+      process.env.DIGILOCKER_CLIENT_SECRET?.trim() &&
+      process.env.DIGILOCKER_REDIRECT_URI?.trim()
+  );
+}
+
 export function ensureDigilockerConfigured() {
   const clientId = process.env.DIGILOCKER_CLIENT_ID?.trim();
   const clientSecret = process.env.DIGILOCKER_CLIENT_SECRET?.trim();

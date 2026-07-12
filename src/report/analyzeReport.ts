@@ -7,6 +7,7 @@ import { clinicalRisksFromLabs } from "./labsToClinicalForm.js";
 import { listDiseases } from "../diseases/registry.js";
 import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
 import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
+import { inferReproductiveFindings, type ReproductiveFinding } from "./inferReproductiveFindings.js";
 import { getReportLexiconMeta } from "./reportLexicon.js";
 import { getInstantYogaRecommendation, suggestAyurvedaYogaForDisease, type AyurvedaYogaRecommendation } from "../ayurveda/recommend.js";
 import { analyzeElementsDeterministic, analyzeElementsWithMedicalCorpus, type ElementOrganAnalysis } from "../medical/recommend.js";
@@ -24,6 +25,8 @@ export type ReportAnalysis = {
   organReport: OrganReport;
   /** All parsed lab rows from the PDF with optional organ mapping. */
   labCatalog: LabCatalogRow[];
+  /** Named reproductive-health findings (semen analysis / female fertility). */
+  reproductiveFindings: ReproductiveFinding[];
   reportLexicon?: ReturnType<typeof getReportLexiconMeta>;
   /** Yoga/asana recommendations for the primary detected disease. */
   yogaRecommendation?: AyurvedaYogaRecommendation | null;
@@ -123,6 +126,10 @@ function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof b
   // Validated clinical formulas (NAFLD-FS, CKD-EPI, Framingham, ADA) on the
   // parsed labs — a calibrated band that complements the threshold rules above.
   for (const c of clinicalRisksFromLabs(labRows, patient)) {
+    // Precision-first: low risk formula outputs frequently create false-positive
+    // disease slugs (especially on synthetic labeled corpora). We only allow
+    // formula emissions for medium/high risk levels.
+    if (c.riskLevel === "low") continue;
     const name = nameBySlug.get(c.slug);
     if (!name) continue;
     const ev = `Formula risk (${c.riskLevel}): ${c.rationale}`;
@@ -316,6 +323,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       carePlan: null,
       organReport: buildOrganReport(text),
       labCatalog: buildLabCatalog(text),
+      reproductiveFindings: [],
       reportLexicon: getReportLexiconMeta(),
       notes: [
         "Blocked: this document does not look like a medical report (e.g., resume/letter).",
@@ -342,6 +350,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     carePlan,
     organReport: buildOrganReport(text),
     labCatalog,
+    reproductiveFindings: inferReproductiveFindings(labCatalog, text, patient),
     reportLexicon: getReportLexiconMeta(),
     notes: [
       ...(tooShort

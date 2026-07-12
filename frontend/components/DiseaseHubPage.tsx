@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { DiseaseSummary, ModelKind } from "../lib/types";
+import { Icon } from "./ui/Icon";
 
-function categoryEmoji(category: DiseaseSummary["category"]): string {
-  if (category === "imaging") return "👁";
-  if (category === "clinical") return "💉";
-  return "📈";
+function categoryIcon(category: DiseaseSummary["category"]): string {
+  if (category === "imaging") return "ti-scan";
+  if (category === "clinical") return "ti-clipboard-heart";
+  return "ti-wave-sine";
 }
 
 function badgeForModel(kind: ModelKind): { className: string; label: string } {
@@ -56,7 +57,7 @@ function DiseaseCard({ d }: { d: DiseaseSummary }) {
       data-name={d.name.toLowerCase()}
     >
       <div className="card-top">
-        <div className={`card-icon ${d.category}`}>{categoryEmoji(d.category)}</div>
+        <div className={`card-icon ${d.category}`}><Icon name={categoryIcon(d.category)} /></div>
         <div className={`card-badge ${badge.className}`}>{badge.label}</div>
       </div>
       <div className="card-name">{d.name}</div>
@@ -64,7 +65,7 @@ function DiseaseCard({ d }: { d: DiseaseSummary }) {
       <div className="card-footer">
         <span className="card-tag">{d.modality}</span>
         <span className="card-tag">{d.modelKind}</span>
-        <span className="card-arrow">→</span>
+        <span className="card-arrow"><Icon name="ti-arrow-right" /></span>
       </div>
     </Link>
   );
@@ -163,7 +164,7 @@ export function DiseaseHubPage({ diseases }: { diseases: DiseaseSummary[] }) {
       <div className="search-wrap">
         <div className="search-input-wrap">
           <span className="search-icon" aria-hidden>
-            🔍
+            <Icon name="ti-search" />
           </span>
           <input
             className="search-input"

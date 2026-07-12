@@ -1,0 +1,137 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 3430 >>
+stream
+BT
+/F1 11 Tf
+14 TL
+42 752 Td
+(PERSONAL HEALTH SMART REPORT ? Mild Anemia) Tj
+T*
+(De-identified sample · for testing only) Tj
+T*
+() Tj
+T*
+(PATHOLOGY LABORATORY REPORT) Tj
+T*
+(Patient: Priya Menon | Age: 28 | Gender: Female) Tj
+T*
+(Report Date: 2026-06-06 | Lab: PGI Diagnostics, Chandigarh) Tj
+T*
+() Tj
+T*
+(===========================================================) Tj
+T*
+(COMPLETE BLOOD COUNT + IRON STUDIES ? ROUTINE WORKUP) Tj
+T*
+(===========================================================) Tj
+T*
+() Tj
+T*
+(COMPLETE BLOOD COUNT \(CBC\)) Tj
+T*
+(----------------------------) Tj
+T*
+(Hemoglobin \(Hb\):                      10.2 g/dL    [LOW]            Normal: 12?16 g/dL \(female\)) Tj
+T*
+(Hematocrit \(PCV\):                      31.6 %       [LOW]            Normal: 36?48% \(female\)) Tj
+T*
+(RBC Count:                              3.8 M/µL    [LOW]            Normal: 4.0?5.2 M/µL \(female\)) Tj
+T*
+(MCV \(Mean Corpuscular Volume\):          68 fL       [LOW]            Normal: 80?100 fL) Tj
+T*
+(MCH \(Mean Corpuscular Hemoglobin\):      20 pg       [LOW]            Normal: 27?33 pg) Tj
+T*
+(MCHC:                                   29 g/dL    [LOW]            Normal: 31.5?35.7 g/dL) Tj
+T*
+(RDW-CV:                                16.8 %       [HIGH]           Normal: 11.5?14.5%) Tj
+T*
+(WBC Count:                              6,400 /µL  [NORMAL]          Normal: 4,000?11,000 /µL) Tj
+T*
+(Neutrophils:                            58 %        [NORMAL]          Normal: 40?70%) Tj
+T*
+(Lymphocytes:                            34 %        [NORMAL]          Normal: 20?40%) Tj
+T*
+(Platelet Count:                        318,000 /µL  [NORMAL]         Normal: 150,000?400,000 /µL) Tj
+T*
+() Tj
+T*
+(IRON STUDIES) Tj
+T*
+(-------------) Tj
+T*
+(Serum Iron:                            42 µg/dL    [LOW]            Normal: 60?170 µg/dL \(female\)) Tj
+T*
+(TIBC \(Total Iron Binding Capacity\):   488 µg/dL    [HIGH]           Normal: 250?370 µg/dL) Tj
+T*
+(Transferrin Saturation:                 8.6 %       [LOW]            Normal: 15?50%) Tj
+T*
+(Serum Ferritin:                         6.8 ng/mL  [CRITICAL LOW]   Normal: 12?150 ng/mL) Tj
+T*
+(Serum B12:                             284 pg/mL   [NORMAL]         Normal: 200?900 pg/mL) Tj
+T*
+(Folate:                                  5.8 ng/mL [NORMAL]         Normal: 3.1?12.4 ng/mL) Tj
+T*
+() Tj
+T*
+(METABOLIC) Tj
+T*
+(----------) Tj
+T*
+(Fasting Blood Glucose:                 88 mg/dL    [NORMAL]         Normal: 70?99 mg/dL) Tj
+T*
+(Serum Creatinine:                       0.7 mg/dL  [NORMAL]         Normal: 0.5?1.1 mg/dL) Tj
+T*
+(TSH:                                    3.1 mIU/L  [NORMAL]         Normal: 0.4?4.0 mIU/L) Tj
+T*
+() Tj
+T*
+(DIAGNOSIS / CLINICAL IMPRESSION:) Tj
+T*
+(- Mild iron-deficiency anemia \(Hb 10.2, MCV 68, Ferritin 6.8 ? microcytic hypochromic\)) Tj
+T*
+(- Low serum iron + high TIBC ? consistent with iron deficiency, not chronic disease) Tj
+T*
+(- No B12 or folate deficiency \(B12 284 ? normal\)) Tj
+T*
+(- No thyroid dysfunction) Tj
+T*
+() Tj
+T*
+(DOCTOR'S NOTE:) Tj
+T*
+(Iron supplementation: ferrous sulfate 325mg once daily \(with vitamin C\) for 3 months. Dietary advice: include spinach, lentils, jaggery, sesame seeds. Check for underlying cause \(menstrual blood loss ? ask OB/GYN\). Repeat CBC and ferritin after 6?8 weeks. No transfusion needed at this level.) Tj
+T*
+() Tj
+T*
+(Lab Signature: Dr. Reena Gupta, MD \(Pathology\), PGI Chandigarh) Tj
+T*
+() Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000003723 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+3820
+%%EOF

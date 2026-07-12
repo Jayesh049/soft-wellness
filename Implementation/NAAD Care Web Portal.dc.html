@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#e9e2da}
+  .scl::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+
+<div style="--accent: {{ accent }}; min-width:100%; width:max-content; min-height:100vh; box-sizing:border-box; padding:56px 64px; background:#e9e2da; font-family:'Outfit',-apple-system,sans-serif">
+
+  <!-- heading -->
+  <div style="margin-bottom:40px; max-width:900px">
+    <div style="font-size:12px; letter-spacing:.42em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600; margin-bottom:14px">NAAD Care · Web Portal</div>
+    <h1 style="font-family:'Cinzel',serif; font-size:46px; font-weight:600; letter-spacing:.02em; color:#241b34; line-height:1.05; margin-bottom:14px">The Doctor – Patient Platform, on the desktop</h1>
+    <p style="font-size:16px; line-height:1.65; color:#6c6079; font-weight:300; max-width:660px">The same four journeys, re-laid for the browser — a gilded gradient rail, calmer multi-column space, and the dawn palette carried through. Each frame is a live, editable layout.</p>
+  </div>
+
+  <div style="display:flex; gap:56px; align-items:flex-start">
+
+    <!-- ============ 01 · DASHBOARD / PROFILE ============ -->
+    <div style="flex:none; width:1280px">
+      <div style="font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:#8a7d97; font-weight:600; margin-bottom:16px"><span style="color:var(--accent,#caa24a)">01</span> &nbsp;Dashboard &amp; Profile</div>
+      <div style="width:1280px; border-radius:16px; overflow:hidden; box-shadow:0 40px 90px -30px rgba(40,26,60,.5), 0 0 0 1px rgba(0,0,0,.05)">
+        <!-- browser chrome -->
+        <div style="height:46px; background:#e3dae0; display:flex; align-items:center; padding:0 18px; gap:16px">
+          <div style="display:flex; gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>
+          <div style="flex:1; max-width:440px; margin:0 auto; height:28px; border-radius:8px; background:#fff; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12.5px; color:#8b7f99">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9bb89e" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            naadcare.health/dashboard
+          </div>
+          <div style="width:60px"></div>
+        </div>
+        <!-- app -->
+        <div style="display:flex; height:768px; background:#f7eff1">
+          <!-- sidebar -->
+          <div style="width:252px; flex:none; background:linear-gradient(176deg,#241f4d 0%,#473a76 58%,#6a4f8f 100%); color:#fff; display:flex; flex-direction:column; padding:26px 18px">
+            <div style="display:flex; align-items:center; gap:11px; padding:0 8px 4px">
+              <span style="width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 38% 35%,#fff3da,#ffd09a 60%,#caa24a); box-shadow:0 0 16px -4px #ffd9a0"></span>
+              <span style="font-family:'Cinzel',serif; font-size:19px; font-weight:600; letter-spacing:.03em">NAAD Care</span>
+            </div>
+            <div style="height:1px; background:rgba(255,255,255,.12); margin:22px 8px 18px"></div>
+            <div style="display:flex; flex-direction:column; gap:5px">
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; background:rgba(255,255,255,.15); color:#fbe6b4; font-weight:600; font-size:14px; box-shadow:inset 3px 0 0 var(--accent,#caa24a)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3.5l9 7.3"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.7 20v-5.2h4.6V20"/></svg>Dashboard</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg>Find Doctors</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-4 3.2V15.5H4z"/></svg>Disease Board</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="m15.5 10.2 5-2.7v9l-5-2.7"/></svg>Consultation</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6"/></svg>Settings</div>
+            </div>
+            <div style="margin-top:auto; display:flex; align-items:center; gap:11px; padding:12px; border-radius:14px; background:rgba(255,255,255,.08)">
+              <div style="width:38px; height:38px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:14px; font-weight:600; color:#3a2440">AM</div>
+              <div style="flex:1"><div style="font-size:13.5px; font-weight:600">Aarav Mehta</div><div style="font-size:11px; opacity:.62">Patient · NAAD-2471</div></div>
+            </div>
+          </div>
+          <!-- main -->
+          <div class="scl" style="flex:1; padding:30px 38px; overflow:hidden">
+            <!-- topbar -->
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px">
+              <div>
+                <div style="font-family:'Cinzel',serif; font-size:27px; font-weight:600; color:#241b34">Good morning, Aarav</div>
+                <div style="font-size:13.5px; color:#8b7f99; margin-top:4px">Sunday, 22 June · your day looks calm</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:14px">
+                <div style="display:flex; align-items:center; gap:10px; background:#fff; border-radius:12px; padding:11px 16px; box-shadow:0 6px 18px -10px rgba(60,40,80,.2); width:260px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#b0a6bd" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg><span style="font-size:13.5px; color:#a89dba">Search doctors, reports…</span></div>
+                <div style="width:44px; height:44px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px -10px rgba(60,40,80,.2); position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5a4f68" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span style="position:absolute; top:9px; right:11px; width:8px; height:8px; border-radius:50%; background:var(--accent,#caa24a); border:1.5px solid #fff"></span></div>
+              </div>
+            </div>
+            <!-- stat row -->
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px">
+              <div style="background:#fff; border-radius:18px; padding:18px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2)"><div style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#9488a3; font-weight:600">Heart rate</div><div style="font-family:'Cinzel',serif; font-size:30px; font-weight:600; color:#241b34; margin-top:8px">72 <span style="font-size:14px; color:#9488a3; font-family:Outfit">bpm</span></div></div>
+              <div style="background:#fff; border-radius:18px; padding:18px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2)"><div style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#9488a3; font-weight:600">Sleep</div><div style="font-family:'Cinzel',serif; font-size:30px; font-weight:600; color:#241b34; margin-top:8px">7.2 <span style="font-size:14px; color:#9488a3; font-family:Outfit">hrs</span></div></div>
+              <div style="background:#fff; border-radius:18px; padding:18px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2)"><div style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#9488a3; font-weight:600">Blood pressure</div><div style="font-family:'Cinzel',serif; font-size:30px; font-weight:600; color:#241b34; margin-top:8px">118/76</div></div>
+              <div style="background:linear-gradient(150deg,#fff,#fdf2ef); border-radius:18px; padding:18px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2); border:1px solid rgba(202,162,74,.2)"><div style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600">Care score</div><div style="font-family:'Cinzel',serif; font-size:30px; font-weight:600; color:#241b34; margin-top:8px">A+</div></div>
+            </div>
+            <!-- two col -->
+            <div style="display:grid; grid-template-columns:1.55fr 1fr; gap:20px">
+              <!-- upcoming -->
+              <div>
+                <div style="font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600; margin-bottom:14px">Upcoming consultations</div>
+                <div style="background:linear-gradient(150deg,#241f4d,#5a4789 70%,#8a6aa0); border-radius:22px; padding:24px; color:#fff; box-shadow:0 16px 40px -18px rgba(40,26,60,.5); position:relative; overflow:hidden; margin-bottom:14px">
+                  <div style="position:absolute; top:-40px; right:-20px; width:140px; height:140px; border-radius:50%; background:radial-gradient(circle,#ffd9ad,transparent 68%); opacity:.45"></div>
+                  <div style="display:flex; align-items:center; gap:16px; position:relative">
+                    <div style="width:58px; height:58px; border-radius:18px; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:19px; font-weight:600; color:#3a2440">SR</div>
+                    <div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:19px; font-weight:600">Dr. Sharma Rao</div><div style="font-size:13px; opacity:.85; margin-top:3px">Cardiologist · Video consultation</div></div>
+                    <div style="text-align:right"><div style="font-size:12px; opacity:.75">Today</div><div style="font-family:'Cinzel',serif; font-size:20px; font-weight:600">4:30 PM</div></div>
+                  </div>
+                  <div style="display:flex; gap:10px; margin-top:20px; position:relative">
+                    <div style="flex:1; text-align:center; padding:11px; border-radius:12px; background:linear-gradient(180deg,#f5d488,#caa24a); color:#2a1c08; font-size:13.5px; font-weight:600">Join call</div>
+                    <div style="flex:1; text-align:center; padding:11px; border-radius:12px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); font-size:13.5px; font-weight:500">Reschedule</div>
+                  </div>
+                </div>
+                <div style="background:#fff; border-radius:18px; padding:16px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2); display:flex; align-items:center; gap:14px">
+                  <div style="width:46px; height:46px; border-radius:14px; background:linear-gradient(150deg,#ffc9a0,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:15px; font-weight:600; color:#fff">PK</div>
+                  <div style="flex:1"><div style="font-size:14.5px; font-weight:600; color:#241b34">Dr. Priya Kaul</div><div style="font-size:12.5px; color:#8b7f99; margin-top:2px">Dermatologist · Follow-up</div></div>
+                  <div style="text-align:right"><div style="font-size:12px; color:#8b7f99">Wed</div><div style="font-size:14px; font-weight:600; color:#241b34">11:00 AM</div></div>
+                </div>
+              </div>
+              <!-- profile/history -->
+              <div>
+                <div style="font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600; margin-bottom:14px">Your profile</div>
+                <div style="background:#fff; border-radius:22px; padding:22px; box-shadow:0 8px 22px -12px rgba(60,40,80,.2)">
+                  <div style="display:flex; flex-direction:column; align-items:center; text-align:center; padding-bottom:18px; border-bottom:1px solid #f0eaf2">
+                    <div style="width:68px; height:68px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:23px; font-weight:600; color:#3a2440; border:2.5px solid #fff; box-shadow:0 6px 18px -8px rgba(60,40,80,.3)">AM</div>
+                    <div style="font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#241b34; margin-top:12px">Aarav Mehta</div>
+                    <div style="font-size:12.5px; color:#8b7f99; margin-top:3px">28 · A+ · Bengaluru</div>
+                  </div>
+                  <div style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#9488a3; font-weight:600; margin:16px 0 10px">Medical history</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px">
+                    <span style="padding:7px 13px; border-radius:999px; background:#f4eef4; font-size:12px; color:#5a4f68; font-weight:500">Hypertension</span>
+                    <span style="padding:7px 13px; border-radius:999px; background:#f4eef4; font-size:12px; color:#5a4f68; font-weight:500">Seasonal allergy</span>
+                    <span style="padding:7px 13px; border-radius:999px; background:#f4eef4; font-size:12px; color:#5a4f68; font-weight:500">2 reports</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 02 · FIND DOCTORS ============ -->
+    <div style="flex:none; width:1280px">
+      <div style="font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:#8a7d97; font-weight:600; margin-bottom:16px"><span style="color:var(--accent,#caa24a)">02</span> &nbsp;Find Doctors</div>
+      <div style="width:1280px; border-radius:16px; overflow:hidden; box-shadow:0 40px 90px -30px rgba(40,26,60,.5), 0 0 0 1px rgba(0,0,0,.05)">
+        <div style="height:46px; background:#e3dae0; display:flex; align-items:center; padding:0 18px; gap:16px">
+          <div style="display:flex; gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>
+          <div style="flex:1; max-width:440px; margin:0 auto; height:28px; border-radius:8px; background:#fff; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12.5px; color:#8b7f99"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9bb89e" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>naadcare.health/find-doctors</div>
+          <div style="width:60px"></div>
+        </div>
+        <div style="display:flex; height:768px; background:#f7eff1">
+          <!-- sidebar -->
+          <div style="width:252px; flex:none; background:linear-gradient(176deg,#241f4d 0%,#473a76 58%,#6a4f8f 100%); color:#fff; display:flex; flex-direction:column; padding:26px 18px">
+            <div style="display:flex; align-items:center; gap:11px; padding:0 8px 4px"><span style="width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 38% 35%,#fff3da,#ffd09a 60%,#caa24a); box-shadow:0 0 16px -4px #ffd9a0"></span><span style="font-family:'Cinzel',serif; font-size:19px; font-weight:600; letter-spacing:.03em">NAAD Care</span></div>
+            <div style="height:1px; background:rgba(255,255,255,.12); margin:22px 8px 18px"></div>
+            <div style="display:flex; flex-direction:column; gap:5px">
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3.5l9 7.3"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.7 20v-5.2h4.6V20"/></svg>Dashboard</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; background:rgba(255,255,255,.15); color:#fbe6b4; font-weight:600; font-size:14px; box-shadow:inset 3px 0 0 var(--accent,#caa24a)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg>Find Doctors</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-4 3.2V15.5H4z"/></svg>Disease Board</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="m15.5 10.2 5-2.7v9l-5-2.7"/></svg>Consultation</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6"/></svg>Settings</div>
+            </div>
+            <div style="margin-top:auto; display:flex; align-items:center; gap:11px; padding:12px; border-radius:14px; background:rgba(255,255,255,.08)"><div style="width:38px; height:38px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:14px; font-weight:600; color:#3a2440">AM</div><div style="flex:1"><div style="font-size:13.5px; font-weight:600">Aarav Mehta</div><div style="font-size:11px; opacity:.62">Patient · NAAD-2471</div></div></div>
+          </div>
+          <!-- main -->
+          <div class="scl" style="flex:1; padding:30px 38px; overflow:hidden">
+            <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:22px">
+              <div><div style="font-family:'Cinzel',serif; font-size:27px; font-weight:600; color:#241b34">Find your doctor</div><div style="font-size:13.5px; color:#8b7f99; margin-top:4px">128 specialists available across NAAD Care</div></div>
+              <div style="display:flex; align-items:center; gap:10px; background:#fff; border-radius:12px; padding:12px 18px; box-shadow:0 6px 18px -10px rgba(60,40,80,.2); width:340px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b0a6bd" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg><span style="font-size:13.5px; color:#a89dba">Search symptoms or specialists…</span></div>
+            </div>
+            <!-- filter chips -->
+            <div style="display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap">
+              <span style="padding:10px 18px; border-radius:999px; background:linear-gradient(180deg,#f5d488,#caa24a); color:#2a1c08; font-size:13px; font-weight:600; box-shadow:0 6px 14px -6px rgba(202,162,74,.5)">Cardiology</span>
+              <span style="padding:10px 18px; border-radius:999px; background:#fff; color:#5a4f68; font-size:13px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Dermatology</span>
+              <span style="padding:10px 18px; border-radius:999px; background:#fff; color:#5a4f68; font-size:13px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Neurology</span>
+              <span style="padding:10px 18px; border-radius:999px; background:#fff; color:#5a4f68; font-size:13px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Dental</span>
+              <span style="padding:10px 18px; border-radius:999px; background:#fff; color:#5a4f68; font-size:13px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Pediatrics</span>
+              <span style="padding:10px 18px; border-radius:999px; background:#fff; color:#5a4f68; font-size:13px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Available today</span>
+            </div>
+            <!-- doctor grid -->
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:18px">
+              <!-- DOC CARD x6 -->
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#9a86d8,#c98aa8); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">SR<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#4cc38a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Sharma Rao</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Cardiologist · 12 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>4.9 · 128</span><span style="color:#4c9a78; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#4cc38a"></span>Today</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹600</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#ffc9a0,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">PK<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#4cc38a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Priya Kaul</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Dermatologist · 9 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>4.8 · 96</span><span style="color:#8b7f99; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#caa24a"></span>6:00 PM</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹450</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#86c8d8,#9a86d8); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">VN<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#4cc38a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Vivaan Nair</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Neurologist · 15 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>5.0 · 211</span><span style="color:#4c9a78; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#4cc38a"></span>Today</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹850</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#f3c98a,#e8a98c); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">AD<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#4cc38a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Ananya Das</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Pediatrician · 8 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>4.9 · 154</span><span style="color:#4c9a78; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#4cc38a"></span>Today</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹500</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#c8a0d8,#9a86d8); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">RM<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#caa24a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Rohan Menon</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Dentist · 11 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>4.7 · 73</span><span style="color:#8b7f99; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#caa24a"></span>Tomorrow</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹400</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+
+              <div style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 10px 26px -14px rgba(60,40,80,.24)"><div style="display:flex; gap:14px; align-items:center"><div style="position:relative; width:56px; height:56px; border-radius:18px; background:linear-gradient(150deg,#86d8b0,#86c8d8); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:18px; font-weight:600; color:#fff">IS<span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:#4cc38a; border:2.5px solid #fff"></span></div><div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#241b34">Dr. Isha Sharma</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Physician · 7 yrs</div></div></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12.5px"><span style="display:flex; align-items:center; gap:4px; color:#241b34; font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent,#caa24a)"><path d="m12 2 2.9 6.3 6.8.7-5 4.6 1.4 6.7L12 17.7 5.9 20.9l1.4-6.7-5-4.6 6.8-.7z"/></svg>4.8 · 88</span><span style="color:#4c9a78; font-weight:600; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#4cc38a"></span>Today</span></div><div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1px solid #f0eaf2"><span style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">₹350</span><span style="padding:9px 22px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:13px; font-weight:600">Book</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 03 · DISEASE BOARD ============ -->
+    <div style="flex:none; width:1280px">
+      <div style="font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:#8a7d97; font-weight:600; margin-bottom:16px"><span style="color:var(--accent,#caa24a)">03</span> &nbsp;Disease Board</div>
+      <div style="width:1280px; border-radius:16px; overflow:hidden; box-shadow:0 40px 90px -30px rgba(40,26,60,.5), 0 0 0 1px rgba(0,0,0,.05)">
+        <div style="height:46px; background:#e3dae0; display:flex; align-items:center; padding:0 18px; gap:16px">
+          <div style="display:flex; gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>
+          <div style="flex:1; max-width:440px; margin:0 auto; height:28px; border-radius:8px; background:#fff; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12.5px; color:#8b7f99"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9bb89e" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>naadcare.health/disease-board</div>
+          <div style="width:60px"></div>
+        </div>
+        <div style="display:flex; height:768px; background:#f7eff1">
+          <!-- sidebar -->
+          <div style="width:252px; flex:none; background:linear-gradient(176deg,#241f4d 0%,#473a76 58%,#6a4f8f 100%); color:#fff; display:flex; flex-direction:column; padding:26px 18px">
+            <div style="display:flex; align-items:center; gap:11px; padding:0 8px 4px"><span style="width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 38% 35%,#fff3da,#ffd09a 60%,#caa24a); box-shadow:0 0 16px -4px #ffd9a0"></span><span style="font-family:'Cinzel',serif; font-size:19px; font-weight:600; letter-spacing:.03em">NAAD Care</span></div>
+            <div style="height:1px; background:rgba(255,255,255,.12); margin:22px 8px 18px"></div>
+            <div style="display:flex; flex-direction:column; gap:5px">
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3.5l9 7.3"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.7 20v-5.2h4.6V20"/></svg>Dashboard</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg>Find Doctors</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; background:rgba(255,255,255,.15); color:#fbe6b4; font-weight:600; font-size:14px; box-shadow:inset 3px 0 0 var(--accent,#caa24a)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-4 3.2V15.5H4z"/></svg>Disease Board</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="m15.5 10.2 5-2.7v9l-5-2.7"/></svg>Consultation</div>
+              <div style="display:flex; align-items:center; gap:13px; padding:12px 14px; border-radius:13px; color:rgba(255,255,255,.68); font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6"/></svg>Settings</div>
+            </div>
+            <div style="margin-top:auto; display:flex; align-items:center; gap:11px; padding:12px; border-radius:14px; background:rgba(255,255,255,.08)"><div style="width:38px; height:38px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:14px; font-weight:600; color:#3a2440">AM</div><div style="flex:1"><div style="font-size:13.5px; font-weight:600">Aarav Mehta</div><div style="font-size:11px; opacity:.62">Patient · NAAD-2471</div></div></div>
+          </div>
+          <!-- conversation list -->
+          <div class="scl" style="width:300px; flex:none; background:#fff; border-right:1px solid #efe7ec; padding:24px 16px; overflow:hidden">
+            <div style="font-family:'Cinzel',serif; font-size:20px; font-weight:600; color:#241b34; padding:0 6px 14px">Disease Board</div>
+            <div style="display:flex; align-items:center; gap:9px; background:#f4eef4; border-radius:11px; padding:10px 14px; margin-bottom:16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0a6bd" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.3"/><path d="m20 20-3.6-3.6"/></svg><span style="font-size:13px; color:#a89dba">Search conversations…</span></div>
+            <!-- active -->
+            <div style="display:flex; gap:12px; padding:13px; border-radius:14px; background:linear-gradient(150deg,#fdf3f0,#f9eef4); margin-bottom:6px; box-shadow:inset 3px 0 0 var(--accent,#caa24a)"><div style="position:relative; width:44px; height:44px; border-radius:14px; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:15px; font-weight:600; color:#3a2440; flex:none">SR<span style="position:absolute; bottom:-2px; right:-2px; width:12px; height:12px; border-radius:50%; background:#4cc38a; border:2px solid #fdf3f0"></span></div><div style="flex:1; min-width:0"><div style="display:flex; justify-content:space-between; gap:8px"><span style="font-size:14px; font-weight:600; color:#241b34; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0">Dr. Sharma Rao</span><span style="font-size:11px; color:#9488a3">9:08</span></div><div style="font-size:12.5px; color:#8b7f99; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Let's lower the evening dose…</div></div></div>
+            <!-- others -->
+            <div style="display:flex; gap:12px; padding:13px; border-radius:14px"><div style="width:44px; height:44px; border-radius:14px; background:linear-gradient(150deg,#ffc9a0,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:15px; font-weight:600; color:#fff; flex:none">PK</div><div style="flex:1; min-width:0"><div style="display:flex; justify-content:space-between; gap:8px"><span style="font-size:14px; font-weight:600; color:#241b34; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0">Dr. Priya Kaul</span><span style="font-size:11px; color:#9488a3">Wed</span></div><div style="font-size:12.5px; color:#8b7f99; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Apply the cream twice daily</div></div></div>
+            <div style="display:flex; gap:12px; padding:13px; border-radius:14px"><div style="width:44px; height:44px; border-radius:14px; background:linear-gradient(150deg,#86c8d8,#9a86d8); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:15px; font-weight:600; color:#fff; flex:none">VN</div><div style="flex:1; min-width:0"><div style="display:flex; justify-content:space-between; gap:8px"><span style="font-size:14px; font-weight:600; color:#241b34; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0">Dr. Vivaan Nair</span><span style="font-size:11px; color:#9488a3">Mon</span></div><div style="font-size:12.5px; color:#8b7f99; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Your MRI looks clear 🙂</div></div></div>
+          </div>
+          <!-- chat -->
+          <div style="flex:1; display:flex; flex-direction:column; background:#f4eef4">
+            <div style="display:flex; align-items:center; gap:14px; padding:18px 26px; background:#fff; border-bottom:1px solid #efe7ec">
+              <div style="position:relative; width:46px; height:46px; border-radius:15px; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:#3a2440">SR<span style="position:absolute; bottom:-2px; right:-2px; width:13px; height:13px; border-radius:50%; background:#4cc38a; border:2px solid #fff"></span></div>
+              <div style="flex:1"><div style="font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#241b34">Dr. Sharma Rao</div><div style="font-size:12px; color:#4c9a78; margin-top:2px; display:flex; align-items:center; gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#4cc38a"></span>Online · Cardiology board</div></div>
+              <div style="display:flex; gap:10px"><div style="width:42px; height:42px; border-radius:12px; background:#f4eef4; display:flex; align-items:center; justify-content:center; color:#5a4f68"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="m15.5 10.2 5-2.7v9l-5-2.7"/></svg></div></div>
+            </div>
+            <div class="scl" style="flex:1; padding:26px 32px; overflow:hidden; display:flex; flex-direction:column; gap:15px">
+              <div style="text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#a99dba; font-weight:600">Today</div>
+              <div style="max-width:62%; align-self:flex-start; background:#fff; padding:14px 18px; border-radius:20px 20px 20px 6px; box-shadow:0 6px 16px -10px rgba(60,40,80,.28)"><div style="font-size:14px; color:#3a3148; line-height:1.55">Good morning Aarav. I've looked over your BP log — how are you feeling today?</div><div style="font-size:10.5px; color:#b0a6bd; margin-top:6px">9:02 AM</div></div>
+              <div style="max-width:62%; align-self:flex-end; background:linear-gradient(150deg,#5a4789,#7c5fa8); color:#fff; padding:14px 18px; border-radius:20px 20px 6px 20px; box-shadow:0 8px 18px -10px rgba(90,71,137,.5)"><div style="font-size:14px; line-height:1.55">Mornings feel fine now. Slight headache in the evening though.</div><div style="font-size:10.5px; opacity:.7; margin-top:6px; text-align:right">9:05 AM</div></div>
+              <div style="max-width:54%; align-self:flex-end; background:#fff; padding:14px; border-radius:18px; box-shadow:0 6px 16px -10px rgba(60,40,80,.28); display:flex; align-items:center; gap:13px"><div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(150deg,#ffe7c2,#f5cda0); display:flex; align-items:center; justify-content:center; flex:none"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#b07b2c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><div style="flex:1"><div style="font-size:13.5px; font-weight:600; color:#241b34">BP_Report_June.pdf</div><div style="font-size:11.5px; color:#9488a3; margin-top:2px">248 KB · click to view</div></div></div>
+              <div style="max-width:62%; align-self:flex-start; background:#fff; padding:14px 18px; border-radius:20px 20px 20px 6px; box-shadow:0 6px 16px -10px rgba(60,40,80,.28)"><div style="font-size:14px; color:#3a3148; line-height:1.55">Thank you. Let's lower the evening dose to 5mg. I'll add it to your prescription and we'll review on today's call at 4:30.</div><div style="font-size:10.5px; color:#b0a6bd; margin-top:6px">9:08 AM</div></div>
+            </div>
+            <div style="padding:16px 28px 22px; background:#f4eef4"><div style="display:flex; align-items:center; gap:12px; background:#fff; border-radius:999px; padding:9px 9px 9px 20px; box-shadow:0 8px 22px -12px rgba(60,40,80,.28)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b0a6bd" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span style="flex:1; font-size:14px; color:#a89dba">Message Dr. Sharma Rao…</span><div style="width:44px; height:44px; border-radius:50%; background:var(--accent,#caa24a); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 18px -8px rgba(202,162,74,.6)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 16-8-6 16-3-7z"/></svg></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 04 · ONLINE CONSULTATION ============ -->
+    <div style="flex:none; width:1280px">
+      <div style="font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:#8a7d97; font-weight:600; margin-bottom:16px"><span style="color:var(--accent,#caa24a)">04</span> &nbsp;Online Consultation</div>
+      <div style="width:1280px; border-radius:16px; overflow:hidden; box-shadow:0 40px 90px -30px rgba(40,26,60,.5), 0 0 0 1px rgba(0,0,0,.05)">
+        <div style="height:46px; background:#e3dae0; display:flex; align-items:center; padding:0 18px; gap:16px">
+          <div style="display:flex; gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>
+          <div style="flex:1; max-width:440px; margin:0 auto; height:28px; border-radius:8px; background:#fff; display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12.5px; color:#8b7f99"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9bb89e" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>naadcare.health/consultation/live</div>
+          <div style="width:60px"></div>
+        </div>
+        <div style="display:flex; height:768px; background:#0c0a14">
+          <!-- video stage -->
+          <div style="flex:1; position:relative; overflow:hidden; background:linear-gradient(165deg,#241f4d 0%,#5a4789 42%,#a87aa0 74%,#e8a98c 100%)">
+            <div style="position:absolute; top:-70px; left:-50px; width:240px; height:240px; border-radius:50%; background:radial-gradient(circle,#fff3da,transparent 68%); opacity:.4"></div>
+            <!-- doctor -->
+            <div style="position:absolute; top:46%; left:50%; transform:translate(-50%,-50%); text-align:center">
+              <div style="width:150px; height:150px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:54px; font-weight:600; color:#3a2440; margin:0 auto; box-shadow:0 20px 60px -18px rgba(0,0,0,.5); border:3px solid rgba(255,255,255,.45)">SR</div>
+              <div style="font-family:'Cinzel',serif; font-size:25px; font-weight:600; color:#fff; margin-top:22px; text-shadow:0 2px 16px rgba(0,0,0,.4)">Dr. Sharma Rao</div>
+              <div style="font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:rgba(255,255,255,.82); margin-top:7px; font-weight:500">Cardiologist</div>
+            </div>
+            <!-- timer -->
+            <div style="position:absolute; top:22px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:9px; padding:9px 18px; border-radius:999px; background:rgba(12,10,20,.42); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.15); color:#fff"><span style="width:8px; height:8px; border-radius:50%; background:#ff5a6a; box-shadow:0 0 8px #ff5a6a"></span><span style="font-size:14px; font-weight:600; font-variant-numeric:tabular-nums">14:32</span><span style="font-size:11px; opacity:.7; letter-spacing:.12em; text-transform:uppercase">Live</span></div>
+            <!-- self PIP -->
+            <div style="position:absolute; top:22px; right:22px; width:172px; height:118px; border-radius:18px; background:linear-gradient(155deg,#3a3360,#6a5a92); box-shadow:0 12px 30px -10px rgba(0,0,0,.5); border:1.5px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; overflow:hidden"><div style="width:54px; height:54px; border-radius:50%; background:linear-gradient(150deg,#ffe2c2,#f3a9b6); display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:17px; font-weight:600; color:#3a2440">AM</div><span style="position:absolute; bottom:8px; left:10px; font-size:11px; color:#fff; opacity:.85; letter-spacing:.08em; font-weight:500">You</span></div>
+            <!-- controls -->
+            <div style="position:absolute; left:0; right:0; bottom:0; padding:26px; display:flex; align-items:center; justify-content:center; gap:18px; background:linear-gradient(0deg,rgba(12,10,20,.5),transparent)">
+              <div style="width:58px; height:58px; border-radius:50%; background:rgba(255,255,255,.16); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; color:#fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+              <div style="width:58px; height:58px; border-radius:50%; background:rgba(255,255,255,.16); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; color:#fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6.5" width="13" height="11" rx="2.4"/><path d="m15 10.5 5-2.7v9l-5-2.7"/></svg></div>
+              <div style="width:72px; height:72px; border-radius:50%; background:linear-gradient(180deg,#ff6573,#e23b4e); display:flex; align-items:center; justify-content:center; color:#fff; box-shadow:0 14px 30px -8px rgba(226,59,78,.6)"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5c-1.3 0-2.6-.2-3.8-.6a1 1 0 0 0-1 .24l-1.7 1.7a14.5 14.5 0 0 1-6.5-6.5l1.7-1.7a1 1 0 0 0 .24-1A12 12 0 0 1 9.4 4 1 1 0 0 0 8.4 3H4.9A1 1 0 0 0 4 4c0 9.4 7.6 17 17 17a1 1 0 0 0 1-.9v-3.5a1 1 0 0 0-1-1z" transform="rotate(135 12 12)"/></svg></div>
+              <div style="width:58px; height:58px; border-radius:50%; background:rgba(255,255,255,.16); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; color:#fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-4 3.2V15.5H4z"/></svg></div>
+            </div>
+          </div>
+          <!-- right panel -->
+          <div style="width:340px; flex:none; background:#fbf4f0; display:flex; flex-direction:column; padding:24px 22px">
+            <div style="display:flex; gap:8px; margin-bottom:20px">
+              <span style="padding:8px 16px; border-radius:999px; background:var(--accent,#caa24a); color:#fff; font-size:12.5px; font-weight:600">Prescription</span>
+              <span style="padding:8px 16px; border-radius:999px; background:#fff; color:#5a4f68; font-size:12.5px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Notes</span>
+              <span style="padding:8px 16px; border-radius:999px; background:#fff; color:#5a4f68; font-size:12.5px; font-weight:500; box-shadow:0 4px 12px -8px rgba(60,40,80,.2)">Vitals</span>
+            </div>
+            <div style="font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600; margin-bottom:12px">Today's prescription</div>
+            <div style="background:#fff; border-radius:18px; padding:18px; box-shadow:0 8px 22px -14px rgba(60,40,80,.22); margin-bottom:12px">
+              <div style="display:flex; align-items:center; gap:12px"><div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(150deg,#f5d488,#caa24a); display:flex; align-items:center; justify-content:center; flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3a2a08" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5 4.5 16a3.2 3.2 0 0 0 4.5 4.5l4.5-4.5M14 3h-4v6.5h4a3.25 3.25 0 0 0 0-6.5z"/></svg></div><div style="flex:1"><div style="font-size:14.5px; font-weight:600; color:#241b34">Amlodipine 5mg</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">Once daily · evening</div></div></div>
+            </div>
+            <div style="background:#fff; border-radius:18px; padding:18px; box-shadow:0 8px 22px -14px rgba(60,40,80,.22); margin-bottom:12px">
+              <div style="display:flex; align-items:center; gap:12px"><div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(150deg,#9a86d8,#c98aa8); display:flex; align-items:center; justify-content:center; flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5 4.5 16a3.2 3.2 0 0 0 4.5 4.5l4.5-4.5M14 3h-4v6.5h4a3.25 3.25 0 0 0 0-6.5z"/></svg></div><div style="flex:1"><div style="font-size:14.5px; font-weight:600; color:#241b34">Magnesium</div><div style="font-size:12px; color:#8b7f99; margin-top:2px">For evening headache</div></div></div>
+            </div>
+            <div style="font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent,#caa24a); font-weight:600; margin:8px 0 12px">Doctor's note</div>
+            <div style="background:linear-gradient(150deg,#fff,#fdf3f0); border-radius:18px; padding:18px; box-shadow:0 8px 22px -14px rgba(60,40,80,.22); border:1px solid rgba(202,162,74,.18); font-size:13px; color:#5a4f68; line-height:1.6">Continue daily BP log. Reduce evening salt. Review again in two weeks.</div>
+            <div style="margin-top:auto; display:flex; gap:10px">
+              <div style="flex:1; text-align:center; padding:13px; border-radius:14px; background:linear-gradient(180deg,#f5d488,#caa24a); color:#2a1c08; font-size:13.5px; font-weight:600; box-shadow:0 8px 18px -8px rgba(202,162,74,.5)">Save to records</div>
+              <div style="width:50px; text-align:center; padding:13px 0; border-radius:14px; background:#fff; box-shadow:0 6px 16px -10px rgba(60,40,80,.2); color:#5a4f68"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:44px; font-size:13px; color:#8a7d97; max-width:760px; line-height:1.7"><span style="color:var(--accent,#caa24a); font-weight:600">Next:</span> a Settings view, real doctor photography, and a booking confirmation flow. Use the <b style="color:#5a4f68">accent</b> tweak to retint the system.</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#caa24a&quot;,&quot;options&quot;:[&quot;#caa24a&quot;,&quot;#e58aa6&quot;,&quot;#5fb89e&quot;,&quot;#9a7ad8&quot;],&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#caa24a' };
+  }
+}
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ import {
   isDiseaseMlEnabled
 } from "../ml/flaskDiseaseClient.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
+import { synthesizeFreeLlm } from "../llm/freeLlm.js";
 
 export type ToolCallInput = {
   toolName: string;
@@ -229,6 +230,32 @@ export async function handleToolCall(input: ToolCallInput) {
       const { table } = args as any;
       const validated = CareGapTableSchema.parse(table);
       return { content: [{ type: "text", text: JSON.stringify(validated, null, 2) }] };
+    }
+
+    // ---------- Medical assistant (Claude Haiku / free LLM) ----------
+    if (input.toolName === "ask_medical_assistant") {
+      const { question, context } = args as { question: string; context?: string };
+      const system =
+        "You are a careful medical-education assistant. Answer concisely and factually. " +
+        "This is educational only and not medical advice; recommend seeing a clinician for diagnosis/treatment.";
+      const user = context ? `Context:\n${context}\n\nQuestion: ${question}` : question;
+      const llm = await synthesizeFreeLlm(system, user);
+      const answer =
+        llm.text ||
+        "No LLM provider is configured (set ANTHROPIC_API_KEY for Claude Haiku, or GROQ/GEMINI keys). " +
+          "Educational fallback: please consult a licensed clinician for this question.";
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              { provider: llm.provider, answer, ...(llm.lastError ? { note: llm.lastError } : {}) },
+              null,
+              2
+            )
+          }
+        ]
+      };
     }
 
     // ---------- Ayurveda yoga/pranayama ----------

@@ -8,6 +8,8 @@ import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { ensurePrismaReady, prisma } from "../lib/prisma.js";
 import { userFacingDbError } from "../lib/prismaErrors.js";
+import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
+import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
 import {
   isJwtSecretConfigured,
   signPending2faToken,
@@ -23,7 +25,8 @@ import {
   createDigilockerStartUrl,
   exchangeDigilockerCode,
   fetchDigilockerDegreeCandidate,
-  hashDigilockerDocumentId
+  hashDigilockerDocumentId,
+  digilockerConfigured
 } from "./digilocker.js";
 import { runRatingValidation } from "../rating/validation.js";
 import { sendSignupConfirmationEmail } from "../lib/platformEmail.js";
@@ -929,6 +932,96 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
+    // ── POST /tips/order — start a tip payment (Razorpay, or simulated) ──
+    if (req.method === "POST" && path === "/tips/order") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = await readBody<{ receiverId: string; amount: number; replyId?: string; note?: string }>(req);
+      if (!body?.receiverId || !body.amount || body.amount < 1) {
+        sendJson(res, 400, { ok: false, error: "receiverId and amount (>=1) required" });
+        return true;
+      }
+      const amount = Math.floor(body.amount);
+      const simulated = !razorpayConfigured();
+      let gatewayOrderId: string | null = null;
+      if (!simulated) {
+        try {
+          const order = await createRazorpayOrder(amount, `tip_${Date.now()}`);
+          gatewayOrderId = order?.id ?? null;
+        } catch (e) {
+          sendJson(res, 502, { ok: false, error: (e as Error).message });
+          return true;
+        }
+      }
+      const tip = await prisma.platformTip.create({
+        data: {
+          giverId: auth.userId,
+          receiverId: body.receiverId,
+          amount,
+          replyId: body.replyId,
+          note: body.note,
+          currency: "INR",
+          status: simulated ? "PAID" : "CREATED",
+          gatewayOrderId
+        }
+      });
+      if (simulated) {
+        void createNotification(body.receiverId, {
+          type: "tip",
+          title: `You received ₹${amount}`,
+          body: body.note ?? "Thank-you tip (simulated)",
+          link: "earnings"
+        });
+      }
+      sendJson(res, 200, {
+        ok: true,
+        simulated,
+        tipId: tip.id,
+        orderId: gatewayOrderId,
+        keyId: razorpayKeyId(),
+        amount,
+        currency: "INR"
+      });
+      return true;
+    }
+
+    // ── POST /tips/verify — confirm a Razorpay payment (HMAC) ──
+    if (req.method === "POST" && path === "/tips/verify") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = await readBody<{
+        tipId: string;
+        razorpay_order_id: string;
+        razorpay_payment_id: string;
+        razorpay_signature: string;
+      }>(req);
+      if (!body?.tipId) {
+        sendJson(res, 400, { ok: false, error: "tipId required" });
+        return true;
+      }
+      if (!verifyRazorpaySignature(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature)) {
+        sendJson(res, 400, { ok: false, error: "Signature verification failed" });
+        return true;
+      }
+      const existing = await prisma.platformTip.findFirst({ where: { id: body.tipId, giverId: auth.userId } });
+      if (!existing) {
+        sendJson(res, 404, { ok: false, error: "Tip not found" });
+        return true;
+      }
+      const tip = await prisma.platformTip.update({
+        where: { id: body.tipId },
+        data: { status: "PAID", gatewayPaymentId: body.razorpay_payment_id }
+      });
+      void createNotification(tip.receiverId, {
+        type: "tip",
+        title: `You received ₹${tip.amount}`,
+        body: tip.note ?? "Thank-you tip",
+        link: "earnings"
+      });
+      sendJson(res, 200, { ok: true, tip });
+      return true;
+    }
+
     // ── GET /tips/received ────────────────────────────────────────────
     if (req.method === "GET" && path === "/tips/received") {
       const auth = requireAuth(req, res);
@@ -1088,6 +1181,16 @@ export async function handleDoctorPlatformRequest(
         },
       });
 
+      // Broadcast live to anyone in the consultation room + notify the other party.
+      emitConsultMessage(consultationId, message);
+      const otherId = consult.user1Id === auth.userId ? consult.user2Id : consult.user1Id;
+      void createNotification(otherId, {
+        type: "message",
+        title: "New message",
+        body: body.body.trim().slice(0, 90),
+        link: `consult:${consultationId}`
+      });
+
       sendJson(res, 201, { ok: true, message });
       return true;
     }
@@ -1150,6 +1253,7 @@ export async function handleDoctorPlatformRequest(
         consultations: rows.map((r) => ({
           id: r.id,
           status: r.status,
+          requestedById: r.requestedById,
           startedAt: r.startedAt,
           updatedAt: r.updatedAt,
           patientConsentedRecording: r.patientConsentedRecording,
@@ -1188,6 +1292,181 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       sendJson(res, 200, { ok: true, consultation: consult });
+      return true;
+    }
+
+    // ── POST /consultations/:id/close — participant closes the consult ──
+    const closeMatch = path.match(/^\/consultations\/([^/]+)\/close$/);
+    if (req.method === "POST" && closeMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const id = closeMatch[1]!;
+      const consult = await prisma.consultation.findFirst({
+        where: { id, OR: [{ user1Id: auth.userId }, { user2Id: auth.userId }] }
+      });
+      if (!consult) {
+        sendJson(res, 404, { ok: false, error: "Consultation not found" });
+        return true;
+      }
+      const updated = await prisma.consultation.update({
+        where: { id },
+        data: { status: "CLOSED", closedAt: new Date() }
+      });
+      const otherId = consult.user1Id === auth.userId ? consult.user2Id : consult.user1Id;
+      void createNotification(otherId, {
+        type: "consult-closed",
+        title: "Consultation closed",
+        body: "You can now leave a rating.",
+        link: `consult:${id}`
+      });
+      sendJson(res, 200, { ok: true, consultation: updated });
+      return true;
+    }
+
+    // ── PUT /consultations/:id/notes — doctor saves session notes ──
+    const notesMatch = path.match(/^\/consultations\/([^/]+)\/notes$/);
+    if (req.method === "PUT" && notesMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "DOCTOR") {
+        sendJson(res, 403, { ok: false, error: "Only the doctor can save notes." });
+        return true;
+      }
+      const id = notesMatch[1]!;
+      const b = await readBody<{ notes?: string }>(req);
+      const consult = await prisma.consultation.findFirst({
+        where: { id, OR: [{ user1Id: auth.userId }, { user2Id: auth.userId }] }
+      });
+      if (!consult) {
+        sendJson(res, 404, { ok: false, error: "Consultation not found" });
+        return true;
+      }
+      const updated = await prisma.consultation.update({
+        where: { id },
+        data: { notes: (b?.notes ?? "").slice(0, 5000) }
+      });
+      sendJson(res, 200, { ok: true, notes: updated.notes });
+      return true;
+    }
+
+    // ── GET /dashboard — real aggregate stats for the current user ──
+    if (req.method === "GET" && path === "/dashboard") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const uid = auth.userId;
+      const [consultations, active, posts, replies, tipsRecv, tipsGiven, rating] = await Promise.all([
+        prisma.consultation.count({ where: { OR: [{ user1Id: uid }, { user2Id: uid }] } }),
+        prisma.consultation.count({ where: { status: "ACTIVE", OR: [{ user1Id: uid }, { user2Id: uid }] } }),
+        prisma.diseasePost.count({ where: { authorId: uid } }),
+        prisma.doctorReply.count({ where: { doctorId: uid } }),
+        prisma.platformTip.aggregate({ where: { receiverId: uid, status: "PAID" }, _sum: { amount: true }, _count: true }),
+        prisma.platformTip.aggregate({ where: { giverId: uid, status: "PAID" }, _sum: { amount: true }, _count: true }),
+        prisma.doctorRating.aggregate({ where: { doctorId: uid }, _avg: { score: true }, _count: true })
+      ]);
+      sendJson(res, 200, {
+        ok: true,
+        stats: {
+          consultations,
+          activeConsultations: active,
+          posts,
+          replies,
+          tipsReceivedTotal: tipsRecv._sum.amount ?? 0,
+          tipsReceivedCount: tipsRecv._count,
+          tipsGivenTotal: tipsGiven._sum.amount ?? 0,
+          tipsGivenCount: tipsGiven._count,
+          rating: rating._avg.score != null ? Number(rating._avg.score.toFixed(1)) : null,
+          ratingCount: rating._count
+        }
+      });
+      return true;
+    }
+
+    // ── GET /earnings — tip earnings breakdown (doctor) ──
+    if (req.method === "GET" && path === "/earnings") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const tips = await prisma.platformTip.findMany({
+        where: { receiverId: auth.userId, status: "PAID" },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+        include: { giver: { select: { name: true } } }
+      });
+      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      const total = tips.reduce((a, t) => a + t.amount, 0);
+      const thisMonth = tips.filter((t) => t.createdAt >= monthStart).reduce((a, t) => a + t.amount, 0);
+      const count = tips.length;
+      sendJson(res, 200, {
+        ok: true,
+        total,
+        thisMonth,
+        count,
+        avg: count ? Math.round(total / count) : 0,
+        tips: tips.map((t) => ({
+          patient: t.giver?.name ?? "Anonymous",
+          amount: t.amount,
+          note: t.note,
+          createdAt: t.createdAt
+        }))
+      });
+      return true;
+    }
+
+    // ── GET/PUT /settings — availability + notification prefs ──
+    if (path === "/settings" && (req.method === "GET" || req.method === "PUT")) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (req.method === "PUT") {
+        const b = await readBody<{ availability?: string; notifPrefs?: Record<string, boolean> }>(req);
+        await prisma.platformUser.update({
+          where: { id: auth.userId },
+          data: {
+            ...(b?.availability && ["ONLINE", "AWAY", "OFFLINE"].includes(b.availability)
+              ? { availability: b.availability }
+              : {}),
+            ...(b?.notifPrefs && typeof b.notifPrefs === "object" ? { notifPrefs: b.notifPrefs } : {})
+          }
+        });
+      }
+      const u = await prisma.platformUser.findUnique({
+        where: { id: auth.userId },
+        select: { availability: true, notifPrefs: true, name: true, email: true }
+      });
+      sendJson(res, 200, {
+        ok: true,
+        settings: {
+          availability: u?.availability ?? "ONLINE",
+          notifPrefs: u?.notifPrefs ?? null,
+          name: u?.name,
+          email: u?.email
+        }
+      });
+      return true;
+    }
+
+    // ── GET /notifications — list + unread count ──
+    if (req.method === "GET" && path === "/notifications") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const [rows, unread] = await Promise.all([
+        prisma.notification.findMany({ where: { userId: auth.userId }, orderBy: { createdAt: "desc" }, take: 50 }),
+        prisma.notification.count({ where: { userId: auth.userId, read: false } })
+      ]);
+      sendJson(res, 200, { ok: true, notifications: rows, unread });
+      return true;
+    }
+
+    // ── POST /notifications/read — mark one or all read ──
+    if (req.method === "POST" && path === "/notifications/read") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const b = await readBody<{ id?: string; all?: boolean }>(req);
+      if (b?.all) {
+        await prisma.notification.updateMany({ where: { userId: auth.userId, read: false }, data: { read: true } });
+      } else if (b?.id) {
+        await prisma.notification.updateMany({ where: { id: b.id, userId: auth.userId }, data: { read: true } });
+      }
+      const unread = await prisma.notification.count({ where: { userId: auth.userId, read: false } });
+      sendJson(res, 200, { ok: true, unread });
       return true;
     }
 
@@ -1578,9 +1857,36 @@ export async function handleDoctorPlatformRequest(
       sendJson(res, 200, {
         ok: true,
         verified: doctor.verified,
+        configured: digilockerConfigured(),
         degreeFiles: doctor.degreeFiles,
         verifications: doctor.verifications
       });
+      return true;
+    }
+
+    // ── POST /doctors/verification/simulate — demo verify (no DigiLocker keys) ──
+    if (req.method === "POST" && path === "/doctors/verification/simulate") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "DOCTOR") {
+        sendJson(res, 403, { ok: false, error: "Doctors only" });
+        return true;
+      }
+      const doctor = await prisma.platformDoctor.findUnique({ where: { userId: auth.userId } });
+      if (!doctor) {
+        sendJson(res, 404, { ok: false, error: "Doctor profile not found" });
+        return true;
+      }
+      const verification = await prisma.doctorVerification.create({
+        data: {
+          doctorId: doctor.id,
+          provider: "simulated",
+          status: "VERIFIED",
+          rawMeta: { simulated: true, note: "Demo verification — not a real DigiLocker check." } as Prisma.InputJsonValue
+        }
+      });
+      await prisma.platformDoctor.update({ where: { id: doctor.id }, data: { verified: true } });
+      sendJson(res, 201, { ok: true, simulated: true, verificationId: verification.id, verified: true });
       return true;
     }
 

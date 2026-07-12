@@ -1,0 +1,181 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 4473 >>
+stream
+BT
+/F1 11 Tf
+14 TL
+42 752 Td
+(PERSONAL HEALTH SMART REPORT ? Stroke Risk) Tj
+T*
+(De-identified sample · for testing only) Tj
+T*
+() Tj
+T*
+(PATHOLOGY LABORATORY REPORT) Tj
+T*
+(Patient: Lakshmi Reddy | Age: 71 | Gender: Female) Tj
+T*
+(Report Date: 2026-06-06 | Lab: Medanta The Medicity, Gurugram) Tj
+T*
+() Tj
+T*
+(===========================================================) Tj
+T*
+(NEUROVASCULAR RISK PANEL ? ACUTE STROKE WORKUP) Tj
+T*
+(===========================================================) Tj
+T*
+() Tj
+T*
+(STROKE RISK BIOMARKERS) Tj
+T*
+(------------------------) Tj
+T*
+(CHA?DS?-VASc Score:                  6 \(VERY HIGH\) [CRITICAL]       \(CHF+1, HTN+1, Age75+1, DM+1, Prior Stroke+2\)) Tj
+T*
+(D-Dimer:                             4,200 ng/mL   [CRITICAL HIGH]  Normal: <500 ng/mL) Tj
+T*
+(Fibrinogen:                           780 mg/dL    [CRITICAL HIGH]  Normal: 200?400 mg/dL) Tj
+T*
+(hsCRP:                                22.8 mg/L    [CRITICAL HIGH]  Normal: <1.0 mg/L \(low risk\)) Tj
+T*
+(Homocysteine:                         36.8 µmol/L  [CRITICAL HIGH]  Normal: 5?15 µmol/L) Tj
+T*
+(PT-INR:                                1.08         [NORMAL]) Tj
+T*
+(APTT:                                  36 seconds   [HIGH]           Normal: 25?35 sec) Tj
+T*
+() Tj
+T*
+(COMPLETE BLOOD COUNT) Tj
+T*
+(---------------------) Tj
+T*
+(Hemoglobin:                           10.2 g/dL    [LOW]            Normal: 12?16 g/dL) Tj
+T*
+(WBC Count:                            12,800 /µL   [HIGH]           Normal: 4,000?11,000 /µL) Tj
+T*
+(Platelet Count:                       534,000 /µL  [CRITICAL HIGH]  Normal: 150,000?400,000 /µL) Tj
+T*
+(RDW-CV:                               17.2 %       [HIGH]           Normal: 11.5?14.5%) Tj
+T*
+(MCV:                                   76 fL       [LOW]            Normal: 80?100 fL) Tj
+T*
+(MCH:                                   24 pg       [LOW]            Normal: 27?33 pg) Tj
+T*
+() Tj
+T*
+(LIPID PROFILE) Tj
+T*
+(--------------) Tj
+T*
+(Total Cholesterol:                   268 mg/dL     [HIGH]           Normal: <200 mg/dL) Tj
+T*
+(LDL Cholesterol:                     178 mg/dL     [HIGH]           Normal: <70 mg/dL \(high-risk\)) Tj
+T*
+(HDL Cholesterol:                      32 mg/dL     [CRITICAL LOW]   Normal: >50 mg/dL \(female\)) Tj
+T*
+(Triglycerides:                       288 mg/dL     [HIGH]           Normal: <150 mg/dL) Tj
+T*
+() Tj
+T*
+(METABOLIC) Tj
+T*
+(----------) Tj
+T*
+(Fasting Blood Glucose:               216 mg/dL     [HIGH]           Normal: 70?99 mg/dL) Tj
+T*
+(HbA1c:                                 9.8 %       [CRITICAL HIGH]  Normal: <5.7%) Tj
+T*
+(Serum Creatinine:                      1.6 mg/dL   [HIGH]           Normal: 0.5?1.1 mg/dL) Tj
+T*
+(eGFR \(CKD-EPI\):                       36 mL/min   [LOW]            Normal: >60 mL/min) Tj
+T*
+() Tj
+T*
+(THYROID) Tj
+T*
+(--------) Tj
+T*
+(TSH \(Thyroid Stimulating Hormone\):    8.4 mIU/L   [HIGH]           Normal: 0.4?4.0 mIU/L) Tj
+T*
+(Free T4:                               0.6 ng/dL  [LOW]            Normal: 0.8?1.8 ng/dL) Tj
+T*
+() Tj
+T*
+(NEUROLOGICAL MARKERS) Tj
+T*
+(---------------------) Tj
+T*
+(Serum B12 \(Vitamin B12\):               94 pg/mL   [CRITICAL LOW]   Normal: 200?900 pg/mL) Tj
+T*
+(Folate:                                2.1 ng/mL  [CRITICAL LOW]   Normal: 3.1?12.4 ng/mL) Tj
+T*
+(Serum Ferritin:                        8.2 ng/mL  [LOW]            Normal: 12?150 ng/mL \(female\)) Tj
+T*
+() Tj
+T*
+(ATRIAL FIBRILLATION STATUS:) Tj
+T*
+(ECG: Atrial fibrillation confirmed \(on separate ECG report\)) Tj
+T*
+(Prior TIA: Yes \(1 episode 6 months ago\)) Tj
+T*
+() Tj
+T*
+(DIAGNOSIS / CLINICAL IMPRESSION:) Tj
+T*
+(- Very high stroke risk ? CHA?DS?-VASc score 6 with prior TIA) Tj
+T*
+(- Severe hyperhomocysteinemia \(36.8 µmol/L\) ? independent stroke risk) Tj
+T*
+(- Atrial fibrillation ? anticoagulation mandatory) Tj
+T*
+(- Reactive thrombocytosis \(534,000\) ? hypercoagulable state) Tj
+T*
+(- Uncontrolled T2DM \(HbA1c 9.8%\) + Hypothyroidism) Tj
+T*
+(- Severe B12 + folate deficiency ? contributing to hyperhomocysteinemia) Tj
+T*
+(- Dyslipidemia + CKD stage 3b) Tj
+T*
+() Tj
+T*
+(DOCTOR'S NOTE:) Tj
+T*
+(Start anticoagulation immediately \(rivaroxaban preferred given AF + CHA2DS2-VASc 6\). Folic acid 5mg/day + B12 injections for homocysteine. High-intensity statin \(atorvastatin 80mg\). Neurology + cardiology joint review. MRI brain to rule out silent infarcts.) Tj
+T*
+() Tj
+T*
+(Lab Signature: Dr. Kavita Patel, MD \(Neurology\), Medanta The Medicity) Tj
+T*
+() Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000004766 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+4863
+%%EOF

@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { fetchCarePlan } from "../../lib/api";
 import { diseaseIcon } from "../../lib/disease-icons";
+import { Icon } from "../ui/Icon";
 import { trainingPill } from "../../lib/disease-training-pill";
 import type { DiseaseSummary } from "../../lib/types";
 
 function HubAccordion({
   id,
-  emoji,
+  icon,
   title,
   subtitle,
   badge,
@@ -20,7 +21,7 @@ function HubAccordion({
   footnote
 }: {
   id: string;
-  emoji: string;
+  icon: string;
   title: string;
   subtitle: string;
   badge: string;
@@ -40,14 +41,14 @@ function HubAccordion({
         aria-expanded={open}
         aria-controls={id}
       >
-        <span style={{ fontSize: 18 }}>{emoji}</span>
+        <Icon name={icon} size={18} style={{ color: "var(--acc)" }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="hub-title">{title}</div>
           <div className="hub-sub">{subtitle}</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <span className={`src-pill ${badgeClass}`}>{badge}</span>
-          <span className="hub-arrow">▶</span>
+          <Icon name="ti-chevron-right" className="hub-arrow" />
         </div>
       </button>
       <div className={`hub-body${open ? " op" : ""}`} id={id}>
@@ -56,7 +57,7 @@ function HubAccordion({
             const pill = trainingPill(d);
             return (
               <button key={d.slug} type="button" className="dc" onClick={() => onPick(d.slug, d.name)}>
-                <div className="dc-icon">{diseaseIcon(d.slug, d.category)}</div>
+                <div className="dc-icon"><Icon name={diseaseIcon(d.slug, d.category)} /></div>
                 <div className="dc-name">{d.name}</div>
                 <div className="dc-meta">
                   <span className="dc-cat">{d.category}</span>
@@ -116,7 +117,7 @@ export function StunningDiseaseHub({ diseases }: { diseases: DiseaseSummary[] })
             Click a section to expand. Every disease shows its training status and data source.
           </div>
         </div>
-        <span className="src-pill">⚡ /api/diseases</span>
+        <span className="src-pill"><Icon name="ti-bolt" /> /api/diseases</span>
       </div>
 
       <div className="stat-row" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
@@ -146,7 +147,7 @@ export function StunningDiseaseHub({ diseases }: { diseases: DiseaseSummary[] })
 
       <HubAccordion
         id="hb-img"
-        emoji="🔬"
+        icon="ti-microscope"
         title={`Imaging Diseases (${imaging.length})`}
         subtitle="Brain MRI · Chest X-ray · Retinal · Skin · CT"
         badge={trainedImaging > 0 ? `✓ ${trainedImaging} sklearn trained` : "Run train:imaging"}
@@ -168,7 +169,7 @@ export function StunningDiseaseHub({ diseases }: { diseases: DiseaseSummary[] })
 
       <HubAccordion
         id="hb-clin"
-        emoji="🩺"
+        icon="ti-stethoscope"
         title={`Clinical Diseases (${clinical.length})`}
         subtitle="Validated formula-based risk scoring on form fields"
         badge="✓ Real formulas · isStub: false"
@@ -188,7 +189,7 @@ export function StunningDiseaseHub({ diseases }: { diseases: DiseaseSummary[] })
 
       <HubAccordion
         id="hb-sig"
-        emoji="📡"
+        icon="ti-wave-sine"
         title={`Signal / Heuristic (${signal.length})`}
         subtitle="Rule-based scoring, no trained model"
         badge="Hand-tuned rules"

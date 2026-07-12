@@ -4,14 +4,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { fetchCarePlan } from "../lib/api";
 import { trainingPill } from "../lib/disease-training-pill";
 import type { DiseaseSummary } from "../lib/types";
 
 function SidebarDropdown({
   id,
   label,
-  emoji,
+  icon,
   count,
   open,
   onToggle,
@@ -19,7 +18,7 @@ function SidebarDropdown({
 }: {
   id: string;
   label: string;
-  emoji: string;
+  icon: string;
   count?: number;
   open: boolean;
   onToggle: () => void;
@@ -28,12 +27,12 @@ function SidebarDropdown({
   return (
     <>
       <button type="button" className={`ddt${open ? " op" : ""}`} onClick={onToggle} aria-expanded={open} aria-controls={id}>
-        <span className="ni-dot" />
-        {emoji} {label}
-        {count !== undefined ? ` (${count})` : ""}
-        <span className="dda" aria-hidden>
-          ▶
+        <i className={`ti ${icon} ni-ic`} aria-hidden />
+        <span className="ni-label">
+          {label}
+          {count !== undefined ? ` (${count})` : ""}
         </span>
+        <i className="ti ti-chevron-right dda" aria-hidden />
       </button>
       <div className={`ddb${open ? " op" : ""}`} id={id}>
         {children}
@@ -51,22 +50,9 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
   const [open, setOpen] = useState({ img: false, clin: false, sig: false, ml: false });
 
-  async function pickDisease(slug: string, name: string) {
-    try {
-      const plan = await fetchCarePlan(slug);
-      sessionStorage.setItem(
-        "stunning_hub_pick",
-        JSON.stringify({
-          slug,
-          name,
-          plan,
-          hits: [{ slug, name, score: 1, evidence: ["Loaded from sidebar"], evidenceSnippets: [] }]
-        })
-      );
-      router.push("/report?from=hub");
-    } catch {
-      router.push(`/report?slug=${encodeURIComponent(slug)}`);
-    }
+  // Open the disease's own section (detector): X-ray/report demo, samples + accuracy.
+  function pickDisease(slug: string) {
+    router.push(`/diseases/${slug}`);
   }
 
   function diseaseActive(slug: string) {
@@ -75,16 +61,21 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
   function renderDiseaseItem(d: DiseaseSummary) {
     const pill = trainingPill(d);
+    const accPct = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
     return (
       <button
         key={d.slug}
         type="button"
         className={`ni sb-dd-item${diseaseActive(d.slug) ? " on" : ""}`}
-        onClick={() => void pickDisease(d.slug, d.name)}
+        onClick={() => pickDisease(d.slug)}
       >
-        <span className="ni-dot" />
         <span className="sb-dd-name">{d.name}</span>
-        <span className={`tp ${pill.className}`}>{pill.label}</span>
+        <span
+          className={`tp ${pill.className}`}
+          title={accPct != null ? `${pill.label} · ${accPct}% test accuracy${d.cvAuc != null ? ` · CV-AUC ${d.cvAuc.toFixed(2)}` : ""}` : pill.label}
+        >
+          {accPct != null ? `${accPct}%` : pill.label}
+        </span>
       </button>
     );
   }
@@ -97,7 +88,7 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
       <SidebarDropdown
         id="dd-img"
-        emoji="🔬"
+        icon="ti-microscope"
         label="Imaging"
         count={imaging.length}
         open={open.img}
@@ -108,7 +99,7 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
       <SidebarDropdown
         id="dd-clin"
-        emoji="🩺"
+        icon="ti-stethoscope"
         label="Clinical"
         count={clinical.length}
         open={open.clin}
@@ -119,7 +110,7 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
       <SidebarDropdown
         id="dd-sig"
-        emoji="📡"
+        icon="ti-wave-sine"
         label="Signal"
         count={signal.length}
         open={open.sig}
@@ -130,22 +121,22 @@ export function SidebarDiseaseDropdowns({ diseases }: { diseases: DiseaseSummary
 
       <SidebarDropdown
         id="dd-ml"
-        emoji="🤖"
+        icon="ti-robot"
         label="ML Sidecar"
         open={open.ml}
         onToggle={() => setOpen((s) => ({ ...s, ml: !s.ml }))}
       >
         <Link href="/ml/training-status" className={`ni${pathname === "/ml/training-status" ? " on" : ""}`}>
-          <span className="ni-dot" />
-          Training status
+          <i className="ti ti-chart-line ni-ic" aria-hidden />
+          <span className="ni-label">Training status</span>
         </Link>
         <Link href="/ml/api-tokens" className={`ni${pathname === "/ml/api-tokens" ? " on" : ""}`}>
-          <span className="ni-dot" />
-          Free API tokens
+          <i className="ti ti-key ni-ic" aria-hidden />
+          <span className="ni-label">Free API tokens</span>
         </Link>
         <Link href="/ml/setup" className={`ni${pathname === "/ml/setup" ? " on" : ""}`}>
-          <span className="ni-dot" />
-          Setup guide
+          <i className="ti ti-settings ni-ic" aria-hidden />
+          <span className="ni-label">Setup guide</span>
         </Link>
       </SidebarDropdown>
     </>

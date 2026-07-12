@@ -10,6 +10,8 @@ import { predictPneumonia } from "./predictors/pneumoniaHF.js";
 import { predictDiabetesLR } from "./predictors/diabetesLR.js";
 import { clinicalRiskPredict } from "./riskBridge.js";
 import { imagingMlPredict } from "./predictors/predictImaging.js";
+import { loadImagingSklearnMeta } from "./predictors/imagingSklearn.js";
+import { loadTbSklearnMeta } from "./predictors/tuberculosisSklearn.js";
 import { predictTuberculosis } from "./predictors/predictTuberculosis.js";
 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -874,17 +876,35 @@ export const diseases: DiseaseConfig[] = [
   }
 ];
 
+/** Read held-out test accuracy + CV-AUC from the trained model's metadata. */
+function diseaseAccuracy(d: DiseaseConfig): { accuracy: number | null; cvAuc: number | null } {
+  if (d.category === "imaging") {
+    const m = loadImagingSklearnMeta(d.slug) as unknown as { metrics?: { testAccuracy?: number; cvAuc?: number } } | null;
+    return { accuracy: m?.metrics?.testAccuracy ?? null, cvAuc: m?.metrics?.cvAuc ?? null };
+  }
+  if (d.slug === "tuberculosis") {
+    const m = loadTbSklearnMeta() as unknown as { metrics?: { trainAccuracy?: number; testAccuracy?: number; cvAuc?: number } } | null;
+    return { accuracy: m?.metrics?.testAccuracy ?? m?.metrics?.trainAccuracy ?? null, cvAuc: m?.metrics?.cvAuc ?? null };
+  }
+  return { accuracy: null, cvAuc: null };
+}
+
 export function listDiseases(): DiseaseSummary[] {
-  return diseases.map((d) => ({
-    slug: d.slug,
-    name: d.name,
-    category: d.category,
-    modality: d.modality,
-    description: d.description,
-    modelKind: d.modelKind,
-    modelNotes: d.modelNotes,
-    inputSpec: d.inputSpec
-  }));
+  return diseases.map((d) => {
+    const { accuracy, cvAuc } = diseaseAccuracy(d);
+    return {
+      slug: d.slug,
+      name: d.name,
+      category: d.category,
+      modality: d.modality,
+      description: d.description,
+      modelKind: d.modelKind,
+      modelNotes: d.modelNotes,
+      inputSpec: d.inputSpec,
+      accuracy,
+      cvAuc
+    };
+  });
 }
 
 export function getDiseaseBySlug(slug: string): DiseaseConfig | undefined {

@@ -3,6 +3,8 @@
 import type { LabCatalogRow, OrganReportEntry } from "../../lib/types";
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
+import { NutritionCard } from "../report/NutritionCard";
+import { nutritionForOrganSlug, ORGAN_NAME } from "../../lib/nutrition-kb";
 
 type Props = {
   organ: OrganReportEntry;
@@ -57,6 +59,17 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
           </span>
         </div>
       </div>
+
+      {(() => {
+        const foods = nutritionForOrganSlug(organ.organSlug);
+        return foods ? (
+          <NutritionCard
+            title={`Foods that heal your ${ORGAN_NAME[organ.organSlug] ?? organ.organName}`}
+            entry={foods}
+            organSlug={organ.organSlug}
+          />
+        ) : null;
+      })()}
 
       <div className="oh-extract-panel">
         <h3 className="oh-panel-title">Report se nikala hua (extraction)</h3>

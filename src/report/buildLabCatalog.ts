@@ -20,10 +20,24 @@ export type LabCatalogRow = {
   printedFlag?: "H" | "L";
 };
 
+/** True when the report is a semen analysis — enables generic semen-row names. */
+function isSemenAnalysisContext(text: string): boolean {
+  const t = text.toLowerCase();
+  const signals = [
+    "semen", "sperm", "ejaculate", "androlog", "seminal", "azoospermia",
+    "oligozoospermia", "asthenozoospermia", "teratozoospermia", "motility",
+    "who 2020", "who 2021", "morphology (% normal)"
+  ];
+  let hits = 0;
+  for (const s of signals) if (t.includes(s)) hits++;
+  return hits >= 2;
+}
+
 export function buildLabCatalog(text: string): LabCatalogRow[] {
   const index = indexElementsByAlias();
   const lexicon = getReportLexiconNameMap();
   const rows = parseLabTableRows(text);
+  const semenContext = isSemenAnalysisContext(text);
   const seen = new Set<string>();
   const out: LabCatalogRow[] = [];
 
@@ -32,7 +46,7 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const el = matchRowToElement(row.testName, index, row.unit, lexicon);
+    const el = matchRowToElement(row.testName, index, row.unit, lexicon, semenContext);
     out.push({
       testName: row.testName,
       value: row.value,

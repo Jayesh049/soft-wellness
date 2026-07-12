@@ -14,6 +14,8 @@ export type AyurvedaSource = {
   urls: string[];
   /** When false, this source is skipped by ingestion. */
   enabledByDefault: boolean;
+  /** Coarse content type — biases nutrition vs yoga retrieval. */
+  tag?: "nutrition" | "samhita" | "yoga";
   /** Notes about provenance/limitations (not shown to users by default). */
   notes?: string;
 };
@@ -123,5 +125,153 @@ export const AYURVEDA_SOURCES: AyurvedaSource[] = [
     ],
     notes:
       "Public-domain English translation of the Charaka Samhita from Internet Archive. Covers all eight branches of Ayurveda."
+  },
+
+  // ── Nighantus (Ayurvedic food / herb lexicons) — primary food grounding ────
+  {
+    id: "bhavaprakasha_nighantu_1933",
+    title: "Bhavaprakasha Nighantu (food & herb lexicon)",
+    author: "Bhavamisra",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "nutrition",
+    urls: [
+      "https://archive.org/stream/BhavaPrakashaNighantu/Bhava%20Prakasha%20Nighantu_djvu.txt",
+      "https://archive.org/stream/bhavaprakasha/bhavaprakasha_djvu.txt"
+    ],
+    notes:
+      "Classical Ayurvedic materia medica (nighantu) cataloguing foods, fruits, vegetables, grains and herbs with their qualities (guna/rasa/virya). Pre-1928 public-domain editions on Internet Archive; download falls back to title search."
+  },
+  {
+    id: "dhanvantari_nighantu_1896",
+    title: "Dhanvantari Nighantu (materia medica)",
+    author: "attrib. Dhanvantari school",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "nutrition",
+    urls: [
+      "https://archive.org/stream/DhanvantariNighantu/Dhanvantari%20Nighantu_djvu.txt"
+    ],
+    notes:
+      "One of the oldest Ayurvedic nighantus; lists food/herb properties. Public-domain edition; download falls back to archive.org title search."
+  },
+  {
+    id: "raja_nighantu_1896",
+    title: "Raja Nighantu (Abhidhana Chudamani)",
+    author: "Narahari Pandita",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "nutrition",
+    urls: [
+      "https://archive.org/stream/RajaNighantu/Raja%20Nighantu_djvu.txt"
+    ],
+    notes:
+      "Comprehensive nighantu describing foods, fruits, vegetables and drinks with Ayurvedic properties. Public-domain; download falls back to title search."
+  },
+  {
+    id: "madanapala_nighantu_1900",
+    title: "Madanapala Nighantu (dietary lexicon)",
+    author: "Madanapala",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "nutrition",
+    urls: [
+      "https://archive.org/stream/MadanapalaNighantu/Madanapala%20Nighantu_djvu.txt"
+    ],
+    notes:
+      "Dietary nighantu classifying foods/drinks by Ayurvedic qualities. Public-domain; download falls back to title search."
+  },
+
+  // ── Further classical samhitas / nidana texts ──────────────────────────────
+  {
+    id: "ashtanga_sangraha_vagbhata_1900",
+    title: "Ashtanga Sangraha of Vagbhata",
+    author: "Vagbhata",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/AshtangaSangraha/Ashtanga%20Sangraha_djvu.txt"
+    ],
+    notes:
+      "Companion to the Ashtanga Hridaya; covers diet (ahara), regimen and disease management. Public-domain; download falls back to title search."
+  },
+  {
+    id: "madhava_nidana_1900",
+    title: "Madhava Nidana (diagnosis of diseases)",
+    author: "Madhavakara",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/MadhavaNidana/Madhava%20Nidana_djvu.txt"
+    ],
+    notes:
+      "Classical Ayurvedic nosology; useful for disease-specific pathya (wholesome diet). Public-domain; download falls back to title search."
+  },
+  {
+    id: "sharngadhara_samhita_1900",
+    title: "Sharngadhara Samhita",
+    author: "Sharngadhara",
+    license: "public_domain",
+    enabledByDefault: true,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/SharngadharaSamhita/Sharngadhara%20Samhita_djvu.txt"
+    ],
+    notes:
+      "Medieval Ayurvedic compendium covering diet, decoctions and formulations. Public-domain; download falls back to title search."
+  },
+  {
+    id: "bhela_samhita_1921",
+    title: "Bhela Samhita",
+    author: "Bhela",
+    license: "public_domain",
+    enabledByDefault: false,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/BhelaSamhita/Bhela%20Samhita_djvu.txt"
+    ],
+    notes:
+      "Early Ayurvedic samhita (partial text). Disabled by default — enable if the download resolves."
+  },
+  {
+    id: "kashyapa_samhita_1938",
+    title: "Kashyapa Samhita (paediatrics & nutrition)",
+    author: "Kashyapa; tr. ed. 1938",
+    license: "public_domain",
+    enabledByDefault: false,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/KashyapaSamhita/Kashyapa%20Samhita_djvu.txt"
+    ],
+    notes:
+      "Notable for nutrition, lactation and child-feeding (ksheerada) guidance. Disabled by default — enable if the download resolves."
+  },
+  {
+    id: "harita_samhita_1900",
+    title: "Harita Samhita",
+    author: "Harita",
+    license: "public_domain",
+    enabledByDefault: false,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/HaritaSamhita/Harita%20Samhita_djvu.txt"
+    ],
+    notes:
+      "Classical samhita with dietary and regimen guidance. Disabled by default — enable if the download resolves."
+  },
+  {
+    id: "chakradatta_1900",
+    title: "Chakradatta (Chakrapanidatta's treatment compendium)",
+    author: "Chakrapanidatta",
+    license: "public_domain",
+    enabledByDefault: false,
+    tag: "samhita",
+    urls: [
+      "https://archive.org/stream/Chakradatta/Chakradatta_djvu.txt"
+    ],
+    notes:
+      "Practical treatment text including dietary regimen (pathya). Disabled by default — enable if the download resolves."
   }
 ];

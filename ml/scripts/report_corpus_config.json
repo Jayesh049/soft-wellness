@@ -1,5 +1,5 @@
 {
-  "maxReports": 500,
+  "maxReports": 10000,
   "maxRowsToScan": 2500000,
   "sources": [
     {

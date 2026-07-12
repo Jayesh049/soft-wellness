@@ -108,6 +108,8 @@ export type DoctorCard = {
   hospital: string;
   rating: string | number;
   consults: string | number;
+  status?: string;
+  verified?: boolean;
 };
 
 export type PatientCard = {
@@ -118,6 +120,7 @@ export type PatientCard = {
 };
 
 export type ConsultMessage = {
+  id: string;
   senderId: string;
   body: string;
   sentAt: string;
@@ -132,6 +135,13 @@ export type ProfileData = {
   medications?: string;
   conditions?: string[];
   allergies?: string[];
+  // doctor professional fields
+  specialty?: string;
+  regNo?: string;
+  hospital?: string;
+  experience?: number;
+  bio?: string;
+  fee?: number;
 };
 
 export type ProfileStats = {

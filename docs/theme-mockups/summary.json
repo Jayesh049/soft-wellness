@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "theme2": {
+      "label": "theme2.mp4 (SPECTRA HUD)",
+      "bg": "#0A0A0A",
+      "surface": "#141414",
+      "acc": "#D97706",
+      "acc2": "#FF2D87",
+      "txt": "#F5F5F5",
+      "muted": "#808080"
+    },
+    "interactive": {
+      "label": "Interactive Video (Qgen)",
+      "bg": "#0A1414",
+      "surface": "#1A2229",
+      "acc": "#48BB95",
+      "acc2": "#8B5CF6",
+      "txt": "#E8EDF2",
+      "muted": "#94A3B8"
+    },
+    "baseline-green": {
+      "label": "Baseline \u00b7 Healing Green",
+      "bg": "#EAF1EA",
+      "surface": "#FFFFFF",
+      "acc": "#3D8C61",
+      "acc2": "#C69A3C",
+      "txt": "#1E3A2B",
+      "muted": "#577061"
+    }
+  },
+  "surfaces": [
+    "Main Shell",
+    "Report Analyzer",
+    "Platform Consult",
+    "Welcome Splash"
+  ],
+  "recommendation": "interactive (palette) + theme2 motion"
+}

@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl } from "../../lib/api-base";
+import { TourLauncher } from "../tour/TourLauncher";
+import { DISEASE_TOUR } from "../../lib/tour/tours";
+import { SectionArt, type SectionKey } from "../../lib/section-art";
 
 /* ───────── types ───────── */
 type Med = { name: string; dose: string; schedule: string; rationale: string; cautions: string[] };
@@ -55,6 +58,14 @@ const PAGE_META: Record<PageName, { title: string; sub: string }> = {
   report: { title: "Report Analyzer", sub: "AI-assisted PDF disease detection" },
   history: { title: "Answer History", sub: "Past sessions from Postgres database" },
   about: { title: "About & Sources", sub: "Where the data comes from" },
+};
+
+const HUB_ART: Record<PageName, SectionKey> = {
+  diseases: "disease-hub",
+  chat: "chat",
+  report: "report",
+  history: "history",
+  about: "about",
 };
 
 const DISEASE_DATA = [
@@ -374,8 +385,8 @@ export default function MedicalHubStandalone() {
 
   const m = PAGE_META[page];
   const navItem = (name: PageName, label: string, badge?: string) => (
-    <button className={`nav-item${page === name ? " active" : ""}`} onClick={() => goto(name)}>
-      <span className="dot" /> {label}
+    <button className={`nav-item${page === name ? " active" : ""}`} onClick={() => goto(name)} data-tour={`hub-${name}`}>
+      <SectionArt section={HUB_ART[name]} size={22} /> {label}
       {badge && <span className="nav-badge">{badge}</span>}
     </button>
   );
@@ -408,7 +419,9 @@ export default function MedicalHubStandalone() {
               {navItem("about", "About & Sources")}
             </div>
             <div className="nav-section">
-              <div className="nav-section-label">Imaging</div>
+              <div className="nav-section-label" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <SectionArt section="imaging" size={16} /> Imaging
+              </div>
               {["Brain tumor (MRI)", "Pneumonia (X-ray)", "Tuberculosis (X-ray)", "COVID-19 (X-ray)", "Skin lesion", "Diabetic retinopathy", "Glaucoma", "Cataract"].map((l) => (
                 <button className="nav-item" key={l} onClick={() => goto("diseases")}>
                   <span className="dot" />
@@ -417,7 +430,9 @@ export default function MedicalHubStandalone() {
               ))}
             </div>
             <div className="nav-section">
-              <div className="nav-section-label">Clinical</div>
+              <div className="nav-section-label" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <SectionArt section="clinical" size={16} /> Clinical
+              </div>
               {["Diabetes risk", "Heart disease risk", "Kidney disease"].map((l) => (
                 <button className="nav-item" key={l} onClick={() => goto("diseases")}>
                   <span className="dot" />
@@ -437,6 +452,7 @@ export default function MedicalHubStandalone() {
         <main className="main">
           <header className="topbar">
             <div className="topbar-left">
+              <SectionArt section={HUB_ART[page]} size={42} bob />
               <div>
                 <div className="topbar-title">{m.title}</div>
                 <div className="topbar-sub">{m.sub}</div>
@@ -747,6 +763,8 @@ export default function MedicalHubStandalone() {
       <div className={`toast${toast ? " show" : ""}`} key={toast?.key}>
         {toast?.msg}
       </div>
+
+      <TourLauncher def={DISEASE_TOUR} onNavigate={(k) => goto(k as PageName)} label="Take a tour" auto />
     </div>
   );
 }

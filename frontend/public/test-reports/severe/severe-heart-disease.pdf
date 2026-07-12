@@ -1,0 +1,173 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 4382 >>
+stream
+BT
+/F1 11 Tf
+14 TL
+42 752 Td
+(PERSONAL HEALTH SMART REPORT ? Heart Disease) Tj
+T*
+(De-identified sample · for testing only) Tj
+T*
+() Tj
+T*
+(PATHOLOGY LABORATORY REPORT) Tj
+T*
+(Patient: Arun Patel | Age: 66 | Gender: Male) Tj
+T*
+(Report Date: 2026-06-06 | Lab: Narayana Health City, Bengaluru) Tj
+T*
+() Tj
+T*
+(===========================================================) Tj
+T*
+(CARDIAC BIOMARKERS + METABOLIC PANEL ? ACUTE MI WORKUP) Tj
+T*
+(===========================================================) Tj
+T*
+() Tj
+T*
+(CARDIAC BIOMARKERS \(URGENT\)) Tj
+T*
+(-----------------------------) Tj
+T*
+(Troponin I \(hsTnI\):                  18,400 pg/mL  [CRITICAL HIGH]  Normal: <26.2 pg/mL) Tj
+T*
+(Troponin T \(hsTnT\):                  4,200 pg/mL   [CRITICAL HIGH]  Normal: <14 pg/mL) Tj
+T*
+(CK-MB \(Creatine Kinase-MB\):           188 U/L      [CRITICAL HIGH]  Normal: 0?25 U/L) Tj
+T*
+(Total CK \(Creatine Kinase\):          2,840 U/L     [CRITICAL HIGH]  Normal: 38?174 U/L) Tj
+T*
+(BNP \(Brain Natriuretic Peptide\):     2,840 pg/mL   [CRITICAL HIGH]  Normal: <100 pg/mL) Tj
+T*
+(Myoglobin:                           1,480 ng/mL   [CRITICAL HIGH]  Normal: 17?106 ng/mL) Tj
+T*
+(LDH \(Lactate Dehydrogenase\):          890 U/L      [HIGH]           Normal: 140?280 U/L) Tj
+T*
+() Tj
+T*
+(LIPID PROFILE) Tj
+T*
+(--------------) Tj
+T*
+(Total Cholesterol:                   312 mg/dL      [HIGH]           Normal: <200 mg/dL) Tj
+T*
+(LDL Cholesterol:                     214 mg/dL      [CRITICAL HIGH]  Normal: <70 mg/dL \(high-risk\)) Tj
+T*
+(HDL Cholesterol:                      24 mg/dL      [CRITICAL LOW]   Normal: >40 mg/dL) Tj
+T*
+(Triglycerides:                       398 mg/dL      [HIGH]           Normal: <150 mg/dL) Tj
+T*
+(Lipoprotein\(a\) [Lp\(a\)]:              124 mg/dL      [HIGH]           Normal: <30 mg/dL) Tj
+T*
+(Homocysteine:                         28.4 µmol/L   [HIGH]           Normal: 5?15 µmol/L) Tj
+T*
+(Non-HDL Cholesterol:                 288 mg/dL      [CRITICAL HIGH]  Normal: <130 mg/dL) Tj
+T*
+() Tj
+T*
+(INFLAMMATORY MARKERS) Tj
+T*
+(---------------------) Tj
+T*
+(hsCRP \(High-sensitivity CRP\):         18.4 mg/L    [CRITICAL HIGH]  Normal: <1.0 mg/L \(low cardiac risk\)) Tj
+T*
+(ESR \(Erythrocyte Sedimentation Rate\): 88 mm/hr     [HIGH]           Normal: 0?15 mm/hr \(male\)) Tj
+T*
+(Fibrinogen:                           680 mg/dL    [HIGH]           Normal: 200?400 mg/dL) Tj
+T*
+() Tj
+T*
+(METABOLIC) Tj
+T*
+(----------) Tj
+T*
+(Fasting Blood Glucose:               196 mg/dL      [HIGH]           Normal: 70?99 mg/dL) Tj
+T*
+(HbA1c:                                 8.4 %        [HIGH]           Normal: <5.7%) Tj
+T*
+(Serum Creatinine:                      1.8 mg/dL    [HIGH]           Normal: 0.6?1.2 mg/dL) Tj
+T*
+(eGFR \(CKD-EPI\):                       38 mL/min    [LOW]            Normal: >60 mL/min) Tj
+T*
+() Tj
+T*
+(COMPLETE BLOOD COUNT) Tj
+T*
+(---------------------) Tj
+T*
+(Hemoglobin:                           10.8 g/dL     [LOW]            Normal: 13?17 g/dL) Tj
+T*
+(WBC:                                  14,200 /µL    [HIGH]           Normal: 4,000?11,000 /µL) Tj
+T*
+(Neutrophils:                          88 %          [HIGH]           Normal: 40?70%) Tj
+T*
+(Platelet Count:                       412,000 /µL   [HIGH]           Normal: 150,000?400,000 /µL) Tj
+T*
+() Tj
+T*
+(COAGULATION) Tj
+T*
+(-----------) Tj
+T*
+(PT-INR:                                1.2           [NORMAL]) Tj
+T*
+(D-Dimer:                              8,400 ng/mL   [CRITICAL HIGH]  Normal: <500 ng/mL) Tj
+T*
+() Tj
+T*
+(DIAGNOSIS / CLINICAL IMPRESSION:) Tj
+T*
+(- Acute ST-Elevation Myocardial Infarction \(STEMI\) ? anterior wall) Tj
+T*
+(  \(Troponin I 18,400, Troponin T 4,200 ? massive myocardial necrosis\)) Tj
+T*
+(- Severe dyslipidemia ? LDL 214, Lp\(a\) 124 \(very high atherosclerotic risk\)) Tj
+T*
+(- Type 2 Diabetes ? contributing to vascular disease) Tj
+T*
+(- Acute kidney injury on CKD \(Creatinine 1.8, eGFR 38\)) Tj
+T*
+(- High-grade systemic inflammation \(hsCRP 18.4\)) Tj
+T*
+() Tj
+T*
+(DOCTOR'S NOTE:) Tj
+T*
+(EMERGENCY CATH LAB ACTIVATION. PCI \(percutaneous coronary intervention\) within 90 minutes. High-intensity statin \(rosuvastatin 40mg\). Dual antiplatelet therapy \(aspirin + ticagrelor\). Urgent cardiac surgery consult for CABG evaluation. ICU monitoring.) Tj
+T*
+() Tj
+T*
+(Lab Signature: Dr. Priya Venkatesh, MD \(Cardiology\), Narayana Health) Tj
+T*
+() Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000004675 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+4772
+%%EOF

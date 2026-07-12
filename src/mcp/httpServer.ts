@@ -7,6 +7,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { createMcpServer } from "./server.js";
 import { handleApiRequest } from "../api/httpApi.js";
+import { attachConsultSocket } from "../realtime/consultSocket.js";
 
 export type HttpTransportOptions = {
   port?: number;
@@ -220,6 +221,11 @@ export async function startHttpTransport(
       res.end(e?.message ? String(e.message) : "Server error");
     }
   });
+
+  // Real-time consultation chat + notifications (Socket.io) on the same server.
+  if (includeRestApi) {
+    attachConsultSocket(httpServer);
+  }
 
   const host = process.env.HOST ?? "0.0.0.0";
   await new Promise<void>((resolve) => httpServer.listen(port, host, resolve));

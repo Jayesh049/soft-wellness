@@ -1,0 +1,62 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Vikram Nair | Age: 42 | Gender: Male
+Report Date: 2026-06-06 | Lab: Kokilaben Diagnostics, Mumbai
+
+===========================================================
+HYPERTENSION WORKUP — ROUTINE PANEL
+===========================================================
+
+BLOOD PRESSURE (RECORDED AT CLINIC)
+-------------------------------------
+BP Reading 1:                        138/88 mmHg    [Stage 1 HTN]    Normal: <120/80 mmHg
+BP Reading 2 (10 min later):         136/86 mmHg    [Stage 1 HTN]
+Average:                             137/87 mmHg
+
+KIDNEY FUNCTION
+----------------
+Serum Creatinine:                      1.1 mg/dL    [NORMAL]         Normal: 0.6–1.2 mg/dL
+Serum Urea:                           28 mg/dL      [NORMAL]         Normal: 15–45 mg/dL
+eGFR (CKD-EPI):                       72 mL/min    [NORMAL]         Normal: >60 mL/min
+Serum Potassium (K):                   4.1 mEq/L   [NORMAL]         Normal: 3.5–5.1 mEq/L
+Serum Sodium (Na):                   140 mEq/L     [NORMAL]         Normal: 136–145 mEq/L
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   224 mg/dL      [BORDERLINE]     Normal: <200 mg/dL
+LDL Cholesterol:                     142 mg/dL      [BORDERLINE]     Normal: <130 mg/dL
+HDL Cholesterol:                      44 mg/dL      [BORDERLINE LOW] Normal: >40 mg/dL (male)
+Triglycerides:                       188 mg/dL      [BORDERLINE]     Normal: <150 mg/dL
+
+GLUCOSE
+--------
+Fasting Blood Glucose:                94 mg/dL      [NORMAL]         Normal: 70–99 mg/dL
+HbA1c:                                 5.4 %        [NORMAL]         Normal: <5.7%
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                           14.8 g/dL    [NORMAL]          Normal: 13–17 g/dL (male)
+WBC Count:                             6,800 /µL   [NORMAL]          Normal: 4,000–11,000 /µL
+Platelet Count:                       264,000 /µL  [NORMAL]          Normal: 150,000–400,000 /µL
+
+URINE ANALYSIS
+---------------
+Urine Albumin:                       Trace         [BORDERLINE]     Normal: Negative
+Microalbuminuria:                     22 mg/24hr   [NORMAL]         Normal: <30 mg/24hr
+Urine Protein:                       Negative      [NORMAL]
+
+SECONDARY HTN SCREEN
+---------------------
+TSH:                                   2.4 mIU/L   [NORMAL]         Normal: 0.4–4.0 mIU/L
+Serum Aldosterone:                    12 ng/dL     [NORMAL]         Normal: 4–31 ng/dL (supine)
+Plasma Renin Activity:                 1.8 ng/mL/hr [NORMAL]        Normal: 0.6–4.3 ng/mL/hr
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Stage 1 Hypertension (ACC/AHA 2017: systolic 130–139 or diastolic 80–89 mmHg)
+- Borderline dyslipidemia — 10-year ASCVD risk: 6.8% (moderate)
+- No secondary cause identified
+- Early microalbuminuria (trace) — monitor
+
+DOCTOR'S NOTE:
+Lifestyle modifications first: DASH diet, reduce sodium to <1500mg/day, alcohol reduction, weight loss (BMI 28.2), aerobic exercise 150 min/week. Yoga: Shavasana, Nadi Shodhana, Sitali Pranayama shown to reduce systolic BP by 5–10 mmHg. Re-evaluate BP in 3 months. Pharmacotherapy (ACE inhibitor/ARB) only if BP remains ≥130/80 after 3 months lifestyle.
+
+Lab Signature: Dr. Mahesh Rao, MD (Internal Medicine), Kokilaben Hospital

@@ -9,25 +9,35 @@
 }
 
 /* Font-family variables (fonts loaded at runtime via the <link> in layout.tsx,
-   not next/font — keeps production builds offline-safe). Per-theme display fonts
-   override --font-display in themes.css. */
+   not next/font — keeps production builds offline-safe).
+   One professional UI face (Inter) + one mono (DM Mono). Legacy variable names
+   are kept but repointed to Inter so older stylesheets keep working. */
 :root {
-  --font-body: "Outfit", system-ui, sans-serif;
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-quicksand: "Quicksand", system-ui, sans-serif;
-  --font-newsreader: "Newsreader", Georgia, serif;
-  --font-lora: "Lora", Georgia, serif;
-  --font-dm: "DM Sans", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-quicksand: var(--font-sans);
+  --font-newsreader: var(--font-sans);
+  --font-lora: var(--font-sans);
+  --font-dm: var(--font-sans);
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-height: 100vh;
   overflow-x: hidden;
+  font-family: var(--font-body);
+  background: var(--c1);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  letter-spacing: -0.011em;
 }
 
 a {

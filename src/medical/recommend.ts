@@ -43,6 +43,10 @@ export type ElementOrganAnalysis = {
  * range if present, else built-in sex/age-aware ranges) — no LLM, no corpus,
  * always available and reproducible. The LLM/RAG path below is optional
  * enrichment only (set MEDICAL_LLM_ENRICH=1).
+ *
+ * RAG does NOT parse lab values or set High/Low flags — that is always
+ * deterministic (parseLabTableRows → interpretRow). Medical corpus retrieval
+ * only rephrases explanations after flags exist. See docs/report-reading-accuracy.md.
  * ────────────────────────────────────────────────────────────────────────── */
 
 function urgencyFor(status: LabStatus): "routine" | "soon" | "urgent" {

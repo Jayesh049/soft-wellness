@@ -378,3 +378,267 @@
     justify-self: start;
   }
 }
+
+/* ── Report top row: PDF input (left) + 4-section overview (right) ────────── */
+.report-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.report-input-col { min-width: 0; }
+.report-overview { min-width: 0; }
+.cr-overview-h {
+  font-family: var(--font-display), serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--txt);
+  margin-bottom: 10px;
+}
+.cr-ov-panel {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.cr-ov-panel.locked .cr-ov-card { opacity: 0.55; pointer-events: none; }
+.cr-ov-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--bdr);
+  background: linear-gradient(180deg, var(--gls), color-mix(in srgb, var(--c2, var(--gls)) 60%, transparent));
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: var(--txt);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cr-ov-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--acc);
+  box-shadow: var(--shadow-md, var(--shadow));
+}
+.cr-ov-card.feat {
+  border-color: color-mix(in srgb, var(--acc) 45%, var(--bdr));
+  background: linear-gradient(140deg, var(--acc-soft), var(--gls) 70%);
+}
+.cr-ov-emoji {
+  font-size: 26px;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--acc-soft);
+}
+.cr-ov-tx { display: flex; flex-direction: column; min-width: 0; }
+.cr-ov-title { font-size: 14px; font-weight: 700; color: var(--txt); line-height: 1.2; }
+.cr-ov-sub { font-size: 11.5px; color: var(--txt3); margin-top: 3px; }
+.cr-ov-arrow { margin-left: auto; color: var(--acc); font-size: 17px; font-weight: 700; transition: transform 0.15s ease; }
+.cr-ov-card:hover .cr-ov-arrow { transform: translateX(3px); }
+
+@media (max-width: 1080px) {
+  .report-top-grid { grid-template-columns: 1fr; }
+  .report-input-col { max-width: 560px; }
+}
+@media (max-width: 560px) { .cr-ov-panel { grid-template-columns: 1fr; } }
+
+/* ── Problems detected — flagged-only list with why + recognising source ──── */
+.cr-problems { margin-top: 14px; }
+.cr-problems-h {
+  font-family: var(--font-display), serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--risk-high);
+  margin: 2px 0 10px;
+}
+.cr-problem {
+  border: 1px solid color-mix(in srgb, var(--risk-high) 24%, var(--bdr));
+  border-radius: var(--r);
+  background: var(--gls);
+  box-shadow: var(--shadow-sm);
+  padding: 6px 8px 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.cr-problem .cr-row { cursor: default; }
+.cr-recognised {
+  margin-top: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--txt3);
+}
+.cr-noproblems {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: var(--r);
+  border: 1px solid color-mix(in srgb, var(--risk-low) 32%, var(--bdr));
+  background: color-mix(in srgb, var(--risk-low) 8%, transparent);
+  color: var(--txt2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ── Healing-foods nutrition card ─────────────────────────────────────────── */
+.nutri-card {
+  background: var(--gls);
+  border: 1px solid color-mix(in srgb, var(--risk-low) 30%, var(--bdr));
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 16px;
+  margin-top: 10px;
+}
+.nutri-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.nutri-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  margin: 12px 0 5px;
+}
+.nutri-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.nutri-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--risk-low) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--risk-low) 28%, transparent);
+  color: var(--txt);
+  cursor: default;
+}
+.nutri-chip .nutri-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+.nutri-chip.easy {
+  background: color-mix(in srgb, var(--risk-med) 12%, transparent);
+  border-color: color-mix(in srgb, var(--risk-med) 30%, transparent);
+}
+.nutri-note {
+  font-size: 11.5px;
+  color: var(--txt3);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.nutri-srcs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.nutri-srcs-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--txt3);
+}
+.nutri-src {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--bdr);
+  color: var(--txt3);
+}
+.nutri-classics {
+  margin-top: 10px;
+  border-top: 1px solid var(--bdr);
+  padding-top: 10px;
+}
+.nutri-classics-btn {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--acc);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.nutri-quote {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--txt);
+  background: var(--surface2);
+  border-left: 3px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+.nutri-quote-src {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--txt3);
+}
+.nutri-disclaimer {
+  font-size: 10.5px;
+  color: var(--txt3);
+  margin-top: 10px;
+  font-style: italic;
+}
+
+/* ── Per-element foods strip (under each marker row) ──────────────────────── */
+.el-foods {
+  padding: 8px 14px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--txt) 6%, transparent);
+}
+.el-foods.flag {
+  background: color-mix(in srgb, var(--risk-low) 6%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--risk-low) 45%, transparent);
+}
+.el-why {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--txt2, var(--txt));
+  margin-bottom: 8px;
+}
+.el-why-tag {
+  font-weight: 700;
+  color: var(--risk-high);
+}
+.el-foods-lbl {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  margin: 8px 0 5px;
+}
+.el-foods-lbl.ok {
+  display: inline-block;
+  margin: 0 8px 0 0;
+  color: var(--risk-low);
+  vertical-align: middle;
+}
+.el-foods-lbl.ok + .nutri-chiprow {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.el-foods-note {
+  font-size: 11px;
+  color: var(--txt3);
+  margin-top: 8px;
+  line-height: 1.5;
+}

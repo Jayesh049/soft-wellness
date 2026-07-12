@@ -15,7 +15,8 @@ export type ToolDef = {
     | "rag-web"
     | "manual-question"
     | "disease-ml"
-    | "ayurveda";
+    | "ayurveda"
+    | "assistant";
   diseaseSlug?: string;
   manualQuestionId?: "q2" | "q3" | "q4";
 };
@@ -453,6 +454,33 @@ const ragWebTools: ToolDef[] = [
   }
 ];
 
+const AskAssistantInputZod = z.object({
+  question: z.string().min(2).describe("A medical/educational question for the assistant."),
+  context: z.string().optional().describe("Optional extra context (e.g. a report excerpt).")
+});
+
+const assistantTools: ToolDef[] = [
+  {
+    name: "ask_medical_assistant",
+    title: "Ask the medical assistant (Claude Haiku / free LLM)",
+    description:
+      "Answers an educational medical question using the configured LLM. Prefers Claude (claude-haiku-4-5) " +
+      "when ANTHROPIC_API_KEY is set, else Groq/Gemini, else a safe templated fallback. Returns { provider, answer }. " +
+      "Educational only — not medical advice.",
+    inputZod: AskAssistantInputZod,
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "Your question." },
+        context: { type: "string", description: "Optional extra context." }
+      },
+      required: ["question"]
+    },
+    requiresFhirContext: false,
+    domain: "assistant"
+  }
+];
+
 const reportTools: ToolDef[] = [
   {
     name: "analyze_patient_report_pdf",
@@ -480,6 +508,7 @@ export const tools: ToolDef[] = [
   ...diseaseTools,
   ...carePlanTools,
   ...ayurvedaTools,
+  ...assistantTools,
   ...reportTools,
   ...diseaseMlTools,
   ...ragWebTools,

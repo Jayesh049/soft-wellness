@@ -352,7 +352,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "ldl",
         name: "LDL Cholesterol",
-        aliases: ["cholesterol - ldl", "ldl cholesterol", "low density lipoprotein"],
+        aliases: ["cholesterol - ldl", "ldl cholesterol", "ldl-c", "low density lipoprotein"],
         unit: "mg/dL",
         normalHigh: 100,
         normalText: "< 100 mg/dL",
@@ -367,7 +367,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "hdl",
         name: "HDL Cholesterol",
-        aliases: ["hdl", "hdl cholesterol", "high density lipoprotein"],
+        aliases: ["hdl", "hdl cholesterol", "hdl-c", "high density lipoprotein"],
         unit: "mg/dL",
         normalLow: 40,
         normalText: "> 40 mg/dL (higher is better)",
@@ -398,7 +398,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "total-cholesterol",
         name: "Total Cholesterol",
-        aliases: ["total cholesterol", "cholesterol total", "serum cholesterol"],
+        aliases: ["total cholesterol", "cholesterol total", "cholesterol, total", "serum cholesterol"],
         unit: "mg/dL",
         normalHigh: 200,
         normalText: "< 200 mg/dL",
@@ -1013,6 +1013,235 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Folate is essential for DNA synthesis and neural tube development. Deficiency causes megaloblastic anaemia and birth defects.",
         fixes: ["Low folate: folic acid 5 mg/day (prescription) or 400 mcg/day preventive", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy — start 3 months before conception"]
+      }
+    ]
+  },
+  {
+    organSlug: "reproductive",
+    organName: "Reproductive System",
+    bodyRegion: "lower-abdomen",
+    summary:
+      "Fertility markers — semen parameters (male) and reproductive hormones (female). For most semen parameters, HIGHER is healthier, so a value BELOW the WHO reference limit is flagged.",
+    elements: [
+      // ── Male / semen analysis (WHO 2021, 6th ed. lower reference limits) ──
+      {
+        key: "semen-volume",
+        name: "Semen Volume",
+        aliases: ["semen volume", "ejaculate volume", "volume (semen)", "seminal volume"],
+        unit: "mL",
+        normalLow: 1.4,
+        normalHigh: 6,
+        normalText: "1.4-6 mL",
+        whyNormalMatters:
+          "Volume reflects the seminal vesicle and prostate secretions that nourish and carry sperm. Too little can mean blockage or retrograde ejaculation.",
+        fixes: ["Stay well hydrated", "2-5 days of abstinence before the test for an accurate reading", "See a urologist/andrologist if persistently low"]
+      },
+      {
+        key: "sperm-concentration",
+        name: "Sperm Concentration",
+        aliases: ["sperm concentration", "sperm density", "concentration (million/ml)"],
+        unit: "million/mL",
+        normalLow: 16,
+        normalText: "≥ 16 million/mL",
+        whyNormalMatters:
+          "Concentration is how many sperm are packed into each millilitre. Below 16 million/mL (oligozoospermia) lowers the odds of natural conception.",
+        fixes: ["Avoid smoking, alcohol and heat (hot tubs, laptops on lap)", "Zinc, folate and antioxidant-rich diet", "Manage weight and treat varicocele/infection if present"]
+      },
+      {
+        key: "total-sperm-count",
+        name: "Total Sperm Count",
+        aliases: ["total sperm count", "total sperm number", "sperm count"],
+        unit: "million",
+        normalLow: 39,
+        normalText: "≥ 39 million/ejaculate",
+        whyNormalMatters:
+          "The total number of sperm in the whole ejaculate (concentration × volume). It captures overall sperm production by the testes.",
+        fixes: ["Same lifestyle steps as concentration", "Adequate sleep and stress control support hormone levels", "Retest after 3 months (a full sperm cycle)"]
+      },
+      {
+        key: "total-motility",
+        name: "Total Motility",
+        aliases: ["total motility", "total motility (pr-np)", "total motility (pr+np)", "motility total"],
+        unit: "%",
+        normalLow: 42,
+        normalText: "≥ 42%",
+        whyNormalMatters:
+          "The share of sperm that are moving at all. Low total motility (asthenozoospermia) means fewer sperm can travel toward the egg.",
+        fixes: ["Antioxidants (CoQ10, vitamin C/E) under guidance", "Avoid heat and toxins", "Treat any genital-tract infection"]
+      },
+      {
+        key: "progressive-motility",
+        name: "Progressive Motility (PR)",
+        aliases: ["progressive motility", "progressive motility (pr)", "pr motility", "rapid progressive"],
+        unit: "%",
+        normalLow: 30,
+        normalText: "≥ 30%",
+        whyNormalMatters:
+          "Sperm moving forward in a straight line — the movement that actually reaches and fertilises the egg. The most fertility-relevant motility measure.",
+        fixes: ["CoQ10 and L-carnitine may help (clinician-guided)", "Stop smoking/alcohol", "Regular moderate exercise"]
+      },
+      {
+        key: "non-progressive-motility",
+        name: "Non-Progressive Motility (NP)",
+        aliases: ["non progressive", "non progressive (np)", "non-progressive motility", "np motility"],
+        unit: "%",
+        normalText: "Informational",
+        whyNormalMatters: "Sperm that move but not forward. Reported for completeness; progressive motility is the fertility-relevant figure.",
+        fixes: []
+      },
+      {
+        key: "non-motile",
+        name: "Non-Motile Sperm",
+        aliases: ["non motile", "non-motile", "immotile"],
+        unit: "%",
+        normalText: "Informational",
+        whyNormalMatters: "The fraction not moving at all. A high proportion supports a diagnosis of asthenozoospermia.",
+        fixes: []
+      },
+      {
+        key: "sperm-morphology",
+        name: "Sperm Morphology (% Normal)",
+        aliases: ["sperm morphology", "morphology (% normal)", "morphology normal forms", "normal forms", "morphology"],
+        unit: "%",
+        normalLow: 4,
+        normalText: "≥ 4% normal forms",
+        whyNormalMatters:
+          "The percentage of normally shaped sperm (strict/Kruger criteria). Below 4% (teratozoospermia) reduces fertilising ability.",
+        fixes: ["Antioxidant-rich diet", "Avoid heat, smoking and environmental toxins", "Consider ICSI if trying assisted conception"]
+      },
+      {
+        key: "semen-round-cells",
+        name: "Round Cells (Semen)",
+        aliases: ["round cells", "round cell", "pus cells (semen)", "leukocytes (semen)"],
+        unit: "million/mL",
+        normalHigh: 1,
+        normalText: "< 1 million/mL",
+        whyNormalMatters:
+          "Round cells include white blood cells. Above 1 million/mL (leukocytospermia / pyospermia) suggests infection or inflammation harming sperm.",
+        fixes: ["See a doctor to check for genital-tract infection", "A course of antibiotics may be prescribed if infection is confirmed", "Antioxidants to counter oxidative stress"]
+      },
+      {
+        key: "semen-ph",
+        name: "Semen pH",
+        aliases: ["semen ph", "ph (semen)", "seminal ph"],
+        unit: "",
+        normalLow: 7.2,
+        normalHigh: 8,
+        normalText: "7.2-8.0",
+        whyNormalMatters: "Semen is mildly alkaline to protect sperm from the acidic vagina. Abnormal pH hints at gland or duct problems.",
+        fixes: ["Usually corrects once an underlying infection/blockage is treated", "Discuss persistent abnormalities with a urologist"]
+      },
+      // ── Female / fertility hormones (cycle-phase ranges noted; defaults = follicular) ──
+      {
+        key: "amh",
+        name: "AMH (Anti-Müllerian Hormone)",
+        aliases: ["amh", "anti-mullerian hormone", "anti mullerian hormone", "anti-müllerian hormone"],
+        unit: "ng/mL",
+        normalLow: 1,
+        normalHigh: 4,
+        normalText: "1.0-4.0 ng/mL (ovarian reserve; age-dependent)",
+        whyNormalMatters:
+          "AMH reflects the pool of eggs left (ovarian reserve). Low AMH suggests diminished reserve; very high can indicate PCOS.",
+        fixes: ["AMH mostly reflects biology/age and can't be raised much", "If low and planning a family, discuss timing/fertility preservation early", "Overall health, no smoking, healthy weight support ovarian function"]
+      },
+      {
+        key: "fsh",
+        name: "FSH (Follicle-Stimulating Hormone)",
+        aliases: ["fsh", "follicle stimulating hormone", "follicle-stimulating hormone"],
+        unit: "mIU/mL",
+        normalLow: 3.5,
+        normalHigh: 12.5,
+        normalText: "3.5-12.5 mIU/mL (follicular); ovulation 4.7-21.5; luteal 1.7-7.7; post-menopausal 25.8-134.8",
+        variants: [
+          { sex: "F", low: 3.5, high: 12.5, text: "3.5-12.5 mIU/mL (follicular phase)" },
+          { sex: "M", low: 1.5, high: 12.4, text: "1.5-12.4 mIU/mL (adult male)" }
+        ],
+        whyNormalMatters:
+          "FSH drives follicle growth. High FSH (esp. day 2-4) signals the ovaries are working harder — a sign of low ovarian reserve.",
+        fixes: ["Interpretation depends on cycle day — test on day 2-4", "High FSH: discuss ovarian reserve with a fertility specialist", "Treat thyroid/prolactin issues that disturb the axis"]
+      },
+      {
+        key: "lh",
+        name: "LH (Luteinising Hormone)",
+        aliases: ["lh", "luteinizing hormone", "luteinising hormone"],
+        unit: "mIU/mL",
+        normalLow: 2.4,
+        normalHigh: 12.6,
+        normalText: "2.4-12.6 mIU/mL (follicular); mid-cycle surge 14-95.6; luteal 1-11.4",
+        variants: [
+          { sex: "F", low: 2.4, high: 12.6, text: "2.4-12.6 mIU/mL (follicular phase)" },
+          { sex: "M", low: 1.7, high: 8.6, text: "1.7-8.6 mIU/mL (adult male)" }
+        ],
+        whyNormalMatters:
+          "LH triggers ovulation. A high LH:FSH ratio (>2) with irregular cycles is a classic PCOS pattern.",
+        fixes: ["Test on the right cycle day for meaning", "PCOS pattern: weight, diet and a specialist review", "Treat underlying thyroid/prolactin problems"]
+      },
+      {
+        key: "estradiol",
+        name: "Estradiol (E2)",
+        aliases: ["estradiol", "oestradiol", "estradiol (e2)", "e2", "serum estradiol"],
+        unit: "pg/mL",
+        normalLow: 12.5,
+        normalHigh: 166,
+        normalText: "12.5-166 pg/mL (follicular); mid-cycle 85.8-498; luteal 43.8-211",
+        variants: [{ sex: "F", low: 12.5, high: 166, text: "12.5-166 pg/mL (follicular phase)" }],
+        whyNormalMatters:
+          "Estradiol is made by growing follicles and prepares the uterine lining. Levels track follicle development across the cycle.",
+        fixes: ["Interpret with cycle day and FSH together", "Discuss abnormal levels with a fertility specialist", "Support with healthy weight and no smoking"]
+      },
+      {
+        key: "progesterone",
+        name: "Progesterone",
+        aliases: ["progesterone", "serum progesterone", "prog"],
+        unit: "ng/mL",
+        normalLow: 0.1,
+        normalHigh: 25,
+        normalText: "Follicular 0.1-0.9; luteal 1.8-23.9 ng/mL (a mid-luteal value >3 suggests ovulation)",
+        variants: [{ sex: "F", low: 0.1, high: 25, text: "phase-dependent (mid-luteal >3 ng/mL suggests ovulation)" }],
+        whyNormalMatters:
+          "Progesterone from the corpus luteum sustains the uterine lining after ovulation. A mid-luteal (day-21) value >3 ng/mL confirms ovulation.",
+        fixes: ["Time the test to ~7 days after ovulation", "Low mid-luteal value: discuss ovulation support with a specialist", "Manage stress and thyroid health"]
+      },
+      {
+        key: "prolactin",
+        name: "Prolactin",
+        aliases: ["prolactin", "prl", "serum prolactin"],
+        unit: "ng/mL",
+        normalLow: 4.8,
+        normalHigh: 23.3,
+        normalText: "4.8-23.3 ng/mL (non-pregnant female)",
+        whyNormalMatters:
+          "High prolactin (hyperprolactinemia) suppresses ovulation and can cause irregular periods and infertility.",
+        fixes: ["Recheck fasting and rested (stress raises prolactin)", "High levels: check for medication cause or pituitary adenoma", "Dopamine-agonist medication is very effective when treatment is needed"]
+      },
+      {
+        key: "testosterone",
+        name: "Testosterone (Total)",
+        aliases: ["testosterone", "total testosterone", "serum testosterone"],
+        unit: "ng/dL",
+        normalLow: 15,
+        normalHigh: 70,
+        normalText: "Female 15-70 ng/dL; adult male 280-1100 ng/dL",
+        variants: [
+          { sex: "F", low: 15, high: 70, text: "15-70 ng/dL (female)" },
+          { sex: "M", low: 280, high: 1100, text: "280-1100 ng/dL (adult male)" }
+        ],
+        whyNormalMatters:
+          "In women, high testosterone drives PCOS symptoms (irregular cycles, acne, excess hair). In men, low testosterone impairs sperm production and libido.",
+        fixes: ["Women with high levels: evaluate for PCOS (weight, diet, specialist)", "Men with low levels: check LH/FSH and see an endocrinologist", "Sleep, exercise and healthy weight support balance"]
+      },
+      {
+        key: "dheas",
+        name: "DHEA-S",
+        aliases: ["dheas", "dhea-s", "dhea sulfate", "dehydroepiandrosterone sulfate"],
+        unit: "µg/dL",
+        normalLow: 35,
+        normalHigh: 430,
+        normalText: "35-430 µg/dL (female, age-dependent)",
+        variants: [{ sex: "F", low: 35, high: 430, text: "35-430 µg/dL (adult female)" }],
+        whyNormalMatters:
+          "DHEA-S is an adrenal androgen. High levels in women point to an adrenal source of excess androgen (part of the PCOS/hyperandrogenism work-up).",
+        fixes: ["High levels: evaluate adrenal vs ovarian source with a specialist", "Manage insulin resistance and weight", "Follow endocrinology guidance"]
       }
     ]
   }

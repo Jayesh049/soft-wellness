@@ -1,0 +1,97 @@
+# Report reading accuracy — lawful path to “100% on gold”
+
+This document defines how we measure Report Analyzer accuracy, what data is
+allowed, and how RAG fits (and does **not** fit) the reading pipeline.
+
+## Hard refusal: no PHI scraping
+
+**Do not** auto-download, scrape, or bulk-collect real hospital/clinic patient
+reports from the open internet. That material is typically protected health
+information (PHI) and collecting it without a lawful agreement is illegal and
+unethical.
+
+Lawful sources used by this repo:
+
+| Source | Command / location | Role |
+|--------|--------------------|------|
+| Hugging Face **NidaanKosha** (de-identified structured labs) | `npm run train:report:download` → `data/report/` | Real lab-name / LOINC diversity for lexicon + organ aggregates |
+| Synthetic labeled gold | `npm run report:gen-corpus` → `data/report-corpus/` | Measurable extraction / flag / disease metrics |
+| Your own consented PDFs (clinic BAA / IRB) | You upload; annotate into `data/report-gold/` (optional) | Real layout hold-out only when labels exist |
+| Public de-id PDF benchmarks (e.g. John Snow Labs) | Manual clone — see `ml/scripts/report_corpus_config.json` | OCR/layout stress tests only |
+
+## Pipeline (accuracy path is deterministic)
+
+```
+PDF/text → pdfText (+ OCR if text sparse)
+        → parseLabTableRows
+        → matchLabRowToElement (lexicon / aliases)
+        → interpretRow (High / Low / Normal)
+        → inferDiseasesFromLabs + keyword detect (separate metric)
+        → optional medical RAG prose (explanations only)
+```
+
+**RAG does not decide values, flags, or disease slugs.** Medical corpus retrieval
+(`analyzeElementsWithMedicalCorpus`, `MEDICAL_LLM_ENRICH=1`) only enriches
+wording after deterministic flags exist. Pouring unlabeled PDFs into `RagChunk`
+will not improve CBC row recall.
+
+## What “100%” means here
+
+| Claim | Policy |
+|-------|--------|
+| **100% on held-out gold** for value extraction + High/Low/Normal | Engineering gate — fix every miss; CI can block regression |
+| Disease inference precision / recall | Reported **separately**; precision-first thresholds apply |
+| 100% forever on any unknown real-world PDF | **Not claimed** — open-world layout entropy |
+
+Product / docs wording should say: *“100% on labeled eval corpus (date, N=…, split=holdout)”*, not *“100% on any report.”*
+
+## Metrics (run locally)
+
+```bash
+npm run report:gen-corpus -- 10000   # size; default 1000; reproducible PRNG
+npm run report:score                 # prints + writes data/report-corpus/baselines.json
+npm run report:score:gate            # fails CI if holdout extraction/flags below gate
+npm run test:report-accuracy         # unit asserts on fixtures
+```
+
+**Latest holdout gate (synthetic gold, N=10 000, 20% holdout):** value extraction **100%**, flag accuracy **100%**, semen/female element recognition **100%** on all domains. Disease inference precision/recall are reported separately in `baselines.json` (not part of the extraction/flags gate).
+
+`report:score` reports per domain:
+
+1. **Value extraction** — ground-truth numeric value found in parsed rows  
+2. **Element recognition** — row mapped to the correct organ-panel key  
+3. **Flag accuracy** — High/Low/Normal via `interpretRow`  
+4. **Blood disease inference** — precision / recall (secondary)
+
+Train vs **holdout** folds are scored separately. Tune aliases/parsers only against
+train; use holdout as the honesty gate.
+
+## Closing the gap (loop)
+
+1. Score → triage misses by layout / test name  
+2. Patch lexicon, `parseLabTableRows`, `parseReferenceRange`, or OCR  
+3. Align disease gold with guideline thresholds (not every mild lab “H”)  
+4. Re-score until holdout extraction + flags meet the gate  
+5. Train medical RAG (`db:download-medical` / `db:train-medical`) only for explanations  
+
+## Scale “real” structured data (10k docs)
+
+```bash
+# Default maxReports in ml/scripts/report_corpus_config.json is 10000
+set CORPUS_MAX_REPORTS=10000
+npm run train:report:download
+```
+
+`train:report:download` downloads HF rows, builds `corpus-index.json` / organ aggregates,
+and **inserts every document into Postgres** (`ReportCorpusBatch`, `ReportCorpusDocument`,
+`ReportCorpusRow`). Re-running replaces the prior batch for the same dataset.
+
+To ingest an existing `rows.jsonl` without re-downloading:
+
+```bash
+npm run train:report:corpus
+npm run train:report:db
+```
+
+This strengthens lexicon/aggregates. It is **not** a substitute for the labeled
+synthetic gold harness above.

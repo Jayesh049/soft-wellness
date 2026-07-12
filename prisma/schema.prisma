@@ -265,6 +265,9 @@ model PlatformUser {
   totpSecret       String?
   twoFactorEnabled Boolean  @default(false)
   createdAt        DateTime @default(now())
+  availability     String   @default("ONLINE")
+  notifPrefs       Json?
+  notifications Notification[]
   doctor       PlatformDoctor?
   patient      PlatformPatient?
   posts        DiseasePost[]
@@ -282,6 +285,21 @@ model PlatformUser {
   reviewDecisions RatingValidationRun[] @relation("RatingReviewedBy")
 
   @@map("PlatformUser")
+}
+
+model Notification {
+  id        String       @id @default(cuid())
+  userId    String
+  user      PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?      @db.Text
+  link      String?
+  read      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
 }
 
 model PlatformDoctor {
@@ -387,6 +405,10 @@ model PlatformTip {
   reply      DoctorReply? @relation(fields: [replyId], references: [id], onDelete: SetNull)
   amount     Int
   note       String?
+  status         String   @default("PAID")
+  currency       String   @default("INR")
+  gatewayOrderId String?
+  gatewayPaymentId String?
   createdAt  DateTime     @default(now())
 
   @@index([receiverId])
@@ -400,6 +422,8 @@ model Consultation {
   user2     PlatformUser      @relation("ConsultUser2", fields: [user2Id], references: [id], onDelete: Cascade)
   messages  ConsultMessage[]
   status    ConsultationStatus @default(REQUESTED)
+  notes     String?           @db.Text
+  closedAt  DateTime?
   requestedById String?
   requestPostId String?
   requestReplyId String?
@@ -545,4 +569,51 @@ model MedicalDoctor {
   @@index([specialty])
   @@index([rating])
   @@map("MedicalDoctor")
+}
+
+// ── Lawful de-identified lab report corpus (NidaanKosha etc.) ─────────────────
+
+/// One import batch from `npm run train:report:download` (+ DB ingest).
+model ReportCorpusBatch {
+  id              String                 @id @default(cuid())
+  dataset         String
+  maxReports      Int
+  uniqueDocuments Int
+  rowsWritten     Int
+  importedAt      DateTime               @default(now())
+  documents       ReportCorpusDocument[]
+
+  @@index([dataset, importedAt])
+  @@map("ReportCorpusBatch")
+}
+
+/// One de-identified lab report (`document_id` from Hugging Face).
+model ReportCorpusDocument {
+  documentId     String            @id
+  batchId        String
+  batch          ReportCorpusBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  testCount      Int               @default(0)
+  organsWithData String[]          @default([])
+  rows           ReportCorpusRow[]
+  updatedAt      DateTime          @default(now()) @updatedAt
+
+  @@index([batchId])
+  @@map("ReportCorpusDocument")
+}
+
+/// Single structured lab row belonging to a corpus document.
+model ReportCorpusRow {
+  id         String               @id @default(cuid())
+  documentId String
+  document   ReportCorpusDocument @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
+  testName   String
+  value      Float
+  unit       String               @default("")
+  loinc      String               @default("")
+  elementKey String?
+  organSlug  String?
+
+  @@index([documentId])
+  @@index([elementKey])
+  @@map("ReportCorpusRow")
 }

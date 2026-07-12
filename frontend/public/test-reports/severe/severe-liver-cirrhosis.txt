@@ -1,0 +1,64 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Mohan Das | Age: 54 | Gender: Male
+Report Date: 2026-06-06 | Lab: AIIMS Diagnostics, New Delhi
+
+===========================================================
+LIVER FUNCTION PANEL — DECOMPENSATED CIRRHOSIS
+===========================================================
+
+LIVER FUNCTION TESTS (LFT)
+----------------------------
+SGPT (ALT):                          248 U/L        [CRITICAL HIGH]  Normal: 7–56 U/L
+SGOT (AST):                          312 U/L        [CRITICAL HIGH]  Normal: 10–40 U/L
+Alkaline Phosphatase (ALP):          520 U/L        [CRITICAL HIGH]  Normal: 44–147 U/L
+Gamma-GT (GGT):                      680 U/L        [CRITICAL HIGH]  Normal: 9–48 U/L
+Total Bilirubin:                      14.8 mg/dL    [CRITICAL HIGH]  Normal: 0.2–1.2 mg/dL
+Direct Bilirubin:                      9.6 mg/dL    [CRITICAL HIGH]  Normal: 0.0–0.4 mg/dL
+Indirect Bilirubin:                    5.2 mg/dL    [HIGH]           Normal: 0.2–0.8 mg/dL
+Total Protein:                         4.2 g/dL     [CRITICAL LOW]   Normal: 6.3–8.2 g/dL
+Serum Albumin:                         1.8 g/dL     [CRITICAL LOW]   Normal: 3.5–5.0 g/dL
+Serum Globulin:                        2.4 g/dL     [NORMAL]
+A/G Ratio:                             0.75          [LOW]            Normal: 1.1–2.5
+
+COAGULATION PROFILE
+--------------------
+PT (Prothrombin Time):                32 seconds    [CRITICAL HIGH]  Normal: 11–14 sec
+PT-INR:                                2.9           [CRITICAL HIGH]  Normal: 0.8–1.1
+APTT:                                 68 seconds    [CRITICAL HIGH]  Normal: 25–35 sec
+Fibrinogen:                           98 mg/dL      [CRITICAL LOW]   Normal: 200–400 mg/dL
+
+COMPLETE BLOOD COUNT
+---------------------
+Hemoglobin:                            8.2 g/dL     [CRITICAL LOW]   Normal: 13–17 g/dL
+WBC Count:                             2,400 /µL    [CRITICAL LOW]   Normal: 4,000–11,000 /µL
+Platelet Count:                       44,000 /µL    [CRITICAL LOW]   Normal: 150,000–400,000 /µL
+RDW-CV:                               18.4 %        [HIGH]           Normal: 11.5–14.5%
+
+METABOLIC / OTHER
+------------------
+Serum Ammonia:                        148 µg/dL     [CRITICAL HIGH]  Normal: 15–45 µg/dL
+Serum Sodium (Na):                   126 mEq/L      [CRITICAL LOW]   Normal: 136–145 mEq/L
+Serum Potassium (K):                   3.0 mEq/L    [LOW]            Normal: 3.5–5.1 mEq/L
+AFP (Alpha-fetoprotein):             1240 ng/mL     [CRITICAL HIGH]  Normal: <10 ng/mL
+Serum Ferritin:                      2840 ng/mL     [CRITICAL HIGH]  Normal: 12–300 ng/mL
+
+HEPATITIS SEROLOGY
+-------------------
+HBsAg:                               REACTIVE       [POSITIVE]
+Anti-HBc IgG:                        Reactive       [POSITIVE]
+HBV DNA (Viral Load):               2.4 × 10^7 IU/mL [VERY HIGH]
+Anti-HCV:                            Non-reactive   [NEGATIVE]
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Decompensated Liver Cirrhosis (Child-Pugh Class C)
+- Hepatitis B-related end-stage liver disease
+- Hepatic encephalopathy (ammonia 148)
+- Coagulopathy — INR 2.9, high bleeding risk
+- Thrombocytopenia (platelets 44,000)
+- Hyponatremia — dilutional
+- Elevated AFP — hepatocellular carcinoma cannot be excluded; urgent MRI abdomen
+
+DOCTOR'S NOTE:
+Immediate hepatology consult. Liver transplant evaluation initiated. Lactulose for encephalopathy. Avoid NSAIDs. Fresh frozen plasma (FFP) before any invasive procedure. Restrict sodium and protein carefully. Ultrasound-guided ascites tap if needed.
+
+Lab Signature: Dr. Sanjay Mehta, MD (Hepatology), AIIMS New Delhi

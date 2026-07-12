@@ -1,0 +1,68 @@
+/* ============================================================================
+   aa-system.css — Agents Assemble component design system (from MCPUI2 export),
+   re-themed via design tokens so it tracks the active theme. Reusable app-wide;
+   used by the Care pages (Foods / Elements / Yoga).
+   ========================================================================== */
+
+.aa-wrap { max-width: 1080px; margin: 0 auto; padding: 26px 30px 60px; }
+
+/* page head */
+.aa-pagehead { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 8px; }
+.aa-pagehead h2 { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: -.01em; color: var(--txt); font-family: var(--font-display), "Outfit", system-ui, sans-serif; }
+.aa-pagehead .sub { margin: 5px 0 0; font-size: 13.5px; color: var(--txt2); max-width: 640px; line-height: 1.55; }
+.aa-tags { display: flex; flex-direction: column; gap: 9px; align-items: flex-end; }
+.aa-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--bdr2); background: var(--c3); color: var(--txt2); white-space: nowrap; }
+.aa-pill .em { font-size: 13px; }
+.aa-pill.amber { color: var(--acc2); border-color: color-mix(in srgb, var(--acc2) 40%, transparent); background: color-mix(in srgb, var(--acc2) 7%, transparent); }
+
+/* cards */
+.aa-card { background: linear-gradient(180deg, var(--c3), var(--c2)); border: 1px solid var(--bdr); border-radius: 18px; padding: 22px; margin-top: 18px; }
+.aa-card-h { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; margin-bottom: 16px; color: var(--txt); }
+.aa-card-h .em { font-size: 19px; }
+.aa-sectlbl { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--txt3); font-weight: 700; margin: 0 0 10px; }
+
+/* chips */
+.aa-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.aa-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; border: 1px solid var(--bdr2); background: var(--surface2); color: var(--txt); cursor: default; }
+.aa-chip .em { font-size: 15px; }
+.aa-chip.good { border-color: color-mix(in srgb, var(--risk-low) 40%, transparent); background: color-mix(in srgb, var(--risk-low) 8%, transparent); color: color-mix(in srgb, var(--risk-low) 70%, var(--txt)); }
+.aa-chip.avoid { border-color: color-mix(in srgb, var(--risk-high) 35%, transparent); background: color-mix(in srgb, var(--risk-high) 7%, transparent); color: color-mix(in srgb, var(--risk-high) 70%, var(--txt)); }
+.aa-chip.src { padding: 5px 11px; font-size: 11.5px; color: var(--txt3); background: transparent; border-color: var(--bdr); }
+
+.aa-note { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--txt2); margin: 14px 0 4px; font-style: italic; }
+.aa-srcs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.aa-srcs .lbl { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--txt3); font-weight: 700; margin-right: 4px; }
+
+/* risk chips */
+.aa-risks { display: flex; flex-wrap: wrap; gap: 11px; }
+.aa-risk { display: inline-flex; align-items: center; gap: 9px; padding: 9px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; border: 1px solid; cursor: pointer; transition: .14s; }
+.aa-risk b { font-weight: 800; }
+.aa-risk.hi { border-color: color-mix(in srgb, var(--risk-high) 50%, transparent); background: color-mix(in srgb, var(--risk-high) 8%, transparent); color: color-mix(in srgb, var(--risk-high) 65%, var(--txt)); }
+.aa-risk.md { border-color: color-mix(in srgb, var(--acc2) 50%, transparent); background: color-mix(in srgb, var(--acc2) 8%, transparent); color: color-mix(in srgb, var(--acc2) 65%, var(--txt)); }
+.aa-risk:hover { filter: brightness(1.12); }
+
+/* buttons */
+.aa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border-radius: 13px; border: 0; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: .15s; }
+.aa-btn-pri { background: var(--grad); color: var(--on-acc); box-shadow: 0 14px 30px -16px var(--acc); }
+.aa-btn-pri:hover { filter: brightness(1.06); }
+.aa-btn-ghost { background: var(--surface2); color: var(--txt); border: 1px solid var(--bdr2); }
+.aa-btn-ghost:hover { border-color: var(--acc3); color: color-mix(in srgb, var(--acc) 60%, var(--txt)); }
+
+.aa-cardlink { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--acc); margin-top: 16px; cursor: pointer; }
+.aa-cardlink:hover { gap: 9px; }
+.aa-disc { font-size: 12px; color: var(--txt3); font-style: italic; margin-top: 14px; }
+
+.aa-fab { position: fixed; right: 26px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--c3); border: 1px solid var(--bdr2); color: var(--acc); font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 34px -16px #000; z-index: 40; }
+.aa-fab:hover { border-color: var(--acc); }
+
+/* care-page back link + jump bar (shared by Foods/Yoga/Elements) */
+.cp-back { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--acc); margin-bottom: 14px; cursor: pointer; }
+.cp-jump { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 4px; }
+.cp-jump a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; border: 1px solid var(--bdr2); background: var(--surface2); color: var(--txt2); cursor: pointer; }
+.cp-jump a:hover { border-color: var(--acc3); color: color-mix(in srgb, var(--acc) 60%, var(--txt)); }
+
+@media (max-width: 760px) {
+  .aa-wrap { padding: 18px 16px 48px; }
+  .aa-pagehead { flex-direction: column; }
+  .aa-tags { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+}

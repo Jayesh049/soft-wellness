@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Affirmation, CarePlan, Doctor } from "../../lib/types";
+import { Icon } from "../ui/Icon";
 
 const INTENSITY_CLASS: Record<string, string> = {
   low: "it-l",
@@ -10,18 +11,18 @@ const INTENSITY_CLASS: Record<string, string> = {
 };
 
 const AFFIRMATION_ICON: Record<string, string> = {
-  presence: "✦",
-  agency: "◈",
-  support: "⬡",
-  compassion: "♡",
-  hope: "◎",
-  rest: "◌",
-  trust: "✧",
-  celebration: "◆"
+  presence: "ti-eye",
+  agency: "ti-bolt",
+  support: "ti-heart-handshake",
+  compassion: "ti-heart",
+  hope: "ti-sunrise",
+  rest: "ti-moon",
+  trust: "ti-shield-check",
+  celebration: "ti-confetti"
 };
 
 function affirmationIcon(theme: string): string {
-  return AFFIRMATION_ICON[theme.toLowerCase()] ?? "◇";
+  return AFFIRMATION_ICON[theme.toLowerCase()] ?? "ti-sparkles";
 }
 
 export function StunningCarePlan({ plan }: { plan: CarePlan }) {
@@ -54,7 +55,7 @@ export function StunningCarePlan({ plan }: { plan: CarePlan }) {
             </div>
             <div className="hs-c">
               <div className="hs-v" style={{ fontSize: 14, color: "var(--acc)" }}>
-                ↻ Daily
+                <Icon name="ti-refresh" /> Daily
               </div>
               <div className="hs-l">Plan refresh</div>
             </div>
@@ -69,10 +70,10 @@ export function StunningCarePlan({ plan }: { plan: CarePlan }) {
         <div className="car">
           {plan.exercises.map((e) => (
             <div key={e.name} className="fc">
-              <div className="fc-icon">🏃</div>
+              <div className="fc-icon"><Icon name="ti-run" /></div>
               <div className="fc-t">{e.name}</div>
               <div className="fc-b">{e.description}</div>
-              <div className="fc-f">⏱ {e.frequency}</div>
+              <div className="fc-f"><Icon name="ti-clock" /> {e.frequency}</div>
               <span className={`itag ${INTENSITY_CLASS[e.intensity] ?? "it-l"}`}>{e.intensity}</span>
             </div>
           ))}
@@ -86,14 +87,14 @@ export function StunningCarePlan({ plan }: { plan: CarePlan }) {
         <div className="car">
           {plan.topDoctors.map((d, i) => (
             <button key={d.name} type="button" className="doc-c" onClick={() => setDoctorIdx(i)}>
-              <div className="doc-av">👨‍⚕️</div>
+              <div className="doc-av"><Icon name="ti-user-heart" /></div>
               <div className="doc-n">{d.name}</div>
               <div className="doc-sp">{d.specialty}</div>
               <div className="doc-h">
                 {d.hospital.name} · {d.hospital.city}
               </div>
-              <span className="doc-xp">⭐ {d.yearsOfExperience} yrs</span>
-              <span className="doc-btn">View full profile →</span>
+              <span className="doc-xp"><Icon name="ti-star" /> {d.yearsOfExperience} yrs</span>
+              <span className="doc-btn">View full profile <Icon name="ti-arrow-right" /></span>
             </button>
           ))}
         </div>
@@ -107,7 +108,7 @@ export function StunningCarePlan({ plan }: { plan: CarePlan }) {
           {plan.affirmations.map((a: Affirmation) => (
             <div key={a.theme + a.statement} className="aff-c">
               <div className="aff-th">
-                {affirmationIcon(a.theme)} {a.theme}
+                <Icon name={affirmationIcon(a.theme)} /> {a.theme}
               </div>
               <p className="aff-q">&ldquo;{a.statement}&rdquo;</p>
             </div>
@@ -135,7 +136,7 @@ function DoctorModal({ doctor, onClose }: { doctor: Doctor; onClose: () => void 
         <div className="mo-h">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div className="doc-av" style={{ width: 44, height: 44, fontSize: 20 }}>
-              👨‍⚕️
+              <Icon name="ti-user-heart" />
             </div>
             <div>
               <div
@@ -226,7 +227,7 @@ function DoctorModal({ doctor, onClose }: { doctor: Doctor; onClose: () => void 
                   <td>
                     <div className="med-nm">{m.name}</div>
                     {m.cautions.length > 0 ? (
-                      <div className="med-cau">⚠ {m.cautions.join(", ")}</div>
+                      <div className="med-cau"><Icon name="ti-alert-triangle" /> {m.cautions.join(", ")}</div>
                     ) : null}
                   </td>
                   <td>

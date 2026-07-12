@@ -3,6 +3,7 @@
 import type { OrganReportEntry } from "../../lib/types";
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
+import { ElementFoods } from "../report/ElementFoods";
 
 type Props = {
   organ: OrganReportEntry;
@@ -38,6 +39,7 @@ function ElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
           ))}
         </div>
       </div>
+      <ElementFoods elementKey={el.key} status={el.status} />
     </div>
   );
 }

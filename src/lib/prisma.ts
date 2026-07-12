@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
 /** Bump when PlatformPatient / platform schema changes (forces new client after `prisma generate`). */
-const PRISMA_CLIENT_VERSION = "20260524-platform-patient-languages";
+const PRISMA_CLIENT_VERSION = "20260708-report-corpus-db";
 
 type PrismaGlobal = {
   prisma?: PrismaClient;

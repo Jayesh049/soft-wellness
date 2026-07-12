@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agents Assemble · Report Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="aa-theme.css" />
+<style>
+/* upload state */
+.ra-drop{margin-top:22px;border:1.5px dashed var(--border2);border-radius:20px;background:linear-gradient(180deg,var(--panel),var(--bg2));
+  padding:46px 30px;text-align:center;transition:.18s}
+.ra-drop.hot{border-color:var(--teal);background:var(--panel3)}
+.ra-drop .ic{font-size:46px;margin-bottom:14px}
+.ra-drop h3{margin:0 0 6px;font-size:20px;font-weight:600}
+.ra-drop p{margin:0 0 20px;font-size:13.5px;color:var(--soft)}
+.ra-drop .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ra-samples{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.ra-sample{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--panel2);font-size:12.5px;color:var(--soft);cursor:pointer}
+.ra-sample:hover{border-color:var(--teal-deep);color:#bff0e8}
+.ra-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-top:22px}
+.ra-cat{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:16px}
+.ra-cat .em{font-size:22px}
+.ra-cat b{display:block;font-size:15px;margin-top:8px}
+.ra-cat span{font-size:12px;color:var(--soft)}
+
+/* analyzing */
+.ra-analyze{margin-top:30px;text-align:center;padding:40px}
+.ra-ring{width:84px;height:84px;border-radius:50%;margin:0 auto 22px;border:5px solid rgba(52,211,191,.16);border-top-color:var(--teal);animation:raspin .8s linear infinite}
+@keyframes raspin{to{transform:rotate(360deg)}}
+.ra-steps{max-width:380px;margin:18px auto 0;display:flex;flex-direction:column;gap:11px;text-align:left}
+.ra-st{display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--mute);transition:.2s}
+.ra-st.on{color:var(--text)}
+.ra-st.done{color:var(--good)}
+.ra-st .dot{width:20px;height:20px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:11px;flex:none}
+
+/* results */
+.ra-res-band{display:flex;align-items:center;gap:16px;margin-top:22px;padding:20px 24px;border-radius:18px;
+  background:linear-gradient(100deg,rgba(232,183,101,.12),var(--panel));border:1px solid rgba(232,183,101,.3)}
+.ra-res-band .big{font-size:42px}
+.ra-res-band h3{margin:0;font-size:20px;font-weight:600}
+.ra-res-band p{margin:3px 0 0;font-size:13px;color:var(--soft)}
+.ra-stat3{margin-left:auto;display:flex;gap:26px;text-align:center}
+.ra-stat3 b{display:block;font-size:26px;font-weight:700}
+.ra-stat3 span{font-size:11px;color:var(--soft)}
+.ra-conds{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:18px}
+.ra-cond{display:flex;align-items:center;gap:13px;padding:15px 17px;border-radius:15px;background:var(--panel);border:1px solid var(--border)}
+.ra-cond .em{font-size:26px}
+.ra-cond b{font-size:15px}
+.ra-cond span{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.ra-cond .rs{margin-left:auto;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:999px}
+.ra-cond .rs.hi{color:#f3a9a8;background:rgba(239,125,123,.14)}
+.ra-cond .rs.md{color:#eccb8e;background:rgba(232,183,101,.14)}
+
+.ra-next-h{margin:34px 0 4px;font-size:19px;font-weight:600}
+.ra-next-s{margin:0 0 16px;font-size:13px;color:var(--soft)}
+.ra-paths{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ra-path{display:block;background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--border);border-radius:18px;padding:22px;cursor:pointer;transition:.16s}
+.ra-path:hover{border-color:var(--teal-deep);transform:translateY(-3px)}
+.ra-path .em{font-size:30px}
+.ra-path h4{margin:13px 0 6px;font-size:17px;font-weight:600}
+.ra-path p{margin:0;font-size:12.5px;color:var(--soft);line-height:1.5}
+.ra-path .go{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--teal);margin-top:14px}
+.ra-redo{display:inline-flex;align-items:center;gap:7px;margin-top:26px;font-size:12.5px;color:var(--mute);cursor:pointer}
+.ra-redo:hover{color:var(--soft)}
+@media(max-width:1080px){.aa{grid-template-columns:1fr}.aa-side{display:none}.ra-cats,.ra-paths{grid-template-columns:1fr 1fr}.ra-conds{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="js/hub-icons.jsx"></script>
+<script type="text/babel" src="js/aa-shell.jsx"></script>
+<script type="text/babel" src="js/aa-data.jsx"></script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const { AASidebar, AATopBar, Icon } = window;
+const { REPORT, CONDITIONS } = window;
+
+const STEPS = ['Extracting text & tables (OCR)', 'Mapping 76 lab elements', 'Running 10 organ panels', 'Scoring 20 disease pipelines', 'Compiling care recommendations'];
+
+function Upload({ onStart }) {
+  const [hot, setHot] = useState(false);
+  return (
+    <div className="aa-wrap">
+      <div className="aa-pagehead">
+        <div>
+          <h2>Report Analyzer</h2>
+          <p className="sub">Upload a lab report (PDF/image). We parse every element, run the organ panels and disease pipelines, then build your personalised care plan.</p>
+        </div>
+        <div className="aa-tags"><span className="aa-pill">🔒 No PHI stored</span><span className="aa-pill amber">🤖 MCP pipelines</span></div>
+      </div>
+      <div className={'ra-drop' + (hot ? ' hot' : '')}
+        onDragOver={e => { e.preventDefault(); setHot(true); }}
+        onDragLeave={() => setHot(false)}
+        onDrop={e => { e.preventDefault(); setHot(false); onStart(); }}>
+        <div className="ic">📄</div>
+        <h3>Drop your report here</h3>
+        <p>PDF, JPG or PNG · lab report, scan summary or discharge note</p>
+        <div className="row">
+          <button className="aa-btn aa-btn-pri" onClick={onStart}>⬆ Upload &amp; Analyze</button>
+          <button className="aa-btn aa-btn-ghost" onClick={onStart}>Use sample report.pdf</button>
+        </div>
+        <div className="ra-samples">
+          <div className="ra-sample" onClick={onStart}>🩸 CBC + Lipid panel</div>
+          <div className="ra-sample" onClick={onStart}>🦋 Thyroid profile</div>
+          <div className="ra-sample" onClick={onStart}>🦴 Bone + Vitamin D</div>
+        </div>
+      </div>
+      <div className="ra-cats">
+        <div className="ra-cat"><span className="em">🩻</span><b>Imaging</b><span>12 models · X-ray, MRI, fundus</span></div>
+        <div className="ra-cat"><span className="em">🩺</span><b>Clinical</b><span>6 pipelines · risk scores</span></div>
+        <div className="ra-cat"><span className="em">🔬</span><b>Signal</b><span>2 · voice, STOP-BANG</span></div>
+        <div className="ra-cat"><span className="em">🤖</span><b>ML Sidecar</b><span>76 elements · 10 panels</span></div>
+      </div>
+    </div>
+  );
+}
+
+function Analyzing({ onDone }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (i >= STEPS.length) { const t = setTimeout(onDone, 500); return () => clearTimeout(t); }
+    const t = setTimeout(() => setI(i + 1), 720);
+    return () => clearTimeout(t);
+  }, [i]);
+  return (
+    <div className="aa-wrap">
+      <div className="ra-analyze">
+        <div className="ra-ring" />
+        <h2 style={{ margin: 0, fontSize: '22px' }}>Analyzing report.pdf…</h2>
+        <p style={{ color: 'var(--soft)', fontSize: '13.5px' }}>76 elements across 10 organ panels</p>
+        <div className="ra-steps">
+          {STEPS.map((s, k) => (
+            <div key={s} className={'ra-st ' + (k < i ? 'done' : k === i ? 'on' : '')}>
+              <span className="dot">{k < i ? '✓' : k + 1}</span>{s}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Results({ onRedo }) {
+  return (
+    <div className="aa-wrap">
+      <div className="aa-pagehead">
+        <div>
+          <h2>Analysis Complete</h2>
+          <p className="sub"><b style={{ color: 'var(--text)' }}>{REPORT.file}</b> · {REPORT.parsedElements} elements parsed across {REPORT.organPanels} organ panels · {REPORT.date}</p>
+        </div>
+        <div className="aa-tags"><a className="aa-pill" href="Body Health Lab.html">🫀 Open Body Health Lab</a></div>
+      </div>
+
+      <div className="ra-res-band">
+        <span className="big">⚠️</span>
+        <div>
+          <h3>Overall: Medium attention</h3>
+          <p>A few values need follow-up. Your kidneys, liver and sugar look great.</p>
+        </div>
+        <div className="ra-stat3">
+          <div><b style={{ color: 'var(--red)' }}>{REPORT.flagged}</b><span>Flagged</span></div>
+          <div><b style={{ color: 'var(--amber)' }}>{REPORT.watch}</b><span>Watch</span></div>
+          <div><b style={{ color: 'var(--good)' }}>{REPORT.normal}</b><span>Normal</span></div>
+        </div>
+      </div>
+
+      <div className="aa-sectlbl" style={{ marginTop: '24px' }}>Conditions detected</div>
+      <div className="ra-conds">
+        {CONDITIONS.map(c => (
+          <div className="ra-cond" key={c.id}>
+            <span className="em">{c.em}</span>
+            <div><b>{c.name}</b><span>{c.detail}</span></div>
+            <span className={'rs ' + c.risk}>{c.risk === 'hi' ? 'High' : 'Medium'}</span>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="ra-next-h">Your personalised care plan</h3>
+      <p className="ra-next-s">Explore each area in detail — built from your specific results.</p>
+      <div className="ra-paths">
+        <a className="ra-path" href="Care - Foods.html">
+          <span className="em">🥗</span>
+          <h4>Foods &amp; Nutrition</h4>
+          <p>What to eat more of and go easy on — which fruit, when and how, for each condition.</p>
+          <span className="go">Open foods <Icon name="chevron" size={15} /></span>
+        </a>
+        <a className="ra-path" href="Care - Yoga & Exercises.html">
+          <span className="em">🧘</span>
+          <h4>Yoga &amp; Exercises</h4>
+          <p>Asanas, pranayama and movement matched to your conditions — with safety cautions.</p>
+          <span className="go">Open yoga <Icon name="chevron" size={15} /></span>
+        </a>
+        <a className="ra-path" href="Care - Elements.html">
+          <span className="em">🔬</span>
+          <h4>Element Details</h4>
+          <p>Every lab value explained — what it means, why it's high or low, how to improve it.</p>
+          <span className="go">Open elements <Icon name="chevron" size={15} /></span>
+        </a>
+      </div>
+      <div className="ra-redo" onClick={onRedo}>↻ Analyze another report</div>
+    </div>
+  );
+}
+
+function App() {
+  const [stage, setStage] = useState('upload'); // upload | analyzing | results
+  return (
+    <div className="aa">
+      <AASidebar active="report" />
+      <div className="aa-main">
+        <AATopBar title="Report Analyzer" sub="Upload → analyze → personalised care plan" tab="Report" />
+        <div className="aa-scroll">
+          {stage === 'upload' && <Upload onStart={() => setStage('analyzing')} />}
+          {stage === 'analyzing' && <Analyzing onDone={() => setStage('results')} />}
+          {stage === 'results' && <Results onRedo={() => setStage('upload')} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

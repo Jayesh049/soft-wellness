@@ -6,6 +6,9 @@ Uses huggingface_hub + pandas (works on Python 3.14; avoids datasets.load_datase
 Usage:
   python ml/scripts/download_report_corpus.py
   CORPUS_MAX_REPORTS=200 python ml/scripts/download_report_corpus.py
+  CORPUS_MAX_REPORTS=10000 python ml/scripts/download_report_corpus.py
+
+Lawful de-identified Hugging Face data only — never scrape hospital PHI PDFs.
 """
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ CONFIG_PATH = REPO / "ml" / "scripts" / "report_corpus_config.json"
 
 def main() -> int:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    max_reports = int(os.environ.get("CORPUS_MAX_REPORTS", cfg.get("maxReports", 500)))
+    max_reports = int(os.environ.get("CORPUS_MAX_REPORTS", cfg.get("maxReports", 10000)))
 
     try:
         import pyarrow.parquet as pq

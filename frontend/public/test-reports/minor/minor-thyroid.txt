@@ -1,0 +1,46 @@
+PATHOLOGY LABORATORY REPORT
+Patient: Geeta Agarwal | Age: 38 | Gender: Female
+Report Date: 2026-06-06 | Lab: Apollo Diagnostics, Chennai
+
+===========================================================
+THYROID FUNCTION TESTS — ROUTINE SCREENING
+===========================================================
+
+THYROID PANEL
+--------------
+TSH (Thyroid Stimulating Hormone):     6.8 mIU/L   [BORDERLINE HIGH] Normal: 0.4–4.0 mIU/L
+Free T4 (FT4):                          1.0 ng/dL  [BORDERLINE LOW]  Normal: 0.8–1.8 ng/dL
+Free T3 (FT3):                          2.8 pg/mL  [BORDERLINE LOW]  Normal: 2.3–4.1 pg/mL
+Anti-TPO Antibody:                     112 IU/mL   [ELEVATED]        Normal: <34 IU/mL
+Anti-Thyroglobulin (Anti-Tg):           68 IU/mL   [ELEVATED]        Normal: <115 IU/mL
+
+METABOLIC
+----------
+Fasting Blood Glucose:                 92 mg/dL    [NORMAL]          Normal: 70–99 mg/dL
+HbA1c:                                  5.3 %      [NORMAL]          Normal: <5.7%
+Hemoglobin:                            11.8 g/dL   [BORDERLINE LOW]  Normal: 12–16 g/dL (female)
+MCV:                                    82 fL       [NORMAL]          Normal: 80–100 fL
+Serum Ferritin:                         18 ng/mL   [BORDERLINE]      Normal: 12–150 ng/mL
+Serum B12:                             198 pg/mL   [BORDERLINE LOW]  Normal: 200–900 pg/mL
+Folate:                                  4.2 ng/mL  [NORMAL]         Normal: 3.1–12.4 ng/mL
+
+LIPID PROFILE
+--------------
+Total Cholesterol:                   208 mg/dL      [BORDERLINE]     Normal: <200 mg/dL
+LDL Cholesterol:                     132 mg/dL      [BORDERLINE]     Normal: <130 mg/dL
+HDL Cholesterol:                      52 mg/dL      [NORMAL]         Normal: >50 mg/dL (female)
+Triglycerides:                       148 mg/dL      [NORMAL]         Normal: <150 mg/dL
+
+BODY WEIGHT HISTORY:
+Unexplained weight gain of 4 kg over past 6 months. Reports fatigue and cold intolerance.
+
+DIAGNOSIS / CLINICAL IMPRESSION:
+- Subclinical Hypothyroidism (TSH 6.8 — mildly elevated, FT4 borderline low)
+- Hashimoto's Thyroiditis likely (Anti-TPO 112 IU/mL elevated)
+- Borderline anemia + B12 borderline — common in autoimmune thyroid disease
+- Borderline hypercholesterolemia — secondary to thyroid dysfunction
+
+DOCTOR'S NOTE:
+TSH >6 with symptoms (fatigue, weight gain, cold intolerance) and elevated Anti-TPO → start levothyroxine 25–50mcg once daily. Target TSH: 1–2.5 mIU/L. Recheck TFT in 6–8 weeks. B12 supplement 500mcg daily (metylcobalamin). Selenium 200mcg/day may reduce Anti-TPO levels. Yoga: Sarvangasana, Matsyasana, Ujjayi Pranayama may support thyroid function.
+
+Lab Signature: Dr. Anitha Krishnaswami, MD (Endocrinology), Apollo Chennai

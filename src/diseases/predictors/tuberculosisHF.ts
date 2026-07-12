@@ -60,7 +60,15 @@ export async function predictTuberculosisHF(
         `Top prediction: ${top.label} (${(top.score * 100).toFixed(1)}%). Educational only.`
     };
   } catch (e) {
-    if (e instanceof HuggingFaceUnavailableError) return null;
-    throw e;
+    // Any failure (HF unavailable, network/fetch error, bad response) must fall
+    // back to the local imaging stub — never 500 the demo. Other imaging diseases
+    // already degrade this way; TB should too so its "Run demo X-ray" always works.
+    if (!(e instanceof HuggingFaceUnavailableError)) {
+      console.warn(
+        "[tuberculosis] HF inference failed, falling back to local stub:",
+        e instanceof Error ? e.message : e
+      );
+    }
+    return null;
   }
 }

@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-07-08T10:52:58.897Z",
+  "corpusPath": "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\data\\report-corpus\\corpus.json",
+  "corpusMeta": {
+    "count": 10000,
+    "holdoutFrac": 0.2
+  },
+  "metrics": {
+    "train": {
+      "domains": {
+        "blood": {
+          "extraction": {
+            "ok": 43955,
+            "total": 43955,
+            "pct": "100.0%"
+          },
+          "elementRecognition": null,
+          "flagAccuracy": {
+            "ok": 43955,
+            "total": 43955,
+            "pct": "100.0%"
+          }
+        },
+        "semen": {
+          "extraction": {
+            "ok": 11200,
+            "total": 11200,
+            "pct": "100.0%"
+          },
+          "elementRecognition": {
+            "ok": 11200,
+            "total": 11200,
+            "pct": "100.0%"
+          },
+          "flagAccuracy": {
+            "ok": 11200,
+            "total": 11200,
+            "pct": "100.0%"
+          }
+        },
+        "female": {
+          "extraction": {
+            "ok": 7200,
+            "total": 7200,
+            "pct": "100.0%"
+          },
+          "elementRecognition": {
+            "ok": 7200,
+            "total": 7200,
+            "pct": "100.0%"
+          },
+          "flagAccuracy": {
+            "ok": 7200,
+            "total": 7200,
+            "pct": "100.0%"
+          }
+        }
+      },
+      "bloodDisease": {
+        "TP": 4669,
+        "FP": 5716,
+        "FN": 276,
+        "precisionPct": 44.96,
+        "recallPct": 94.42
+      }
+    },
+    "holdout": {
+      "domains": {
+        "blood": {
+          "extraction": {
+            "ok": 11048,
+            "total": 11048,
+            "pct": "100.0%"
+          },
+          "elementRecognition": null,
+          "flagAccuracy": {
+            "ok": 11048,
+            "total": 11048,
+            "pct": "100.0%"
+          }
+        },
+        "semen": {
+          "extraction": {
+            "ok": 2800,
+            "total": 2800,
+            "pct": "100.0%"
+          },
+          "elementRecognition": {
+            "ok": 2800,
+            "total": 2800,
+            "pct": "100.0%"
+          },
+          "flagAccuracy": {
+            "ok": 2800,
+            "total": 2800,
+            "pct": "100.0%"
+          }
+        },
+        "female": {
+          "extraction": {
+            "ok": 1800,
+            "total": 1800,
+            "pct": "100.0%"
+          },
+          "elementRecognition": {
+            "ok": 1800,
+            "total": 1800,
+            "pct": "100.0%"
+          },
+          "flagAccuracy": {
+            "ok": 1800,
+            "total": 1800,
+            "pct": "100.0%"
+          }
+        }
+      },
+      "bloodDisease": {
+        "TP": 1191,
+        "FP": 1427,
+        "FN": 71,
+        "precisionPct": 45.49,
+        "recallPct": 94.37
+      }
+    }
+  },
+  "gate": {
+    "enabled": true,
+    "holdout100PercentExtractionAndFlags": {
+      "blood": {
+        "extractionOk": true,
+        "flagsOk": true
+      },
+      "semen": {
+        "extractionOk": true,
+        "flagsOk": true,
+        "mappingOk": true
+      },
+      "female": {
+        "extractionOk": true,
+        "flagsOk": true,
+        "mappingOk": true
+      }
+    }
+  },
+  "failures": {
+    "train": [],
+    "holdout": []
+  }
+}

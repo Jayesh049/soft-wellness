@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dr. Jungle — Theme Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Outfit, system-ui, sans-serif; background: #0d0d0d; color: #eee; padding: 24px; }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    .sub { color: #888; margin-bottom: 24px; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 32px; }
+    .col-head { font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .col-head img { width: 120px; border-radius: 8px; border: 1px solid #333; }
+    .surface { margin-bottom: 28px; }
+    .surface h2 { font-size: 1rem; color: #ccc; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 6px; }
+    .mock {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--bdr);
+      min-height: 200px;
+      display: flex;
+      background: var(--bg);
+      color: var(--txt);
+      font-size: 12px;
+      animation: fadeUp 0.4s ease;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .mock .side {
+      width: 28%;
+      background: var(--side);
+      padding: 14px 10px;
+      border-right: 1px solid var(--bdr);
+    }
+    .mock .side .logo { font-weight: 700; color: var(--acc); margin-bottom: 12px; }
+    .mock .side .nav { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; color: var(--muted); }
+    .mock .side .nav.on { background: var(--acc-soft); color: var(--acc); }
+    .mock .main { flex: 1; padding: 14px; }
+    .hero { background: var(--hero); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .hero h3 { font-size: 14px; margin-bottom: 4px; }
+    .hero p { color: var(--muted); font-size: 11px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--bdr); background: var(--surface); }
+    .chip.hot { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
+    .banner { background: var(--acc2-soft); border: 1px solid var(--acc2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { padding: 4px 10px; border-radius: 6px; font-size: 11px; border: none; cursor: default; }
+    .btn-ok { background: var(--acc); color: var(--on-acc); }
+    .btn-no { background: transparent; color: var(--muted); border: 1px solid var(--bdr); margin-left: 6px; }
+    .bubble { background: var(--surface); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; max-width: 85%; border: 1px solid var(--bdr); }
+    .bubble.doc { margin-left: auto; background: var(--acc-soft); }
+    .splash { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 200px; gap: 10px; }
+    .loader { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--bdr); border-top-color: var(--acc); animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pulse-line { height: 2px; background: linear-gradient(90deg, transparent, var(--acc), transparent); margin: 8px 0; animation: pulseMove 2s ease-in-out infinite; }
+    @keyframes pulseMove { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+    .theme2 { --bg:#0a0a0a; --surface:#141414; --side:#111; --acc:#d97706; --acc2:#ff2d87; --acc-soft:rgba(217,119,6,.15); --acc2-soft:rgba(255,45,135,.12); --txt:#f5f5f5; --muted:#808080; --bdr:rgba(255,255,255,.1); --hero:linear-gradient(120deg,#1a1208,#141414); --on-acc:#0a0a0a; }
+    .interactive { --bg:#0a1414; --surface:#1a2229; --side:#111820; --acc:#48bb95; --acc2:#8b5cf6; --acc-soft:rgba(72,187,149,.18); --acc2-soft:rgba(139,92,246,.14); --txt:#e8edf2; --muted:#94a3b8; --bdr:rgba(255,255,255,.08); --hero:linear-gradient(120deg,#0f1a18,#1a2830); --on-acc:#0a1414; }
+    .baseline { --bg:#eaf1ea; --surface:#fff; --side:#fff; --acc:#3d8c61; --acc2:#c69a3c; --acc-soft:#e1efe5; --acc2-soft:#f6edd6; --txt:#1e3a2b; --muted:#577061; --bdr:#dbe8dc; --hero:linear-gradient(120deg,#e1efe5,#eef6ea); --on-acc:#fff; }
+  </style>
+</head>
+<body>
+  <h1>Dr. Jungle Platform — Theme Preview</h1>
+  <p class="sub">Compare theme2.mp4 (SPECTRA HUD) · Interactive Video.mp4 (Qgen medical) · baseline Healing Green</p>
+
+  <div class="surface">
+    <h2>1 · Main Shell — Disease Hub</h2>
+    <div class="grid">
+      <div>
+        <div class="col-head">theme2 <img src="theme-frames/theme2/t025.png" alt="" /></div>
+        <div class="mock theme2"><div class="side"><div class="logo">SPECTRA</div><div class="nav on">Diseases</div><div class="nav">Reports</div></div><div class="main"><div class="hero"><h3>Disease Hub</h3><p>20 pipelines · copper HUD</p><div class="pulse-line"></div></div><div class="chips"><span class="chip hot">Brain</span><span class="chip">Liver</span><span class="chip">Heart</span></div></div></div>
+      </div>
+      <div>
+        <div class="col-head">interactive <img src="theme-frames/interactive-video/t025.png" alt="" /></div>
+        <div class="mock interactive"><div class="side"><div class="logo">Qgen</div><div class="nav on">Discover</div><div class="nav">Reports</div></div><div class="main"><div class="hero"><h3>Disease Hub</h3><p>Drug screening · mint medical dark</p></div><div class="chips"><span class="chip hot">Brain</span><span class="chip">Liver</span><span class="chip">Heart</span></div></div></div>
+      </div>
+      <div>
+        <div class="col-head">baseline green</div>
+        <div class="mock baseline"><div class="side"><div class="logo">Dr. Jungle</div><div class="nav on">Diseases</div><div class="nav">Reports</div></div><div class="main"><div class="hero"><h3>Disease Hub</h3><p>Healing Green default</p></div><div class="chips"><span class="chip hot">Brain</span><span class="chip">Liver</span><span class="chip">Heart</span></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="surface">
+    <h2>2 · Report Analyzer</h2>
+    <div class="grid">
+      <div class="mock theme2" style="min-height:160px;flex-direction:column;padding:14px"><strong>Upload lab report</strong><span style="color:var(--muted)">76 elements · glass card</span><div class="chips" style="margin-top:10px"><span class="chip hot">Liver</span><span class="chip">Kidney</span><span class="chip">Heart</span></div></div>
+      <div class="mock interactive" style="min-height:160px;flex-direction:column;padding:14px"><strong>Upload lab report</strong><span style="color:var(--muted)">Heatmap-style organ panels</span><div class="chips" style="margin-top:10px"><span class="chip hot">Liver</span><span class="chip">Kidney</span><span class="chip">Heart</span></div></div>
+      <div class="mock baseline" style="min-height:160px;flex-direction:column;padding:14px"><strong>Upload lab report</strong><span style="color:var(--muted)">Clinical sage theme</span><div class="chips" style="margin-top:10px"><span class="chip hot">Liver</span><span class="chip">Kidney</span><span class="chip">Heart</span></div></div>
+    </div>
+  </div>
+
+  <div class="surface">
+    <h2>3 · Platform Consult (Approve / Decline)</h2>
+    <div class="grid">
+      <div class="mock theme2" style="flex-direction:column;padding:14px"><div class="banner"><span>Consult pending</span><span><button class="btn btn-ok">Approve</button><button class="btn btn-no">Decline</button></span></div><div class="bubble">Patient: LDL elevated, need advice</div><div class="bubble doc">Doctor reply after approval</div></div>
+      <div class="mock interactive" style="flex-direction:column;padding:14px"><div class="banner"><span>Consult pending</span><span><button class="btn btn-ok">Approve</button><button class="btn btn-no">Decline</button></span></div><div class="bubble">Patient: LDL elevated, need advice</div><div class="bubble doc">Doctor reply after approval</div></div>
+      <div class="mock baseline" style="flex-direction:column;padding:14px"><div class="banner"><span>Consult pending</span><span><button class="btn btn-ok">Approve</button><button class="btn btn-no">Decline</button></span></div><div class="bubble">Patient: LDL elevated, need advice</div><div class="bubble doc">Doctor reply after approval</div></div>
+    </div>
+  </div>
+
+  <div class="surface">
+    <h2>4 · Welcome Splash</h2>
+    <div class="grid">
+      <div class="mock theme2"><div class="splash"><div class="loader"></div><strong>Dr. Jungle</strong><span style="color:var(--muted)">Copper pulse loader</span></div></div>
+      <div class="mock interactive"><div class="splash"><div class="loader"></div><strong>Dr. Jungle</strong><span style="color:var(--muted)">Mint medical loader</span></div></div>
+      <div class="mock baseline"><div class="splash"><div class="loader"></div><strong>Dr. Jungle</strong><span style="color:var(--muted)">Sage green loader</span></div></div>
+    </div>
+  </div>
+</body>
+</html>
