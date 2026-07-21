@@ -20,12 +20,77 @@ const VAGBHATA = "ashtanga_hridaya_vagbhata_sanskrit_1939";
 const BHAVA = "bhavaprakasha_nighantu_1933";
 const DHANV = "dhanvantari_nighantu_1896";
 
-const F = (emoji: string, name: string, group: FoodItem["group"], why: string, sourceRefs: string[]): FoodItem => ({
+/**
+ * Curated "how to eat" — preparation, quantity, timing and anupana (the
+ * Ayurvedic pairing) per food. Keyed by the food's display name so the F()
+ * factory can auto-attach it across every bundle. Grounded in classical
+ * Ayurveda practice + modern nutrition; educational, not a prescription.
+ */
+const HOW_TO_EAT: Record<string, string> = {
+  "Spinach & dark greens": "Serve lightly cooked or sautéed. Add lemon after cooking to improve plant-iron absorption.",
+  Beetroot: "Serve boiled, roasted, or in a salad two to three times per week.",
+  Pomegranate: "Use fresh seeds as a morning or daytime snack.",
+  "Dates & jaggery": "Use dates as a small snack. Keep jaggery portions modest because it is still added sugar.",
+  "Citrus / amla": "Serve fresh with an iron-rich meal; avoid prolonged cooking because vitamin C is heat-sensitive.",
+  "Lean meat / liver": "Cook thoroughly and keep portions moderate. Liver may not suit pregnancy or some medical conditions.",
+  Eggs: "Serve boiled, poached, or lightly cooked as part of breakfast or another balanced meal.",
+  "Milk & curd": "Use milk or unsweetened curd as part of a meal or snack, according to tolerance.",
+  Fish: "Choose steamed, baked, or grilled fish instead of deep-fried fish.",
+  "Fortified cereals / nutritional yeast": "Check the label for vitamin B12 fortification and follow the serving size.",
+  "Leafy greens": "Serve lightly cooked in dal, soup, or vegetables on most days.",
+  "Beans & legumes": "Soak when appropriate and cook thoroughly; include as dal, beans, or a mixed meal.",
+  "Citrus & berries": "Use fresh fruit as a snack or alongside a meal.",
+  "Sunlight (10–20 min)": "Safe sun exposure varies by skin type, season, location, and medical advice.",
+  "Fatty fish (salmon, sardine)": "Choose grilled, baked, or steamed fish in moderate portions.",
+  "Egg yolk": "Serve well cooked as part of a balanced meal.",
+  "Sun-exposed mushrooms": "Cook mushrooms thoroughly and use them in a meal.",
+  "Fortified milk": "Check the label for vitamin D and calcium fortification and follow the serving size.",
+  "Paneer / cheese": "Choose fresh paneer or a modest portion of cheese, preferably without deep frying.",
+  "Sesame (til) & ragi": "Use sesame in meals and ragi as porridge, roti, or dosa.",
+  "Drumstick & methi greens": "Cook in vegetables, dal, sambar, or soup.",
+  "Oats / whole grains": "Use porridge, overnight oats, or minimally processed whole grains.",
+  "Nuts (almond, walnut)": "Use a small unsalted handful as a snack or meal topping.",
+  "Flax & chia seeds": "Use ground flaxseed or soaked chia in a modest daily serving.",
+  Garlic: "Use in regular cooking; raw garlic may irritate the stomach in some people.",
+  "Bitter gourd (karela)": "Use cooked bitter gourd as part of a balanced meal; do not replace diabetes treatment with juice.",
+  "Fenugreek (methi)": "Use methi leaves in meals or a small amount of soaked seed if medically suitable.",
+  "Jamun (black plum)": "Choose fresh seasonal fruit in a moderate portion.",
+  "Barley & millets": "Use minimally processed barley or millet in roti, porridge, or mixed meals.",
+  "Whole pulses / moong": "Soak when appropriate, cook thoroughly, and serve as dal or a mixed meal.",
+  Turmeric: "Use as a culinary spice. Supplements need clinician review because they can interact with medicines.",
+  "Amla (Indian gooseberry)": "Use fresh amla or an unsweetened preparation as part of a meal or snack.",
+  "Green tea": "Use unsweetened between meals if tolerated; avoid excessive intake.",
+  "Moong dal": "Serve well-cooked as a light dal, khichdi, or soup.",
+  "Bottle gourd (lauki)": "Use cooked in soup or vegetables. Discard any bitter-tasting bottle gourd or its juice.",
+  Apple: "Use one whole fruit with the peel when tolerated.",
+  Berries: "Use a small serving of fresh or unsweetened frozen berries.",
+  "Ginger, garlic, tulsi": "Use normal culinary amounts in meals or an unsweetened infusion.",
+  "Ginger & tulsi": "Use as an unsweetened infusion if tolerated.",
+  "Honey + warm water": "Honey is added sugar; keep the portion small and do not use it for children under one year.",
+  "Turmeric milk": "Use a small culinary amount of turmeric in unsweetened milk if tolerated.",
+  "Brahmi & turmeric": "Herbal preparations may interact with medicines; use only after qualified clinical review.",
+  "Warm milk + nuts": "Use unsweetened milk with a small portion of unsalted nuts if tolerated.",
+  "Coconut water": "Use a moderate serving only when potassium and fluid intake are not medically restricted.",
+  Banana: "Use one small fruit as a snack when potassium intake is not restricted.",
+  "Colourful vegetables": "Aim for a varied mix of lightly cooked vegetables across meals.",
+  "Curd (probiotic)": "Choose fresh, unsweetened curd as part of a meal if tolerated."
+};
+
+const F = (
+  emoji: string,
+  name: string,
+  group: FoodItem["group"],
+  why: string,
+  sourceRefs: string[],
+  diet?: FoodItem["diet"]
+): FoodItem => ({
   emoji,
   name,
   group,
   why,
-  sourceRefs
+  sourceRefs,
+  ...(diet ? { diet } : {}),
+  ...(HOW_TO_EAT[name] ? { howToEat: HOW_TO_EAT[name] } : {})
 });
 
 /* ── reusable nutrient bundles ────────────────────────────────────────────── */
@@ -35,14 +100,15 @@ const IRON_RAISE: FoodItem[] = [
   F("🍎", "Pomegranate", "fruit", "classical blood-builder (raktavardhaka)", [BHAVA]),
   F("🌰", "Dates & jaggery", "fruit", "iron-rich", [BHAVA]),
   F("🍋", "Citrus / amla", "fruit", "vitamin C boosts iron absorption", [NIN]),
-  F("🍗", "Lean meat / liver (if non-veg)", "protein", "heme iron, best absorbed", [NIH])
+  F("🍗", "Lean meat / liver", "protein", "heme iron, best absorbed", [NIH], "nonveg")
 ];
 const IRON_GOEASY: FoodItem[] = [F("☕", "Tea/coffee with meals", "drink", "tannins block iron absorption", [NIN])];
 
 const B12_FOLATE: FoodItem[] = [
-  F("🥚", "Eggs", "protein", "vitamin B12 + protein", [NIH]),
+  F("🥚", "Eggs", "protein", "vitamin B12 + protein", [NIH], "egg"),
   F("🥛", "Milk & curd", "protein", "B12 source", [NIH]),
-  F("🐟", "Fish", "protein", "rich in B12", [NIH]),
+  F("🐟", "Fish", "protein", "rich in B12", [NIH], "nonveg"),
+  F("🌾", "Fortified cereals / nutritional yeast", "grain", "plant B12 for vegetarians", [NIH]),
   F("🥬", "Leafy greens", "vegetable", "folate", [NIN]),
   F("🫘", "Beans & legumes", "protein", "folate", [NIN]),
   F("🍊", "Citrus & berries", "fruit", "folate + vitamin C", [HARV])
@@ -50,8 +116,8 @@ const B12_FOLATE: FoodItem[] = [
 
 const VIT_D: FoodItem[] = [
   F("🌞", "Sunlight (10–20 min)", "herb", "skin makes vitamin D", [WHO]),
-  F("🐟", "Fatty fish (salmon, sardine)", "protein", "richest food source", [NIH]),
-  F("🥚", "Egg yolk", "protein", "vitamin D", [NIH]),
+  F("🐟", "Fatty fish (salmon, sardine)", "protein", "richest food source", [NIH], "nonveg"),
+  F("🥚", "Egg yolk", "protein", "vitamin D", [NIH], "egg"),
   F("🍄", "Sun-exposed mushrooms", "vegetable", "plant vitamin D", [HARV]),
   F("🥛", "Fortified milk", "protein", "vitamin D + calcium", [NIN])
 ];
@@ -61,13 +127,14 @@ const CALCIUM: FoodItem[] = [
   F("🧀", "Paneer / cheese", "protein", "calcium + protein", [NIN]),
   F("🌰", "Sesame (til) & ragi", "grain", "very calcium-rich (classical)", [BHAVA]),
   F("🥬", "Drumstick & methi greens", "vegetable", "calcium & vitamin K", [NIN]),
-  F("🐟", "Small fish with bones", "protein", "calcium + vitamin D", [NIH])
+  F("🐟", "Small fish with bones", "protein", "calcium + vitamin D", [NIH], "nonveg")
 ];
 
 const LIPID_LOWER: FoodItem[] = [
   F("🌾", "Oats / whole grains", "grain", "soluble fibre lowers LDL", [HARV]),
   F("🥜", "Nuts (almond, walnut)", "protein", "good fats", [HARV]),
-  F("🐟", "Fatty fish (omega-3)", "protein", "lowers triglycerides", [HARV]),
+  F("🐟", "Fatty fish (omega-3)", "protein", "lowers triglycerides", [HARV], "nonveg"),
+  F("🌱", "Flax & chia seeds", "protein", "plant omega-3 (ALA)", [HARV]),
   F("🥬", "Leafy greens", "vegetable", "fibre & antioxidants", [NIN]),
   F("🧄", "Garlic", "herb", "supports cholesterol", [BHAVA])
 ];
@@ -77,7 +144,8 @@ const LIPID_GOEASY: FoodItem[] = [
 ];
 
 const HDL_RAISE: FoodItem[] = [
-  F("🐟", "Fatty fish (omega-3)", "protein", "raises good (HDL) cholesterol", [HARV]),
+  F("🐟", "Fatty fish (omega-3)", "protein", "raises good (HDL) cholesterol", [HARV], "nonveg"),
+  F("🌱", "Flax & chia seeds", "protein", "plant omega-3 raises HDL", [HARV]),
   F("🥜", "Nuts & seeds", "protein", "good fats", [HARV]),
   F("🫒", "Olive oil", "protein", "unsaturated fat", [HARV]),
   F("🥑", "Avocado", "fruit", "monounsaturated fat", [HARV])
@@ -121,7 +189,7 @@ const KIDNEY_EASE: FoodItem[] = [
 ];
 const KIDNEY_GOEASY: FoodItem[] = [
   F("🧂", "Salt & pickles", "vegetable", "raise BP, strain kidney", [WHO]),
-  F("🥩", "Excess protein", "protein", "raises creatinine/urea load", [NIN])
+  F("🥩", "Excess protein", "protein", "raises creatinine/urea load", [NIN], "nonveg")
 ];
 
 const URIC_LOWER: FoodItem[] = [
@@ -131,13 +199,14 @@ const URIC_LOWER: FoodItem[] = [
   F("🥬", "Vegetables", "vegetable", "alkalising, low purine", [NIN])
 ];
 const URIC_GOEASY: FoodItem[] = [
-  F("🥩", "Red & organ meat", "protein", "high purine", [NIH]),
+  F("🥩", "Red & organ meat", "protein", "high purine", [NIH], "nonveg"),
   F("🍺", "Alcohol / beer", "drink", "raises uric acid", [WHO]),
   F("🥤", "Fructose drinks", "drink", "raise urate", [HARV])
 ];
 
 const THYROID_HYPO: FoodItem[] = [
-  F("🐟", "Fish & seafood (iodine)", "protein", "iodine for hormone synthesis", [NIN]),
+  F("🐟", "Fish & seafood (iodine)", "protein", "iodine for hormone synthesis", [NIN], "nonveg"),
+  F("🧂", "Iodised salt (in moderation)", "herb", "vegetarian iodine source", [NIN, WHO]),
   F("🥜", "Brazil nuts & seeds (selenium)", "protein", "selenium supports thyroid", [HARV]),
   F("🥛", "Dairy / curd", "protein", "iodine & vitamin D", [NIN]),
   F("🫐", "Amla", "fruit", "vitamin C, rasayana", [BHAVA])
@@ -145,10 +214,11 @@ const THYROID_HYPO: FoodItem[] = [
 const THYROID_GOEASY: FoodItem[] = [F("🥦", "Excess raw cruciferous", "vegetable", "goitrogens — cook them", [HARV])];
 
 const PROTEIN_ALBUMIN: FoodItem[] = [
-  F("🥚", "Eggs", "protein", "complete protein", [NIH]),
+  F("🥚", "Eggs", "protein", "complete protein", [NIH], "egg"),
   F("🫛", "Pulses & dal", "protein", "plant protein", [NIN]),
   F("🥛", "Milk & paneer", "protein", "protein + calcium", [NIN]),
-  F("🐟", "Fish / chicken", "protein", "lean protein", [NIH]),
+  F("🫘", "Soy / tofu", "protein", "complete plant protein", [HARV]),
+  F("🐟", "Fish / chicken", "protein", "lean protein", [NIH], "nonveg"),
   F("🌰", "Nuts & seeds", "protein", "protein + good fats", [HARV])
 ];
 
@@ -198,7 +268,7 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   "indirect-bilirubin": { high: { why: "High indirect bilirubin often means faster red-cell breakdown or Gilbert's syndrome.", eat: IRON_RAISE, goEasy: LIVER_GOEASY } },
   albumin: {
     low: { why: "Low albumin comes from low protein intake, liver disease, inflammation or kidney loss.", eat: PROTEIN_ALBUMIN },
-    high: { why: "High albumin is usually just dehydration — drink more water.", eat: [F("💧", "Water & fluids", "drink", "rehydrate", [WHO])] }
+    high: { why: "High albumin is usually just dehydration — drink more water.", eat: [F("💧", "Water & fluids", "drink", "rehydrate", [WHO]), F("🥥", "Coconut water", "drink", "rehydrates with natural electrolytes", [NIN])] }
   },
   "total-protein": { low: { why: "Low total protein reflects poor protein intake, malabsorption or liver/kidney loss.", eat: PROTEIN_ALBUMIN } },
 
@@ -215,7 +285,7 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   },
   potassium: {
     low: { why: "Low potassium comes from vomiting/diarrhoea, diuretics or low intake.", eat: POTASSIUM_RAISE },
-    high: { why: "High potassium can come from kidney issues or some BP medicines — it needs care.", eat: [F("🍎", "Apple & berries", "fruit", "lower-potassium fruit", [NIN])], goEasy: [F("🍌", "Banana, coconut water, potato", "fruit", "high-potassium — limit", [WHO])], note: "High potassium can affect the heart — confirm with your doctor." }
+    high: { why: "High potassium can come from kidney issues or some BP medicines — it needs care.", eat: [F("🍎", "Apple & berries", "fruit", "lower-potassium fruit", [NIN]), F("🍚", "White rice & refined grains", "grain", "low-potassium staple while levels settle", [NIN])], goEasy: [F("🍌", "Banana, coconut water, potato", "fruit", "high-potassium — limit", [WHO])], note: "High potassium can affect the heart — confirm with your doctor." }
   },
   chloride: { low: MEDICAL_NOTE("Chloride shifts with hydration and acid-base balance."), high: MEDICAL_NOTE("Chloride shifts with hydration and acid-base balance.") },
   bicarbonate: { low: MEDICAL_NOTE("Low bicarbonate reflects acid-base balance (metabolic acidosis)."), high: MEDICAL_NOTE("High bicarbonate reflects acid-base balance.") },
@@ -267,7 +337,7 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
     high: { why: "High platelets often follow infection/inflammation or iron deficiency.", eat: IMMUNE_ANTI }
   },
   wbc: {
-    low: { why: "Low white cells (leukopenia) can follow viral infection, some medicines or nutrient deficiency.", eat: [...IMMUNE_ANTI, F("🥚", "Protein foods", "protein", "build immune cells", [NIH])], note: "Persistent low WBC needs a doctor's review." },
+    low: { why: "Low white cells (leukopenia) can follow viral infection, some medicines or nutrient deficiency.", eat: [...IMMUNE_ANTI, F("🥚", "Eggs & protein foods", "protein", "build immune cells", [NIH], "egg")], note: "Persistent low WBC needs a doctor's review." },
     high: { why: "High white cells usually mean the body is fighting an infection or inflammation.", eat: IMMUNE_ANTI, note: "High WBC usually signals infection — see a doctor for the cause." }
   },
   neutrophils: { high: MEDICAL_NOTE("High neutrophils usually mean a bacterial infection or stress response."), low: MEDICAL_NOTE("Low neutrophils can follow viral illness or some medicines.") },
@@ -287,7 +357,7 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   // ── Bone / vitamins ──
   calcium: {
     low: { why: "Low calcium comes from low intake, vitamin-D deficiency, or parathyroid/kidney issues.", eat: CALCIUM },
-    high: { why: "High calcium can come from the parathyroid gland, vitamin-D excess or other causes.", eat: [F("💧", "Plenty of water", "drink", "helps clear excess calcium", [WHO])], note: "High calcium needs a doctor to find the cause." }
+    high: { why: "High calcium can come from the parathyroid gland, vitamin-D excess or other causes.", eat: [F("💧", "Plenty of water", "drink", "helps clear excess calcium", [WHO]), F("🍉", "Watermelon & hydrating fruit", "fruit", "fluid-rich, helps flushing", [NIN])], note: "High calcium needs a doctor to find the cause." }
   },
   "vitamin-d": { low: { why: "Low vitamin D comes from little sun exposure, darker skin, low intake or malabsorption.", eat: VIT_D } },
   "vitamin-b12": { low: { why: "Low B12 comes from low animal-food intake (vegetarian/vegan), or poor absorption (age, metformin, pernicious anaemia).", eat: B12_FOLATE, note: "Strict vegetarians often need a B12 supplement — ask your doctor." } },

@@ -112,6 +112,105 @@ async function socketHandshake(base, token) {
   return { phase: "unknown", raw: pollText.slice(0, 100) };
 }
 
+/* ── Patient health-profile roundtrip ──
+ * Registers a throwaway patient, saves a full Soft Wellness health card, and
+ * reads it back. Guards the PlatformPatient columns + the array/string
+ * normalisation the profile PUT does (chips are sent comma-joined). */
+async function profileRoundtrip(base) {
+  const email = `flow-patient-${Date.now()}@test.local`;
+  const password = "Test1234!pw";
+  const reg = await fetch(`${base}/api/platform/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Flow Patient", email, password, role: "PATIENT" })
+  });
+  const regBody = await reg.json().catch(() => ({}));
+  if (!reg.ok || regBody.step !== "registered") {
+    console.log(`  register failed → ${reg.status} ${JSON.stringify(regBody).slice(0, 160)}`);
+    return false;
+  }
+  // Register issues no token — sign in to get one.
+  const login = await fetch(`${base}/api/platform/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+  const loginBody = await login.json().catch(() => ({}));
+  const token = loginBody.token;
+  if (!token) {
+    console.log(`  login failed → ${login.status} ${JSON.stringify(loginBody).slice(0, 160)}`);
+    return false;
+  }
+  const auth = { "content-type": "application/json", authorization: `Bearer ${token}` };
+
+  const want = {
+    name: "Flow Patient",
+    age: 32,
+    bloodGroup: "B+",
+    city: "Bengaluru, Karnataka",
+    languages: "English, Hindi",
+    medications: "Metformin 500mg",
+    conditions: "Type 2 Diabetes, Asthma",
+    allergies: "Penicillin, Pollen",
+    gender: "Female",
+    dob: "1992-05-15",
+    phone: "+91 98765 43210",
+    maritalStatus: "Married",
+    occupation: "Product Manager",
+    heightCm: 165,
+    weightKg: 58,
+    sleepHours: "7–8 hours",
+    energyLevel: "Good",
+    diet: "Vegetarian",
+    exercise: "Yoga, Walking",
+    waterIntake: "2–3 Liters / Day",
+    smoking: "No",
+    alcohol: "Occasionally",
+    goals: "Improve energy and stamina\nMaintain healthy weight",
+    notes: "Prefers natural and holistic therapies.",
+    about: "I enjoy yoga and mindful living."
+  };
+
+  const put = await fetch(`${base}/api/platform/profile`, { method: "PUT", headers: auth, body: JSON.stringify(want) });
+  const putBody = await put.json().catch(() => ({}));
+  if (!put.ok) {
+    console.log(`  PUT /profile failed → ${put.status} ${JSON.stringify(putBody).slice(0, 160)}`);
+    return false;
+  }
+  if (putBody.message !== "Profile updated") {
+    console.log(`  PUT /profile returned developer-facing copy: ${JSON.stringify(putBody.message)}`);
+    return false;
+  }
+
+  const get = await fetch(`${base}/api/platform/profile`, { headers: auth });
+  const got = (await get.json().catch(() => ({}))).profile ?? {};
+
+  const bad = [];
+  // Chips are sent comma-joined and must come back as arrays.
+  if (JSON.stringify(got.conditions) !== JSON.stringify(["Type 2 Diabetes", "Asthma"])) bad.push(`conditions=${JSON.stringify(got.conditions)}`);
+  if (JSON.stringify(got.allergies) !== JSON.stringify(["Penicillin", "Pollen"])) bad.push(`allergies=${JSON.stringify(got.allergies)}`);
+  for (const k of ["gender", "dob", "phone", "maritalStatus", "occupation", "heightCm", "weightKg",
+                   "sleepHours", "energyLevel", "diet", "exercise", "waterIntake", "smoking",
+                   "alcohol", "goals", "notes", "about", "bloodGroup", "city", "languages", "age"]) {
+    if (got[k] !== want[k]) bad.push(`${k}: got ${JSON.stringify(got[k])} want ${JSON.stringify(want[k])}`);
+  }
+  if (bad.length) {
+    console.log("  health card did not round-trip:\n    " + bad.join("\n    "));
+    return false;
+  }
+  console.log(`  health card round-tripped: ${Object.keys(want).length} fields, chips → arrays, BMI inputs intact`);
+
+  // Partial update must not wipe untouched columns.
+  await fetch(`${base}/api/platform/profile`, { method: "PUT", headers: auth, body: JSON.stringify({ city: "Mumbai" }) });
+  const after = (await (await fetch(`${base}/api/platform/profile`, { headers: auth })).json()).profile ?? {};
+  if (after.city !== "Mumbai" || after.gender !== "Female" || after.occupation !== "Product Manager") {
+    console.log(`  partial update clobbered fields → city=${after.city} gender=${after.gender} occupation=${after.occupation}`);
+    return false;
+  }
+  console.log("  partial update preserved untouched fields");
+  return true;
+}
+
 async function socketSmoke(base) {
   const SECRET = process.env.JWT_SECRET ?? process.env.PLATFORM_JWT_SECRET ?? "change-me-in-production";
   const good = jwt.sign(
@@ -173,10 +272,13 @@ await stage("3 · Frontend boot + route smoke", async () => {
   }
   console.log("  server is up on :3001");
 
-  const routes = ["/", "/login", "/signup", "/platform", "/hub", "/test-lab", "/report", "/report/organs", "/care/foods", "/care/elements", "/care/yoga", "/about"];
+  const routes = ["/", "/login", "/signup", "/platform", "/chat", "/hub", "/test-lab", "/report", "/report/organs", "/care/foods", "/care/elements", "/care/yoga", "/about"];
   let hardFail = false;
   let themeSeen = false;
   let reportSeen = false;
+  // Skin markers: the Willow chat and Soft Wellness platform must actually render.
+  let willowSeen = false;
+  let softSeen = false;
   for (const route of routes) {
     try {
       const r = await fetch(base + route, { redirect: "follow" });
@@ -185,17 +287,44 @@ await stage("3 · Frontend boot + route smoke", async () => {
       if (!okStatus) hardFail = true;
       if (html.includes("data-theme=")) themeSeen = true;
       if (html.includes("Report Analyzer")) reportSeen = true;
+      if (route === "/chat" && html.includes("willow-root")) willowSeen = true;
+      if (route === "/platform" && html.includes('data-wellness="soft"')) softSeen = true;
       const tags = [
         html.includes("data-theme=") ? "theme" : "",
         html.includes("Report Analyzer") ? "report" : "",
-        html.includes("dr-welcome") ? "splash" : ""
+        html.includes("dr-welcome") ? "splash" : "",
+        html.includes("willow-root") ? "willow" : "",
+        html.includes('data-wellness="soft"') ? "soft-wellness" : ""
       ].filter(Boolean).join(",");
-      console.log(`  ${okStatus ? "ok " : "ERR"} ${route.padEnd(10)} → ${r.status}${tags ? "  [" + tags + "]" : ""}`);
+      console.log(`  ${okStatus ? "ok " : "ERR"} ${route.padEnd(14)} → ${r.status}${tags ? "  [" + tags + "]" : ""}`);
     } catch (e) {
       hardFail = true;
-      console.log(`  ERR ${route.padEnd(10)} → ${e.message}`);
+      console.log(`  ERR ${route.padEnd(14)} → ${e.message}`);
     }
   }
+  if (!willowSeen) { hardFail = true; console.log("  ERR /chat did not render the Willow health-card shell (willow-root)"); }
+  // /platform sits behind RequireAuth, so an anonymous smoke only ever sees the
+  // auth gate — the Soft Wellness skin is asserted from the bundle instead.
+  if (!softSeen) console.log("  note: /platform is auth-gated (skin checked via bundle below)");
+  // Soft Wellness skin ships in the CSS/JS bundle (the /platform page itself is
+  // auth-gated, so it cannot be asserted from anonymous HTML).
+  try {
+    const html = await (await fetch(base + "/platform", { redirect: "follow" })).text();
+    const assets = [...html.matchAll(/href="(\/_next\/static\/[^"]+\.css)"/g)].map((m) => m[1]);
+    let skinSeen = false;
+    for (const a of assets) {
+      const css = await (await fetch(base + a)).text();
+      // The production minifier drops the quotes: [data-wellness=soft].
+      if (/\[data-wellness=("?)soft\1\]/.test(css) && css.includes(".sw-hero")) skinSeen = true;
+    }
+    if (!assets.length) console.log("  note: no /_next/static css links on /platform (dev server?)");
+    if (!skinSeen) { hardFail = true; console.log("  ERR Soft Wellness skin not found in the CSS bundle"); }
+    else console.log("  ok  Soft Wellness skin present in CSS bundle");
+  } catch (e) {
+    hardFail = true;
+    console.log("  ERR bundle skin check → " + e.message);
+  }
+
   // Test Lab static data: sample manifests + one real sample must resolve.
   for (const asset of ["/disease-samples/manifest.json", "/disease-samples/tuberculosis/1.jpg", "/test-reports/manifest.json", "/test-reports/severe/severe-diabetes.txt", "/test-reports/samples/cbc-lipid-lft-diabetes.pdf"]) {
     try {
@@ -231,6 +360,7 @@ if (WANT_BACKEND) {
   if (!up) {
     console.log("  backend did not come up (needs DATABASE_URL + Postgres). Last log:\n" + log.slice(-1200));
     record("4 · Backend API e2e", false, 0, "server did not start");
+    record("4 · Patient health profile", false, 0, "server did not start");
     record("4 · Realtime socket smoke", false, 0, "server did not start");
     killTree(server);
   } else {
@@ -238,6 +368,7 @@ if (WANT_BACKEND) {
       const r = await run(NODE, ["scripts/test-medical-hub.mjs"], { env: { ...process.env, BASE_URL: baseUrl } });
       return r.code === 0;
     });
+    await stage("4 · Patient health profile", async () => profileRoundtrip(baseUrl));
     await stage("4 · Realtime socket smoke", async () => socketSmoke(baseUrl));
     killTree(server);
     await sleep(500);

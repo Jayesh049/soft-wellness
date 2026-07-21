@@ -1,0 +1,153 @@
+{
+  "organ": "kidney",
+  "label": "Kidneys (vrikka)",
+  "generatedAt": "2026-07-21T04:26:38.928Z",
+  "food": [
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "of A plot axis auriculata , mixed with' honey, 'decoction of the ‘Ten Hoots,’ with Saindliaba salt and the ashes of barley spikes, forms a good drink. Laks/imivildsa for internal administration, and Mahddasatmilataila or the Chandanddi-taila mentioned under cough and brochitis, are useful. §L Diet and Forbidden Practices. Oily and nourishing-food, but such as is light and easy of digestion, should be prescribed in he",
+      "score": 0.5532909116005531,
+      "chunkIndex": 556,
+      "lineStart": 20192,
+      "lineEnd": 20242,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "be given for drink. If there be exceeding thirst and the patiei t often calls for drink, water in which Coriandrum sativum and Pavonia odorata have been boiled, should be given. It seldom fails to remove thirst, and the burning sensation of the body, and always give considerable relief in no time This drink excercises a beneficial effect on diarrhoea, the convalescent stage nld Sdli rice*, juice of Cher lens. vegetab",
+      "score": 0.5463135043449702,
+      "chunkIndex": 295,
+      "lineStart": 12174,
+      "lineEnd": 12183,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "In MulrAghAta . retention of urine, the medicines that relieve strangury or are useful in calculii should Treatment of P.eten . 1 ... . .. A . , . rT . be prescribed as indicated. A plaster lion ol Unne 1 made of the roots of Coccinia Indian, pounded into a paste with kdnji y may be applied on the navt 1 with beneficial results. Camphor reduced to fine pulv, should be inserted into the urethra The water that flows fr",
+      "score": 0.545362469746248,
+      "chunkIndex": 563,
+      "lineStart": 20398,
+      "lineEnd": 20441,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "Parched rice is much used, and is considered nourishing, increas- ing appetite, and curing the diseases of phlegm. When the parched rice has been preserved unhusked (khai) it is considered more whole- some, increasing appetite, removing tliirst, vomiting, dysentery, and great fatness. It also removes the diseases of bile and phlegm. Rice-water, and rice and milk, are also considered very whole- some. The particular q",
+      "score": 0.5427145842080245,
+      "chunkIndex": 327,
+      "lineStart": 7531,
+      "lineEnd": 7553,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "rice of the finer varieties, such pulses as Phdscolus Mungo , Cicer /ens f Cicer arietinum , Caja - nus Indicus , and such vegetables as the fruit of Trichosanthes dioica, brinjals, potatoes, plantain-flowers, carrots, the fruit of Ficus glome ret a (of the smaller variety ), Momordica charantia , the bulbous root of Colocasia Indica , the cods of Moringa pterygospenna , ginger, the leaves of Ptederia fa-dita , garli",
+      "score": 0.5368783866475919,
+      "chunkIndex": 610,
+      "lineStart": 21982,
+      "lineEnd": 22005,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_medicinal_plants_kirtikar_1918",
+      "sourceTitle": "Indian Medicinal Plants (Kirtikar & Basu, 1918)",
+      "url": "local:data/ayurveda-books/indian_medicinal_plants_kirtikar_1918.txt",
+      "quote": "of Gossypium herbaceum, G. Arboreum and G. Barbadense. The benefit of the dry young fruits in calculus affections and chronic inflammation and ulceration of the bladder and kidneys, including strangury and all other forms of dysuria, except those depending on mechanical causes, is remarkable. The fruits are also useful in weakness of the genital organs and in most of the disorders in which gentian and calumba are res",
+      "score": 0.5291702331865737,
+      "chunkIndex": 523,
+      "lineStart": 18755,
+      "lineEnd": 18770,
+      "localPath": "data/ayurveda-books/indian_medicinal_plants_kirtikar_1918.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "for six months. He should only use rice, milk, and sugar for food, and bathe in cold water towards evening. His memory will thus be improved and he may live for a hundred years. This plan of treatment may be adopted in leprosy and dropsy, with the addition of cow's urine instead of water. With this medicine the juice of the manduka- parni is used, after which milk should be taken, and barley, rice, jesimin, and ghee ",
+      "score": 0.5289916430952438,
+      "chunkIndex": 454,
+      "lineStart": 11039,
+      "lineEnd": 11055,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "In the summer season, one should eat sweet, cooling and oily food. The drinks also should be of the same kind. Flesh of wild* animals and birds, ghee, milk, and Sali rice, are beneficial. In a cool room one may indulge in a little sleep at day time. At night one should sleep in a cool room on a cold bed. One should also at this season walk in cool places such as gardens and on the banks or shores of clear lakes and r",
+      "score": 0.5267315732053043,
+      "chunkIndex": 155,
+      "lineStart": 7343,
+      "lineEnd": 7355,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "possible, with shoulders slightly thrown back and hands resting easily on the lap. In this position the weight of the body is largely supported by the ribs and the position may be easily maintained. The Yogi has found that one cannot get the best effect of rhythmic breathing with the chest drawn in and the abdomen protruding. (2) Inhale slowly a Complete Breath, counting six pulse units. (3) Retain, counting three pu",
+      "score": 0.5521462900106097,
+      "chunkIndex": 302,
+      "lineStart": 5998,
+      "lineEnd": 6028,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+      "score": 0.5509739856785216,
+      "chunkIndex": 410,
+      "lineStart": 10770,
+      "lineEnd": 10785,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "30 RAJA-YOGA the body. The mind is also set in motion by these different nerve currents, so at last we shall reach the state of perfect control over the body, and the mind, making both our servants. Knowledge is power. We have to get this power. So we must begin at the beginning, with Pranayama, restraining the Prana. This Pranayama is a long subject, and will take several lessons to illustrate it thoroughly. We shal",
+      "score": 0.5214117521128366,
+      "chunkIndex": 42,
+      "lineStart": 1346,
+      "lineEnd": 1357,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "tter, and all occult- ists, know that man obtains Prana as well as nourish- ment from his food — Prana as well as a cleansing effect from the water he drinks — Prana properly dis- tributed as well as mere muscular development in phy-",
+      "score": 0.5170261903134308,
+      "chunkIndex": 278,
+      "lineStart": 5481,
+      "lineEnd": 5485,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import { executeUnifiedAsk, getUnifiedAskApiInfo } from "./qaAsk.js";
 import { executePatientChat } from "./patientChat.js";
 import { handleHealerApiRequest } from "./healerApi.js";
 import { handleDoctorPlatformRequest } from "./doctorPlatformApi.js";
+import { handleJournalRequest } from "./journalApi.js";
 import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
@@ -32,6 +33,20 @@ import { loadReportAccuracyBaselines, reportAccuracySummary } from "../report/lo
 import { isTbSklearnModelAvailable, loadTbSklearnMeta } from "../diseases/predictors/tuberculosisSklearn.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
 import { retrieveNutritionPassages } from "./nutrition.js";
+
+// Evidence retrieval is embedding-heavy — cache per query for 5 minutes.
+const evidenceCache = new Map<string, { at: number; value: unknown[] }>();
+async function cachedEvidence(key: string, fn: () => Promise<unknown[]>): Promise<unknown[]> {
+  const hit = evidenceCache.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.value;
+  const value = await fn();
+  if (value.length) evidenceCache.set(key, { at: Date.now(), value });
+  if (evidenceCache.size > 300) {
+    const oldest = [...evidenceCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) evidenceCache.delete(oldest[0]);
+  }
+  return value;
+}
 
 function setCors(res: ServerResponse) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -75,6 +90,10 @@ export async function handleApiRequest(
 
   if (url.pathname.startsWith("/api/platform")) {
     return handleDoctorPlatformRequest(req, res);
+  }
+
+  if (url.pathname.startsWith("/api/journal")) {
+    return handleJournalRequest(req, res);
   }
 
   if (req.method === "OPTIONS") {
@@ -145,12 +164,252 @@ export async function handleApiRequest(
   if (req.method === "GET" && url.pathname === "/api/nutrition/sources") {
     const organ = String(url.searchParams.get("organ") ?? "").trim() || undefined;
     const disease = String(url.searchParams.get("disease") ?? "").trim() || undefined;
+    const element = String(url.searchParams.get("element") ?? "").trim() || undefined;
+    const foods = String(url.searchParams.get("foods") ?? "").trim() || undefined;
     try {
-      const passages = await retrieveNutritionPassages({ organ, disease });
+      const passages = await retrieveNutritionPassages({ organ, disease, element, foods });
       sendJson(res, 200, { ok: true, passages });
     } catch {
       // Offline-safe: the curated KB still renders without grounded quotes.
       sendJson(res, 200, { ok: true, passages: [] });
+    }
+    return true;
+  }
+
+  // Evidence map — batched provenance for the journal's Evidence section:
+  // one retrieval per element/disease, top passages with book + line numbers.
+  if (req.method === "GET" && url.pathname === "/api/ayurveda/evidence") {
+    const elements = String(url.searchParams.get("elements") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 24);
+    const diseases = String(url.searchParams.get("diseases") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+    try {
+      const out: Array<{ key: string; kind: "element" | "disease"; label: string; passages: unknown[] }> = [];
+      for (const el of elements) {
+        const [key, label = key, foods = ""] = el.split("|");
+        const cacheKey = `el:${key}:${label}:${foods}`;
+        const passages = await cachedEvidence(cacheKey, () =>
+          retrieveNutritionPassages({ element: label, foods: foods || undefined })
+        );
+        out.push({ key: key!, kind: "element", label: label!, passages });
+      }
+      for (const d of diseases) {
+        const cacheKey = `dz:${d}`;
+        const passages = await cachedEvidence(cacheKey, () => retrieveNutritionPassages({ disease: d }));
+        out.push({ key: d, kind: "disease", label: d, passages });
+      }
+      sendJson(res, 200, { ok: true, evidence: out });
+    } catch {
+      sendJson(res, 200, { ok: true, evidence: [] });
+    }
+    return true;
+  }
+
+  // Population percentile from the ingested de-identified report corpus.
+  if (req.method === "GET" && url.pathname === "/api/report/corpus/percentile") {
+    const element = String(url.searchParams.get("element") ?? "").trim();
+    const value = Number(url.searchParams.get("value"));
+    if (!element || !Number.isFinite(value)) {
+      sendJson(res, 400, { ok: false, error: "element and numeric value required" });
+      return true;
+    }
+    try {
+      const { prisma } = await import("../lib/prisma.js");
+      const rows = await prisma.$queryRawUnsafe<Array<{ total: bigint; below: bigint }>>(
+        `SELECT count(*) AS total, count(*) FILTER (WHERE value < $1) AS below
+         FROM "ReportCorpusRow" WHERE "elementKey" = $2`,
+        value,
+        element
+      );
+      const total = Number(rows[0]?.total ?? 0);
+      const below = Number(rows[0]?.below ?? 0);
+      if (total < 200) {
+        sendJson(res, 200, { ok: true, available: false, total });
+        return true;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        available: true,
+        total,
+        percentile: Math.round((below / total) * 100)
+      });
+    } catch {
+      sendJson(res, 200, { ok: true, available: false, total: 0 });
+    }
+    return true;
+  }
+
+  // Per-organ evidence pack — real food/pathya + yoga/pranayama passages
+  // extracted from the corpus (book + line + quote). Served from the cached
+  // JSON (DB-independent); falls back to live retrieval if the file is absent.
+  if (req.method === "GET" && url.pathname === "/api/nutrition/organ-evidence") {
+    const organ = (url.searchParams.get("organ") || "").trim().toLowerCase();
+    if (!organ) {
+      sendJson(res, 400, { ok: false, error: "organ query param required" });
+      return true;
+    }
+    try {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const file = path.join(process.cwd(), "data", "organ-evidence", `${organ}.json`);
+      if (fs.existsSync(file)) {
+        const pack = JSON.parse(fs.readFileSync(file, "utf-8"));
+        sendJson(res, 200, { ok: true, ...pack });
+        return true;
+      }
+      // Live fallback (no cache yet).
+      const { retrieveNutritionPassages } = await import("./nutrition.js");
+      const food = await retrieveNutritionPassages({ organ, topK: 8 });
+      sendJson(res, 200, { ok: true, organ, food, yoga: [], live: true });
+    } catch {
+      sendJson(res, 200, { ok: true, organ, food: [], yoga: [] });
+    }
+    return true;
+  }
+
+  // Trained reference-range library for the journal — every element's "correct
+  // measurement", graded bands and the source it was trained from. Served from
+  // the code module so it works regardless of DB state (the DB is a mirror).
+  if (req.method === "GET" && url.pathname === "/api/report/reference/catalog") {
+    try {
+      const { REFERENCE_RANGES, normalText } = await import("../report/referenceRanges.js");
+      const key = url.searchParams.get("element");
+      const list = key ? REFERENCE_RANGES.filter((r) => r.key === key) : REFERENCE_RANGES;
+      sendJson(res, 200, {
+        ok: true,
+        count: REFERENCE_RANGES.length,
+        elements: list.map((r) => ({
+          key: r.key,
+          name: r.name,
+          unit: r.unit,
+          panel: r.panel,
+          normal: normalText(r.bands, r.unit),
+          bands: r.bands,
+          source: r.source,
+          variants: r.variants ?? [],
+          note: r.note ?? null
+        }))
+      });
+    } catch {
+      sendJson(res, 200, { ok: true, count: 0, elements: [] });
+    }
+    return true;
+  }
+
+  // Classical-texts library for the journal Resources section: catalogued
+  // sources + ingested chunk counts + LIVE pipeline state (downloaded file on
+  // disk, and what the training run is doing right now, parsed from its log).
+  if (req.method === "GET" && url.pathname === "/api/ayurveda/catalog") {
+    try {
+      const { AYURVEDA_SOURCES } = await import("../ayurveda/sources.js");
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+
+      let counts: Record<string, number> = {};
+      try {
+        const { prisma } = await import("../lib/prisma.js");
+        const rows = await prisma.question.findMany({
+          where: { slug: { startsWith: "ayu_src_" } },
+          select: { slug: true, _count: { select: { chunks: true } } },
+        });
+        for (const r of rows) {
+          const id = r.slug.replace(/^ayu_src_/, "");
+          counts[id] = (counts[id] ?? 0) + (r._count?.chunks ?? 0);
+        }
+      } catch {
+        counts = {};
+      }
+      // Post-freeze books live in the file store — merge their counts.
+      try {
+        const { listFileSources } = await import("../rag/fileCorpusStore.js");
+        for (const s of listFileSources()) {
+          counts[s.sourceId] = (counts[s.sourceId] ?? 0) + s.count;
+        }
+      } catch {
+        /* file store absent — PG counts only */
+      }
+
+      // Live training state from the log the (detached) train run writes.
+      const events: Record<string, "training" | "done" | "failed"> = {};
+      let currentId: string | null = null;
+      let trainingActive = false;
+      try {
+        const logPath = path.join(process.cwd(), "data", "train-ayurveda.log");
+        const stat = fs.statSync(logPath);
+        trainingActive = Date.now() - stat.mtimeMs < 3 * 60_000;
+        const size = stat.size;
+        const fd = fs.openSync(logPath, "r");
+        const readFrom = Math.max(0, size - 120_000);
+        const buf = Buffer.alloc(size - readFrom);
+        fs.readSync(fd, buf, 0, buf.length, readFrom);
+        fs.closeSync(fd);
+        for (const line of buf.toString("utf-8").split("\n")) {
+          let m = line.match(/\[train-ayurveda\] ingest (\S+)/);
+          if (m) {
+            events[m[1]!] = "training";
+            currentId = m[1]!;
+            continue;
+          }
+          m = line.match(/\[train-ayurveda\] (?:done|skip) (\S+)/);
+          if (m) {
+            const failed = /urlsFetched=0/.test(line) && /failures=[1-9]/.test(line);
+            events[m[1]!] = failed ? "failed" : "done";
+            if (currentId === m[1]) currentId = null;
+            continue;
+          }
+          m = line.match(/\[train-ayurveda\] source-error (\S+)/);
+          if (m) {
+            events[m[1]!] = "failed";
+            if (currentId === m[1]) currentId = null;
+          }
+        }
+      } catch {
+        /* no log yet — statuses fall back to downloaded/trained only */
+      }
+
+      const booksDir = path.join(process.cwd(), "data", "ayurveda-books");
+      sendJson(res, 200, {
+        ok: true,
+        trainingActive,
+        currentId: trainingActive ? currentId : null,
+        sources: AYURVEDA_SOURCES.map((s) => {
+          const chunks = counts[s.id] ?? 0;
+          let downloaded = false;
+          try {
+            downloaded = fs.existsSync(path.join(booksDir, `${s.id}.txt`));
+          } catch {
+            /* ignore */
+          }
+          const live =
+            chunks > 0
+              ? "trained"
+              : trainingActive && currentId === s.id
+                ? "training"
+                : downloaded
+                  ? "queued"
+                  : events[s.id] === "failed"
+                    ? "failed"
+                    : "pending";
+          return {
+            id: s.id,
+            title: s.title,
+            author: s.author ?? null,
+            tag: s.tag ?? null,
+            url: s.urls[0] ?? null,
+            ingestedChunks: chunks,
+            downloaded,
+            live,
+          };
+        }),
+      });
+    } catch {
+      sendJson(res, 200, { ok: true, trainingActive: false, currentId: null, sources: [] });
     }
     return true;
   }

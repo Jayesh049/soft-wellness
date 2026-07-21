@@ -1,0 +1,189 @@
+{
+  "organ": "immune",
+  "label": "Immunity (ojas)",
+  "generatedAt": "2026-07-21T04:28:16.773Z",
+  "food": [
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "kids, deer, hares, doves, pigeons, the smaller variety of cranes, goat’s milk, date fruit, promegranates, the fruit of Trapa bispinosu , Uvce passc.\\ the fruit of Phyllanthus Emblica , the soft seeds of the unripe fruit of Borassus Jlabelliformis ( T41a ), sugar- candy, unripe cocoa-nuts, the oil of Sesamum Indian i % and curries made with ghee ( instead of mustard oil ), may also be f;ivcn. The evening meals should ",
+      "score": 0.5949036239093914,
+      "chunkIndex": 388,
+      "lineStart": 14995,
+      "lineEnd": 15007,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "Sfilavajrini-vati, Pippali-ghrita , and Stt lagajendradaila, are some of the medicines recommended in cases of sit la. The oil called Sreevilwa-taila, mentioned in the chapter on the diseases of the Grahani is efficacious in all varieties of sula. <SL As long as the disease exists in an acute form, rice should be avoided. Milk and barley, or milk Diet and Forbidden . , , Practices. and sago » at day time » and milK a",
+      "score": 0.5901492194276915,
+      "chunkIndex": 524,
+      "lineStart": 19283,
+      "lineEnd": 19299,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "una tree ^ tola each, in addition to Lakshmibilasa rasa one pill at 2 p. m. administered together with 12 grains of rook salt and 30 drops of ginger juice — (See under **Mica”}. The following simple remedies are also very useful: — (1) Take of musk ^ drachm, dry ginger 2 drachms, asafoetida 4 drachms, black-pepper 2 drachms. Mix and reduce the whole to a",
+      "score": 0.5793001923877455,
+      "chunkIndex": 1901,
+      "lineStart": 49927,
+      "lineEnd": 49933,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "$ep/mbiitin specie sum ), pounded with sugar, is also a good remedy, in the morning, goat’s milk should be taken. The filaments of the lotus, honey, fresh butter, sugar, and the flowers of Mesua ferrea , should be made into a paste and given to the patient. Oxalis corniculata i the flowers of Mesua ferrea , and 'Nilsundi, 5 or Si da cordifolia and Hedysarum gangeticum , pounded and mixed with the tnanda of fried padd",
+      "score": 0.575519130321079,
+      "chunkIndex": 328,
+      "lineStart": 13172,
+      "lineEnd": 13190,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "cods of Monnga pterygosperma, , ripe fruit of Cucurbit a pepo of the country variety, &c., may be given. TUe curries should be cooked with ghee and rock-salt. The evening meal may consist of chapaties made of either wheat or barley flour and wheat flour (suji) fried inand boiled in milk and water with sugar.* ii leaf a be excited, then rice should not be given; instead, chapaties of wheat flour are preferred. If the ",
+      "score": 0.5713431181493261,
+      "chunkIndex": 398,
+      "lineStart": 15312,
+      "lineEnd": 15337,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "disease is in its- intensity tnanda of Colocasia Indica , or milk, agreeably to what the patient can bear or milk and sago, and such other light food should be given. When the disease is not in its intensity, old rice of the finer varieties, soup of Fhaseolus Mungo, and curries made of such vegetables as 7 richosanthes dioica , brinjals, Ficus glomerata (of the smaller variety,) Arum CampanuiatuiHy Colocasia Indica ,",
+      "score": 0.5685217499140599,
+      "chunkIndex": 596,
+      "lineStart": 21570,
+      "lineEnd": 21603,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "WNlST/fy KR 1 ML %b S&eQS of Hibiscus cannahinus ( Militd ) pounded with Kanji , kills all the lice on the head. Bidanga Tailn and Dhustura Taila are also very useful in all sorts of external worms. Old rice boiled, soup of small fishes, curries made of viz. —the fruits of Trichosauthes dioica , l’racti-es the (lower of Musa sapieiitum , the fruits of Momordica charantia (of both varieties), the heads of Calamus rota",
+      "score": 0.5683140839311828,
+      "chunkIndex": 366,
+      "lineStart": 14360,
+      "lineEnd": 14409,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "7 HE AYURVEDIC SYSTEM OF MEbICL iphenantkus Indica, mixed with ghee, should be licked, or dissolved in water should be drunk. In Thirst, the seeds of pomegranates, cumin seeds, and the filaments of the flowers of Mesua ferrea, reduced to pulv, and mixed with sugar and honey, should be given to the child to lick. If the child suffers from Hiccup, it should be given red ochre mixed with honey to lick. The other remedie",
+      "score": 0.5657923808658288,
+      "chunkIndex": 841,
+      "lineStart": 28231,
+      "lineEnd": 28250,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "ficient oxygen means imperfect nutrition, imperfect elimination and imperfect health. Verily, \"breath is life.\"",
+      "score": 0.64515359008903,
+      "chunkIndex": 80,
+      "lineStart": 1750,
+      "lineEnd": 1752,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "Yoga is divided into several branches, ranging from that which teaches the control of the body, to that which teaches the attainment of the highest spiritual develop- ment In the work we will not go into the higher phases of the subject, except when the “Science of Breath” touches upon the same. The “Science of Breath” touches Yoga at many points, and although chiefly concerned with the development and control of the",
+      "score": 0.6352352459196027,
+      "chunkIndex": 4,
+      "lineStart": 214,
+      "lineEnd": 223,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "The combustion arising from the change in the waste products generates heat and equalizes the tem- perature of the body. Good breathers are not apt to \"take cold,\" and they generally have plenty of good warm blood which enables them to resist the changes in the outer temperature. In addition to the above-mentioned important pro- cesses, the act of breathing gives exercise to the inter- 50 HATHA YOGA. rial organs and ",
+      "score": 0.6298902387582735,
+      "chunkIndex": 81,
+      "lineStart": 1754,
+      "lineEnd": 1786,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "The stomach and other organs of nutrition suffer much from improper breathing. Not only are they ill nourished by reason of the lack of oxygen, but as the food must absorb oxygen from the blood and become oxygenated before it can be digested and assimilated, it is readily seen how digestion and assimilation is im- paired by incorrect breathing. And whenever assimi- lation is not normal, the system receives less and l",
+      "score": 0.6269754645882987,
+      "chunkIndex": 211,
+      "lineStart": 4190,
+      "lineEnd": 4208,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "read that in Pranayama, when drawing in the breath, you must fill your whole body with Prana. In the English translations Prana is given as breath, and you are inclined to ask how that is to be done. The fault is with the translator. Every part of the body can be filled with Prana, this vital force, and when you are able to do that, you can control the whole body. All the sickness and misery felt in the body will be ",
+      "score": 0.6256176996842585,
+      "chunkIndex": 58,
+      "lineStart": 1795,
+      "lineEnd": 1826,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "EXERCISE. — Place your body in a relaxed, reclining position. Breathe rhythmically, and meditate upon the real Self, thinking of yourself as an entity independent of the body, although inhabiting it and being able to leave it at will. Think of yourself, not as the body, but as a spirit, and of your body as but a shell, useful and comfortable, but not a part of the real You. Think of yourself as an independent being, ",
+      "score": 0.615259769982381,
+      "chunkIndex": 143,
+      "lineStart": 3283,
+      "lineEnd": 3302,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+      "score": 0.6062717684817516,
+      "chunkIndex": 410,
+      "lineStart": 10770,
+      "lineEnd": 10785,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    }
+  ]
+}

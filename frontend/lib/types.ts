@@ -246,6 +246,12 @@ export type ElementOrganAnalysis = {
   /** Standard lab flag: "H" above range, "L" below, "" in range. */
   flag?: "H" | "L" | "";
   status: "low" | "normal" | "high" | "abnormal";
+  /** Graded band label from the trained KB, e.g. "Above desirable", "Deficiency". */
+  band?: string;
+  /** Where the reference range was trained from. */
+  rangeSource?: { org: string; guideline?: string; year?: number; url?: string };
+  /** The range the lab printed on the report (cross-check next to the trained range). */
+  printedRange?: string;
   whatItMeans: string;
   howToFix: string[];
   urgency: "routine" | "soon" | "urgent";

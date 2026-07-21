@@ -100,15 +100,42 @@ export function normalizeAuthResult(data: ApiAuthPayload): AuthResult {
 }
 
 async function platformFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/platform${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-  const data = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? res.statusText);
+  let res: Response;
+  try {
+    res = await fetch(`/api/platform${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new Error(
+      "Cannot reach the API. Start the backend with npm run dev (port 3333), then try again."
+    );
+  }
+
+  const text = await res.text();
+  let data: (T & { error?: string }) | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text) as T & { error?: string };
+    } catch {
+      if (!res.ok) {
+        throw new Error(
+          res.status >= 500
+            ? "Server error. If you use Neon, wake the project at console.neon.tech, restart the backend, then try again."
+            : text.slice(0, 160) || res.statusText
+        );
+      }
+      throw new Error("Server returned an unexpected response. Is the backend running on port 3333?");
+    }
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.error ?? (res.statusText || "Request failed"));
+  }
+  if (!data) throw new Error("Empty response from server");
   return data;
 }
 

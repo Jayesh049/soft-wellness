@@ -74,6 +74,37 @@ for (const [k, dir] of DIET_SPECIFIC) {
 console.log("\n3) not-found → null (no strip)");
 check(nutritionForElement("hemoglobin", "not-found") === null, "not-found status → null");
 
+console.log("\n4) veg/non-veg diet integrity");
+const foodDiet = (kbMod.foodDiet ?? kbMod.default?.foodDiet) as (f: any) => string;
+check(typeof foodDiet === "function", "foodDiet() exported from nutrition-kb");
+{
+  const NONVEG_NAME = /\b(fish|seafood|meat|chicken|mutton|liver|prawn)\b/i;
+  const EGG_NAME = /\begg/i;
+  const VALID = new Set(["veg", "egg", "nonveg"]);
+  const badDiet: string[] = [];
+  const untaggedMeat: string[] = [];
+  const untaggedEgg: string[] = [];
+  const lowVeg: string[] = [];
+  for (const k of keys) {
+    for (const dir of ["low", "high"] as const) {
+      const fix = ELEMENT_FIX[k]?.[dir];
+      if (!fix?.eat?.length) continue;
+      for (const f of [...fix.eat, ...(fix.goEasy ?? [])]) {
+        if (f.diet !== undefined && !VALID.has(f.diet)) badDiet.push(`${k}.${dir}: ${f.name}=${f.diet}`);
+        if (NONVEG_NAME.test(f.name) && foodDiet(f) !== "nonveg") untaggedMeat.push(`${k}.${dir}: ${f.name}`);
+        if (EGG_NAME.test(f.name) && foodDiet(f) === "veg") untaggedEgg.push(`${k}.${dir}: ${f.name}`);
+      }
+      // A vegetarian must always have something to eat for a correctable marker.
+      const vegCount = fix.eat.filter((f: any) => foodDiet(f) === "veg").length;
+      if (vegCount < 2) lowVeg.push(`${k}.${dir} (${vegCount} veg)`);
+    }
+  }
+  check(badDiet.length === 0, `diet values valid${badDiet.length ? " — " + badDiet.slice(0, 5).join("; ") : ""}`);
+  check(untaggedMeat.length === 0, `meat/fish foods tagged nonveg${untaggedMeat.length ? " — " + untaggedMeat.slice(0, 5).join("; ") : ""}`);
+  check(untaggedEgg.length === 0, `egg foods tagged egg${untaggedEgg.length ? " — " + untaggedEgg.slice(0, 5).join("; ") : ""}`);
+  check(lowVeg.length === 0, `every correctable marker keeps ≥2 veg foods${lowVeg.length ? " — " + lowVeg.slice(0, 6).join("; ") : ""}`);
+}
+
 const specificCount = keys.filter((k) => ELEMENT_FIX[k]?.low?.eat?.length || ELEMENT_FIX[k]?.high?.eat?.length).length;
 console.log(`\nspecific food coverage: ${specificCount}/${keys.length} markers`);
 check(specificCount >= 35, `≥35 markers have specific corrective foods (${specificCount})`);

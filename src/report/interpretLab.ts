@@ -14,6 +14,14 @@
  */
 
 import type { OrganElement, ReferenceVariant } from "./organPanels.js";
+import {
+  referenceForKey,
+  resolveBands,
+  classifyValue,
+  normalText as bandsNormalText,
+  type RefBand,
+  type RefSource
+} from "./referenceRanges.js";
 
 export type LabStatus =
   | "low"
@@ -29,13 +37,20 @@ export type InterpretedRange = {
   low?: number;
   high?: number;
   text: string;
-  source: "printed" | "builtin" | "none";
+  /** "trained" = our sourced KB (verdict authority); "printed"/"builtin" = fallbacks. */
+  source: "trained" | "printed" | "builtin" | "none";
 };
 
 export type Interpretation = {
   status: LabStatus;
   flag: "H" | "L" | "";
   range: InterpretedRange;
+  /** Graded band the value fell in (e.g. "Above desirable"), when the trained KB has one. */
+  band?: { label: string; status: RefBand["status"] };
+  /** Where the trained range came from — shown to the user for cross-checking. */
+  rangeSource?: RefSource;
+  /** The range the lab printed on the report (kept for display even when the trained KB decides the verdict). */
+  printedRange?: { low?: number; high?: number; text: string };
 };
 
 /**
@@ -74,12 +89,54 @@ function pickVariant(
   return undefined;
 }
 
+/** Which side of "normal" a graded band sits on, so borderline/critical map to a flag. */
+function bandToStatus(band: RefBand, bands: RefBand[]): LabStatus {
+  if (band.status === "normal") return "normal";
+  const idx = bands.indexOf(band);
+  const normalIdx = bands.findIndex((b) => b.status === "normal");
+  const aboveNormal = normalIdx === -1 ? band.status === "high" : idx > normalIdx;
+  if (band.status === "critical") return aboveNormal ? "critical-high" : "critical-low";
+  // low / high / borderline
+  return aboveNormal ? "high" : "low";
+}
+
 export function interpretRow(
   row: LabRowLike,
   el: OrganElement | undefined,
   patient?: Patient
 ): Interpretation {
-  // 1. Prefer the lab's own printed reference range.
+  const printedRange =
+    row.refLow !== undefined || row.refHigh !== undefined || row.refText
+      ? { low: row.refLow, high: row.refHigh, text: row.refText ?? "—" }
+      : undefined;
+
+  // ── Trained KB is the verdict authority (per design). ──────────────────────
+  const trained = el ? referenceForKey(el.key) : undefined;
+  if (trained) {
+    const { bands, source } = resolveBands(trained, patient);
+    const band = classifyValue(row.value, bands);
+    if (band) {
+      let status = bandToStatus(band, bands);
+      // High-stakes panic thresholds still escalate.
+      const crit = el ? CRITICAL[el.key] : undefined;
+      if (crit) {
+        if (crit.high !== undefined && row.value > crit.high) status = "critical-high";
+        if (crit.low !== undefined && row.value < crit.low) status = "critical-low";
+      }
+      const flag: "H" | "L" | "" =
+        status === "high" || status === "critical-high" ? "H" : status === "low" || status === "critical-low" ? "L" : "";
+      return {
+        status,
+        flag,
+        range: { text: bandsNormalText(bands, trained.unit), source: "trained" },
+        band: { label: band.label, status: band.status },
+        rangeSource: source,
+        printedRange
+      };
+    }
+  }
+
+  // 1. Fall back to the lab's own printed reference range.
   let low = row.refLow;
   let high = row.refHigh;
   let text = row.refText ?? "";
@@ -95,7 +152,7 @@ export function interpretRow(
   }
 
   if (low === undefined && high === undefined) {
-    return { status: "unknown", flag: "", range: { text: text || "—", source: "none" } };
+    return { status: "unknown", flag: "", range: { text: text || "—", source: "none" }, printedRange };
   }
 
   let status: LabStatus = "normal";
@@ -114,7 +171,7 @@ export function interpretRow(
     if (crit.low !== undefined && row.value < crit.low) status = "critical-low";
   }
 
-  return { status, flag, range: { low, high, text: text || "—", source } };
+  return { status, flag, range: { low, high, text: text || "—", source }, printedRange };
 }
 
 export function isAbnormal(status: LabStatus): boolean {

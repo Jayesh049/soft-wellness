@@ -1,0 +1,2258 @@
+[
+  {
+    "key": "hemoglobin",
+    "name": "Hemoglobin",
+    "unit": "g/dL",
+    "panel": "Complete Blood Count",
+    "normal": "13 – 17 g/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "WHO",
+          "guideline": "Male Hb reference"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "WHO",
+          "guideline": "Female Hb reference"
+        }
+      }
+    ]
+  },
+  {
+    "key": "rbc",
+    "name": "RBC Count",
+    "unit": "10^6/µL",
+    "panel": "Complete Blood Count",
+    "normal": "4.5 – 5.5 10^6/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "hematocrit",
+    "name": "Hematocrit (HCT)",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "40 – 50 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "mcv",
+    "name": "MCV",
+    "unit": "fL",
+    "panel": "Complete Blood Count",
+    "normal": "83 – 101 fL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "mch",
+    "name": "MCH",
+    "unit": "pg",
+    "panel": "Complete Blood Count",
+    "normal": "27 – 32 pg",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "mchc",
+    "name": "MCHC",
+    "unit": "g/dL",
+    "panel": "Complete Blood Count",
+    "normal": "31.5 – 34.5 g/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "rdw-cv",
+    "name": "RDW-CV",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "11.5 – 14 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "wbc",
+    "name": "Total Leucocyte Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "4 – 10 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "neutrophils",
+    "name": "Neutrophils",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "40 – 80 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "lymphocytes",
+    "name": "Lymphocytes",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "20 – 40 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "monocytes",
+    "name": "Monocytes",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "2 – 10 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "eosinophils",
+    "name": "Eosinophils",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "1 – 6 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "basophils",
+    "name": "Basophils",
+    "unit": "%",
+    "panel": "Complete Blood Count",
+    "normal": "0 – 2 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "absolute-neutrophils",
+    "name": "Absolute Neutrophil Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "2 – 7 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "absolute-lymphocytes",
+    "name": "Absolute Lymphocyte Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "1 – 3 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "absolute-monocytes",
+    "name": "Absolute Monocyte Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "0.2 – 1 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "absolute-eosinophils",
+    "name": "Absolute Eosinophil Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "0.02 – 0.5 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "absolute-basophils",
+    "name": "Absolute Basophil Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "0.02 – 0.1 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "platelets",
+    "name": "Platelet Count",
+    "unit": "10^3/µL",
+    "panel": "Complete Blood Count",
+    "normal": "150 – 410 10^3/µL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "mpv",
+    "name": "MPV",
+    "unit": "fL",
+    "panel": "Complete Blood Count",
+    "normal": "6.5 – 12 fL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "pdw",
+    "name": "PDW",
+    "unit": "fL",
+    "panel": "Complete Blood Count",
+    "normal": "9 – 17 fL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "esr",
+    "name": "Erythrocyte Sedimentation Rate",
+    "unit": "mm/hr",
+    "panel": "Inflammatory markers",
+    "normal": "≤ 10 mm/hr",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "crp",
+    "name": "C-Reactive Protein (Quantitative)",
+    "unit": "mg/L",
+    "panel": "Inflammatory markers",
+    "normal": "≤ 3.3 mg/L",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "iron-serum",
+    "name": "Iron, Serum",
+    "unit": "µg/dL",
+    "panel": "Iron Studies",
+    "normal": "65 – 175 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "uibc",
+    "name": "Unsaturated Iron Binding Capacity",
+    "unit": "µg/dL",
+    "panel": "Iron Studies",
+    "normal": "120 – 470 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "tibc",
+    "name": "Total Iron Binding Capacity",
+    "unit": "µg/dL",
+    "panel": "Iron Studies",
+    "normal": "250 – 460 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "transferrin-saturation",
+    "name": "Transferrin Saturation",
+    "unit": "%",
+    "panel": "Iron Studies",
+    "normal": "20 – 50 %",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "ferritin",
+    "name": "Ferritin",
+    "unit": "ng/mL",
+    "panel": "Iron Studies",
+    "normal": "30 – 400 ng/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "hba1c",
+    "name": "HbA1c (Glycosylated Hemoglobin)",
+    "unit": "%",
+    "panel": "Diabetes",
+    "normal": "≤ 5.7 %",
+    "bands": [
+      "Normal",
+      "At risk (pre-diabetes)",
+      "Diabetes"
+    ],
+    "source": {
+      "org": "American Diabetes Association",
+      "guideline": "HbA1c interpretation (NGSP-certified)",
+      "year": 2023,
+      "url": "https://diabetes.org"
+    },
+    "variants": []
+  },
+  {
+    "key": "fasting-glucose",
+    "name": "Glucose, Fasting",
+    "unit": "mg/dL",
+    "panel": "Diabetes",
+    "normal": "70 – 100 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "Pre-diabetes (IGT)",
+      "Diabetes"
+    ],
+    "source": {
+      "org": "American Diabetes Association",
+      "guideline": "Fasting plasma glucose",
+      "year": 2023,
+      "url": "https://diabetes.org"
+    },
+    "variants": []
+  },
+  {
+    "key": "estimated-average-glucose",
+    "name": "Estimated Average Glucose (eAG)",
+    "unit": "mg/dL",
+    "panel": "Diabetes",
+    "normal": "≤ 126 mg/dL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Diabetes Association",
+      "guideline": "eAG from HbA1c",
+      "year": 2023,
+      "url": "https://diabetes.org"
+    },
+    "variants": []
+  },
+  {
+    "key": "total-cholesterol",
+    "name": "Cholesterol – Total",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≤ 200 mg/dL",
+    "bands": [
+      "Desirable",
+      "Borderline",
+      "High"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "triglycerides",
+    "name": "Triglycerides",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≤ 150 mg/dL",
+    "bands": [
+      "Normal",
+      "Borderline",
+      "High",
+      "Very high"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "hdl",
+    "name": "Cholesterol – HDL",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≥ 40 mg/dL",
+    "bands": [
+      "Low (high risk)",
+      "Protective"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "ldl",
+    "name": "Cholesterol – LDL",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≤ 100 mg/dL",
+    "bands": [
+      "Desirable",
+      "Above desirable",
+      "Borderline high",
+      "High",
+      "Very high"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "vldl",
+    "name": "Cholesterol – VLDL",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≤ 30 mg/dL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "non-hdl-cholesterol",
+    "name": "Non-HDL Cholesterol",
+    "unit": "mg/dL",
+    "panel": "Lipid Profile",
+    "normal": "≤ 130 mg/dL",
+    "bands": [
+      "Desirable",
+      "Above desirable",
+      "Borderline high",
+      "High",
+      "Very high"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "chol-hdl-ratio",
+    "name": "Cholesterol : HDL Ratio",
+    "unit": "ratio",
+    "panel": "Lipid Profile",
+    "normal": "≤ 3.5 ratio",
+    "bands": [
+      "Desirable",
+      "Above desirable",
+      "High risk"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "ldl-hdl-ratio",
+    "name": "LDL : HDL Ratio",
+    "unit": "ratio",
+    "panel": "Lipid Profile",
+    "normal": "≤ 3 ratio",
+    "bands": [
+      "Desirable",
+      "Above desirable",
+      "High risk"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "bilirubin",
+    "name": "Bilirubin – Total",
+    "unit": "mg/dL",
+    "panel": "Liver Function",
+    "normal": "0.3 – 1.2 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "direct-bilirubin",
+    "name": "Bilirubin – Direct",
+    "unit": "mg/dL",
+    "panel": "Liver Function",
+    "normal": "0 – 0.3 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "indirect-bilirubin",
+    "name": "Bilirubin – Indirect",
+    "unit": "mg/dL",
+    "panel": "Liver Function",
+    "normal": "0.2 – 0.8 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "total-protein",
+    "name": "Protein, Total",
+    "unit": "g/dL",
+    "panel": "Liver Function",
+    "normal": "5.7 – 8.2 g/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "albumin",
+    "name": "Albumin",
+    "unit": "g/dL",
+    "panel": "Liver Function",
+    "normal": "3.2 – 4.8 g/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "globulin",
+    "name": "Globulin",
+    "unit": "g/dL",
+    "panel": "Liver Function",
+    "normal": "2.1 – 3.9 g/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "ag-ratio",
+    "name": "A/G Ratio",
+    "unit": "ratio",
+    "panel": "Liver Function",
+    "normal": "0.8 – 2.1 ratio",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "ast",
+    "name": "AST (SGOT)",
+    "unit": "U/L",
+    "panel": "Liver Function",
+    "normal": "≤ 34 U/L",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "alt",
+    "name": "ALT (SGPT)",
+    "unit": "U/L",
+    "panel": "Liver Function",
+    "normal": "10 – 49 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "alp",
+    "name": "Alkaline Phosphatase",
+    "unit": "U/L",
+    "panel": "Liver Function",
+    "normal": "46 – 116 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "ggt",
+    "name": "Gamma Glutamyltransferase (GGT)",
+    "unit": "U/L",
+    "panel": "Liver Function",
+    "normal": "≤ 73 U/L",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "bun",
+    "name": "Blood Urea Nitrogen",
+    "unit": "mg/dL",
+    "panel": "Kidney Function",
+    "normal": "9 – 23 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urea",
+    "name": "Urea",
+    "unit": "mg/dL",
+    "panel": "Kidney Function",
+    "normal": "19.26 – 49.22 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "creatinine",
+    "name": "Creatinine",
+    "unit": "mg/dL",
+    "panel": "Kidney Function",
+    "normal": "0.7 – 1.3 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "uric-acid",
+    "name": "Uric Acid",
+    "unit": "mg/dL",
+    "panel": "Kidney Function",
+    "normal": "3.5 – 7.2 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "sodium",
+    "name": "Sodium",
+    "unit": "mEq/L",
+    "panel": "Kidney Function",
+    "normal": "136 – 145 mEq/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "potassium",
+    "name": "Potassium",
+    "unit": "mEq/L",
+    "panel": "Kidney Function",
+    "normal": "3.5 – 5.1 mEq/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "chloride",
+    "name": "Chloride",
+    "unit": "mmol/L",
+    "panel": "Kidney Function",
+    "normal": "98 – 107 mmol/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "bun-creatinine-ratio",
+    "name": "BUN/Creatinine Ratio",
+    "unit": "ratio",
+    "panel": "Kidney Function",
+    "normal": "12 – 20 ratio",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "calcium",
+    "name": "Calcium",
+    "unit": "mg/dL",
+    "panel": "Calcium & Bone",
+    "normal": "8.7 – 10.4 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-d",
+    "name": "Vitamin D (25-OH)",
+    "unit": "ng/mL",
+    "panel": "Vitamins",
+    "normal": "30 – 100 ng/mL",
+    "bands": [
+      "Deficiency",
+      "Insufficiency",
+      "Sufficiency",
+      "Toxicity possible"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Vitamin D status bands"
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-b12",
+    "name": "Vitamin B12",
+    "unit": "pg/mL",
+    "panel": "Vitamins",
+    "normal": "211 – 911 pg/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "folate",
+    "name": "Vitamin B9 (Folic Acid)",
+    "unit": "ng/mL",
+    "panel": "Vitamins",
+    "normal": "≥ 5.38 ng/mL",
+    "bands": [
+      "Deficient",
+      "Indeterminate",
+      "Normal"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Folate CLIA assay bands",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "t3",
+    "name": "T3, Total",
+    "unit": "ng/mL",
+    "panel": "Thyroid",
+    "normal": "0.6 – 1.81 ng/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Thyroid Association",
+      "guideline": "Thyroid reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "t4",
+    "name": "T4, Total",
+    "unit": "µg/dL",
+    "panel": "Thyroid",
+    "normal": "4.5 – 12.6 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Thyroid Association",
+      "guideline": "Thyroid reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "tsh",
+    "name": "Thyroid Stimulating Hormone (Ultrasensitive)",
+    "unit": "µIU/mL",
+    "panel": "Thyroid",
+    "normal": "0.55 – 4.78 µIU/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Thyroid Association",
+      "guideline": "Thyroid reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "rheumatoid-factor",
+    "name": "Rheumatoid Factor (Quantitative)",
+    "unit": "IU/mL",
+    "panel": "Arthritis Screening",
+    "normal": "≤ 14 IU/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "testosterone",
+    "name": "Testosterone, Total",
+    "unit": "ng/dL",
+    "panel": "Reproductive",
+    "normal": "240.24 – 870.68 ng/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Assay reference (CMIA) / Tanner Stage V",
+      "guideline": "Adult male total testosterone"
+    },
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Tanner Stage V (male)",
+          "guideline": "Total testosterone"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Tanner Stage V (female)",
+          "guideline": "Total testosterone"
+        }
+      }
+    ]
+  },
+  {
+    "key": "urine-specific-gravity",
+    "name": "Urine Specific Gravity",
+    "unit": "",
+    "panel": "Urine Routine",
+    "normal": "1 – 1.03",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urine-ph",
+    "name": "Urine pH",
+    "unit": "",
+    "panel": "Urine Routine",
+    "normal": "5 – 8",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urine-pus-cells",
+    "name": "Pus Cells (Urine)",
+    "unit": "/hpf",
+    "panel": "Urine Routine",
+    "normal": "≤ 5 /hpf",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urine-rbc",
+    "name": "Red Blood Cells (Urine)",
+    "unit": "/hpf",
+    "panel": "Urine Routine",
+    "normal": "≤ 2 /hpf",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urine-epithelial",
+    "name": "Epithelial Cells (Urine)",
+    "unit": "/hpf",
+    "panel": "Urine Routine",
+    "normal": "≤ 5 /hpf",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "urine-bacteria",
+    "name": "Bacteria (Urine)",
+    "unit": "/hpf",
+    "panel": "Urine Routine",
+    "normal": "≤ 80 /hpf",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Tata 1mg Labs (NABL)",
+      "guideline": "Printed bio-reference interval",
+      "year": 2026
+    },
+    "variants": []
+  },
+  {
+    "key": "troponin",
+    "name": "Troponin I",
+    "unit": "ng/mL",
+    "panel": "Cardiac",
+    "normal": "≤ 0.04 ng/mL",
+    "bands": [
+      "Normal",
+      "Elevated (myocardial injury)"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "troponin-t",
+    "name": "Troponin T",
+    "unit": "ng/mL",
+    "panel": "Cardiac",
+    "normal": "≤ 0.01 ng/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ck-mb",
+    "name": "CK-MB",
+    "unit": "ng/mL",
+    "panel": "Cardiac",
+    "normal": "≤ 5 ng/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ck-total",
+    "name": "Creatine Kinase (Total)",
+    "unit": "U/L",
+    "panel": "Cardiac",
+    "normal": "30 – 200 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "bnp",
+    "name": "BNP",
+    "unit": "pg/mL",
+    "panel": "Cardiac",
+    "normal": "≤ 100 pg/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "nt-probnp",
+    "name": "NT-proBNP",
+    "unit": "pg/mL",
+    "panel": "Cardiac",
+    "normal": "≤ 125 pg/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "homocysteine",
+    "name": "Homocysteine",
+    "unit": "µmol/L",
+    "panel": "Cardiac",
+    "normal": "5 – 15 µmol/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "lipoprotein-a",
+    "name": "Lipoprotein(a)",
+    "unit": "mg/dL",
+    "panel": "Cardiac",
+    "normal": "≤ 30 mg/dL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "apolipoprotein-b",
+    "name": "Apolipoprotein B",
+    "unit": "mg/dL",
+    "panel": "Cardiac",
+    "normal": "≤ 90 mg/dL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "NCEP ATP III + Lipid Association of India",
+      "guideline": "Dyslipidemia guideline",
+      "year": 2020
+    },
+    "variants": []
+  },
+  {
+    "key": "hs-crp",
+    "name": "hs-CRP (cardiac)",
+    "unit": "mg/L",
+    "panel": "Cardiac",
+    "normal": "≤ 1 mg/L",
+    "bands": [
+      "Low risk",
+      "Average risk",
+      "High risk"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "pt-inr",
+    "name": "INR",
+    "unit": "ratio",
+    "panel": "Coagulation",
+    "normal": "0.8 – 1.2 ratio",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "pt",
+    "name": "Prothrombin Time",
+    "unit": "sec",
+    "panel": "Coagulation",
+    "normal": "11 – 13.5 sec",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "aptt",
+    "name": "aPTT",
+    "unit": "sec",
+    "panel": "Coagulation",
+    "normal": "25 – 35 sec",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "fibrinogen",
+    "name": "Fibrinogen",
+    "unit": "mg/dL",
+    "panel": "Coagulation",
+    "normal": "200 – 400 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "d-dimer",
+    "name": "D-Dimer",
+    "unit": "µg/mL FEU",
+    "panel": "Coagulation",
+    "normal": "≤ 0.5 µg/mL FEU",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "free-t4",
+    "name": "Free T4",
+    "unit": "ng/dL",
+    "panel": "Thyroid",
+    "normal": "0.8 – 1.8 ng/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Thyroid Association",
+      "guideline": "Thyroid reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "free-t3",
+    "name": "Free T3",
+    "unit": "pg/mL",
+    "panel": "Thyroid",
+    "normal": "2.3 – 4.2 pg/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "American Thyroid Association",
+      "guideline": "Thyroid reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "anti-tpo",
+    "name": "Anti-TPO Antibody",
+    "unit": "IU/mL",
+    "panel": "Thyroid",
+    "normal": "≤ 35 IU/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "fasting-insulin",
+    "name": "Fasting Insulin",
+    "unit": "µIU/mL",
+    "panel": "Diabetes",
+    "normal": "2 – 25 µIU/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "c-peptide",
+    "name": "C-Peptide",
+    "unit": "ng/mL",
+    "panel": "Diabetes",
+    "normal": "0.8 – 3.85 ng/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "post-prandial-glucose",
+    "name": "Post-Prandial Glucose",
+    "unit": "mg/dL",
+    "panel": "Diabetes",
+    "normal": "≤ 140 mg/dL",
+    "bands": [
+      "Normal",
+      "Impaired",
+      "Diabetes"
+    ],
+    "source": {
+      "org": "American Diabetes Association",
+      "guideline": "Standards of Care",
+      "year": 2023,
+      "url": "https://diabetes.org"
+    },
+    "variants": []
+  },
+  {
+    "key": "cortisol-am",
+    "name": "Cortisol (Morning)",
+    "unit": "µg/dL",
+    "panel": "Endocrine",
+    "normal": "6 – 23 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "prolactin",
+    "name": "Prolactin",
+    "unit": "ng/mL",
+    "panel": "Endocrine",
+    "normal": "4 – 15.2 ng/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      }
+    ]
+  },
+  {
+    "key": "pth",
+    "name": "Parathyroid Hormone (PTH)",
+    "unit": "pg/mL",
+    "panel": "Endocrine",
+    "normal": "15 – 65 pg/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "fsh",
+    "name": "FSH",
+    "unit": "mIU/mL",
+    "panel": "Reproductive",
+    "normal": "1.5 – 12.4 mIU/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "lh",
+    "name": "LH",
+    "unit": "mIU/mL",
+    "panel": "Reproductive",
+    "normal": "1.7 – 8.6 mIU/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "estradiol",
+    "name": "Estradiol",
+    "unit": "pg/mL",
+    "panel": "Reproductive",
+    "normal": "10 – 40 pg/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "progesterone",
+    "name": "Progesterone",
+    "unit": "ng/mL",
+    "panel": "Reproductive",
+    "normal": "≤ 0.5 ng/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "dheas",
+    "name": "DHEA-S",
+    "unit": "µg/dL",
+    "panel": "Endocrine",
+    "normal": "80 – 560 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "shbg",
+    "name": "SHBG",
+    "unit": "nmol/L",
+    "panel": "Reproductive",
+    "normal": "10 – 57 nmol/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "amh",
+    "name": "Anti-Müllerian Hormone (AMH)",
+    "unit": "ng/mL",
+    "panel": "Reproductive",
+    "normal": "1 – 4 ng/mL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Endocrine Society",
+      "guideline": "Adult hormone reference intervals"
+    },
+    "variants": []
+  },
+  {
+    "key": "psa",
+    "name": "PSA (Total)",
+    "unit": "ng/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 4 ng/mL",
+    "bands": [
+      "Normal",
+      "Borderline",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "cea",
+    "name": "CEA",
+    "unit": "ng/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 3 ng/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "afp",
+    "name": "Alpha-Fetoprotein (AFP)",
+    "unit": "ng/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 10 ng/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ca-125",
+    "name": "CA-125",
+    "unit": "U/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 35 U/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ca-19-9",
+    "name": "CA 19-9",
+    "unit": "U/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 37 U/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ca-15-3",
+    "name": "CA 15-3",
+    "unit": "U/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 30 U/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "beta-hcg",
+    "name": "Beta-hCG",
+    "unit": "mIU/mL",
+    "panel": "Tumor Markers",
+    "normal": "≤ 5 mIU/mL",
+    "bands": [
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "AACC / clinical practice",
+      "guideline": "Standard adult reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "magnesium",
+    "name": "Magnesium",
+    "unit": "mg/dL",
+    "panel": "Minerals",
+    "normal": "1.7 – 2.2 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "phosphorus",
+    "name": "Phosphorus",
+    "unit": "mg/dL",
+    "panel": "Minerals",
+    "normal": "2.5 – 4.5 mg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "zinc",
+    "name": "Zinc",
+    "unit": "µg/dL",
+    "panel": "Minerals",
+    "normal": "70 – 120 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "copper",
+    "name": "Copper",
+    "unit": "µg/dL",
+    "panel": "Minerals",
+    "normal": "70 – 140 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-b6",
+    "name": "Vitamin B6",
+    "unit": "µg/L",
+    "panel": "Vitamins",
+    "normal": "5 – 50 µg/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-b1",
+    "name": "Vitamin B1 (Thiamine)",
+    "unit": "nmol/L",
+    "panel": "Vitamins",
+    "normal": "70 – 180 nmol/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-a",
+    "name": "Vitamin A (Retinol)",
+    "unit": "µg/dL",
+    "panel": "Vitamins",
+    "normal": "30 – 65 µg/dL",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "vitamin-e",
+    "name": "Vitamin E",
+    "unit": "mg/L",
+    "panel": "Vitamins",
+    "normal": "5.5 – 17 mg/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "blood-ph",
+    "name": "Blood pH (ABG)",
+    "unit": "",
+    "panel": "Blood Gas",
+    "normal": "7.35 – 7.45",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "pco2",
+    "name": "pCO₂",
+    "unit": "mmHg",
+    "panel": "Blood Gas",
+    "normal": "35 – 45 mmHg",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "po2",
+    "name": "pO₂",
+    "unit": "mmHg",
+    "panel": "Blood Gas",
+    "normal": "80 – 100 mmHg",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "bicarbonate",
+    "name": "Bicarbonate (HCO₃)",
+    "unit": "mEq/L",
+    "panel": "Blood Gas",
+    "normal": "22 – 29 mEq/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "spo2",
+    "name": "Oxygen Saturation (SpO₂)",
+    "unit": "%",
+    "panel": "Blood Gas",
+    "normal": "≥ 95 %",
+    "bands": [
+      "Low",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Haemoglobin/anaemia thresholds"
+    },
+    "variants": []
+  },
+  {
+    "key": "amylase",
+    "name": "Amylase",
+    "unit": "U/L",
+    "panel": "Pancreas",
+    "normal": "30 – 110 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "lipase",
+    "name": "Lipase",
+    "unit": "U/L",
+    "panel": "Pancreas",
+    "normal": "10 – 140 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "ldh",
+    "name": "LDH",
+    "unit": "U/L",
+    "panel": "Liver Function",
+    "normal": "140 – 280 U/L",
+    "bands": [
+      "Low",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "Mayo Clinic Laboratories",
+      "guideline": "Reference values"
+    },
+    "variants": []
+  }
+]

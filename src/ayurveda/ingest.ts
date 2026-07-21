@@ -2,7 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { embedText } from "../rag/embed.js";
-import { chunkText } from "../rag/textChunks.js";
+import { chunkTextWithOffsets } from "../rag/textChunks.js";
+import { appendFileChunks, clearFileSource } from "../rag/fileCorpusStore.js";
 import type { AyurvedaSource } from "./sources.js";
 
 function ayurvedaQuestionSlug(sourceId: string): string {
@@ -85,8 +86,20 @@ export async function rebuildAyurvedaCorpusForSource(
   source: AyurvedaSource,
   preloadedText?: string
 ): Promise<AyurvedaIngestResult> {
-  const q = await ensureQuestionForSource(source);
-  await prisma.ragChunk.deleteMany({ where: { questionId: q.id } });
+  // Storage decision (user, 19 Jul): Postgres is frozen where it is (512MB
+  // Neon cap, nothing deleted) — sources trained from now on go to the local
+  // file store (data/corpus-index/, S3-syncable). AYURVEDA_STORE=pg restores
+  // the old behaviour.
+  const useFileStore = (process.env.AYURVEDA_STORE ?? "file") !== "pg";
+
+  const q = useFileStore
+    ? { id: "", slug: `ayu_src_${source.id}`.replace(/[^a-zA-Z0-9_]+/g, "_") }
+    : await ensureQuestionForSource(source);
+  if (useFileStore) {
+    clearFileSource(source.id);
+  } else {
+    await withDbRetry(() => prisma.ragChunk.deleteMany({ where: { questionId: q.id } }));
+  }
 
   let urlsFetched = 0;
   let chunksAdded = 0;
@@ -97,12 +110,56 @@ export async function rebuildAyurvedaCorpusForSource(
     20_000
   );
 
+  // Serverless poolers (Neon) drop long-lived connections mid-run; batched
+  // createMany + retry keeps bulk indexing alive and cuts network round trips
+  // from one-per-chunk to one-per-batch.
+  const BATCH = Math.min(Math.max(Number(process.env.AYURVEDA_DB_BATCH ?? "25"), 1), 200);
+
+  async function withDbRetry<T>(fn: () => Promise<T>): Promise<T> {
+    // Neon serverless can suspend and take ~30s to wake — the backoff window
+    // must outlive that (2+5+10+20+40+60 ≈ 2.3 min total). Declared inside the
+    // hoisted function so early callers never hit the const's dead zone.
+    const delays = [2000, 5000, 10_000, 20_000, 40_000, 60_000];
+    let lastError: unknown;
+    for (const delay of delays) {
+      try {
+        return await fn();
+      } catch (e) {
+        lastError = e;
+        await new Promise((r) => setTimeout(r, delay));
+      }
+    }
+    throw lastError;
+  }
+
   async function ingestText(text: string, sourceUrl: string) {
     if (!text.trim()) return;
-    const pieces = chunkText(text, 1400);
+    const pieces = chunkTextWithOffsets(text, 1400);
+    let batch: Prisma.RagChunkCreateManyInput[] = [];
+
+    const flush = async () => {
+      if (!batch.length) return;
+      const rows = batch;
+      batch = [];
+      if (useFileStore) {
+        appendFileChunks(
+          source.id,
+          source.title,
+          rows.map((r) => ({
+            content: r.content as string,
+            meta: r.meta as Record<string, unknown>,
+            embedding: r.embedding as unknown as number[]
+          }))
+        );
+      } else {
+        await withDbRetry(() => prisma.ragChunk.createMany({ data: rows }));
+      }
+      chunksAdded += rows.length;
+    };
+
     for (const piece of pieces) {
-      if (chunksAdded >= maxChunks) break;
-      const content = `[${source.title}]\n${piece}`;
+      if (chunksAdded + batch.length >= maxChunks) break;
+      const content = `[${source.title}]\n${piece.text}`;
       const vec = await embedText(content, { purpose: "corpus" });
       const meta: Prisma.InputJsonValue = {
         kind: "ayurveda-source-chunk",
@@ -110,18 +167,20 @@ export async function rebuildAyurvedaCorpusForSource(
         sourceTitle: source.title,
         sourceUrl,
         license: source.license,
-        chunkIndex: chunkIndex++
+        chunkIndex: chunkIndex++,
+        charStart: piece.charStart,
+        lineStart: piece.lineStart,
+        lineEnd: piece.lineEnd
       };
-      await prisma.ragChunk.create({
-        data: {
-          questionId: q.id,
-          content,
-          meta,
-          embedding: vec as unknown as Prisma.InputJsonValue
-        }
+      batch.push({
+        questionId: q.id,
+        content,
+        meta,
+        embedding: vec as unknown as Prisma.InputJsonValue
       });
-      chunksAdded++;
+      if (batch.length >= BATCH) await flush();
     }
+    await flush();
   }
 
   if (preloadedText && preloadedText.length > 2000) {

@@ -36,6 +36,8 @@ export type PlatformUser = {
   email: string;
   initials: string;
   role: Role;
+  /** ISO timestamp — used for "Member since" */
+  createdAt?: string;
 };
 
 export function mapUser(u: {
@@ -44,6 +46,7 @@ export function mapUser(u: {
   email?: string;
   role?: string;
   initials?: string;
+  createdAt?: string;
 }): PlatformUser {
   return {
     id: u.id,
@@ -53,6 +56,7 @@ export function mapUser(u: {
       u.initials ||
       authorInitials(u.name),
     role: ((u.role || "PATIENT").toLowerCase() as Role) || "patient",
+    createdAt: u.createdAt,
   };
 }
 
@@ -135,6 +139,26 @@ export type ProfileData = {
   medications?: string;
   conditions?: string[];
   allergies?: string[];
+  // Soft Wellness patient fields
+  gender?: string;
+  /** ISO yyyy-mm-dd */
+  dob?: string;
+  phone?: string;
+  maritalStatus?: string;
+  occupation?: string;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  sleepHours?: string;
+  energyLevel?: string;
+  diet?: string;
+  exercise?: string;
+  waterIntake?: string;
+  smoking?: string;
+  alcohol?: string;
+  /** one goal per line */
+  goals?: string;
+  notes?: string;
+  about?: string;
   // doctor professional fields
   specialty?: string;
   regNo?: string;
@@ -151,6 +175,17 @@ export type ProfileStats = {
 };
 
 export type ReceivedTip = { patient: string; type: string; amount: string };
+
+export type BillingInvoice = {
+  id: string;
+  shortId: string;
+  type: string;
+  description: string;
+  amount: number;
+  currency: string;
+  status: string;
+  date: string;
+};
 
 export const POST_TAGS = [
   "Liver",

@@ -44,6 +44,10 @@ function hasEmoji(s: string): boolean {
   return /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}]/u.test(s);
 }
 
+const foodDiet = (kb as any).foodDiet as (f: any) => "veg" | "egg" | "nonveg";
+const NONVEG_NAME = /\b(fish|seafood|meat|chicken|mutton|liver|prawn)\b/i;
+const EGG_NAME = /\begg/i;
+
 function auditEntry(label: string, entry: ReturnType<Kb["nutritionForOrganSlug"]>) {
   check(!!entry, `${label}: entry exists`);
   if (!entry) return;
@@ -55,6 +59,14 @@ function auditEntry(label: string, entry: ReturnType<Kb["nutritionForOrganSlug"]
   check(badSrc.length === 0, `${label}: every food has ≥1 source${badSrc.length ? " — missing: " + badSrc.join(", ") : ""}`);
   const unknown = entrySourceRefs(entry).filter((s) => !SOURCE_LABELS[s]);
   check(unknown.length === 0, `${label}: all source ids have labels${unknown.length ? " — unknown: " + unknown.join(", ") : ""}`);
+  // Diet integrity: meat/fish must be tagged nonveg, eggs tagged egg, and a
+  // vegetarian must always have ≥2 healing foods to eat.
+  const untagged = all.filter((f) => NONVEG_NAME.test(f.name) && foodDiet(f) !== "nonveg").map((f) => f.name);
+  check(untagged.length === 0, `${label}: meat/fish tagged nonveg${untagged.length ? " — " + untagged.join(", ") : ""}`);
+  const badEgg = all.filter((f) => EGG_NAME.test(f.name) && foodDiet(f) === "veg").map((f) => f.name);
+  check(badEgg.length === 0, `${label}: egg foods tagged egg${badEgg.length ? " — " + badEgg.join(", ") : ""}`);
+  const vegCount = entry.eat.filter((f) => foodDiet(f) === "veg").length;
+  check(vegCount >= 2, `${label}: ≥2 veg "eat" foods (${vegCount})`);
 }
 
 console.log("\n1) every organ slug has a foods entry");

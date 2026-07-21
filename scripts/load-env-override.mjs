@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import { resolve } from "node:path";
 
 dotenv.config({ path: resolve(process.cwd(), ".env"), override: true });
+dotenv.config({ path: resolve(process.cwd(), ".env.local"), override: true });
 
 const dev = process.env.DATABASE_URL_DEV?.trim();
 const prod = process.env.DATABASE_URL_PRODUCTION?.trim();

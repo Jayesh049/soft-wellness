@@ -1,0 +1,201 @@
+{
+  "organ": "blood",
+  "label": "Blood & anaemia (rakta)",
+  "generatedAt": "2026-07-21T04:27:36.544Z",
+  "food": [
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "ended in Ayurveda are:— >Take of powdered emblic myrobalan 64 tolas, prepared iron 32 tolas, liquo- rice powder 1 0 tolas, mix them together and soak in the juice of gulancha for seven times, successively. This is given in doses of 20 to 40 grains in anaemia, jaundice and dyspepsia. Dhatri Arista or fermented liquor of emblic",
+      "score": 0.6492436513337861,
+      "chunkIndex": 502,
+      "lineStart": 16405,
+      "lineEnd": 16411,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "kids, deer, hares, doves, pigeons, the smaller variety of cranes, goat’s milk, date fruit, promegranates, the fruit of Trapa bispinosu , Uvce passc.\\ the fruit of Phyllanthus Emblica , the soft seeds of the unripe fruit of Borassus Jlabelliformis ( T41a ), sugar- candy, unripe cocoa-nuts, the oil of Sesamum Indian i % and curries made with ghee ( instead of mustard oil ), may also be f;ivcn. The evening meals should ",
+      "score": 0.5981517088240189,
+      "chunkIndex": 388,
+      "lineStart": 14995,
+      "lineEnd": 15007,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "* Which consists of myrobalan, Emblici myrobalan, and Beleric my- robalan, mixed in equal proportions, or one tola. 270 ral days the person takes the powder of myrobalan (dmlaki), liquorice root with sugar ; or Legusticum ajwaen (jawdni) with sugar, and uses the proper diet he will be cured of the disease. The juice of fresh ginger, with old impure sugar {jagary)^ is also used. In Sitapita, the same treatment is to b",
+      "score": 0.5978090281631687,
+      "chunkIndex": 756,
+      "lineStart": 17416,
+      "lineEnd": 17435,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "materia_medica_hindus_dutt_1877",
+      "sourceTitle": "The Materia Medica of the Hindus (Udoy Chand Dutt, 1877)",
+      "url": "local:data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "quote": "In diseases of the pregnant state the following called Garbha- vinoda rasa21 is much used, as an alterative tonic. Take of iron pyrites and cinnabar, each four tolas, ginger, long pepper and black pepper, each three tola's, cloves and mace, each six tol&s, beat them . <rr ' II i. 2. irKfr^T*: ifwm? i f«n?fanfif ift ^r*f GOLD. 57 together with water and divide into pills about four grains each- One pill to be taken tw",
+      "score": 0.5680282507714418,
+      "chunkIndex": 157,
+      "lineStart": 3056,
+      "lineEnd": 3085,
+      "localPath": "data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "Uses* — Iron and its preparations are generally given with certain selected vehicles. In consumption it is given with black pepper and long pepper. In hectic fever Lauha Bhaema is given with honey and dry ginger. In gonorrhoea it is given with guggula. As a haematinic tonic prepared iron is used in many diseases; — Anaemia and chlorosis : — Iron is of great value in both simple and secondary anaemias. The benefit is ",
+      "score": 0.5672840129365474,
+      "chunkIndex": 1616,
+      "lineStart": 44256,
+      "lineEnd": 44273,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "osefnl and ii very common ly need in all forms of anaemia; it is prepared thus; — Take of prepared iron 9 parts, ginger, long pepper, black pepper, tnber of Gyperns rotnndus, Plumbago root, each 1 part ; powder and mix. Dose in 4 grains with honey. The dose is increased gradually every second day by 2 grains till the maximum dose of 16 grains is reached — (Chakradatta). Oftduehyadi Lauha is a similar preparation with",
+      "score": 0.5574434009251494,
+      "chunkIndex": 1617,
+      "lineStart": 44276,
+      "lineEnd": 44301,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "sushruta_samhita_vol3_bhishagratna_1916",
+      "sourceTitle": "Sushruta Samhita, Vol. III (tr. Bhishagratna, 1916)",
+      "url": "local:data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
+      "quote": "and Sindhuvdra (Nirgundi) as well as the tender sprouts of Vata and Atimuktd (Tinduka) as pot-herbs and cooked with clarified butter are recommended as diets. Soup of the meat of pigeons, S'amkha (conch) and tortoise as well as the gruels mentioned before mixed with the expressed juice of Dhdtri and pomegranate and with a profuse quantity of clarified butter should be given to the patient as diet. Milk should be duly",
+      "score": 0.5550174676602556,
+      "chunkIndex": 450,
+      "lineStart": 13208,
+      "lineEnd": 13235,
+      "localPath": "data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "cods of Monnga pterygosperma, , ripe fruit of Cucurbit a pepo of the country variety, &c., may be given. TUe curries should be cooked with ghee and rock-salt. The evening meal may consist of chapaties made of either wheat or barley flour and wheat flour (suji) fried inand boiled in milk and water with sugar.* ii leaf a be excited, then rice should not be given; instead, chapaties of wheat flour are preferred. If the ",
+      "score": 0.5541468051838213,
+      "chunkIndex": 398,
+      "lineStart": 15312,
+      "lineEnd": 15337,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "(6) Repeat several times, varying by using right leg alone, then left leg alone. 126 HATHA YOGA. (7) STIMULATING CIRCULATION. (i) Stand erect. (2) Inhale a Complete Breath and retain. (3) Bend forward slightly and grasp a stick or cane steadily and firmly, and gradually exerting your entire strength upon the grasp. (4) Relax the grasp, return to first position, and slowly exhale. (5) Repeat several times. (6) Finish ",
+      "score": 0.6263377113546311,
+      "chunkIndex": 227,
+      "lineStart": 4624,
+      "lineEnd": 4662,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "30 RAJA-YOGA the body. The mind is also set in motion by these different nerve currents, so at last we shall reach the state of perfect control over the body, and the mind, making both our servants. Knowledge is power. We have to get this power. So we must begin at the beginning, with Pranayama, restraining the Prana. This Pranayama is a long subject, and will take several lessons to illustrate it thoroughly. We shal",
+      "score": 0.6106462445846692,
+      "chunkIndex": 42,
+      "lineStart": 1346,
+      "lineEnd": 1357,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "short_history_aryan_medical_1896",
+      "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+      "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "quote": "94 THEORY OF INDIAN MEDICINE. from the heart it is propelled by the Vyana Vayu to circulate through the arteries and veins ; and that it nourishes the body, as water con- veyed through the canal irrigates the field. This to some extent answers the description of the circulation theory. The circulation of the blood is also mentioned by several early writers, who each and all ascribe the property of Chala (motion) to t",
+      "score": 0.6044134546976564,
+      "chunkIndex": 141,
+      "lineStart": 2786,
+      "lineEnd": 2813,
+      "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "was hidden the most wonderful power, and that by certain preparations of these a man could keep the body as long as he liked. Others believed that certain drugs could bring powers, such as flying through the air. Many of the most wonderful medicines of the present day we owe to the Rasayanas, notably the use of metals in medicine. Certain sects of Yogis claim that many of their principal teachers are still living in ",
+      "score": 0.6040888513269872,
+      "chunkIndex": 269,
+      "lineStart": 9343,
+      "lineEnd": 9376,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "garuda_purana_1911",
+      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
+      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
+      "quote": "should bathe at the period of conjunction. That process of. Yoga is called Pran^yama in which a man, having controlled his vital breath, reads thrice the Gayatri with Pranava and Vyarhriti.* By the yogic process of PranSyama a twice-born one destroys the impurities of the mind,, speech and body and therefore practises it during all hours of the day. Then reciting the mantram •* Sayam Agni (fire in the evening\" as wel",
+      "score": 0.6023810888626743,
+      "chunkIndex": 221,
+      "lineStart": 4893,
+      "lineEnd": 4913,
+      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "5 6 PUBLISHER'S NOTICE. It is probable that, at some future time, we will make arrangements with the same author to take up the \"Raja Yoga\" portions of \"Science of Breath\" and to amplify and enlarge upon same, adding to the foun- dation already built, just as he has done in the present book upon the \"Hatha Yoga\" foundation contained in the little book first published by us. If this course is followed, the present boo",
+      "score": 0.5960481268874401,
+      "chunkIndex": 4,
+      "lineStart": 203,
+      "lineEnd": 230,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "Yoga is divided into several branches, ranging from that which teaches the control of the body, to that which teaches the attainment of the highest spiritual develop- ment In the work we will not go into the higher phases of the subject, except when the “Science of Breath” touches upon the same. The “Science of Breath” touches Yoga at many points, and although chiefly concerned with the development and control of the",
+      "score": 0.5951137197571875,
+      "chunkIndex": 4,
+      "lineStart": 214,
+      "lineEnd": 223,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "garuda_purana_1911",
+      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
+      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
+      "quote": "rification and other rites are called Niyama (religious observances). Padma and other postures are called Asana and the suppression of vital airs is called Pr2Ln2]rlUna« The withdrawal of organs from the objects of sense is called Jaya ; the meditation on the Lord is called dhySna ; the restraint of mental faculties is called Dh§ran2L. Although Brahman is without any forms still a worshipper should meditate on a form",
+      "score": 0.5900246927635451,
+      "chunkIndex": 261,
+      "lineStart": 5670,
+      "lineEnd": 5680,
+      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
+      "kind": "yoga"
+    }
+  ]
+}

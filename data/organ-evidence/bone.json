@@ -1,0 +1,117 @@
+{
+  "organ": "bone",
+  "label": "Bones & joints (asthi)",
+  "generatedAt": "2026-07-21T04:28:03.487Z",
+  "food": [
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "Sfilavajrini-vati, Pippali-ghrita , and Stt lagajendradaila, are some of the medicines recommended in cases of sit la. The oil called Sreevilwa-taila, mentioned in the chapter on the diseases of the Grahani is efficacious in all varieties of sula. <SL As long as the disease exists in an acute form, rice should be avoided. Milk and barley, or milk Diet and Forbidden . , , Practices. and sago » at day time » and milK a",
+      "score": 0.6196363097648864,
+      "chunkIndex": 524,
+      "lineStart": 19283,
+      "lineEnd": 19299,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "Uses — This grain affords sustenance to about two- thirds of the inhabitants of the globe. The seed of the plant deprived of its husk is the rice of commerce, which is exported very largely from Burma ; before it is husked it is called paddy. As an article of food rice is nutritious, easy of digestion and therefore suited for weak stomachs ; having no laxative properties it suits those in whom there is a tendency to ",
+      "score": 0.5731271232655517,
+      "chunkIndex": 980,
+      "lineStart": 29211,
+      "lineEnd": 29235,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "Parched rice is much used, and is considered nourishing, increas- ing appetite, and curing the diseases of phlegm. When the parched rice has been preserved unhusked (khai) it is considered more whole- some, increasing appetite, removing tliirst, vomiting, dysentery, and great fatness. It also removes the diseases of bile and phlegm. Rice-water, and rice and milk, are also considered very whole- some. The particular q",
+      "score": 0.5531165980139946,
+      "chunkIndex": 327,
+      "lineStart": 7531,
+      "lineEnd": 7553,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "be prescribed as will alleviate the excited bdytl. Fine old sdli rice properly boiled, should be served with ghee. Soup made of hoi (Coius Coboius), Mdgura (Silirus Petorious), Singi (Sili- rus Singi) and Maurola , and other small fishes as also of goat's meat and the vegetables allowed in sula , and milk,are beneficial. The patient may also take sharbat of sugar-candy, water of unripe cocoanuts, ripe pepiyas , custa",
+      "score": 0.5527091318030941,
+      "chunkIndex": 537,
+      "lineStart": 19647,
+      "lineEnd": 19691,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "materia_medica_hindus_dutt_1877",
+      "sourceTitle": "The Materia Medica of the Hindus (Udoy Chand Dutt, 1877)",
+      "url": "local:data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "quote": "sometimes grow to an immense size, from six to eight feet in length and can be preserved fur a considerable time. Hence they are of great importance in jail dietary when fresh vegetables become scarce in the bazar or jail garden. They thrive best in shade under the eaves of huts or buildings and beside fences. Medicinally mdnaka is said to be useful in anasarca, in which disease it is used in the following manner. Ta",
+      "score": 0.5467758299628972,
+      "chunkIndex": 494,
+      "lineStart": 10730,
+      "lineEnd": 10751,
+      "localPath": "data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "kids, deer, hares, doves, pigeons, the smaller variety of cranes, goat’s milk, date fruit, promegranates, the fruit of Trapa bispinosu , Uvce passc.\\ the fruit of Phyllanthus Emblica , the soft seeds of the unripe fruit of Borassus Jlabelliformis ( T41a ), sugar- candy, unripe cocoa-nuts, the oil of Sesamum Indian i % and curries made with ghee ( instead of mustard oil ), may also be f;ivcn. The evening meals should ",
+      "score": 0.545539079282389,
+      "chunkIndex": 388,
+      "lineStart": 14995,
+      "lineEnd": 15007,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "Food that is only, nutritive, and capable of promoting strength, is very beneficial in this disease. The regimen prescribed for diseases of the nervous system is prescribable in Chorea also. The avoidance of all kinds of labour, lying on a b“d for long hours, aud bathing in current water, are especially beneficial in this disease. w Diet and Forbidden Practices.",
+      "score": 0.5384805850064149,
+      "chunkIndex": 891,
+      "lineStart": 29544,
+      "lineEnd": 29556,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "short_history_aryan_medical_1896",
+      "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+      "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "quote": "76 PRINCIPLES OF HYGIENE [Chap. V. earliest period recognised the influence of Posture in parturition, and described in detail the positions which women in labour should adopt. A sage named Patanjala, the founder of the Yoga philosophy, who flourished about B.C. 200, in his work called \" Yoga Sutras,\" prescribes various Asanas or Postures for pre- venting and curing diseases to which ascetics and others practising ab",
+      "score": 0.6254754434719365,
+      "chunkIndex": 115,
+      "lineStart": 2203,
+      "lineEnd": 2218,
+      "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "ascribed. These are more in the nature of a gymnastic than an Asana in its sense of a seated posture. Some forms of this gymnastic are done seated, but others are not so, but standing upright, bending, lying down, and standing on the head. This latter is Vrikshasana. Thus, again, in Ohakrasana the Yogi stands and bends and touches his feet with his hand, a familiar exercise, as is also Vama- dakshinapadasana, a kind ",
+      "score": 0.5975286763999517,
+      "chunkIndex": 394,
+      "lineStart": 10371,
+      "lineEnd": 10393,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "food"
+    }
+  ]
+}

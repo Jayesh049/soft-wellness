@@ -1,0 +1,201 @@
+{
+  "organ": "liver",
+  "label": "Liver (yakrit)",
+  "generatedAt": "2026-07-21T04:26:24.744Z",
+  "food": [
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "Sfilavajrini-vati, Pippali-ghrita , and Stt lagajendradaila, are some of the medicines recommended in cases of sit la. The oil called Sreevilwa-taila, mentioned in the chapter on the diseases of the Grahani is efficacious in all varieties of sula. <SL As long as the disease exists in an acute form, rice should be avoided. Milk and barley, or milk Diet and Forbidden . , , Practices. and sago » at day time » and milK a",
+      "score": 0.5884229762818601,
+      "chunkIndex": 524,
+      "lineStart": 19283,
+      "lineEnd": 19299,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "indian_materia_medica_nadkarni_1927",
+      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
+      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "quote": "ended in Ayurveda are:— >Take of powdered emblic myrobalan 64 tolas, prepared iron 32 tolas, liquo- rice powder 1 0 tolas, mix them together and soak in the juice of gulancha for seven times, successively. This is given in doses of 20 to 40 grains in anaemia, jaundice and dyspepsia. Dhatri Arista or fermented liquor of emblic",
+      "score": 0.5882643534829636,
+      "chunkIndex": 502,
+      "lineStart": 16405,
+      "lineEnd": 16411,
+      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "Parched rice is much used, and is considered nourishing, increas- ing appetite, and curing the diseases of phlegm. When the parched rice has been preserved unhusked (khai) it is considered more whole- some, increasing appetite, removing tliirst, vomiting, dysentery, and great fatness. It also removes the diseases of bile and phlegm. Rice-water, and rice and milk, are also considered very whole- some. The particular q",
+      "score": 0.5801717869860356,
+      "chunkIndex": 327,
+      "lineStart": 7531,
+      "lineEnd": 7553,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "kids, deer, hares, doves, pigeons, the smaller variety of cranes, goat’s milk, date fruit, promegranates, the fruit of Trapa bispinosu , Uvce passc.\\ the fruit of Phyllanthus Emblica , the soft seeds of the unripe fruit of Borassus Jlabelliformis ( T41a ), sugar- candy, unripe cocoa-nuts, the oil of Sesamum Indian i % and curries made with ghee ( instead of mustard oil ), may also be f;ivcn. The evening meals should ",
+      "score": 0.5789606969939318,
+      "chunkIndex": 388,
+      "lineStart": 14995,
+      "lineEnd": 15007,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "WNlST/fy KR 1 ML %b S&eQS of Hibiscus cannahinus ( Militd ) pounded with Kanji , kills all the lice on the head. Bidanga Tailn and Dhustura Taila are also very useful in all sorts of external worms. Old rice boiled, soup of small fishes, curries made of viz. —the fruits of Trichosauthes dioica , l’racti-es the (lower of Musa sapieiitum , the fruits of Momordica charantia (of both varieties), the heads of Calamus rota",
+      "score": 0.5689890505831936,
+      "chunkIndex": 366,
+      "lineStart": 14360,
+      "lineEnd": 14409,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "Bacha, (Orris root, Acorus calamus,) powder, mix, and give half a told or more, according to the age of the patient, for a dose, w^ith a little hot water, wine, or conjee. When deranged bile produces this disease, heating and stimulat- ing medicines are not to be given ; but he should take conjee, and agreeable bitter medicines. After some days of fasting, when he has some appetite, such bitters as Atis, (turmerick,)",
+      "score": 0.5636453620060005,
+      "chunkIndex": 919,
+      "lineStart": 21166,
+      "lineEnd": 21188,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "sushruta_samhita_vol3_bhishagratna_1916",
+      "sourceTitle": "Sushruta Samhita, Vol. III (tr. Bhishagratna, 1916)",
+      "url": "local:data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
+      "quote": "The best six Yogas A paste (Kalka) of Trapusi-roots in combination with honey and washings of rice or two TolAs of the pasted Yashii-madhu should be taken (with the same vehicles). A compound con- sisting of Chandana , Yashti-mad/m, and Rodhra taken in equal parts or Karaija-se.c:&s made into a paste with sugar and honey should be similarly used In a similar way, the pith of Iiigudi together with Yashti-madhu should ",
+      "score": 0.5628439524090859,
+      "chunkIndex": 452,
+      "lineStart": 13263,
+      "lineEnd": 13283,
+      "localPath": "data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "cold hours of the day, when the body is cool ; and when cold or bitter things are taken, especially when they feel grateful thev mitigate the symptoms. In the treatment mild vomits are to be used, and then drink cold water, and every thing cooling, while warm articles are avoided. Cooling things are to be applied to the pained part, as stone, silver, copper, or vessels filled with cold water. He should use purgatives",
+      "score": 0.5605493166369679,
+      "chunkIndex": 938,
+      "lineStart": 21545,
+      "lineEnd": 21558,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "“After practising the postures as desired, ac- cording to rules, then, O Gargi, the man who has conquered the posture will practise Pra- nayama. “Seated in an easy posture, on a (deer or tiger) skin, placed on Kusha grass, worshipping Ganapati with fruits and sweetmeats, placing the right palm on the left, holding the throat and head in the same line, the lips closed and firm, facing the east or the north, the eyes f",
+      "score": 0.600972600274854,
+      "chunkIndex": 291,
+      "lineStart": 10385,
+      "lineEnd": 10406,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
+      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
+      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "quote": "Place the palms of both the hands on the ground, and place the navel on both the elbows and balancing thus, the body should be stretched backward like a stick. This is called Mayura-asana. 32. 5*5 WOT f^2[5&gt;i =5* 3T7RFOTT STOT^OTf II II \\\\ II This iisana soon destroys all diseases, and removes abdominal dis¬ orders, and also those arising from irregularities of phlegm, bile and wind, digests unwholesome food taken",
+      "score": 0.5851147187761179,
+      "chunkIndex": 29,
+      "lineStart": 1491,
+      "lineEnd": 1544,
+      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "The stomach and other organs of nutrition suffer much from improper breathing. Not only are they ill nourished by reason of the lack of oxygen, but as the food must absorb oxygen from the blood and become oxygenated before it can be digested and assimilated, it is readily seen how digestion and assimilation is im- paired by incorrect breathing. And whenever assimi- lation is not normal, the system receives less and l",
+      "score": 0.5780292927733273,
+      "chunkIndex": 211,
+      "lineStart": 4190,
+      "lineEnd": 4208,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+      "score": 0.5656322705838693,
+      "chunkIndex": 410,
+      "lineStart": 10770,
+      "lineEnd": 10785,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
+      "score": 0.5654395649615821,
+      "chunkIndex": 105,
+      "lineStart": 2252,
+      "lineEnd": 2258,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
+      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
+      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "quote": "-honj.i i ,0 taken at the end of the exercise, and then food should be taken. 15. Yogis should always take wholesome food and never anything unwholesome. After dinner he should eat Ihlcbl or iavanga. 1C. Sonic Uka .amphor. and hotel leaf. To the Yogis, practising Pranay.ima.bctoll. sf Without, powders, t. e., lime, nuts and katha, i.s beneficial. 17 After taking food l.e should road books treating of salvation, or ho",
+      "score": 0.560739795881759,
+      "chunkIndex": 49,
+      "lineStart": 2472,
+      "lineEnd": 2512,
+      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "should be warmed with fires, and all persons should sleep upon a charpay, during the night. In Autumn (sharat) bitter and sweet arti- cles of food are to be preferred, and light and clean water is to be used freely for drink. Exercise is to be taken in the evening ; and deranged bile is to be cured by bleeding or purging. Sherbets and spirituous liquids, especially such as relieve the increased secretion of bile, are",
+      "score": 0.5561423498774792,
+      "chunkIndex": 351,
+      "lineStart": 7932,
+      "lineEnd": 7949,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "In the Veda sha'stras the use of wines and spirits are forbidden ; but in the Tantra they are allowed, and the worshippers of Shiva indulge in their use. When digestion has been completed, the state of the stomach will depend on the qualities of the food or medicine which has been taken. W hen bitter and astringent articles of food or medicine have been eaten, they produce a bitter state of the stomach ; soiu* food p",
+      "score": 0.5470740443522436,
+      "chunkIndex": 350,
+      "lineStart": 7913,
+      "lineEnd": 7930,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    }
+  ]
+}

@@ -24,6 +24,13 @@ import {
   type ProfileStats,
   type ReceivedTip,
 } from "./platform-api";
+import { SoftWellnessProfile } from "./SoftWellnessProfile";
+import { SoftCareTeam } from "./SoftCareTeam";
+import { SoftBilling } from "./SoftBilling";
+import { SoftAppointments, type ApptRow } from "./SoftAppointments";
+import { SoftConversationList } from "./SoftConversationList";
+import { SoftMessages } from "./SoftMessages";
+import { SoftReminders } from "./SoftReminders";
 import {
   joinConsult,
   leaveConsult,
@@ -95,7 +102,10 @@ type PanelName =
   | "doctors"
   | "consult"
   | "earnings"
-  | "settings";
+  | "settings"
+  | "billing"
+  | "messages"
+  | "reminders";
 
 const TIP_AMOUNTS: { value: number | "custom"; label: string; val: string }[] = [
   { value: 50, label: "Small thanks", val: "₹50" },
@@ -111,9 +121,12 @@ const PANEL_META: Record<PanelName, { t: string; s: string }> = {
   profile: { t: "My Profile", s: "Personal and professional details" },
   board: { t: "Disease Board", s: "Patients post conditions — doctors reply with advice" },
   doctors: { t: "", s: "" },
-  consult: { t: "Online Consultation", s: "Secure encrypted messaging" },
+  consult: { t: "Appointments", s: "View, book, and join your visits" },
   earnings: { t: "Earnings", s: "Tips and consultation fees received" },
   settings: { t: "Settings", s: "Manage your account preferences" },
+  billing: { t: "Billing", s: "Invoices, payments, and tips" },
+  messages: { t: "Messages", s: "Chats and board questions" },
+  reminders: { t: "Reminders", s: "Gentle nudges for your care" },
 };
 
 const PANEL_ART: Record<PanelName, SectionKey> = {
@@ -124,6 +137,9 @@ const PANEL_ART: Record<PanelName, SectionKey> = {
   consult: "consult",
   earnings: "earnings",
   settings: "settings",
+  billing: "earnings",
+  messages: "board",
+  reminders: "settings",
 };
 
 /* render-model for consultation messages (demo or live) */
@@ -136,7 +152,12 @@ type ConsultParticipant = {
   name: string;
   role?: string;
   doctor?: { specialty?: string | null; hospital?: string | null } | null;
-  patient?: { age?: number | null; bloodGroup?: string | null; conditions?: string[] | null } | null;
+  patient?: {
+    age?: number | null;
+    bloodGroup?: string | null;
+    conditions?: string[] | null;
+    allergies?: string[] | null;
+  } | null;
 };
 
 type ConsultApiRow = {
@@ -198,9 +219,12 @@ function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role):
     if (other?.doctor?.hospital) details.push({ lbl: "Hospital", val: other.doctor.hospital });
   } else {
     const conds = (other?.patient?.conditions ?? []).filter(Boolean) as string[];
-    if (conds.length) details.push({ lbl: "Conditions", val: conds.join(", ") });
-    if (other?.patient?.bloodGroup) details.push({ lbl: "Blood group", val: other.patient.bloodGroup });
+    const allergies = (other?.patient?.allergies ?? []).filter(Boolean) as string[];
     if (other?.patient?.age != null) details.push({ lbl: "Age", val: `${other.patient.age} yrs` });
+    if (other?.patient?.bloodGroup) details.push({ lbl: "Blood group", val: other.patient.bloodGroup });
+    if (conds.length) details.push({ lbl: "Conditions", val: conds.join(", ") });
+    // Allergies are safety-critical — always shown, even when empty.
+    details.push({ lbl: "Known allergies", val: allergies.length ? allergies.join(", ") : "None on file" });
   }
   details.push({ lbl: "Messages", val: String(consult.messages?.length ?? 0) });
   if (consult.startedAt) {
@@ -211,7 +235,7 @@ function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role):
     name: other?.name || "Participant",
     sub,
     avatar: initials,
-    cardTitle: myRole === "patient" ? "Doctor Details" : "Patient Details",
+    cardTitle: myRole === "patient" ? "Doctor details" : "Patient health card",
     status: statusLabel,
     consultStatus: consult.status,
     requestedById: consult.requestedById ?? null,
@@ -285,6 +309,7 @@ export default function PlatformApp() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [consult, setConsult] = useState<ConsultState>(() => demoConsultFor("patient"));
+  const [conversations, setConversations] = useState<ApptRow[]>([]);
   const activeConsultId = useRef<string | null>(null);
   const activeOtherUserId = useRef<string | null>(null);
   const [consultInput, setConsultInput] = useState("");
@@ -303,6 +328,10 @@ export default function PlatformApp() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [dashStats, setDashStats] = useState<DashStats | null>(null);
   const [earnings, setEarnings] = useState<EarningsAgg | null>(null);
+  /** Patient appointments: hub/book vs live chat */
+  const [apptMode, setApptMode] = useState<"hub" | "book">("hub");
+  const [bookDoctorId, setBookDoctorId] = useState<string | null>(null);
+  const [consultView, setConsultView] = useState<"hub" | "chat">("hub");
 
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
@@ -431,7 +460,21 @@ export default function PlatformApp() {
         "/profile"
       );
       if (data.profile) {
-        setProfile(data.profile);
+        const p = data.profile;
+        const toList = (v: unknown): string[] => {
+          if (Array.isArray(v)) return v.map(String).map((s) => s.trim()).filter(Boolean);
+          if (typeof v === "string")
+            return v
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+          return [];
+        };
+        setProfile({
+          ...p,
+          conditions: toList(p.conditions),
+          allergies: toList(p.allergies),
+        });
         setProfileStats(data.stats || {});
       }
     } catch (e) {
@@ -477,10 +520,16 @@ export default function PlatformApp() {
   const goPanel = useCallback(
     (name: PanelName) => {
       setPanel(name);
-      if (name === "board") loadPosts();
+      if (name === "board" || name === "messages") loadPosts();
       if (name === "profile" && role === "patient") loadProfile();
       if (name === "doctors") loadDoctorsOrPatients(role);
       if (name === "earnings" && role === "doctor") loadEarnings();
+      if (name === "consult") {
+        if (role === "patient") {
+          setConsultView("hub");
+          setApptMode("hub");
+        }
+      }
     },
     [role, loadPosts, loadProfile, loadDoctorsOrPatients, loadEarnings]
   );
@@ -660,6 +709,7 @@ export default function PlatformApp() {
           messages: renderConsultMessages(row?.messages || []),
         }));
         setConsultKey(cid);
+        setConsultView("chat");
         setPanel("consult");
       } catch (e) {
         showToast((e as Error).message || "Could not start consultation");
@@ -686,10 +736,32 @@ export default function PlatformApp() {
         messages: renderConsultMessages(row.messages || []),
       }));
       setConsultKey(row.id);
+      setConsultView("chat");
       setPanel("consult");
     },
     [user, role, renderConsultMessages]
   );
+
+  const openConsultChat = useCallback(
+    async (id: string) => {
+      try {
+        await loadConsultById(id);
+      } catch (e) {
+        showToast((e as Error).message || "Could not open chat");
+      }
+    },
+    [loadConsultById, showToast]
+  );
+
+  const loadConversations = useCallback(async () => {
+    if (!user) return;
+    try {
+      const data = await platformApi<{ consultations?: ApptRow[] }>("/consultations");
+      setConversations(data.consultations || []);
+    } catch {
+      /* keep the current list */
+    }
+  }, [user]);
 
   const ensureConsultLoaded = useCallback(async () => {
     if (!user) return;
@@ -929,6 +1001,7 @@ export default function PlatformApp() {
   // Live consultation: socket subscribe + polling fallback while the panel is open.
   useEffect(() => {
     if (panel !== "consult" || !consultKey || !user) return;
+    if (role === "patient" && consultView !== "chat") return;
     const cid = consultKey;
     let cancelled = false;
 
@@ -989,12 +1062,15 @@ export default function PlatformApp() {
       leaveConsult(cid);
       setOtherTyping(false);
     };
-  }, [panel, user, consultKey, renderConsultMessages]);
+  }, [panel, user, consultKey, renderConsultMessages, role, consultView]);
 
   useEffect(() => {
-    if (panel === "consult" && user) void ensureConsultLoaded();
+    if (panel === "consult" && user && (role === "doctor" || consultView === "chat")) {
+      void ensureConsultLoaded();
+      void loadConversations();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panel, user?.id]);
+  }, [panel, user?.id, role, consultView]);
 
   /* ── tips ── */
   const openTipModal = useCallback((doctorName?: string) => {
@@ -1077,6 +1153,23 @@ export default function PlatformApp() {
             medications: profile.medications,
             conditions: Array.isArray(profile.conditions) ? profile.conditions.join(", ") : profile.conditions,
             allergies: Array.isArray(profile.allergies) ? profile.allergies.join(", ") : profile.allergies,
+            gender: profile.gender,
+            dob: profile.dob,
+            phone: profile.phone,
+            maritalStatus: profile.maritalStatus,
+            occupation: profile.occupation,
+            heightCm: profile.heightCm ?? undefined,
+            weightKg: profile.weightKg ?? undefined,
+            sleepHours: profile.sleepHours,
+            energyLevel: profile.energyLevel,
+            diet: profile.diet,
+            exercise: profile.exercise,
+            waterIntake: profile.waterIntake,
+            smoking: profile.smoking,
+            alcohol: profile.alcohol,
+            goals: profile.goals,
+            notes: profile.notes,
+            about: profile.about,
             specialty: profile.specialty,
             regNo: profile.regNo,
             hospital: profile.hospital,
@@ -1086,7 +1179,7 @@ export default function PlatformApp() {
           }),
         });
         if (data.user) setUser(mapUser(data.user as { id: string; name: string; role?: string }));
-        showToast(data.message || "Saved to database", "success");
+        showToast(data.message || "Profile updated", "success");
         await loadProfile();
       } catch (err) {
         showToast((err as Error).message || "Save failed");
@@ -1098,17 +1191,25 @@ export default function PlatformApp() {
   );
 
   const meta = PANEL_META[panel];
-  const title = panel === "doctors" ? (role === "doctor" ? "My Patients" : "Find Doctors") : meta.t || panel;
-  const sub =
-    panel === "doctors"
-      ? role === "doctor"
-        ? "Patients you are consulting with"
-        : "Connect with verified specialists"
-      : meta.s;
+  const isPatientProfile = panel === "profile" && role === "patient";
+  const title = isPatientProfile
+    ? "Patient Profile"
+    : panel === "doctors" || panel === "billing" || (panel === "consult" && role === "patient" && consultView === "hub")
+      ? ""
+      : panel === "consult" && role === "patient" && consultView === "chat"
+        ? "Online Consultation"
+        : meta.t || panel;
+  const sub = isPatientProfile
+    ? "View and manage your health profile"
+    : panel === "doctors" || panel === "billing" || (panel === "consult" && role === "patient" && consultView === "hub")
+      ? ""
+      : panel === "consult" && role === "patient" && consultView === "chat"
+        ? "Secure encrypted messaging"
+        : meta.s;
 
   if (!user) {
     return (
-      <div className="platform-root" data-theme={theme}>
+      <div className="platform-root" data-theme={theme} data-wellness="soft">
         <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <p className="muted">Loading platform…</p>
         </div>
@@ -1117,7 +1218,7 @@ export default function PlatformApp() {
   }
 
   return (
-    <div className="platform-root" data-theme={theme}>
+    <div className="platform-root" data-theme={theme} data-wellness="soft">
       <div className="app-shell">
         <Sidebar
           user={user}
@@ -1126,6 +1227,8 @@ export default function PlatformApp() {
           boardCount={boardCount}
           onNav={goPanel}
           onLogout={onLogout}
+          onOpenHub={onOpenHub}
+          onComingSoon={(label) => showToast(`${label} is coming soon.`, "gold")}
         />
 
         <main className="app-main">
@@ -1143,6 +1246,12 @@ export default function PlatformApp() {
             onToggleNotif={() => setNotifOpen((o) => !o)}
             onReadAll={markAllNotifsRead}
             onNotifClick={onNotifClick}
+            showSaveProfile={panel === "profile" && role === "patient"}
+            savingProfile={savingProfile}
+            onSaveProfile={() => {
+              const fake = { preventDefault() {} } as React.FormEvent;
+              void saveProfile(fake);
+            }}
           />
 
           <div className="app-content">
@@ -1181,18 +1290,57 @@ export default function PlatformApp() {
               onNewPost={() => setNewPost((p) => ({ ...p, open: true }))}
             />
 
-            <DoctorsPanel
+            <SoftCareTeam
               active={panel === "doctors"}
               role={role}
               doctors={doctors}
               patients={patients}
               error={listError}
-              onConsult={(id, name, initials, subText) => startConsult(id, name, initials, subText)}
+              onMessage={(id, name, initials, subText) => {
+                if (role === "doctor") {
+                  void startConsult(id, name, initials, subText);
+                  return;
+                }
+                void (async () => {
+                  try {
+                    const data = await platformApi<{ consultation?: { id: string } }>("/consultations/book", {
+                      method: "POST",
+                      body: JSON.stringify({ doctorId: id }),
+                    });
+                    if (data.consultation?.id) await openConsultChat(data.consultation.id);
+                  } catch (e) {
+                    showToast((e as Error).message || "Could not open message");
+                  }
+                })();
+              }}
+              onBook={(id) => {
+                setBookDoctorId(id);
+                setApptMode("book");
+                setConsultView("hub");
+                setPanel("consult");
+              }}
             />
 
+            {role === "patient" && (
+              <SoftAppointments
+                active={panel === "consult" && consultView === "hub"}
+                userId={user.id}
+                doctors={doctors}
+                mode={apptMode}
+                bookDoctorId={bookDoctorId}
+                onMode={setApptMode}
+                onJoin={(id) => void openConsultChat(id)}
+                onToast={showToast}
+                onLoadDoctors={() => loadDoctorsOrPatients("patient")}
+              />
+            )}
+
             <ConsultPanel
-              active={panel === "consult"}
+              active={panel === "consult" && (role === "doctor" || consultView === "chat")}
               consult={consult}
+              conversations={conversations}
+              onSelectConsult={(id) => void openConsultChat(id)}
+              onBackToHub={() => setConsultView("hub")}
               chatRef={chatBoxRef}
               input={consultInput}
               onInput={handleConsultInput}
@@ -1211,6 +1359,53 @@ export default function PlatformApp() {
               alreadyRated={ratedConsultId === consult.id}
               busy={savingConsult}
             />
+
+            {role === "patient" && (
+              <>
+                <SoftBilling active={panel === "billing"} onToast={showToast} />
+                <SoftMessages
+                  active={panel === "messages"}
+                  userId={user.id}
+                  role={role}
+                  boardActive={false}
+                  posts={posts}
+                  postsError={postsError}
+                  boardCount={boardCount}
+                  onOpenChat={(id) => void openConsultChat(id)}
+                  onShowBoard={() => loadPosts()}
+                  boardSlot={
+                    <BoardPanel
+                      active={panel === "messages"}
+                      role={role}
+                      posts={posts}
+                      error={postsError}
+                      openPosts={openPosts}
+                      replyInputs={replyInputs}
+                      commentInputs={commentInputs}
+                      onReplyInput={(id, v) => setReplyInputs((p) => ({ ...p, [id]: v }))}
+                      onCommentInput={(id, v) => setCommentInputs((p) => ({ ...p, [id]: v }))}
+                      onToggle={toggleReplies}
+                      onLike={likePost}
+                      onSubmitReply={submitReply}
+                      onSubmitComment={submitComment}
+                      onOpenTip={openTipModal}
+                      onConsultFromReply={(postId, r) =>
+                        startConsult(
+                          r.doctorId,
+                          r.doctor || "Doctor",
+                          r.initials || "DR",
+                          r.specialty || "Physician",
+                          postId,
+                          r.id
+                        )
+                      }
+                      onNewPost={() => setNewPost((p) => ({ ...p, open: true }))}
+                    />
+                  }
+                />
+                <SoftReminders active={panel === "reminders"} onToast={showToast} />
+              </>
+            )}
 
             <EarningsPanel active={panel === "earnings"} tips={tips} error={tipsError} agg={earnings} />
 
@@ -1261,6 +1456,8 @@ function Sidebar({
   boardCount,
   onNav,
   onLogout,
+  onOpenHub,
+  onComingSoon,
 }: {
   user: PlatformUser;
   role: Role;
@@ -1268,6 +1465,8 @@ function Sidebar({
   boardCount: number;
   onNav: (p: PanelName) => void;
   onLogout: () => void;
+  onOpenHub: () => void;
+  onComingSoon: (label: string) => void;
 }) {
   const isDoctor = role === "doctor";
   const navBtn = (name: PanelName, _icon: string, label: string, badge?: number, extra?: CSSProperties) => (
@@ -1277,9 +1476,32 @@ function Sidebar({
       {badge != null && <span className="sni-badge">{badge}</span>}
     </button>
   );
+  /** Nav item with no page of its own yet — announces itself rather than dead-ending. */
+  const softBtn = (icon: string, label: string) => (
+    <button className="sni" onClick={() => onComingSoon(label)}>
+      <span className="sni-icon">{icon}</span>
+      {label}
+    </button>
+  );
+  const boardBtn = (
+    <button className={`sni${panel === "board" ? " on" : ""}`} onClick={() => onNav("board")} data-tour="nav-board">
+      <span className="sni-icon"><SectionArt section="board" size={20} /></span>
+      <span>{isDoctor ? "Disease Board" : "Messages"}</span>
+      <span className="sni-badge">{boardCount}</span>
+    </button>
+  );
   return (
     <aside className="app-sidebar">
       <div className="sidebar-header">
+        <div className="sw-brand">
+          <div className="sw-lotus" aria-hidden>
+            ❦
+          </div>
+          <div className="sw-brand-text">
+            <strong>SOFT WELLNESS</strong>
+            <span>Wellness. Nurtured Softly.</span>
+          </div>
+        </div>
         <div className="sidebar-user">
           <div className="user-avatar">{user.initials}</div>
           <div>
@@ -1293,25 +1515,46 @@ function Sidebar({
         </div>
       </div>
       <nav className="sidebar-nav">
-        <div className="nav-sec-lbl">Main</div>
-        {navBtn("dashboard", "📊", "Dashboard")}
-        {navBtn("profile", "👤", "My Profile")}
-        <button className={`sni${panel === "board" ? " on" : ""}`} onClick={() => onNav("board")} data-tour="nav-board">
-          <span className="sni-icon"><SectionArt section="board" size={20} /></span>
-          <span>{isDoctor ? "Disease Board" : "My Questions"}</span>
-          <span className="sni-badge">{boardCount}</span>
-        </button>
-        {navBtn("doctors", "🩺", isDoctor ? "My Patients" : "Find Doctors")}
-        {navBtn("consult", "💬", "Consultations")}
-        <div className="nav-sec-lbl" style={{ marginTop: 6 }}>
-          Account
-        </div>
-        {isDoctor && navBtn("earnings", "💰", "Earnings")}
-        {navBtn("settings", "⚙️", "Settings")}
+        {isDoctor ? (
+          <>
+            <div className="nav-sec-lbl">Main</div>
+            {navBtn("dashboard", "📊", "Dashboard")}
+            {navBtn("profile", "👤", "My Profile")}
+            {boardBtn}
+            {navBtn("doctors", "🩺", "My Patients")}
+            {navBtn("consult", "💬", "Consultations")}
+            <div className="nav-sec-lbl" style={{ marginTop: 6 }}>
+              Account
+            </div>
+            {navBtn("earnings", "💰", "Earnings")}
+            {navBtn("settings", "⚙️", "Settings")}
+          </>
+        ) : (
+          <>
+            {navBtn("profile", "👤", "Patient Profile")}
+            {navBtn("dashboard", "📊", "Dashboard")}
+            {navBtn("consult", "💬", "Appointments")}
+            <button className="sni" onClick={onOpenHub}>
+              <span className="sni-icon">🧬</span>Health Records
+            </button>
+            {navBtn("doctors", "🩺", "Care Team")}
+            {softBtn("🌱", "Programs")}
+            {navBtn("billing", "💳", "Billing")}
+            {navBtn("messages", "💬", "Messages", boardCount)}
+            {navBtn("reminders", "🔔", "Reminders")}
+            {navBtn("settings", "⚙️", "Settings")}
+          </>
+        )}
         <button className="sni" onClick={onLogout}>
-          <span className="sni-icon">🚪</span>Sign out
+          <span className="sni-icon">🚪</span>Log out
         </button>
       </nav>
+      {!isDoctor ? (
+        <div className="sw-tip-card">
+          <div className="sw-tip-art" />
+          <p>Take care, inside and out.</p>
+        </div>
+      ) : null}
       <div className="sidebar-footer">
         <div
           className="verified-badge"
@@ -1320,6 +1563,7 @@ function Sidebar({
           <span className="vb-dot" style={isDoctor ? undefined : { background: "var(--violet)" }} />
           <span>{isDoctor ? "Verified Doctor" : "Active patient"}</span>
         </div>
+        {!isDoctor ? <div className="sw-copy">© Soft Wellness {new Date().getFullYear()}</div> : null}
       </div>
     </aside>
   );
@@ -1340,6 +1584,9 @@ function Topbar({
   onToggleNotif,
   onReadAll,
   onNotifClick,
+  showSaveProfile,
+  savingProfile,
+  onSaveProfile,
 }: {
   title: string;
   sub: string;
@@ -1354,6 +1601,9 @@ function Topbar({
   onToggleNotif: () => void;
   onReadAll: () => void;
   onNotifClick: (n: NotifRow) => void;
+  showSaveProfile?: boolean;
+  savingProfile?: boolean;
+  onSaveProfile?: () => void;
 }) {
   const trsBtn = (r: Role, label: string) => {
     const on = r === role;
@@ -1370,14 +1620,23 @@ function Topbar({
   };
   return (
     <header className="app-topbar">
-      <div className="page-title-area" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <SectionArt section={section} size={40} bob />
-        <div>
-          <h2>{title}</h2>
-          <p>{sub}</p>
+      {title ? (
+        <div className="page-title-area" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <SectionArt section={section} size={40} bob />
+          <div>
+            <h2>{title}</h2>
+            <p>{sub}</p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="page-title-area" aria-hidden />
+      )}
       <div className="topbar-actions">
+        {showSaveProfile ? (
+          <button type="button" className="sw-save-btn" disabled={savingProfile} onClick={onSaveProfile}>
+            {savingProfile ? "Saving…" : "💾 Save health profile"}
+          </button>
+        ) : null}
         <button type="button" className="topbar-hub-btn" onClick={onOpenHub} title="Disease Hub & MCP tools">
           🧬 Medical Hub
         </button>
@@ -1615,7 +1874,6 @@ function ProfilePanel({
   const [credLoaded, setCredLoaded] = useState(false);
   const [digiConfigured, setDigiConfigured] = useState(true);
   const [simulating, setSimulating] = useState(false);
-  const asText = (v: string[] | string | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
 
   const loadCreds = useCallback(async () => {
     try {
@@ -1779,73 +2037,14 @@ function ProfilePanel({
           </div>
         </div>
       ) : (
-        <div>
-          <div className="profile-hero profile-hero-patient">
-            <div className="profile-hero-inner">
-              <div className="profile-avatar-lg avatar-pat">
-                {initials}
-              </div>
-              <div className="profile-hero-info">
-                <div className="profile-hero-name">{profile.name || user.name || "Patient"}</div>
-                <div className="profile-hero-spec">Patient · {profile.city || "—"}</div>
-                <div style={{ marginTop: 10 }}>
-                  <span className="badge badge-new">Member</span>
-                </div>
-                <div className="profile-hero-stats">
-                  <div className="phs"><div className="phs-val">{stats.posts ?? 0}</div><div className="phs-lbl">Posts</div></div>
-                  <div className="phs"><div className="phs-val">{stats.consultations ?? 0}</div><div className="phs-lbl">Consultations</div></div>
-                  <div className="phs"><div className="phs-val">{stats.tipsGivenCount ?? 0}</div><div className="phs-lbl">Tips sent</div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <form className="grid2 profile-form" onSubmit={onSave}>
-            <div className="card card-pad">
-              <div className="section-title">Personal details</div>
-              <p className="pf-hint">Saved to PostgreSQL when you click Save.</p>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-name">Full name</label>
-                <input id="pf-name" className="np-input" type="text" required autoComplete="name" value={profile.name ?? ""} onChange={(e) => set({ name: e.target.value })} />
-              </div>
-              <div className="form-row">
-                <div className="pf-field">
-                  <label className="pf-label" htmlFor="pf-age">Age</label>
-                  <input id="pf-age" className="np-input" type="number" min={1} max={120} placeholder="28" value={profile.age ?? ""} onChange={(e) => set({ age: e.target.value ? parseInt(e.target.value, 10) : null })} />
-                </div>
-                <div className="pf-field">
-                  <label className="pf-label" htmlFor="pf-blood">Blood group</label>
-                  <input id="pf-blood" className="np-input" type="text" placeholder="B+" value={profile.bloodGroup ?? ""} onChange={(e) => set({ bloodGroup: e.target.value })} />
-                </div>
-              </div>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-city">City</label>
-                <input id="pf-city" className="np-input" type="text" placeholder="Mumbai, Maharashtra" value={profile.city ?? ""} onChange={(e) => set({ city: e.target.value })} />
-              </div>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-languages">Languages</label>
-                <input id="pf-languages" className="np-input" type="text" placeholder="Hindi, English" value={profile.languages ?? ""} onChange={(e) => set({ languages: e.target.value })} />
-              </div>
-            </div>
-            <div className="card card-pad">
-              <div className="section-title">Medical summary</div>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-conditions">Known conditions</label>
-                <textarea id="pf-conditions" className="np-textarea" rows={2} placeholder="Type 2 Diabetes (comma-separated)" value={asText(profile.conditions)} onChange={(e) => set({ conditions: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
-              </div>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-medications">Current medications</label>
-                <textarea id="pf-medications" className="np-textarea" rows={2} placeholder="Metformin 500mg" value={profile.medications ?? ""} onChange={(e) => set({ medications: e.target.value })} />
-              </div>
-              <div className="pf-field">
-                <label className="pf-label" htmlFor="pf-allergies">Allergies</label>
-                <textarea id="pf-allergies" className="np-textarea" rows={2} placeholder="Penicillin" value={asText(profile.allergies)} onChange={(e) => set({ allergies: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
-              </div>
-              <button type="submit" className="profile-save-btn" disabled={saving}>
-                {saving ? "Saving…" : "Save to database"}
-              </button>
-            </div>
-          </form>
-        </div>
+        <SoftWellnessProfile
+          profile={profile}
+          stats={stats}
+          user={user}
+          saving={saving}
+          onChange={onChange}
+          onSave={onSave}
+        />
       )}
     </div>
   );
@@ -2236,6 +2435,9 @@ function consultRoleEmoji(a?: "doc" | "pat"): string {
 function ConsultPanel({
   active,
   consult,
+  conversations,
+  onSelectConsult,
+  onBackToHub,
   chatRef,
   input,
   onInput,
@@ -2256,6 +2458,9 @@ function ConsultPanel({
 }: {
   active: boolean;
   consult: ConsultState;
+  conversations: ApptRow[];
+  onSelectConsult: (id: string) => void;
+  onBackToHub: () => void;
   chatRef: React.RefObject<HTMLDivElement | null>;
   input: string;
   onInput: (v: string) => void;
@@ -2290,7 +2495,16 @@ function ConsultPanel({
     needsApproval || consult.consultStatus === "REJECTED" || consult.consultStatus === "CLOSED";
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      <div className="consult-layout">
+      <div className={`consult-layout willow-consult${role === "patient" ? " sw-consult" : ""}`}>
+        {role === "patient" && (
+          <SoftConversationList
+            rows={conversations}
+            userId={userId || ""}
+            activeId={consult.id}
+            onSelect={onSelectConsult}
+            onNew={onBackToHub}
+          />
+        )}
         <div className="chat-area">
           <div className="chat-top">
             <div className="msg-av doc" style={{ width: 38, height: 38, fontSize: 20 }} title={consult.avatar}>
@@ -2439,41 +2653,112 @@ function ConsultPanel({
         </div>
 
         <div className="consult-sidebar">
-          <div className="consult-card">
+          {role === "patient" ? (
+            (() => {
+              const specialty =
+                consult.details.find((d) => d.lbl === "Specialty")?.val || consult.sub;
+              const hospital = consult.details.find((d) => d.lbl === "Hospital")?.val;
+              const started = consult.details.find((d) => d.lbl === "Started")?.val;
+              const firstName = consult.name.split(" ")[0] || consult.name;
+              return (
+                <>
+                  <div className="consult-card sw-doc-card">
+                    <div className="sw-doc-av">{consult.avatar}</div>
+                    <div className="sw-doc-name">{consult.name}</div>
+                    <div className="sw-doc-spec">{specialty}</div>
+                    {hospital && <div className="sw-doc-cred">{hospital}</div>}
+                    <div className="sw-doc-status">
+                      <span
+                        className="online-dot"
+                        style={{ background: otherOnline ? "var(--green)" : "var(--ink3)" }}
+                      />
+                      {otherTyping ? "typing…" : otherOnline ? "Online" : consult.status}
+                    </div>
+                    <div className="sw-doc-replies">Typically replies in a few hours</div>
+                    <button
+                      className="sw-doc-tip"
+                      data-tour="consult-tip"
+                      onClick={onOpenTip}
+                      disabled={!hasConsult}
+                    >
+                      ♡ Send a tip
+                    </button>
+                  </div>
+
+                  <div className="consult-card sw-about-card">
+                    <div className="sw-about-title">About {firstName}</div>
+                    <p className="sw-about-text">
+                      {firstName} focuses on whole-person care — helping you find balance, feel
+                      heard, and build lasting well-being.
+                    </p>
+                    <span className="sw-about-link">
+                      View full profile <span aria-hidden>›</span>
+                    </span>
+                  </div>
+
+                  <div className="consult-card sw-cd-card">
+                    <div className="sw-about-title">Conversation details</div>
+                    <div className="sw-cd-row">
+                      <span className="sw-cd-ico" aria-hidden>
+                        🗓
+                      </span>
+                      <span className="sw-cd-meta">
+                        <span className="sw-cd-lbl">Started</span>
+                        <strong>{started || "—"}</strong>
+                      </span>
+                    </div>
+                    <div className="sw-cd-row">
+                      <span className="sw-cd-ico" aria-hidden>
+                        🏷
+                      </span>
+                      <span className="sw-cd-meta">
+                        <span className="sw-cd-lbl">Category</span>
+                        <strong>{specialty}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {isClosed && !alreadyRated && (
+                    <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
+                  )}
+                </>
+              );
+            })()
+          ) : (
+            <>
+          <div className={`consult-card health-card-sage`}>
             <div className="consult-card-title">{consult.cardTitle}</div>
             <div className="patient-brief">
               <div className="pb-avatar">{consult.avatar}</div>
               <div>
                 <div className="pb-name">{consult.name}</div>
                 <div className="pb-age">{consult.sub}</div>
+                {consult.details.filter((d) => d.lbl === "Blood group" || d.lbl === "Conditions").length > 0 ? (
+                  <div className="pb-meta-pills">
+                    {consult.details
+                      .filter((d) => d.lbl === "Blood group" || d.lbl === "Conditions" || d.lbl === "Age")
+                      .map((d) => (
+                        <span className="pb-pill" key={d.lbl}>
+                          {d.lbl === "Blood group" ? `Blood ${d.val}` : d.lbl === "Age" ? d.val : d.val}
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             </div>
             <div className="info-row"><span className="info-lbl">Status</span><span className="info-val">{consult.status}</span></div>
-            {consult.details.map((d, i) => (
+            {consult.details
+              .filter((d) => d.lbl !== "Blood group" && d.lbl !== "Conditions" && d.lbl !== "Age")
+              .map((d, i) => (
               <div className="info-row" key={i}><span className="info-lbl">{d.lbl}</span><span className="info-val">{d.val}</span></div>
             ))}
             {consult.details.length === 0 && (
-              <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No additional details on file.</div>
+              <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No health details on file yet.</div>
             )}
           </div>
 
           {isClosed && !alreadyRated && (
             <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
-          )}
-
-          {role === "patient" && (
-            <div className="consult-card">
-              <div className="consult-card-title">Send a tip</div>
-              <div style={{ fontSize: 12, color: "var(--ink3)", lineHeight: 1.55, marginBottom: 10 }}>
-                Happy with the consultation? Send a thank-you tip to the doctor.
-              </div>
-              <div className="payment-section">
-                <div style={{ fontSize: 11, color: "var(--ink3)", textAlign: "center" }}>Suggested tip</div>
-                <div className="pay-amount">₹200</div>
-                <div className="pay-desc">for this session</div>
-                <button className="pay-btn" data-tour="consult-tip" onClick={onOpenTip} disabled={!hasConsult}>💛 Send tip to doctor</button>
-              </div>
-            </div>
           )}
 
           {role === "doctor" && (
@@ -2494,6 +2779,8 @@ function ConsultPanel({
                 {busy ? "Saving…" : "Save notes"}
               </button>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>

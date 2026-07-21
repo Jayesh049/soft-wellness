@@ -283,8 +283,73 @@ model PlatformUser {
   patientRatingsGiven PatientRating[] @relation("PatientRatingByDoctor")
   patientRatingsReceived PatientRating[] @relation("PatientRatingForPatient")
   reviewDecisions RatingValidationRun[] @relation("RatingReviewedBy")
+  invoices     PlatformInvoice[]
+  reminders    PlatformReminder[]
+  journalEntries   JournalEntry[]
+  journalNotes     JournalNote[]
+  journalReminders JournalReminder[]
 
   @@map("PlatformUser")
+}
+
+/* ── My Health Journal (report results page) ─────────────────────────── */
+
+model JournalEntry {
+  id         String       @id @default(cuid())
+  userId     String
+  user       PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyzedAt DateTime
+  filename   String?
+  needsCare  Int          @default(0)
+  /** Marker snapshot: [{elementKey, elementName, value, unit, status}] */
+  markers    Json
+  createdAt  DateTime     @default(now())
+
+  @@index([userId, analyzedAt])
+}
+
+model JournalNote {
+  id        String       @id @default(cuid())
+  userId    String
+  user      PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  markerKey String?
+  text      String       @db.Text
+  createdAt DateTime     @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model JournalReminder {
+  id        String       @id @default(cuid())
+  userId    String
+  user      PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  timeOfDay String?
+  done      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Trained "correct measurement" per lab element, with the source it came from.
+/// Mirror of src/report/referenceRanges.ts — persisted so ranges + provenance
+/// are queryable and auditable. Ingested by scripts/train-reference-ranges.ts.
+model LabReferenceRange {
+  id              String   @id @default(cuid())
+  elementKey      String   @unique
+  name            String
+  unit            String
+  panel           String
+  bands           Json
+  variants        Json?
+  sourceOrg       String
+  sourceGuideline String?
+  sourceYear      Int?
+  sourceUrl       String?
+  note            String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("LabReferenceRange")
 }
 
 model Notification {
@@ -324,16 +389,33 @@ model PlatformDoctor {
 }
 
 model PlatformPatient {
-  id          String       @id @default(cuid())
-  userId      String       @unique
-  user        PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-  age         Int?
-  bloodGroup  String?
-  city        String?
-  languages   String?
-  medications String?      @db.Text
-  conditions  String[]     @default([])
-  allergies   String[]     @default([])
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age           Int?
+  bloodGroup    String?
+  city          String?
+  languages     String?
+  medications   String?      @db.Text
+  conditions    String[]     @default([])
+  allergies     String[]     @default([])
+  gender        String?
+  dob           String?
+  phone         String?
+  maritalStatus String?
+  occupation    String?
+  heightCm      Int?
+  weightKg      Float?
+  sleepHours    String?
+  energyLevel   String?
+  diet          String?
+  exercise      String?
+  waterIntake   String?
+  smoking       String?
+  alcohol       String?
+  goals         String?      @db.Text
+  notes         String?      @db.Text
+  about         String?      @db.Text
 
   @@map("PlatformPatient")
 }
@@ -410,8 +492,47 @@ model PlatformTip {
   gatewayOrderId String?
   gatewayPaymentId String?
   createdAt  DateTime     @default(now())
+  invoices   PlatformInvoice[]
 
   @@index([receiverId])
+}
+
+model PlatformInvoice {
+  id                    String        @id @default(cuid())
+  patientId             String
+  patient               PlatformUser  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type                  String
+  description           String
+  amount                Int
+  currency              String        @default("INR")
+  status                String        @default("DUE")
+  stripeSessionId       String?
+  stripePaymentIntentId String?
+  consultationId        String?
+  consultation          Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  tipId                 String?
+  tip                   PlatformTip?  @relation(fields: [tipId], references: [id], onDelete: SetNull)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([status])
+  @@index([stripeSessionId])
+}
+
+model PlatformReminder {
+  id        String       @id @default(cuid())
+  userId    String
+  user      PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String       @db.Text
+  dueAt     DateTime?
+  read      Boolean      @default(false)
+  dismissed Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([userId, read])
+  @@index([userId, dueAt])
 }
 
 model Consultation {
@@ -424,6 +545,7 @@ model Consultation {
   status    ConsultationStatus @default(REQUESTED)
   notes     String?           @db.Text
   closedAt  DateTime?
+  scheduledAt DateTime?
   requestedById String?
   requestPostId String?
   requestReplyId String?
@@ -432,6 +554,7 @@ model Consultation {
   callRecordings ConsultationCallRecording[]
   doctorRatings DoctorRating[]
   patientRatings PatientRating[]
+  invoices  PlatformInvoice[]
   startedAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 

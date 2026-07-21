@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Implementation Log — Reference-Range Training (19 July 2026)</title>
+<style>
+  @page { margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #24352d; margin: 0; line-height: 1.55; font-size: 12.5px; }
+  h1 { font-size: 23px; color: #3a635b; margin: 0 0 2px; }
+  h2 { font-size: 16px; color: #3a635b; border-bottom: 2px solid #dceee6; padding-bottom: 4px; margin: 24px 0 10px; }
+  h3 { font-size: 13px; color: #4a7c72; margin: 14px 0 6px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 16px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #3a635b; text-align: left; padding: 6px 8px; border: 1px solid #d5e8e0; }
+  td { padding: 6px 8px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10.5px; background: #eef4f1; padding: 1px 5px; border-radius: 4px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10.5px; background: #24352d; color: #d9efe6; padding: 8px 10px; border-radius: 6px; display: block; margin: 4px 0; }
+  ul { margin: 6px 0; padding-left: 20px; } li { margin-bottom: 3px; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Implementation Log — Reference-Range Training ("correct measurement" + source)</h1>
+<p class="sub">19 July 2026 · Har element ka sahi range + graded band + <b>kaha se reference liya</b>, aur analyzer me "sahi hai ya nahi".</p>
+
+<h2>1. Kya banaya aur kyu</h2>
+<div class="box">
+<b>Aapka request:</b> report.pdf ke har element ka correct measurement train karo (kis value pe zyada, kis pe kam), phir report analyzer har element ko uski correct measurement se compare karke user ko dikhaye "sahi hai ya nahi" — aur har range ka <b>source</b> bhi dikhe taaki cross-check ho sake.<br><br>
+<b>Locked decisions:</b> (1) maximal coverage + har range ka source zaroori; (2) graded bands jahan available; (3) trained KB verdict ka authority (lab ka printed range cross-check ke liye dikhega).
+</div>
+
+<h2>2. Kya bana (files)</h2>
+<table>
+  <tr><th>File</th><th>Role</th></tr>
+  <tr><td><code>src/report/referenceRanges.ts</code></td><td>Authoritative trained KB — har element: range, graded bands, sex/age variants, aur <b>source</b> (mandatory). Abhi <b>127 elements</b>.</td></tr>
+  <tr><td><code>src/report/interpretLab.ts</code></td><td>Ab trained KB pehle (verdict authority) — value ko band me classify karta hai, source + printed range dono lautata hai.</td></tr>
+  <tr><td><code>src/medical/recommend.ts</code> + <code>frontend/lib/types.ts</code></td><td>Analyzer output me naye fields: <code>band</code>, <code>rangeSource</code>, <code>printedRange</code>.</td></tr>
+  <tr><td><code>prisma/schema.prisma</code> + migration</td><td><code>LabReferenceRange</code> table — trained ranges DB me persist (audit).</td></tr>
+  <tr><td><code>scripts/train-reference-ranges.ts</code> (<code>npm run db:train-ranges</code>)</td><td>KB ko DB me train + <code>data/reference-ranges/manifest.json</code> likhta hai. <b>Koi range bina source ke ho to run FAIL</b> ho jaata hai.</td></tr>
+  <tr><td><code>GET /api/report/reference/catalog</code></td><td>Saare ranges + bands + source (DB-independent — module se serve).</td></tr>
+  <tr><td>Journal <b>"Reference Ranges"</b> view</td><td>Har element → range + graded bands + source link, searchable — yahin cross-check karo.</td></tr>
+  <tr><td>MarkerCard (Lab Results)</td><td>Verdict pill + "Correct range · source: …" + "Your lab printed: …" cross-check.</td></tr>
+</table>
+
+<h2>3. Poora flow — pipeline</h2>
+<div class="box">
+<b>1 · Train</b> — <code>referenceRanges.ts</code> me har element ka range/bands/source likha; <code>npm run db:train-ranges</code> use DB + manifest me daalta hai (source na ho to fail).<br>
+<b>2 · Parse</b> — report analyzer report se element + value + lab ka printed range nikaalta hai (pehle jaisा).<br>
+<b>3 · Classify</b> — value ko trained KB ke graded bands me daalkar band nikalta hai (LDL 104 → "Above desirable").<br>
+<b>4 · Show</b> — user ko dikhta hai: verdict (✓/↑/↓) + band + correct range + <b>source</b> + lab ka printed range (cross-check).
+</div>
+
+<h2>4. Verification (bina server, sab pass)</h2>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td>report.pdf ke 21 known values → sahi band</td><td class="ok">✓ PASS</td></tr>
+  <tr><td>Analyzer end-to-end (LDL/Albumin/VitD/B12/HbA1c) → band+source+printed</td><td class="ok">✓ PASS</td></tr>
+  <tr><td>MarkerCard SSR render (band + Correct range + source + lab printed)</td><td class="ok">✓ PASS</td></tr>
+  <tr><td>Frontend + backend typecheck</td><td class="ok">✓ clean</td></tr>
+  <tr><td>Provenance: har range ka source (train step enforced)</td><td class="ok">✓ 127/127</td></tr>
+</table>
+<p>Proof (report.pdf values):</p>
+<table>
+  <tr><th>Element</th><th>Value</th><th>Verdict</th><th>Correct range</th><th>Source</th><th>Lab printed</th></tr>
+  <tr><td>LDL</td><td>104</td><td>↑ High (Above desirable)</td><td>≤100</td><td>NCEP ATP III + LAI</td><td>≤99.9</td></tr>
+  <tr><td>Albumin</td><td>4.84</td><td>↑ High</td><td>3.2–4.8</td><td>Tata 1mg NABL</td><td>3.2–4.8</td></tr>
+  <tr><td>Vitamin D</td><td>4.2</td><td>↓ Low (Deficiency)</td><td>30–100</td><td>Endocrine Society</td><td>Deficiency:&lt;20</td></tr>
+  <tr><td>Vitamin B12</td><td>207</td><td>↓ Low</td><td>211–911</td><td>Tata 1mg NABL</td><td>211–911</td></tr>
+  <tr><td>HbA1c</td><td>5.2</td><td>✓ Normal</td><td>≤5.7</td><td>ADA (NGSP)</td><td>4–5.6</td></tr>
+</table>
+
+<h2>5. Sources (kaha se reference liya)</h2>
+<ul>
+  <li><b>report.pdf (Tata 1mg NABL)</b> — CBC, LFT, KFT, iron, urine ke lab-validated ranges</li>
+  <li><b>ADA</b> — HbA1c, glucose bands · <b>NCEP ATP III + Lipid Association of India</b> — lipid bands</li>
+  <li><b>American Thyroid Association</b> — thyroid · <b>Endocrine Society</b> — hormones, Vitamin D</li>
+  <li><b>Mayo Clinic Laboratories</b>, <b>AACC</b>, <b>WHO</b> — cardiac, coagulation, tumor markers, minerals, ABG</li>
+</ul>
+<p class="box">Poori list: <code>data/reference-ranges/manifest.json</code> (127 elements → range → source) — VS Code me kholkar ya "Reference Ranges" tab me search karke cross-check karo.</p>
+
+<h2>6. Commands</h2>
+<span class="cmd">npx tsx tests/test-reference-ranges.ts        # 21 classification + source-coverage checks</span>
+<span class="cmd">npm run db:train-ranges                        # KB → manifest (+ DB jab Neon quota reset ho)</span>
+<p><b>Note:</b> Neon ka data-transfer quota abhi khatam hai, isliye DB persist pending hai — manifest + code KB se sab kaam kar raha hai; quota reset hone par <code>npm run db:train-ranges</code> dobara chalao, DB me chala jayega. Coverage 127 → aur badhane ke liye <code>referenceRanges.ts</code> me entry add karo (ek line), train step har naye range ka source enforce karega.</p>
+
+<p class="sub" style="margin-top:22px">Generated by Claude Code · docs/implementation-log/</p>
+</body>
+</html>

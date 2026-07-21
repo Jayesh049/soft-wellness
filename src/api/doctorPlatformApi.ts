@@ -11,6 +11,12 @@ import { userFacingDbError } from "../lib/prismaErrors.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
 import {
+  createStripeCheckoutSession,
+  stripeConfigured,
+  stripePublishableKey,
+  verifyStripeWebhook,
+} from "./stripe.js";
+import {
   isJwtSecretConfigured,
   signPending2faToken,
   signPlatformToken,
@@ -87,6 +93,23 @@ type PatientProfileFields = {
   medications: string | null;
   conditions: string[];
   allergies: string[];
+  gender: string | null;
+  dob: string | null;
+  phone: string | null;
+  maritalStatus: string | null;
+  occupation: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  sleepHours: string | null;
+  energyLevel: string | null;
+  diet: string | null;
+  exercise: string | null;
+  waterIntake: string | null;
+  smoking: string | null;
+  alcohol: string | null;
+  goals: string | null;
+  notes: string | null;
+  about: string | null;
 };
 
 /** Save patient row — raw SQL fallback if Prisma client was not regenerated after migration. */
@@ -94,30 +117,13 @@ async function persistPatientProfile(userId: string, fields: PatientProfileField
   try {
     await prisma.platformPatient.upsert({
       where: { userId },
-      create: {
-        userId,
-        age: fields.age,
-        bloodGroup: fields.bloodGroup,
-        city: fields.city,
-        languages: fields.languages,
-        medications: fields.medications,
-        conditions: fields.conditions,
-        allergies: fields.allergies,
-      },
-      update: {
-        age: fields.age,
-        bloodGroup: fields.bloodGroup,
-        city: fields.city,
-        languages: fields.languages,
-        medications: fields.medications,
-        conditions: fields.conditions,
-        allergies: fields.allergies,
-      },
+      create: { userId, ...fields },
+      update: { ...fields },
     });
   } catch (e) {
-    // Fallback for older Prisma clients missing the languages column
+    // Fallback for older Prisma clients missing newer columns
     const msg = e instanceof Error ? e.message : String(e);
-    if (!msg.includes("Unknown argument") && !msg.includes("languages")) {
+    if (!msg.includes("Unknown argument")) {
       throw e;
     }
     await prisma.$executeRawUnsafe(
@@ -140,6 +146,38 @@ async function persistPatientProfile(userId: string, fields: PatientProfileField
       fields.allergies,
       userId
     );
+    // Best-effort: persist the Soft Wellness columns when the DB is migrated
+    // even though the Prisma client is stale.
+    try {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "PlatformPatient" SET
+           gender = $1, dob = $2, phone = $3, "maritalStatus" = $4, occupation = $5,
+           "heightCm" = $6, "weightKg" = $7, "sleepHours" = $8, "energyLevel" = $9,
+           diet = $10, exercise = $11, "waterIntake" = $12, smoking = $13, alcohol = $14,
+           goals = $15, notes = $16, about = $17
+         WHERE "userId" = $18`,
+        fields.gender,
+        fields.dob,
+        fields.phone,
+        fields.maritalStatus,
+        fields.occupation,
+        fields.heightCm,
+        fields.weightKg,
+        fields.sleepHours,
+        fields.energyLevel,
+        fields.diet,
+        fields.exercise,
+        fields.waterIntake,
+        fields.smoking,
+        fields.alcohol,
+        fields.goals,
+        fields.notes,
+        fields.about,
+        userId
+      );
+    } catch {
+      // DB not migrated yet — legacy fields were saved, new ones are skipped.
+    }
   }
 }
 
@@ -171,6 +209,125 @@ async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+async function readRawBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(Buffer.from(c));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** Ensure Soft Wellness invoices exist for a patient (tips, consult fees, demo labs). */
+async function ensurePatientInvoices(patientId: string): Promise<void> {
+  const existing = await prisma.platformInvoice.count({ where: { patientId } });
+  if (existing > 0) return;
+
+  const tips = await prisma.platformTip.findMany({
+    where: { giverId: patientId, status: "PAID" },
+    include: { receiver: { select: { name: true } } },
+    take: 20,
+    orderBy: { createdAt: "desc" },
+  });
+  for (const tip of tips) {
+    await prisma.platformInvoice.create({
+      data: {
+        patientId,
+        type: "TIP",
+        description: `Tip to ${tip.receiver.name}`,
+        amount: tip.amount,
+        currency: tip.currency || "INR",
+        status: "PAID",
+        tipId: tip.id,
+        createdAt: tip.createdAt,
+      },
+    });
+  }
+
+  const consults = await prisma.consultation.findMany({
+    where: {
+      OR: [{ user1Id: patientId }, { user2Id: patientId }],
+      status: { in: ["CLOSED", "ACTIVE", "REQUESTED"] },
+    },
+    include: {
+      user1: { select: { id: true, name: true, role: true, doctor: true } },
+      user2: { select: { id: true, name: true, role: true, doctor: true } },
+    },
+    take: 15,
+    orderBy: { updatedAt: "desc" },
+  });
+  for (const c of consults) {
+    const other = c.user1Id === patientId ? c.user2 : c.user1;
+    if (other.role !== "DOCTOR") continue;
+    const fee = other.doctor?.fee ?? 500;
+    const due = c.status === "CLOSED" ? "PAID" : "DUE";
+    await prisma.platformInvoice.create({
+      data: {
+        patientId,
+        type: "CONSULTATION",
+        description: `Consultation with ${other.name}`,
+        amount: fee,
+        currency: "INR",
+        status: due,
+        consultationId: c.id,
+        createdAt: c.startedAt,
+      },
+    });
+  }
+
+  const labCount = await prisma.platformInvoice.count({ where: { patientId, type: "LAB" } });
+  if (labCount === 0) {
+    await prisma.platformInvoice.createMany({
+      data: [
+        {
+          patientId,
+          type: "LAB",
+          description: "Complete blood count (CBC)",
+          amount: 450,
+          currency: "INR",
+          status: "DUE",
+        },
+        {
+          patientId,
+          type: "LAB",
+          description: "Lipid profile panel",
+          amount: 800,
+          currency: "INR",
+          status: "PAID",
+        },
+      ],
+    });
+  }
+}
+
+async function ensurePatientReminders(userId: string): Promise<void> {
+  const count = await prisma.platformReminder.count({ where: { userId } });
+  if (count > 0) return;
+  const now = Date.now();
+  await prisma.platformReminder.createMany({
+    data: [
+      {
+        userId,
+        title: "A gentle reminder: you are enough",
+        body: "Take a slow breath. Hydrate, stretch for a minute, and check in with how you feel today.",
+        dueAt: new Date(now + 2 * 60 * 60 * 1000),
+        read: false,
+      },
+      {
+        userId,
+        title: "Upcoming consultation",
+        body: "Your Soft Wellness visit is coming up. Prepare any questions for your care team.",
+        dueAt: new Date(now + 24 * 60 * 60 * 1000),
+        read: false,
+      },
+      {
+        userId,
+        title: "Medication check-in",
+        body: "If you take daily medication, confirm today’s dose and note any side effects for your doctor.",
+        dueAt: new Date(now - 3 * 60 * 60 * 1000),
+        read: true,
+      },
+    ],
+  });
 }
 
 /** Protected routes: verify JWT from Authorization header. */
@@ -1050,7 +1207,414 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
-    // ── POST /consultations/start ─────────────────────────────────────
+    // ── GET /billing/invoices ─────────────────────────────────────────
+    if (req.method === "GET" && path === "/billing/invoices") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      await ensurePatientInvoices(auth.userId);
+      const invoices = await prisma.platformInvoice.findMany({
+        where: { patientId: auth.userId },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        invoices: invoices.map((inv) => ({
+          id: inv.id,
+          shortId: `INV-${inv.createdAt.getFullYear()}-${inv.id.slice(-4).toUpperCase()}`,
+          type: inv.type,
+          description: inv.description,
+          amount: inv.amount,
+          currency: inv.currency,
+          status: inv.status,
+          date: inv.createdAt.toISOString(),
+          consultationId: inv.consultationId,
+          tipId: inv.tipId,
+        })),
+      });
+      return true;
+    }
+
+    // ── GET /billing/summary ──────────────────────────────────────────
+    if (req.method === "GET" && path === "/billing/summary") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      await ensurePatientInvoices(auth.userId);
+      const start = new Date();
+      start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+      const monthInvoices = await prisma.platformInvoice.findMany({
+        where: { patientId: auth.userId, createdAt: { gte: start }, status: "PAID" },
+      });
+      const breakdown = { CONSULTATION: 0, LAB: 0, TIP: 0 };
+      for (const inv of monthInvoices) {
+        if (inv.type in breakdown) {
+          breakdown[inv.type as keyof typeof breakdown] += inv.amount;
+        }
+      }
+      const total = breakdown.CONSULTATION + breakdown.LAB + breakdown.TIP;
+      const dueRows = await prisma.platformInvoice.findMany({
+        where: { patientId: auth.userId, status: { in: ["DUE", "OVERDUE"] } },
+      });
+      const amountDue = dueRows.reduce((s, r) => s + r.amount, 0);
+      sendJson(res, 200, {
+        ok: true,
+        summary: {
+          total,
+          amountDue,
+          breakdown,
+          monthLabel: start.toLocaleString("en-IN", { month: "long", year: "numeric" }),
+          allUpToDate: amountDue === 0,
+        },
+        publishableKey: stripePublishableKey(),
+        stripeConfigured: stripeConfigured(),
+      });
+      return true;
+    }
+
+    // ── GET /billing/tips — tips given by patient ─────────────────────
+    if (req.method === "GET" && path === "/billing/tips") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const tips = await prisma.platformTip.findMany({
+        where: { giverId: auth.userId },
+        include: { receiver: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        tips: tips.map((t) => ({
+          id: t.id,
+          provider: t.receiver.name,
+          amount: t.amount,
+          note: t.note ?? "",
+          status: t.status,
+          date: t.createdAt.toISOString(),
+        })),
+      });
+      return true;
+    }
+
+    // ── POST /billing/checkout — Stripe Checkout (or simulated) ───────
+    if (req.method === "POST" && path === "/billing/checkout") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      const body = await readBody<{ invoiceId: string; successUrl?: string; cancelUrl?: string }>(req);
+      if (!body?.invoiceId) {
+        sendJson(res, 400, { ok: false, error: "invoiceId required" });
+        return true;
+      }
+      const invoice = await prisma.platformInvoice.findFirst({
+        where: { id: body.invoiceId, patientId: auth.userId },
+      });
+      if (!invoice) {
+        sendJson(res, 404, { ok: false, error: "Invoice not found" });
+        return true;
+      }
+      if (invoice.status === "PAID" || invoice.status === "CANCELLED") {
+        sendJson(res, 400, { ok: false, error: "Invoice is not payable" });
+        return true;
+      }
+      const user = await prisma.platformUser.findUnique({
+        where: { id: auth.userId },
+        select: { email: true },
+      });
+      const origin =
+        (typeof req.headers.origin === "string" && req.headers.origin) ||
+        process.env.PLATFORM_PUBLIC_URL ||
+        "http://localhost:3001";
+      const successUrl = body.successUrl || `${origin}/platform?billing=success&invoice=${invoice.id}`;
+      const cancelUrl = body.cancelUrl || `${origin}/platform?billing=cancel`;
+
+      if (!stripeConfigured()) {
+        const paid = await prisma.platformInvoice.update({
+          where: { id: invoice.id },
+          data: { status: "PAID", stripePaymentIntentId: `sim_${Date.now()}` },
+        });
+        sendJson(res, 200, {
+          ok: true,
+          simulated: true,
+          invoice: { id: paid.id, status: paid.status },
+        });
+        return true;
+      }
+      try {
+        const session = await createStripeCheckoutSession({
+          amountInr: invoice.amount,
+          currency: invoice.currency,
+          invoiceId: invoice.id,
+          description: invoice.description,
+          successUrl,
+          cancelUrl,
+          customerEmail: user?.email,
+        });
+        if (!session?.id) {
+          sendJson(res, 502, { ok: false, error: "Stripe session not created" });
+          return true;
+        }
+        await prisma.platformInvoice.update({
+          where: { id: invoice.id },
+          data: { stripeSessionId: session.id },
+        });
+        sendJson(res, 200, {
+          ok: true,
+          simulated: false,
+          url: session.url,
+          sessionId: session.id,
+          publishableKey: stripePublishableKey(),
+        });
+      } catch (e) {
+        sendJson(res, 502, { ok: false, error: (e as Error).message });
+      }
+      return true;
+    }
+
+    // ── POST /billing/webhook — Stripe events ─────────────────────────
+    if (req.method === "POST" && path === "/billing/webhook") {
+      const raw = await readRawBody(req);
+      const sig = String(req.headers["stripe-signature"] || "");
+      if (stripeConfigured() && process.env.STRIPE_WEBHOOK_SECRET) {
+        if (!verifyStripeWebhook(raw, sig)) {
+          sendJson(res, 400, { ok: false, error: "Invalid Stripe signature" });
+          return true;
+        }
+      }
+      let event: { type?: string; data?: { object?: Record<string, unknown> } };
+      try {
+        event = JSON.parse(raw) as typeof event;
+      } catch {
+        sendJson(res, 400, { ok: false, error: "Invalid JSON" });
+        return true;
+      }
+      if (event.type === "checkout.session.completed") {
+        const obj = event.data?.object || {};
+        const invoiceId =
+          (typeof obj.client_reference_id === "string" && obj.client_reference_id) ||
+          (obj.metadata && typeof (obj.metadata as { invoiceId?: string }).invoiceId === "string"
+            ? (obj.metadata as { invoiceId: string }).invoiceId
+            : null);
+        const sessionId = typeof obj.id === "string" ? obj.id : null;
+        const pi =
+          typeof obj.payment_intent === "string"
+            ? obj.payment_intent
+            : obj.payment_intent && typeof (obj.payment_intent as { id?: string }).id === "string"
+              ? (obj.payment_intent as { id: string }).id
+              : null;
+        if (invoiceId) {
+          await prisma.platformInvoice.updateMany({
+            where: { id: invoiceId },
+            data: {
+              status: "PAID",
+              stripeSessionId: sessionId ?? undefined,
+              stripePaymentIntentId: pi ?? undefined,
+            },
+          });
+        } else if (sessionId) {
+          await prisma.platformInvoice.updateMany({
+            where: { stripeSessionId: sessionId },
+            data: { status: "PAID", stripePaymentIntentId: pi ?? undefined },
+          });
+        }
+      }
+      sendJson(res, 200, { ok: true, received: true });
+      return true;
+    }
+
+    // ── GET /reminders ────────────────────────────────────────────────
+    if (req.method === "GET" && path === "/reminders") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      await ensurePatientReminders(auth.userId);
+      const reminders = await prisma.platformReminder.findMany({
+        where: { userId: auth.userId, dismissed: false },
+        orderBy: [{ dueAt: "asc" }, { createdAt: "desc" }],
+        take: 50,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        reminders: reminders.map((r) => ({
+          id: r.id,
+          title: r.title,
+          body: r.body,
+          dueAt: r.dueAt?.toISOString() ?? null,
+          read: r.read,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      });
+      return true;
+    }
+
+    // ── POST /reminders ───────────────────────────────────────────────
+    if (req.method === "POST" && path === "/reminders") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = await readBody<{ title: string; body?: string; dueAt?: string }>(req);
+      if (!body?.title?.trim()) {
+        sendJson(res, 400, { ok: false, error: "title required" });
+        return true;
+      }
+      const reminder = await prisma.platformReminder.create({
+        data: {
+          userId: auth.userId,
+          title: body.title.trim(),
+          body: (body.body || "").trim() || "Gentle Soft Wellness reminder",
+          dueAt: body.dueAt ? new Date(body.dueAt) : null,
+        },
+      });
+      sendJson(res, 201, {
+        ok: true,
+        reminder: {
+          id: reminder.id,
+          title: reminder.title,
+          body: reminder.body,
+          dueAt: reminder.dueAt?.toISOString() ?? null,
+          read: reminder.read,
+          createdAt: reminder.createdAt.toISOString(),
+        },
+      });
+      return true;
+    }
+
+    // ── PATCH /reminders/:id ──────────────────────────────────────────
+    const remMatch = path.match(/^\/reminders\/([^/]+)$/);
+    if (req.method === "PATCH" && remMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const id = remMatch[1]!;
+      const body = await readBody<{ read?: boolean; dismissed?: boolean }>(req);
+      const existing = await prisma.platformReminder.findFirst({
+        where: { id, userId: auth.userId },
+      });
+      if (!existing) {
+        sendJson(res, 404, { ok: false, error: "Reminder not found" });
+        return true;
+      }
+      const reminder = await prisma.platformReminder.update({
+        where: { id },
+        data: {
+          ...(typeof body?.read === "boolean" ? { read: body.read } : {}),
+          ...(typeof body?.dismissed === "boolean" ? { dismissed: body.dismissed } : {}),
+        },
+      });
+      sendJson(res, 200, {
+        ok: true,
+        reminder: {
+          id: reminder.id,
+          title: reminder.title,
+          body: reminder.body,
+          dueAt: reminder.dueAt?.toISOString() ?? null,
+          read: reminder.read,
+          createdAt: reminder.createdAt.toISOString(),
+        },
+      });
+      return true;
+    }
+
+    // ── POST /consultations/book — Soft Wellness appointment book ─────
+    if (req.method === "POST" && path === "/consultations/book") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patients book appointments" });
+        return true;
+      }
+      const body = await readBody<{ doctorId: string; scheduledAt?: string }>(req);
+      if (!body?.doctorId) {
+        sendJson(res, 400, { ok: false, error: "doctorId required" });
+        return true;
+      }
+      const doctor = await prisma.platformUser.findUnique({
+        where: { id: body.doctorId },
+        select: { id: true, role: true, name: true, doctor: true },
+      });
+      if (!doctor || doctor.role !== "DOCTOR") {
+        sendJson(res, 400, { ok: false, error: "Valid doctor required" });
+        return true;
+      }
+      const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
+      let consult = await prisma.consultation.findFirst({
+        where: {
+          OR: [
+            { user1Id: auth.userId, user2Id: body.doctorId },
+            { user1Id: body.doctorId, user2Id: auth.userId },
+          ],
+        },
+        include: {
+          messages: { orderBy: { sentAt: "asc" }, take: 80 },
+          user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+          user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+        },
+      });
+      if (!consult) {
+        consult = await prisma.consultation.create({
+          data: {
+            user1Id: auth.userId,
+            user2Id: body.doctorId,
+            status: "REQUESTED",
+            requestedById: auth.userId,
+            scheduledAt: scheduledAt ?? undefined,
+          },
+          include: {
+            messages: true,
+            user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+            user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+          },
+        });
+      } else if (scheduledAt) {
+        consult = await prisma.consultation.update({
+          where: { id: consult.id },
+          data: {
+            scheduledAt,
+            status: consult.status === "CLOSED" || consult.status === "REJECTED" ? "REQUESTED" : consult.status,
+          },
+          include: {
+            messages: { orderBy: { sentAt: "asc" }, take: 80 },
+            user1: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+            user2: { select: { id: true, name: true, role: true, doctor: true, patient: true } },
+          },
+        });
+      }
+      const fee = doctor.doctor?.fee ?? 500;
+      const hasInv = await prisma.platformInvoice.findFirst({
+        where: { patientId: auth.userId, consultationId: consult.id },
+      });
+      if (!hasInv) {
+        await prisma.platformInvoice.create({
+          data: {
+            patientId: auth.userId,
+            type: "CONSULTATION",
+            description: `Consultation with ${doctor.name}`,
+            amount: fee,
+            currency: "INR",
+            status: "DUE",
+            consultationId: consult.id,
+          },
+        });
+      }
+      void createNotification(body.doctorId, {
+        type: "consult",
+        title: "New appointment request",
+        body: scheduledAt
+          ? `Scheduled for ${scheduledAt.toLocaleString()}`
+          : "A patient booked a Soft Wellness visit",
+        link: "consult",
+      });
+      sendJson(res, 200, { ok: true, consultation: consult });
+      return true;
+    }
     if (req.method === "POST" && path === "/consultations/start") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
@@ -1256,6 +1820,7 @@ export async function handleDoctorPlatformRequest(
           requestedById: r.requestedById,
           startedAt: r.startedAt,
           updatedAt: r.updatedAt,
+          scheduledAt: r.scheduledAt,
           patientConsentedRecording: r.patientConsentedRecording,
           doctorConsentedRecording: r.doctorConsentedRecording,
           participants: [r.user1, r.user2],
@@ -1934,6 +2499,23 @@ export async function handleDoctorPlatformRequest(
                 medications: user.patient.medications,
                 conditions: user.patient.conditions,
                 allergies: user.patient.allergies,
+                gender: user.patient.gender ?? null,
+                dob: user.patient.dob ?? null,
+                phone: user.patient.phone ?? null,
+                maritalStatus: user.patient.maritalStatus ?? null,
+                occupation: user.patient.occupation ?? null,
+                heightCm: user.patient.heightCm ?? null,
+                weightKg: user.patient.weightKg ?? null,
+                sleepHours: user.patient.sleepHours ?? null,
+                energyLevel: user.patient.energyLevel ?? null,
+                diet: user.patient.diet ?? null,
+                exercise: user.patient.exercise ?? null,
+                waterIntake: user.patient.waterIntake ?? null,
+                smoking: user.patient.smoking ?? null,
+                alcohol: user.patient.alcohol ?? null,
+                goals: user.patient.goals ?? null,
+                notes: user.patient.notes ?? null,
+                about: user.patient.about ?? null,
               }
             : user.role === "DOCTOR" && user.doctor
               ? {
@@ -1964,6 +2546,23 @@ export async function handleDoctorPlatformRequest(
         medications?: string;
         conditions?: string[] | string;
         allergies?: string[] | string;
+        gender?: string;
+        dob?: string;
+        phone?: string;
+        maritalStatus?: string;
+        occupation?: string;
+        heightCm?: number;
+        weightKg?: number;
+        sleepHours?: string;
+        energyLevel?: string;
+        diet?: string;
+        exercise?: string;
+        waterIntake?: string;
+        smoking?: string;
+        alcohol?: string;
+        goals?: string;
+        notes?: string;
+        about?: string;
         specialty?: string;
         regNo?: string;
         hospital?: string;
@@ -2004,17 +2603,35 @@ export async function handleDoctorPlatformRequest(
           body?.conditions !== undefined ? (toList(body.conditions) ?? []) : (p?.conditions ?? []);
         const allergies =
           body?.allergies !== undefined ? (toList(body.allergies) ?? []) : (p?.allergies ?? []);
+        const str = (v: string | undefined, prev: string | null | undefined): string | null =>
+          v !== undefined ? v.trim() || null : (prev ?? null);
+        const num = (v: number | undefined, prev: number | null | undefined): number | null =>
+          v !== undefined ? Number(v) || null : (prev ?? null);
         await persistPatientProfile(auth.userId, {
-          age: body?.age !== undefined ? Number(body.age) || null : (p?.age ?? null),
-          bloodGroup:
-            body?.bloodGroup !== undefined ? body.bloodGroup.trim() || null : (p?.bloodGroup ?? null),
-          city: body?.city !== undefined ? body.city.trim() || null : (p?.city ?? null),
-          languages:
-            body?.languages !== undefined ? body.languages.trim() || null : (p?.languages ?? null),
-          medications:
-            body?.medications !== undefined ? body.medications.trim() || null : (p?.medications ?? null),
+          age: num(body?.age, p?.age),
+          bloodGroup: str(body?.bloodGroup, p?.bloodGroup),
+          city: str(body?.city, p?.city),
+          languages: str(body?.languages, p?.languages),
+          medications: str(body?.medications, p?.medications),
           conditions,
           allergies,
+          gender: str(body?.gender, p?.gender),
+          dob: str(body?.dob, p?.dob),
+          phone: str(body?.phone, p?.phone),
+          maritalStatus: str(body?.maritalStatus, p?.maritalStatus),
+          occupation: str(body?.occupation, p?.occupation),
+          heightCm: num(body?.heightCm, p?.heightCm),
+          weightKg: num(body?.weightKg, p?.weightKg),
+          sleepHours: str(body?.sleepHours, p?.sleepHours),
+          energyLevel: str(body?.energyLevel, p?.energyLevel),
+          diet: str(body?.diet, p?.diet),
+          exercise: str(body?.exercise, p?.exercise),
+          waterIntake: str(body?.waterIntake, p?.waterIntake),
+          smoking: str(body?.smoking, p?.smoking),
+          alcohol: str(body?.alcohol, p?.alcohol),
+          goals: str(body?.goals, p?.goals),
+          notes: str(body?.notes, p?.notes),
+          about: str(body?.about, p?.about),
         });
       } else if (user.role === "DOCTOR" && user.doctor) {
         await prisma.platformDoctor.update({
@@ -2042,7 +2659,7 @@ export async function handleDoctorPlatformRequest(
         ok: true,
         storedInDatabase: true,
         user: updated ? safeUser(updated) : null,
-        message: "Profile saved to database",
+        message: "Profile updated",
       });
       return true;
     }

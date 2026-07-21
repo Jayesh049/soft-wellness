@@ -4,18 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { analyzeReportPdf, fetchCarePlan } from "../../lib/api";
 import { demoReportResult } from "../../lib/report-demo";
-import {
-  loadReportOrganSession,
-  restoreReportAnalysisResult,
-  saveReportOrganSession
-} from "../../lib/report-organ-session";
-import { ReportOverviewCards } from "../report/ReportOverviewCards";
+import { saveReportOrganSession } from "../../lib/report-organ-session";
 import { ReportAccuracyBanner } from "../report/ReportAccuracyBanner";
 import type { CarePlan, DiseaseHit, ReportAnalysisResult } from "../../lib/types";
-import { ClinicalReport } from "../report/ClinicalReport";
-import { TourLauncher } from "../tour/TourLauncher";
-import { Icon } from "../ui/Icon";
-import { REPORT_TOUR } from "../../lib/tour/tours";
 import { InlineLoader } from "../ui/Loader";
 
 type ReportSample = {
@@ -27,6 +18,8 @@ type ReportSample = {
   targetSlugs: string[];
   bytes: number;
 };
+
+type NavId = "home" | "how" | "check" | "privacy";
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -53,7 +46,6 @@ function persistOrganSession(data: ReportAnalysisResult, filename?: string) {
       medicalAnalysis: data.medicalAnalysis,
       yogaRecommendation: data.yogaRecommendation ?? null,
       carePlan: data.carePlan ?? null,
-      // Keep full analyzer UI so /report can restore after Body Health Map / care navigation.
       analysisResult: data
     });
   }
@@ -67,32 +59,24 @@ export function StunningReportAnalyzer() {
   const [b64, setB64] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ReportAnalysisResult | null>(null);
   const [reports, setReports] = useState<ReportSample[]>([]);
-  const [source, setSource] = useState<{ name: string; href?: string } | null>(null);
+  const [nav, setNav] = useState<NavId>("home");
 
+  const goToResults = useCallback(() => {
+    router.push("/report/results");
+  }, [router]);
+
+  /** Persist analysis and open the Health Journal results page when organs exist. */
   const applyResult = useCallback(
     (data: ReportAnalysisResult, filename?: string) => {
-      setResult(data);
       setError(null);
       persistOrganSession(data, filename);
-      if (filename) setSource((prev) => prev ?? { name: filename });
+      if (data.organReport?.organs?.length) {
+        goToResults();
+      }
     },
-    []
+    [goToResults]
   );
-
-  // Restore last analyzed report when returning from Body Health Map / care pages.
-  // Skip when URL is launching a hub/slug/preload flow (those own the result).
-  useEffect(() => {
-    if (searchParams.get("from") === "hub") return;
-    if (searchParams.get("slug")) return;
-    if (searchParams.get("preload") === "1") return;
-    const session = loadReportOrganSession();
-    if (!session?.organReport?.organs?.length) return;
-    setResult(restoreReportAnalysisResult(session));
-    if (session.filename) setSource({ name: session.filename });
-    setError(null);
-  }, [searchParams]);
 
   useEffect(() => {
     const from = searchParams.get("from");
@@ -107,15 +91,13 @@ export function StunningReportAnalyzer() {
             plan: CarePlan;
             hits: DiseaseHit[];
           };
-          applyResult(
-            {
-              extracted: { charCount: 0, textPreview: "" },
-              detectedDiseases: parsed.hits,
-              primaryDisease: parsed.hits[0] ?? null,
-              carePlan: parsed.plan,
-              notes: []
-            }
-          );
+          applyResult({
+            extracted: { charCount: 0, textPreview: "" },
+            detectedDiseases: parsed.hits,
+            primaryDisease: parsed.hits[0] ?? null,
+            carePlan: parsed.plan,
+            notes: []
+          });
           sessionStorage.removeItem("stunning_hub_pick");
           return;
         }
@@ -133,21 +115,17 @@ export function StunningReportAnalyzer() {
           evidence: ["Loaded from disease hub"],
           evidenceSnippets: []
         };
-        applyResult(
-          {
-            extracted: { charCount: 0, textPreview: "" },
-            detectedDiseases: [hit],
-            primaryDisease: hit,
-            carePlan: plan,
-            notes: []
-          }
-        );
+        applyResult({
+          extracted: { charCount: 0, textPreview: "" },
+          detectedDiseases: [hit],
+          primaryDisease: hit,
+          carePlan: plan,
+          notes: []
+        });
       });
     }
   }, [searchParams, applyResult]);
 
-  // One-click from the Test Lab: a sample report PDF is stashed in sessionStorage,
-  // then we navigate here with ?preload=1 — fetch the PDF and analyze immediately.
   useEffect(() => {
     if (searchParams.get("preload") !== "1") return;
     let raw: string | null = null;
@@ -168,7 +146,6 @@ export function StunningReportAnalyzer() {
     if (!src) return;
     setLoading(true);
     setError(null);
-    setSource({ name: parsed?.name ?? src.split("/").pop() ?? "report", href: parsed?.pdf });
     void (async () => {
       try {
         const blob = await (await fetch(src)).blob();
@@ -187,7 +164,7 @@ export function StunningReportAnalyzer() {
     })();
   }, [searchParams, applyResult]);
 
-  // Sample reports shown in the "what are we testing" panel (+ backs the demo button).
+  // Manifest only for Demo — sample list UI is hidden.
   useEffect(() => {
     let cancelled = false;
     void fetch("/test-reports/manifest.json")
@@ -211,7 +188,6 @@ export function StunningReportAnalyzer() {
     if (!b64) return;
     setLoading(true);
     setError(null);
-    setSource({ name: file?.name ?? "Uploaded report" });
     try {
       const data = await analyzeReportPdf({
         pdfBase64: b64,
@@ -220,26 +196,23 @@ export function StunningReportAnalyzer() {
       applyResult(data, file?.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed.");
-      applyResult(demoReportResult(), file?.name);
-      const slug = "liver-disease";
+      let data = demoReportResult();
       try {
-        const plan = await fetchCarePlan(slug);
-        setResult((prev) => (prev ? { ...prev, carePlan: plan } : prev));
+        const plan = await fetchCarePlan("liver-disease");
+        data = { ...data, carePlan: plan };
       } catch {
         /* demo without plan */
       }
+      applyResult(data, file?.name);
     } finally {
       setLoading(false);
     }
   }
 
-  // Load a real sample report PDF, base64 it, and run it through the live pipeline —
-  // exactly what an uploaded report does. The same PDF is what the user opens to "see" it.
   async function runSample(rep: ReportSample) {
     const src = rep.pdf ?? rep.file;
     setLoading(true);
     setError(null);
-    setSource({ name: rep.title, href: rep.pdf });
     try {
       const blob = await (await fetch(src)).blob();
       const fname = src.split("/").pop() ?? `${rep.id}.pdf`;
@@ -250,15 +223,12 @@ export function StunningReportAnalyzer() {
       const data = await analyzeReportPdf({ pdfBase64: b, pdfFilename: f.name });
       applyResult(data, f.name);
     } catch {
-      // Backend offline — fall back to the synthetic demo so the page still works.
       applyResult(demoReportResult(), rep.id);
     } finally {
       setLoading(false);
     }
   }
 
-  // "Demo data" now runs a real, viewable report (the CBC·Lipid·LFT·Diabetes panel
-  // the demo numbers come from). Falls back to the synthetic result if it's missing.
   async function runDemo() {
     const demo = reports.find((r) => r.id === "cbc-lipid-lft-diabetes") ?? reports[0];
     if (demo) {
@@ -267,7 +237,6 @@ export function StunningReportAnalyzer() {
     }
     setLoading(true);
     setError(null);
-    setSource({ name: "Demo lab report (offline)" });
     try {
       const d = demoReportResult();
       const plan = await fetchCarePlan("liver-disease");
@@ -280,137 +249,201 @@ export function StunningReportAnalyzer() {
   }
 
   const organMapMissing = searchParams.get("organMap") === "missing";
+  const step = b64 ? 2 : 1;
+
+  function goSection(id: NavId) {
+    setNav(id);
+    if (id === "home") {
+      document.getElementById("wr-home")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    document.getElementById(`wr-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
-    <>
-      <div className="sec-h">
-        <div>
-          <div className="sec-title">Report Analyzer</div>
-          <div className="sec-sub">
-            Upload a lab/health report PDF — every value is checked against its reference range and likely
-            conditions are inferred from the numbers.
+    <div className="willow-report">
+      <aside className="wr-sidebar" aria-label="Report helper">
+        <div className="wr-brand">
+          <div className="wr-leaf" aria-hidden>
+            🌿
+          </div>
+          <div>
+            <strong>WILLOW</strong>
+            <span>FOREST · SAGE</span>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 5, alignItems: "flex-end" }}>
-          <span className="src-pill"><Icon name="ti-file-text" /> pdf-parse · local</span>
-          <span className="src-pill">Educational · no PHI</span>
+        <nav className="wr-nav">
+          {(
+            [
+              ["home", "⌂", "Home"],
+              ["how", "?", "How it works"],
+              ["check", "♥", "What we check"],
+              ["privacy", "🛡", "Privacy"]
+            ] as const
+          ).map(([id, icon, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`wr-nav-item${nav === id ? " on" : ""}`}
+              onClick={() => goSection(id)}
+            >
+              <span className="wr-nav-ico">{icon}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="wr-support">
+          <span className="wr-support-ico">♡</span>
+          <p>Your health journey, supported.</p>
         </div>
-      </div>
-
-      <ReportAccuracyBanner />
-
-      {organMapMissing ? (
-        <p style={{ color: "var(--risk-high)", fontSize: 12, marginBottom: 12 }}>
-          Pehle report analyze karein, phir Body Health Map khol sakte hain.
-        </p>
-      ) : null}
-
-      <div className="report-top-grid">
-      <div className="report-input-col">
-        <div
-          style={{
-            fontSize: "9.5px",
-            fontWeight: 600,
-            letterSpacing: ".1em",
-            textTransform: "uppercase",
-            color: "var(--txt3)",
-            marginBottom: 8
-          }}
-        >
-          PDF Input
+        <div className="wr-plant" aria-hidden>
+          <div className="wr-plant-pot" />
+          <div className="wr-plant-leaf wr-plant-leaf-a" />
+          <div className="wr-plant-leaf wr-plant-leaf-b" />
         </div>
-        <div
-          className={`upz${file ? " has" : ""}`}
-          role="button"
-          tabIndex={0}
-          onClick={() => fileRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") fileRef.current?.click();
-          }}
-        >
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            style={{ display: "none" }}
-            onChange={(e) => onFileChange(e.target.files?.[0])}
-          />
-          <div className="up-icon"><Icon name="ti-clipboard-text" /></div>
-          <div className="up-t">{file ? file.name : "Select report PDF"}</div>
-          <div className="up-h">
-            {file ? `${(file.size / 1024).toFixed(0)} KB` : "De-identified reports only · No PHI"}
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <button
-            type="button"
-            className="btn btn-p"
-            style={{ flex: 1 }}
-            disabled={!b64 || loading}
-            onClick={() => void analyze()}
-          >
-            {loading ? <InlineLoader /> : null}
-            Analyze
-          </button>
-          <button type="button" className="btn btn-g" style={{ flex: 1 }} disabled={loading} onClick={() => void runDemo()}>
-            <Icon name="ti-player-play" /> Demo data
-          </button>
-        </div>
-        {error ? <p style={{ color: "var(--risk-high)", fontSize: 12, marginTop: 8 }}>{error}</p> : null}
+      </aside>
 
-        {reports.length > 0 ? (
-          <div className="tl-tryblock" style={{ marginTop: 12 }}>
-            <div className="sec-lbl"><Icon name="ti-file-text" /> Sample reports — see exactly what we test</div>
-            <div className="tl-reportlist" style={{ maxHeight: 268, overflowY: "auto" }}>
-              {reports.map((rep) => (
-                <div key={rep.id} className="tl-reportbtn" style={{ cursor: "default" }}>
-                  <span className={`tl-sev tl-sev-${rep.severity}`}>{rep.severity}</span>
-                  <span className="tl-reportname">{rep.title}</span>
-                  {rep.pdf ? (
-                    <a className="tl-reportgo" href={rep.pdf} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
-                      View PDF
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="tl-reportgo"
-                    style={{ background: "none", border: "none", padding: 0, cursor: loading ? "wait" : "pointer" }}
-                    disabled={loading}
-                    onClick={() => void runSample(rep)}
-                  >
-                    Run <Icon name="ti-arrow-right" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <div className="tl-hint">
-              <strong>Demo data</strong> runs the first one. <strong>View PDF</strong> opens the actual report; <strong>Run</strong> analyzes any of them.
+      <div className="wr-main">
+        <header className="wr-topbar">
+          <div className="wr-topbar-brand">
+            <span className="wr-topbar-seal">🌿</span>
+            <div>
+              <strong>WILLOW</strong>
+              <span>FOREST · SAGE</span>
             </div>
           </div>
-        ) : null}
-      </div>
-        {result ? <ReportOverviewCards result={result} /> : null}
-      </div>
+          <p className="wr-topbar-tag">Whole-person care, rooted in nature.</p>
+        </header>
 
-      {result ? (
-        <>
-          {source ? (
-            <div className="tl-source">
-              <Icon name="ti-file-text" /> Tested report: <strong>{source.name}</strong>
-              {source.href ? (
-                <>
-                  {" — "}
-                  <a href={source.href} target="_blank" rel="noreferrer">
-                    View report PDF
-                  </a>
-                </>
-              ) : null}
-            </div>
+        <div className="wr-stage" id="wr-home">
+          <div className="wr-hero-icon" aria-hidden>
+            ⌇
+          </div>
+          <h1 className="wr-title">Lab report helper</h1>
+          <p className="wr-sub">
+            Upload a de-identified PDF — we highlight what looks high or low.
+          </p>
+
+          {organMapMissing ? (
+            <p className="wr-warn">Analyze a report first, then open the Body Health Map.</p>
           ) : null}
-          <ClinicalReport result={result} onOpenBodyMap={() => router.push("/report/organs")} />
-          <TourLauncher def={REPORT_TOUR} auto label="Tour my report" />
-        </>
-      ) : null}
-    </>
+
+          <div className="wr-card">
+            <div
+              className={`wr-drop${file ? " has" : ""}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") fileRef.current?.click();
+              }}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                style={{ display: "none" }}
+                onChange={(e) => onFileChange(e.target.files?.[0])}
+              />
+              <div className="wr-drop-ico">⬆</div>
+              <div className="wr-drop-t">
+                {file ? file.name : "Upload your de-identified lab report (PDF)"}
+              </div>
+              <div className="wr-drop-h">
+                {file
+                  ? `${(file.size / 1024).toFixed(0)} KB selected`
+                  : "Drag and drop your file here, or click to browse."}
+              </div>
+              <span className="wr-choose">Choose file</span>
+            </div>
+
+            <div className="wr-privacy-pill">
+              <span>🛡</span>
+              Your privacy matters. We analyze in session — educational use only.{" "}
+              <button type="button" className="wr-link" onClick={() => goSection("privacy")}>
+                Learn more
+              </button>
+            </div>
+
+            <div className="wr-actions">
+              <button
+                type="button"
+                className="wr-btn-primary"
+                disabled={!b64 || loading}
+                onClick={() => void analyze()}
+              >
+                {loading ? <InlineLoader /> : <span aria-hidden>✦</span>}
+                Analyze report
+              </button>
+              <button
+                type="button"
+                className="wr-btn-ghost"
+                disabled={loading}
+                onClick={() => void runDemo()}
+              >
+                <span aria-hidden>⚗</span>
+                Try a demo
+              </button>
+            </div>
+            {error ? <p className="wr-warn">{error}</p> : null}
+          </div>
+
+          <div className="wr-steps" aria-label="Progress">
+            <div className={`wr-step${step >= 1 ? " on" : ""}`}>
+              <span>1</span>
+              Upload
+            </div>
+            <div className="wr-step-line" />
+            <div className={`wr-step${step >= 2 ? " on" : ""}`}>
+              <span>2</span>
+              Analyze
+            </div>
+            <div className="wr-step-line" />
+            <div className={`wr-step${step >= 3 ? " on" : ""}`}>
+              <span>3</span>
+              Results
+            </div>
+          </div>
+
+          <section className="wr-info" id="wr-how">
+            <h2>How it works</h2>
+            <ol>
+              <li>Choose a de-identified lab PDF (no patient name or phone).</li>
+              <li>We read values and compare them to reference ranges.</li>
+              <li>You get a clear view of what looks high, low, or normal.</li>
+            </ol>
+          </section>
+
+          <section className="wr-info" id="wr-check">
+            <h2>What we check</h2>
+            <p>
+              Common blood panels, lipids, liver and kidney markers, and more — explained in plain
+              language. This is educational support, not a diagnosis.
+            </p>
+            <div className="wr-accuracy">
+              <ReportAccuracyBanner />
+            </div>
+          </section>
+
+          <section className="wr-info" id="wr-privacy">
+            <h2>Privacy</h2>
+            <p>
+              Prefer de-identified reports only. Do not upload documents with names, addresses, or
+              phone numbers. Results stay in your browser session for this tool.
+            </p>
+          </section>
+
+          <footer className="wr-footer">
+            <p>
+              <span aria-hidden>♡</span> Built to be simple, clear, and supportive.
+            </p>
+            <p className="wr-disclaimer">
+              This tool is for informational purposes only and not a substitute for professional
+              medical advice.
+            </p>
+          </footer>
+        </div>
+      </div>
+    </div>
   );
 }

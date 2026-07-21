@@ -12,13 +12,19 @@ export function isDatabaseUnreachableError(err: unknown): boolean {
 }
 
 export function userFacingDbError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes("exceeded the data transfer quota")) {
+    return (
+      "The Neon database has exceeded its data-transfer quota. Upgrade the Neon plan, wait for the quota " +
+      "to reset, or configure a different PostgreSQL database, then restart the backend."
+    );
+  }
   if (isDatabaseUnreachableError(err)) {
     return (
       "Database is temporarily unreachable. If you use Neon, open console.neon.tech and wake the project, " +
       "then restart the backend (npm run dev). Wait 10 seconds and try again."
     );
   }
-  const msg = err instanceof Error ? err.message : "Platform API error";
   if (msg.includes("Invalid `prisma.")) {
     return "A database error occurred. Check DATABASE_URL in .env and restart the backend.";
   }

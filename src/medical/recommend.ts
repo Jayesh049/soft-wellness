@@ -28,6 +28,12 @@ export type ElementOrganAnalysis = {
   /** Standard lab flag for the value: "H" above range, "L" below, "" in range. */
   flag?: "H" | "L" | "";
   status: "low" | "normal" | "high" | "abnormal";
+  /** Graded band label from the trained KB, e.g. "Above desirable", "Deficiency". */
+  band?: string;
+  /** Where the reference range was trained from (org + guideline + url). */
+  rangeSource?: { org: string; guideline?: string; year?: number; url?: string };
+  /** The range the lab printed on the report, kept as a cross-check next to the trained range. */
+  printedRange?: string;
   /** Plain-English explanation of the patient's specific value. */
   whatItMeans: string;
   /** 3–5 actionable guidance points: diet, lifestyle, when to see doctor. */
@@ -117,7 +123,24 @@ export function analyzeElementsDeterministic(
     const simple = toSimpleStatus(interp.status);
     const unit = row.unit ?? el.unit;
     const valueStr = `${row.valueRaw}${unit ? " " + unit : ""}`;
+    const trained = interp.range.source === "trained";
     const printed = interp.range.source === "printed";
+
+    // Cite the trained KB's actual source when it decided the verdict, else the
+    // report's printed range, else the generic standard-ranges note.
+    const citation = trained && interp.rangeSource
+      ? {
+          sourceId: `ref-${el.key}`,
+          sourceTitle: `Reference: ${interp.rangeSource.org}${interp.rangeSource.guideline ? " — " + interp.rangeSource.guideline : ""}`,
+          url: interp.rangeSource.url ?? ""
+        }
+      : {
+          sourceId: printed ? "lab-printed-range" : "standard-ranges",
+          sourceTitle: printed
+            ? "Reference range printed on your report"
+            : "Standard clinical reference ranges (Mayo Clinic, ADA, WHO)",
+          url: ""
+        };
 
     out.push({
       elementKey: el.key,
@@ -130,6 +153,9 @@ export function analyzeElementsDeterministic(
       referenceText: interp.range.text,
       flag: interp.flag,
       status: simple,
+      band: interp.band?.label,
+      rangeSource: interp.rangeSource,
+      printedRange: interp.printedRange?.text,
       whatItMeans: buildWhatItMeans(
         el.name,
         simple,
@@ -147,15 +173,7 @@ export function analyzeElementsDeterministic(
             ]
           : [...el.fixes, `When to see a doctor: ${doctorTiming(interp.status)}`],
       urgency: urgencyFor(interp.status),
-      citations: [
-        {
-          sourceId: printed ? "lab-printed-range" : "standard-ranges",
-          sourceTitle: printed
-            ? "Reference range printed on your report"
-            : "Standard clinical reference ranges (Mayo Clinic, ADA, WHO)",
-          url: ""
-        }
-      ]
+      citations: [citation]
     });
   }
 

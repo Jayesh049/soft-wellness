@@ -34,6 +34,11 @@ export function AppShell({
   const pathname = usePathname() ?? "/";
   const meta = metaForPath(pathname);
 
+  /* Full-bleed My Health Journal — no Agents Assemble chrome */
+  if (pathname.startsWith("/report/results")) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="stunning-app">
       <div className="stunning-shell">

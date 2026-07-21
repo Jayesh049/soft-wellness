@@ -15,6 +15,9 @@ import type { OrganReport, DiseaseHit } from "./types";
 
 export type FoodGroup = "fruit" | "vegetable" | "grain" | "protein" | "drink" | "herb";
 
+/** Indian convention: dairy counts as veg; eggs are their own class. */
+export type FoodDiet = "veg" | "egg" | "nonveg";
+
 export type FoodItem = {
   emoji: string;
   name: string;
@@ -23,7 +26,21 @@ export type FoodItem = {
   why: string;
   /** Source ids (see SOURCE_LABELS) backing this recommendation. */
   sourceRefs: string[];
+  /** Dietary class — omitted means "veg" (plant/dairy). */
+  diet?: FoodDiet;
+  /** How to eat it — preparation, quantity, timing, anupana (Ayurvedic pairing). */
+  howToEat?: string;
 };
+
+/** Resolved dietary class of a food (default veg). */
+export function foodDiet(f: FoodItem): FoodDiet {
+  return f.diet ?? "veg";
+}
+
+/** True when the food fits a vegetarian plate (dairy yes, eggs/meat no). */
+export function isVegFood(f: FoodItem): boolean {
+  return foodDiet(f) === "veg";
+}
 
 export type NutritionEntry = {
   eat: FoodItem[];
@@ -103,14 +120,15 @@ const ORGAN: Record<string, NutritionEntry> = {
     ],
     goEasy: [
       { emoji: "🧂", name: "Salt & pickles", group: "vegetable", why: "raises BP, strains kidney", sourceRefs: [WHO] },
-      { emoji: "🥩", name: "Excess red meat/protein", group: "protein", why: "raises creatinine load", sourceRefs: [NIN] },
+      { emoji: "🥩", name: "Excess red meat/protein", group: "protein", why: "raises creatinine load", sourceRefs: [NIN], diet: "nonveg" },
       { emoji: "🥤", name: "Cola / phosphate drinks", group: "drink", why: "hard on kidneys", sourceRefs: [HARV] }
     ],
     note: "If your eGFR is low, ask your doctor about high-potassium foods."
   },
   heart: {
     eat: [
-      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "lowers triglycerides", sourceRefs: [HARV] },
+      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "lowers triglycerides", sourceRefs: [HARV], diet: "nonveg" },
+      { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 (ALA) for vegetarians", sourceRefs: [HARV] },
       { emoji: "🥜", name: "Nuts (almond, walnut)", group: "protein", why: "good fats raise HDL", sourceRefs: [HARV] },
       { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "soluble fibre lowers LDL", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "nitrates & potassium for BP", sourceRefs: [NIN] },
@@ -143,7 +161,8 @@ const ORGAN: Record<string, NutritionEntry> = {
   thyroid: {
     eat: [
       { emoji: "🥜", name: "Seeds & nuts (selenium)", group: "protein", why: "selenium supports the thyroid", sourceRefs: [HARV] },
-      { emoji: "🐟", name: "Fish & seafood (iodine)", group: "protein", why: "iodine for hormone synthesis", sourceRefs: [NIN] },
+      { emoji: "🐟", name: "Fish & seafood (iodine)", group: "protein", why: "iodine for hormone synthesis", sourceRefs: [NIN], diet: "nonveg" },
+      { emoji: "🧂", name: "Iodised salt (in moderation)", group: "herb", why: "vegetarian iodine source", sourceRefs: [NIN, WHO] },
       { emoji: "🥛", name: "Dairy / curd", group: "protein", why: "iodine & vitamin D", sourceRefs: [NIN] },
       { emoji: "🫐", name: "Amla", group: "fruit", why: "vitamin C, rasayana", sourceRefs: [BHAVA] }
     ],
@@ -211,7 +230,7 @@ const ORGAN: Record<string, NutritionEntry> = {
   },
   brain: {
     eat: [
-      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "DHA for brain & nerves", sourceRefs: [HARV] },
+      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "DHA for brain & nerves", sourceRefs: [HARV], diet: "nonveg" },
       { emoji: "🌰", name: "Walnuts & almonds", group: "protein", why: "good fats, vitamin E", sourceRefs: [HARV] },
       { emoji: "🫐", name: "Berries", group: "fruit", why: "antioxidants protect neurons", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "folate & vitamin K", sourceRefs: [HARV] },
@@ -250,7 +269,8 @@ const DISEASE: Record<string, NutritionEntry> = {
   },
   stroke: {
     eat: [
-      { emoji: "🐟", name: "Fatty fish", group: "protein", why: "omega-3 protects vessels", sourceRefs: [HARV] },
+      { emoji: "🐟", name: "Fatty fish", group: "protein", why: "omega-3 protects vessels", sourceRefs: [HARV], diet: "nonveg" },
+      { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 for vegetarians", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens & veg", group: "vegetable", why: "potassium & antioxidants", sourceRefs: [HARV] },
       { emoji: "🫐", name: "Berries & citrus", group: "fruit", why: "flavonoids protect arteries", sourceRefs: [HARV] },
       { emoji: "🌾", name: "Whole grains", group: "grain", why: "fibre, steady sugar", sourceRefs: [HARV] },

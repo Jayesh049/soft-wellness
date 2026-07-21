@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Implementation Log — Health Journal Phase (18 July 2026)</title>
+<style>
+  @page { margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #24352d; margin: 0; line-height: 1.55; font-size: 12.5px; }
+  h1 { font-size: 24px; color: #3a635b; margin: 0 0 2px; }
+  h2 { font-size: 16px; color: #3a635b; border-bottom: 2px solid #dceee6; padding-bottom: 4px; margin: 26px 0 10px; }
+  h3 { font-size: 13px; color: #4a7c72; margin: 16px 0 6px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 18px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 11px; }
+  th { background: #e8f5f1; color: #3a635b; text-align: left; padding: 6px 8px; border: 1px solid #d5e8e0; }
+  td { padding: 6px 8px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10.5px; background: #eef4f1; padding: 1px 5px; border-radius: 4px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10.5px; background: #24352d; color: #d9efe6; padding: 8px 10px; border-radius: 6px; display: block; margin: 4px 0; }
+  .hi { color: #6a7a70; font-style: italic; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+</style>
+</head>
+<body>
+
+<h1>Implementation Log — My Health Journal Phase</h1>
+<p class="sub">18 July 2026 · Agents Assemble (MCPServer) · Har kaam ka <b>kyu (why)</b>, <b>impact</b>, aur <b>commands</b> — is document me.</p>
+
+<h2>1. Kya ban raha hai (What &amp; Why)</h2>
+<div class="box">
+<b>Goal:</b> <code>/report/results</code> — "My Health Journal" page ko complete karna.
+<ul>
+  <li><b>Problem 1:</b> 9 sidebar sections me se 7 (Journal, Nutrition, Lifestyle, Trends, Notes, Reminders, Resources) khaali hain — click karne par sirf page neeche scroll hota hai.</li>
+  <li><b>Problem 2:</b> "Foods that help" me veg/non-veg ka koi structure nahi — vegetarian patient ko machli (fish) suggest ho jaati hai.</li>
+  <li><b>Problem 3:</b> Citations me "Bhavaprakasha Nighantu" jaise classical texts ke naam dikhte hain, par asli granth kabhi download/train nahi hue — corpus khaali hai, isliye asli Sanskrit passages nahi dikh sakte.</li>
+</ul>
+<b>Impact jab poora hoga:</b> patient ko har lab marker ke liye (a) apni diet ke hisaab se healing foods, (b) asli shastra ka quote + source, (c) 9 kaam karte sections — sab Postgres me save, kisi bhi device se.
+</div>
+
+<h2>2. User ke approved decisions</h2>
+<table>
+  <tr><th>Decision</th><th>Aapne kya chuna</th><th>Iska matlab</th></tr>
+  <tr><td>Veg foods</td><td>Profile diet se auto</td><td>Agar profile me diet "Vegetarian" hai → sirf veg foods; warna Veg + Non-veg dono sections. Manual 🌱 toggle bhi rahega.</td></tr>
+  <tr><td>Corpus depth</td><td>Full ingest</td><td>Saari books ke saare chunks embed honge (CPU par ghante lag sakte hain) — best retrieval quality.</td></tr>
+  <tr><td>Data storage</td><td>Postgres</td><td>Journal/Notes/Reminders naye DB tables me; bina login localStorage fallback.</td></tr>
+  <tr><td>Process rule</td><td>Explain + PDF + permission</td><td>Har step ka why/impact/commands PDF me; training se pehle permission.</td></tr>
+</table>
+
+<h2>3. Ab tak kya hua — commands ke saath</h2>
+
+<h3>Step 3.1 — Sanskrit texts ka catalog 20 → 81 books</h3>
+<p><b>File:</b> <code>src/ayurveda/sources.ts</code> · <b>Kyu:</b> project me pehle se download/train system tha par sirf 20 books listed thi, aur Vedas/Upanishads bilkul nahi the. Humne 61 nayi entries jodi (sab pre-1928 public-domain, Internet Archive se) — total <b>81 books / ~96 volumes</b>.</p>
+<p><b>Impact:</b> sirf ek data file badli. Jab tak train nahi hota, app ka behaviour same rehta hai.</p>
+
+<h3>Step 3.2 — Catalog verify</h3>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts --list</span>
+<p><b>Kyu:</b> yeh check karta hai ki nayi TypeScript file compile hoti hai aur 81 entries valid hain — bina kuch download kiye (read-only).</p>
+
+<h3>Step 3.3 — Books download (round 1)</h3>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts</span>
+<p><b>Kyu:</b> har book ko archive.org se <code>data/ayurveda-books/*.txt</code> me save karta hai. <b>Result:</b> 22/81 books mili (26 MB) — Atharvaveda, dono Upanishad volumes (SBE 1 &amp; 15), Hume ke 13 Principal Upanishads, Gheranda Samhita, Materia Medica of the Hindus, waghera.</p>
+<p><b>Impact:</b> sirf ek naya data folder bana; koi code/app change nahi.</p>
+
+<h3>Step 3.4 — Search bug fix + download (round 2)</h3>
+<p><b>Root cause:</b> script archive.org par <code>title:(...)</code> query bhejta tha, aur titles me brackets — jaise "(tr. Griffith, 1896)" — query ko tod dete the → 0 results → 59 books fail.</p>
+<p><b>Fix (file <code>scripts/download-ayurveda-books.ts</code>):</b> search se pehle title ke brackets/dashes hatao; "tr./ed." author prefix hatao; author-wali search khaali aaye toh title-only retry.</p>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts   # round 2 — sirf missing books, fixed search</span>
+<p><b>Impact:</b> missing books ke milne ke chances kaafi behtar; jo 22 mil chuki hain wo skip hoti hain (koi re-download nahi).</p>
+
+<h2>4. Books ka health-logic — kaunsi book kyu chuni</h2>
+<table>
+  <tr><th>Category</th><th>Books (examples)</th><th>Health logic — isse kya milega</th></tr>
+  <tr><td><b>Atharvaveda</b> (3 editions)</td><td>Griffith 1895, Bloomfield SBE-42, Whitney 1905 + Sanskrit ed. 1856</td><td>Yeh <b>medical Veda</b> hai — bheshaja (healing) hymns: jvara (fever), kamala (jaundice), hridroga (heart), balasa, herbs like kushtha. Lab markers ke "From the classical texts" quotes yahi se aayenge.</td></tr>
+  <tr><td><b>Baaki Vedas</b></td><td>Rigveda (Griffith + Sanskrit), Yajurveda (White/Black), Samaveda</td><td>Ayus (longevity), healing waters (apah), Ashvins (divine physicians), anna (food) hymns.</td></tr>
+  <tr><td><b>Upanishads</b></td><td>SBE 1 &amp; 15, Hume's 13 Principal, Thirty Minor (incl. <b>Garbha</b>), Yoga Upanishads (Adyar Sanskrit)</td><td>Garbha Upanishad = embryology &amp; body composition; Taittiriya = annamaya kosha (food sheath — "you are food"); Chandogya = mind-food doctrine; Yoga Upanishads = prana/nadi physiology.</td></tr>
+  <tr><td><b>Samhitas</b></td><td>Charaka, Sushruta (3 vols + Sanskrit), Ashtanga Hridaya/Sangraha, Bhela, Kashyapa, Harita, Madhava Nidana</td><td>Core Ayurvedic medicine: pathya-apathya (kya khaana, kya nahi) har disease ke liye — LDL/diabetes/liver markers ke diet advice ka classical grounding.</td></tr>
+  <tr><td><b>Nighantus</b> (food lexicons)</td><td>Bhavaprakasha, Dhanvantari, Raja, Madanapala, Kaiyadeva, Shodhala + Materia Medica (Dutt, Nadkarni, Kirtikar-Basu, Dymock)</td><td><b>Sabse important for foods</b>: har food/herb ki rasa-guna-virya properties — "Foods that heal" chips ka asli Sanskrit source. Kaiyadeva Nighantu ka poora naam hi "Pathyapathya-vibodhaka" hai (wholesome vs unwholesome foods).</td></tr>
+  <tr><td><b>Yoga texts</b></td><td>Hatha Yoga Pradipika, Gheranda, Siva Samhita, Patanjali, Serpent Power, Raja Yoga</td><td>Lifestyle section ke asana/pranayama recommendations ka source (mitahara — yogic diet bhi).</td></tr>
+  <tr><td><b>Dharma-shastra</b></td><td>Manu (SBE 25), Grihya Sutras, Yajnavalkya Smriti</td><td>Bhakshyabhakshya (lawful/forbidden foods), daily regimen (dinacharya) rules.</td></tr>
+  <tr><td><b>Gita &amp; Puranas</b></td><td>Bhagavad Gita ch.17, Garuda Purana (Dhanvantari chapters), Agni Purana</td><td>Sattvic/rajasic/tamasic food classification — diet-temperament logic.</td></tr>
+</table>
+
+<h2>5. Training kaise kaam karegi (permission ke baad)</h2>
+<div class="box warn">
+<b>Command hoga:</b> <code>npm run db:train-ayurveda</code> (background)
+<ul>
+  <li><b>Step 1 — Chunking:</b> har book ka text ~1400 characters ke tukdo (chunks) me kata jaata hai.</li>
+  <li><b>Step 2 — Embedding:</b> har chunk ka vector banta hai <b>local model</b> se (@xenova/transformers — aapke CPU par, koi API cost nahi, data bahar nahi jaata).</li>
+  <li><b>Step 3 — Store:</b> vectors Postgres ke <code>CorpusEntry</code> (RagChunk) table me save hote hain, slug <code>ayu_src_*</code>.</li>
+  <li><b>Step 4 — Retrieval:</b> jab report me e.g. LDL High aata hai, hum "cholesterol/medas/fat foods" jaisi query ka vector banakar cosine-similarity se sabse milte-julte passages nikaalte hain → card par quote + source name.</li>
+  <li><b>Time:</b> full ingest ⇒ CPU par <b>2–6 ghante</b> (books ki संख्या par depend). Bijli/laptop on rehna chahiye. Beech me rok bhi sakte hain — jo ingest ho chuka wo save rehta hai.</li>
+  <li><b>Impact:</b> sirf DB me naye rows; app code nahi badalta. Corpus khaali ho tab bhi page normal chalta hai (graceful fallback).</li>
+</ul>
+</div>
+
+<h2>6. Aage ke code steps (approved plan ke hisaab se)</h2>
+<table>
+  <tr><th>#</th><th>Step</th><th>Kyu / Impact</th></tr>
+  <tr><td>1</td><td><code>FoodItem.diet</code> field + saare foods ko veg/egg/nonveg tag + veg alternatives</td><td>Veg section ka data-foundation; tests guarantee karenge ki veg view kabhi khaali na ho</td></tr>
+  <tr><td>2</td><td>Prisma: <code>JournalEntry / JournalNote / JournalReminder</code> tables + migration</td><td>Journal/Notes/Reminders/Trends ka storage — sirf naye tables, purane untouched</td></tr>
+  <tr><td>3</td><td><code>src/api/journalApi.ts</code> — CRUD endpoints</td><td>Platform login token se secure; logged-out par localStorage fallback</td></tr>
+  <tr><td>4</td><td>9 section views + veg/non-veg UI + "From the classical texts" strip</td><td>Sidebar ke saare items kaam karne lagenge</td></tr>
+  <tr><td>5</td><td>Tests + typecheck + SSR render probes</td><td>Bina dev-server chalaye verification (aapke instruction ke mutabik)</td></tr>
+</table>
+
+<h2>7. Suraksha notes</h2>
+<ul>
+  <li>Sab books <b>pre-1928 public domain</b> hain (Internet Archive) — copyright issue nahi.</li>
+  <li>Embedding local hai — health data ya books kisi external API par nahi jaate.</li>
+  <li>Platform UI, Willow chat, disease ML, report parsing core — <b>untouched</b>.</li>
+  <li>Classical passages sirf <i>educational grounding</i> ke liye — clinical advice nahi; disclaimer page par pehle se hai.</li>
+</ul>
+
+<h2>8. Completion report (18 July, updated)</h2>
+<table>
+  <tr><th>Kaam</th><th>Status</th><th>Detail / Commands</th></tr>
+  <tr><td>Books download</td><td>✅ 24/81 (37 MB)</td><td>3 rounds; 2 bugs fixe: (a) archive.org search me <code>mediatype</code> query ke andar hona chahiye tha, (b) 503 rate-limit par 8s/20s backoff-retry. Baaki books baad me <code>npx tsx scripts/download-ayurveda-books.ts</code> dobara chala kar aa sakti hain (idempotent — jo hai use skip karta hai).</td></tr>
+  <tr><td>Training</td><td>🔄 Chal rahi hai (detached)</td><td><code>npm run db:train-ayurveda</code> · full ingest (AYURVEDA_MAX_CHUNKS_PER_SOURCE=20000) · log: <code>data/train-ayurveda.log</code> · Neon serverless DB connections toot rahe the → ingest ko 25-chunk <b>batch writes + 4x retry</b> banaya (src/ayurveda/ingest.ts) — ab stable & tez.</td></tr>
+  <tr><td>Veg/Non-veg foods</td><td>✅ Done</td><td><code>FoodItem.diet</code> (veg/egg/nonveg, dairy=veg) + saare fish/meat/egg items tagged + veg alternatives (flax-chia, soy/tofu, iodised salt, fortified cereals). Tests enforce: har correctable marker me ≥2 veg foods.</td></tr>
+  <tr><td>DB tables</td><td>✅ Migrated</td><td><code>JournalEntry / JournalNote / JournalReminder</code> (PlatformUser se linked, cascade delete) · migration <code>20260718090000_health_journal_tables</code> · <code>npx prisma migrate deploy</code> + <code>generate</code>.</td></tr>
+  <tr><td>Journal API</td><td>✅ Live (401 w/o token)</td><td><code>/api/journal/entries|notes|reminders</code> CRUD, platform JWT auth · naya <code>/api/ayurveda/catalog</code> (Resources ke liye) · <code>/api/nutrition/sources</code> ab <code>element=</code> &amp; <code>foods=</code> bhi leta hai, scan cap 3000→12000.</td></tr>
+  <tr><td>9 sections UI</td><td>✅ Done</td><td>Overview (tiles+top actions), Lab Results (veg-split cards + 🌱 toggle + "From the classical texts" + healthy-range line), Journal (report history), Nutrition (aggregated veg/non-veg plan), Lifestyle (actions+yoga), Trends (marker movement bars), Notes, Reminders (report-suggestions se one-tap add), Resources (trained texts library). Persistence: login → Postgres, warna localStorage.</td></tr>
+  <tr><td>Verification</td><td>✅ Bina server</td><td>Frontend+backend tsc clean · dono nutrition tests pass (50/80 markers specific foods) · 27-point SSR render probe pass (veg mode me non-veg leak nahi).</td></tr>
+  <tr><td>Plan deviation</td><td>ℹ note</td><td>JournalEntry ab StunningReportAnalyzer ke bajaye results-page load par save hota hai — same outcome, ek kam file touch, logged-out users ka bhi localStorage entry ban jaata hai.</td></tr>
+</table>
+
+<h2>9. Poora pipeline — download se answer tak (simple terms, full detail)</h2>
+
+<h3>Step 1 — Download (kitaab lana)</h3>
+<div class="box">
+<b>Command:</b> <code>npx tsx scripts/download-ayurveda-books.ts</code><br>
+Har granth Internet Archive (archive.org) se plain-text (.txt) format me aata hai aur
+<code>data/ayurveda-books/&lt;book-id&gt;.txt</code> me save hota hai. Har file ke upar ek header hota hai
+(title, author, license, kahan se aayi). Sab books <b>pre-1928 public domain</b> hain — copyright ka koi issue nahi.<br><br>
+<b>Agar direct link fail ho:</b> script archive.org par title se search karta hai, top results par try karta hai,
+aur 503 (rate-limit) aane par 8s → 20s ruk kar retry karta hai. Script <b>idempotent</b> hai — jo book aa chuki
+hai use dobara nahi laata, isliye ise jitni baar chahe chala sakte ho.
+</div>
+
+<h3>Step 2 — Chunking (tukde karna)</h3>
+<div class="box">
+Poori kitaab ek saath machine ko dena bekaar hai — isliye text ko <b>~1400 characters ke passages</b> me kaata
+jaata hai (roughly ek paragraph). Har passage ke aage book ka naam juda rehta hai taaki quote ke saath source
+hamesha sahi mile. Example: Atharvaveda Whitney → 1,978 passages; Ashtanga Hridaya (Sanskrit) → 4,049 passages.
+</div>
+
+<h3>Step 3 — Embedding (samajh ka number banana)</h3>
+<div class="box">
+Har passage ko ek AI model padhta hai aur uska <b>vector</b> (384 numbers ki list) banata hai — yeh us passage ke
+<i>matlab</i> ka mathematical fingerprint hai. Jaise "karela blood sugar kam karta hai" aur "bitter gourd for
+madhumeha" ke vectors paas-paas honge, chahe shabd alag hon.<br><br>
+<b>Sabse important:</b> yeh model (<code>@xenova/transformers</code>) <b>aapke apne computer par</b> chalta hai —
+koi API cost nahi, aapki books ya health data kisi external server par <b>nahi</b> jaata. Isi wajah se time lagta
+hai (CPU par har passage ~0.5 sec).
+</div>
+
+<h3>Step 4 — Store (database me training)</h3>
+<div class="box">
+<b>Command:</b> <code>npm run db:train-ayurveda</code> (ya self-retrying loop: <code>node scripts/train-ayurveda-loop.mjs</code>)<br>
+Har passage + uska vector Postgres ke <code>CorpusEntry</code> table me save hota hai (slug <code>ayu_src_*</code>).
+<b>Isi step ko "training" kehte hain.</b><br><br>
+<b>Jo problems aayi aur unke fix:</b> (1) Neon serverless DB beech-beech me connection kaat deta tha → ab passages
+<b>25-25 ke batch</b> me save hote hain aur DB na mile toh 2s→5s→10s→20s→40s→60s tak retry hota hai;
+(2) ek book fail hone par poora run ruk jaata tha → ab wo book skip hokar agli chalti hai;
+(3) restart par sab dobara banta tha → ab <b>resume</b>: jinke chunks ban chuke wo skip (screenshots me "skip … already N chunks" yahi hai);
+(4) loop-runner run ko max 8 baar tak khud restart karta hai jab tak "complete" na aa jaye.
+</div>
+
+<h3>Step 5 — Answer (aapke lab report par asli quote)</h3>
+<div class="box">
+Jab report me e.g. <b>LDL High</b> aata hai, system query banata hai — "cholesterol / medas ke liye pathya-apathya,
+oats, garlic ke gun" — uska vector banakar database ke hazaaron passages se <b>cosine similarity</b> (kitne paas hain)
+nikaalta hai, aur top 4 passages card ki <b>"🕉 From the classical texts"</b> strip me source ke naam ke saath
+dikhata hai. Corpus jitna bada, quotes utne sateek. (Backend: <code>GET /api/nutrition/sources?element=…&foods=…</code>)
+</div>
+
+<h3>Live status kahan dekhein (naya)</h3>
+<div class="box">
+<b>Resources section</b> ab har 10 second khud refresh hota hai aur har granth ke saamne live status dikhata hai:<br>
+🔄 <b>training now…</b> (abhi isi par kaam ho raha hai — pulse hota hua) ·
+⏳ <b>downloaded — waiting to train</b> (file aa gayi, apni baari ka intezaar) ·
+✓ <b>trained (N)</b> (N passages indexed) ·
+✗ <b>download failed</b> (archive.org ne nahi diya — retry par aa sakti hai) ·
+<b>not downloaded yet</b>.<br>
+Upar progress bar bhi hai: kitni trained / kitni downloaded / total passages, aur "abhi kaunsi book chal rahi hai".
+Terminal se dekhna ho toh: <code>data/train-ayurveda.log</code> (live) aur <code>npx tsx scripts/corpus-status.ts</code> (counts).
+</div>
+
+<h2>10. Evidence &amp; Provenance phase (19 July)</h2>
+<table>
+  <tr><th>Kaam</th><th>Status / Command</th><th>Kyu &amp; Impact</th></tr>
+  <tr><td>10k patient reports DB me</td><td>✅ <code>npm run train:report:db</code> — 10,000 docs / 584k rows</td><td>Ab har lab card par pill: "aapka value 10,000 asli reports me se X% se zyada" (percentile). Proof: LDL 104 → 69th percentile / 14,756 rows.</td></tr>
+  <tr><td>Neon 512MB limit bhar gaya</td><td>⚠ CorpusEntry 355MB + Reports 120MB = 480MB</td><td><b>Aapka decision:</b> kuch delete nahi, Postgres freeze; nayi books local file-store + S3.</td></tr>
+  <tr><td>File corpus store</td><td>✅ <code>data/corpus-index/ayurveda/</code> (.jsonl + Float32 .emb.bin)</td><td>Nayi books ka storage — DB limit se free, retrieval PG + file dono merge karta hai. S3 sync: <code>node scripts/sync-corpus-s3.mjs</code> (.env me AWS keys aap daaloge — chat me kabhi nahi).</td></tr>
+  <tr><td>Line-number provenance</td><td>✅ <code>npx tsx scripts/backfill-chunk-lines.ts</code> — 38,092/38,092 mapped, 0 mismatch</td><td>Bina re-embedding (embeddings content se bante hain, content same) — sidecar linemaps (<code>data/corpus-index/linemap/</code>), DB write zero (limit-safe). Har quote ab "lines X–Y" ke saath.</td></tr>
+  <tr><td>Evidence APIs</td><td>✅ <code>/api/ayurveda/evidence</code> (batch, 5-min cache) + <code>/api/report/corpus/percentile</code></td><td>Har element/disease ke top passages book+line+match% ke saath; percentile SQL 584k rows par.</td></tr>
+  <tr><td>Evidence UI</td><td>✅ Naya "Evidence" sidebar section + card strip me "lines 13,108–13,151 · match 47% · archive ↗"</td><td>Aap har suggestion ka source khud dekh/verify kar sakte ho.</td></tr>
+  <tr><td>Proof (spot-check)</td><td>✅ Probe: quote text asli file me cited lines par mila</td><td><code>indigenous_drugs_india_dey_1896.txt</code> lines 13,108–13,151 — kholkar milaya, exact match.</td></tr>
+  <tr><td>Cross-check library</td><td>✅ <code>docs/implementation-log/corpus-library.pdf</code> (generator: <code>scripts/generate-corpus-library.ts</code>)</td><td>Saari 81 books: local path + size + archive.org link + trained status — cross-check recipe ke saath.</td></tr>
+  <tr><td>Corpus ab tak</td><td>🔄 42 trained / 40,564 passages · 44 books on disk · training loop chalu</td><td>Nayi books ab file store me jaati hain (offsets built-in).</td></tr>
+</table>
+
+<h2>11. Missing-books recovery — "kahi se bhi" (19 July)</h2>
+<div class="box">
+<b>Task:</b> 37 books jo archive.org se nahi mil rahi thi — kisi bhi source se lao aur train karo.<br>
+<b>Result ab tak:</b> 44 → <b>74/81 books (106 MB)</b> · training background me · bachi 8 ke liye auto-finisher scheduled.
+</div>
+<h3>Kya-kya toota tha aur kaise fix hua (4 root-causes)</h3>
+<table>
+  <tr><th>#</th><th>Problem</th><th>Fix</th></tr>
+  <tr><td>1</td><td>Script filename <b>guess</b> karta tha (<code>{id}_djvu.txt</code>) — items maujood the par file ka naam alag tha</td><td><b>archive.org Metadata API</b>: <code>archive.org/metadata/{id}</code> se asli file-list lekar sahi .txt uthana — sabse bada fix</td></tr>
+  <tr><td>2</td><td>sacred-texts.com Node ko <b>403</b> deta tha (TLS-fingerprint bot-block)</td><td><b>curl transport</b> (browser jaisa TLS) + <b>chapter crawler</b>: index page → saare chapters → concat (Thirty Minor Upanishads = 36 pages, 707 KB)</td></tr>
+  <tr><td>3</td><td>Node ka fetch is network par kai hosts ke liye hi fail ho raha tha (IPv6/TLS) — curl se wahi URL 200</td><td>Poora script <b>curl-first</b> (search, metadata, gutenberg, downloads sab)</td></tr>
+  <tr><td>4</td><td>Galat search-match se junk file (Agni Purana = Kerala Assembly ka Malayalam document!)</td><td>Quality-check pakda, file delete, retry queue me — <i>har file ka header FETCHED_FROM batata hai, isliye audit possible</i></td></tr>
+</table>
+<h3>Naye sources</h3>
+<ul>
+  <li><b>sacred-texts.com</b> — complete public-domain editions (Atharvaveda Griffith, Thirty Minor Upanishads, SBE volumes)</li>
+  <li><b>Project Gutenberg</b> (gutendex.com API) — direct plain-text</li>
+  <li><b>archive.org metadata route</b> — jisne dilaya: Sushruta Samhita, Charaka (Sanskrit), Bhavaprakasha/Dhanvantari/Raja/Madanapala/Kaiyadeva Nighantu, Bower Manuscript, Bhaishajya Ratnavali (2.74 MB), Yogaratnakara, Vangasena, Madhava Nidana, Kashyapa/Harita Samhita…</li>
+</ul>
+<h3>Commands (is phase ke)</h3>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts        # multi-source, idempotent — jitni baar chaho</span>
+<span class="cmd">node scripts/train-ayurveda-loop.mjs               # resume-safe training (file store, line-offsets built-in)</span>
+<span class="cmd">node scripts/finish-corpus.mjs                     # cooldown → retry-download → train → library (auto-scheduled)</span>
+<p><b>Duplicate-guard:</b> agar koi book DB-blip ki wajah se dono stores me chali jaye, retrieval ab (sourceId+chunkIndex) par dedupe karta hai — quotes kabhi double nahi dikhenge.</p>
+
+<p class="sub" style="margin-top:24px">Generated by Claude Code · yeh document har phase ke baad update hota rahega (docs/implementation-log/).</p>
+</body>
+</html>

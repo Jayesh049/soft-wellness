@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Classical Corpus Library — Cross-check Index</title>
+<style>
+  body { font-family: Georgia, serif; color: #24352d; margin: 0; padding: 28px; font-size: 12px; }
+  h1 { color: #3a635b; font-size: 22px; margin: 0 0 4px; }
+  h2 { color: #3a635b; font-size: 15px; border-bottom: 2px solid #dceee6; padding-bottom: 4px; margin: 22px 0 8px; }
+  .sub { color: #6a7a70; margin-bottom: 14px; }
+  table { border-collapse: collapse; width: 100%; }
+  th { background: #e8f5f1; text-align: left; padding: 5px 8px; border: 1px solid #d5e8e0; font-size: 11px; }
+  td { padding: 5px 8px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 0 4px; border-radius: 3px; }
+  small { color: #6a7a70; }
+  .ok { color: #2f7d4f; font-weight: 600; } .wait { color: #8a6d1f; } .miss { color: #b4543c; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  a { color: #4a7c72; }
+</style></head><body>
+<h1>Classical Corpus Library — Cross-check Index</h1>
+<p class="sub">Generated 20/7/2026, 10:45:03 pm · 81 catalogued works · 80 downloaded · 80 trained · 69,298 passages indexed</p>
+<div class="box">
+<strong>Quote ko khud verify kaise karein:</strong>
+(1) App me kisi bhi quote ke saath likha hai — book ka naam + <em>lines X–Y</em>.
+(2) Neeche table me us book ka <strong>local file path</strong> dhundo, editor me kholo (VS Code: Ctrl+G se line par jao) — wahi text milega.
+(3) Original scanned kitab dekhni ho toh <strong>archive.org ↗</strong> link kholo.
+(4) Postgres-stored passages ke line-maps <code>data/corpus-index/linemap/</code> me hain; file-store passages <code>data/corpus-index/ayurveda/</code> me (S3 sync: <code>node scripts/sync-corpus-s3.mjs</code>).
+Patient-report corpus (percentiles): HuggingFace <a href="https://huggingface.co/datasets/Yivo/NidaanKosha-100k-V1.0">Yivo/NidaanKosha-100k</a> — 10,000 de-identified reports, DB tables <code>ReportCorpusDocument/Row</code>.
+</div>
+<h2>Vedas</h2>
+<table><thead><tr><th>Granth</th><th>Status</th><th>Local file (cross-check yahin)</th><th>Source</th></tr></thead><tbody><tr>
+  <td><strong>The Hymns of the Rigveda (tr. Ralph T. H. Griffith, 1896)</strong><br><small>tr. Ralph T. H. Griffith</small></td>
+  <td><span class="ok">✓ trained (582 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/rigveda_griffith_1896.txt</code><br><small>759 KB</small></td>
+  <td><a href="https://archive.org/details/hymnsofrigveda01grifuoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Hymns of the Atharva-Veda (tr. Griffith, 1895–96)</strong><br><small>tr. Ralph T. H. Griffith</small></td>
+  <td><span class="ok">✓ trained (52 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/atharvaveda_griffith_1895.txt</code><br><small>77 KB</small></td>
+  <td>—<br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Hymns of the Atharva-Veda (tr. Maurice Bloomfield, SBE 42, 1897)</strong><br><small>tr. Maurice Bloomfield</small></td>
+  <td><span class="ok">✓ trained (1,468 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/atharvaveda_bloomfield_sbe42_1897.txt</code><br><small>1,633 KB</small></td>
+  <td><a href="https://archive.org/details/sacredbooksofeas42unkngoog">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Atharva-Veda Samhita (tr. W. D. Whitney, 1905)</strong><br><small>tr. William Dwight Whitney</small></td>
+  <td><span class="ok">✓ trained (1,978 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/atharvaveda_whitney_1905.txt</code><br><small>2,169 KB</small></td>
+  <td><a href="https://archive.org/details/atharvavedasamhi01whit">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Atharva Veda Sanhita (Sanskrit, ed. Roth &amp; Whitney, 1856)</strong><br><small>ed. R. Roth; W. D. Whitney</small></td>
+  <td><span class="ok">✓ trained (181 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/atharvaveda_sanskrit_roth_whitney_1856.txt</code><br><small>254 KB</small></td>
+  <td><a href="https://archive.org/details/atharvavedasanhi00roth">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Texts of the White Yajurveda (tr. Griffith, 1899)</strong><br><small>tr. Ralph T. H. Griffith</small></td>
+  <td><span class="ok">✓ trained (665 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yajurveda_white_griffith_1899.txt</code><br><small>843 KB</small></td>
+  <td><a href="https://archive.org/details/textsofwhiteyaju00grifuoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Veda of the Black Yajus School: Taittiriya Sanhita (tr. A. B. Keith, 1914)</strong><br><small>tr. Arthur Berriedale Keith</small></td>
+  <td><span class="ok">✓ trained (1,374 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/taittiriya_sanhita_keith_1914.txt</code><br><small>1,493 KB</small></td>
+  <td><a href="https://archive.org/details/vedaofblackyajus01keit">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Hymns of the Samaveda (tr. Griffith, 1893)</strong><br><small>tr. Ralph T. H. Griffith</small></td>
+  <td><span class="ok">✓ trained (530 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/samaveda_griffith_1893.txt</code><br><small>690 KB</small></td>
+  <td><a href="https://archive.org/details/hymnsofsamaveda00grifuoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Rig-Veda-Samhita (Sanskrit text, ed. Max Müller)</strong><br><small>ed. F. Max Müller</small></td>
+  <td><span class="ok">✓ trained (863 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/rigveda_sanskrit_muller_1877.txt</code><br><small>2,812 KB</small></td>
+  <td><a href="https://archive.org/details/rigvedasanhitas01mluoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Vedic Hymns, Part I (SBE 32, tr. Max Müller, 1891)</strong><br><small>tr. F. Max Müller</small></td>
+  <td><span class="ok">✓ trained (641 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/vedic_hymns_sbe32_1891.txt</code><br><small>791 KB</small></td>
+  <td><a href="https://archive.org/details/vedichymnspt100ml">archive.org ↗</a><br><small>public domain</small></td>
+</tr></tbody></table>
+<h2>Upanishads</h2>
+<table><thead><tr><th>Granth</th><th>Status</th><th>Local file (cross-check yahin)</th><th>Source</th></tr></thead><tbody><tr>
+  <td><strong>The Upanishads, Part I (SBE 1, tr. Max Müller, 1879)</strong><br><small>tr. F. Max Müller</small></td>
+  <td><span class="ok">✓ trained (738 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/upanishads_sbe1_muller_1879.txt</code><br><small>827 KB</small></td>
+  <td><a href="https://archive.org/details/upanishads01mluoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Upanishads, Part II (SBE 15, tr. Max Müller, 1884)</strong><br><small>tr. F. Max Müller</small></td>
+  <td><span class="ok">✓ trained (707 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/upanishads_sbe15_muller_1884.txt</code><br><small>825 KB</small></td>
+  <td><a href="https://archive.org/details/upanishads02mluoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Thirty Minor Upanishads, incl. Garbha &amp; the Yoga Upanishads (tr. K. Narayanasvami Aiyar, 1914)</strong><br><small>tr. K. Narayanasvami Aiyar</small></td>
+  <td><span class="ok">✓ trained (548 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/thirty_minor_upanishads_aiyar_1914.txt</code><br><small>708 KB</small></td>
+  <td>—<br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Thirteen Principal Upanishads (tr. R. E. Hume, 1921)</strong><br><small>tr. Robert Ernest Hume</small></td>
+  <td><span class="ok">✓ trained (1,024 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/thirteen_principal_upanishads_hume_1921.txt</code><br><small>1,262 KB</small></td>
+  <td><a href="https://archive.org/details/thirteenprincipa00hume">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Twelve Principal Upanishads (tr. E. Röer, 1906 ed.)</strong><br><small>tr. E. Röer</small></td>
+  <td><span class="ok">✓ trained (1,405 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/twelve_principal_upanishads_roer_1906.txt</code><br><small>1,529 KB</small></td>
+  <td><a href="https://archive.org/details/twelveprincipalu00roer">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Brihadaranyaka Upanishad (tr. E. Röer, 1856)</strong><br><small>tr. E. Röer</small></td>
+  <td><span class="ok">✓ trained (1,039 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/brihadaranyaka_upanishad_roer_1856.txt</code><br><small>1,084 KB</small></td>
+  <td><a href="https://archive.org/details/brihadaranyakaup00roer">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Chhandogya Upanishad (tr. Rajendralala Mitra, 1862)</strong><br><small>tr. Rajendralala Mitra</small></td>
+  <td><span class="ok">✓ trained (336 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/chhandogya_upanishad_mitra_1862.txt</code><br><small>371 KB</small></td>
+  <td><a href="https://archive.org/details/chhandogyaupanis00mitr">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Yoga Upanishads (Sanskrit, Adyar Library ed., 1920)</strong><br><small>ed. A. Mahadeva Sastri</small></td>
+  <td><span class="ok">✓ trained (576 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yoga_upanishads_adyar_1920.txt</code><br><small>1,724 KB</small></td>
+  <td><a href="https://archive.org/details/yogaupanishadswi00sast">archive.org ↗</a><br><small>public domain</small></td>
+</tr></tbody></table>
+<h2>Nighantus & materia medica (foods)</h2>
+<table><thead><tr><th>Granth</th><th>Status</th><th>Local file (cross-check yahin)</th><th>Source</th></tr></thead><tbody><tr>
+  <td><strong>Bhavaprakasha Nighantu (food &amp; herb lexicon)</strong><br><small>Bhavamisra</small></td>
+  <td><span class="ok">✓ trained (39 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/bhavaprakasha_nighantu_1933.txt</code><br><small>113 KB</small></td>
+  <td><a href="https://archive.org/details/BhavaPrakashaNighantu">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Dhanvantari Nighantu (materia medica)</strong><br><small>attrib. Dhanvantari school</small></td>
+  <td><span class="ok">✓ trained (1,442 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/dhanvantari_nighantu_1896.txt</code><br><small>3,097 KB</small></td>
+  <td><a href="https://archive.org/details/DhanvantariNighantu">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Raja Nighantu (Abhidhana Chudamani)</strong><br><small>Narahari Pandita</small></td>
+  <td><span class="ok">✓ trained (530 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/raja_nighantu_1896.txt</code><br><small>1,455 KB</small></td>
+  <td><a href="https://archive.org/details/RajaNighantu">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Madanapala Nighantu (dietary lexicon)</strong><br><small>Madanapala</small></td>
+  <td><span class="ok">✓ trained (164 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/madanapala_nighantu_1900.txt</code><br><small>458 KB</small></td>
+  <td><a href="https://archive.org/details/MadanapalaNighantu">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Kaiyadeva Nighantu (Pathyapathya-vibodhaka)</strong><br><small>Kaiyadeva</small></td>
+  <td><span class="ok">✓ trained (800 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/kaiyadeva_nighantu_1900.txt</code><br><small>2,008 KB</small></td>
+  <td><a href="https://archive.org/details/kaiyadevanighant00kaiy">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Shodhala Nighantu</strong><br><small>Shodhala</small></td>
+  <td><span class="miss">✗ not downloaded</span><br><small>store: —</small></td>
+  <td><small>—</small></td>
+  <td><a href="https://archive.org/details/shodhalanighantu00shod">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Nighantu Ratnakara (materia medica compendium, 1867)</strong><br><small>ed. Vishnu Vasudeva Godbole</small></td>
+  <td><span class="ok">✓ trained (433 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/nighantu_ratnakara_1867.txt</code><br><small>1,285 KB</small></td>
+  <td><a href="https://archive.org/details/nighantaratnakar00godb">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Materia Medica of the Hindus (Udoy Chand Dutt, 1877)</strong><br><small>Udoy Chand Dutt</small></td>
+  <td><span class="ok">✓ trained (638 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/materia_medica_hindus_dutt_1877.txt</code><br><small>690 KB</small></td>
+  <td><a href="https://archive.org/details/materiamedicaofh00dutt">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Indigenous Drugs of India (Kanny Lall Dey, 1896)</strong><br><small>Kanny Lall Dey</small></td>
+  <td><span class="ok">✓ trained (597 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/indigenous_drugs_india_dey_1896.txt</code><br><small>701 KB</small></td>
+  <td><a href="https://archive.org/details/indigenousdrugso00deyk">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Vegetable Materia Medica of Western India (Dymock, 1885)</strong><br><small>William Dymock</small></td>
+  <td><span class="ok">✓ trained (2,224 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/vegetable_materia_medica_dymock_1885.txt</code><br><small>2,268 KB</small></td>
+  <td><a href="https://archive.org/details/vegetablemateria00dymo">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Pharmacographia Indica (Dymock, Warden &amp; Hooper, 1890–93)</strong><br><small>W. Dymock; C. J. H. Warden; D. Hooper</small></td>
+  <td><span class="ok">✓ trained (1,453 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/pharmacographia_indica_1890.txt</code><br><small>1,568 KB</small></td>
+  <td><a href="https://archive.org/details/pharmacographiai01dymo">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Indian Medicinal Plants (Kirtikar &amp; Basu, 1918)</strong><br><small>K. R. Kirtikar; B. D. Basu</small></td>
+  <td><span class="ok">✓ trained (1,540 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/indian_medicinal_plants_kirtikar_1918.txt</code><br><small>1,735 KB</small></td>
+  <td><a href="https://archive.org/details/indianmedicinalp01kirt">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Useful Plants of India (Heber Drury, 1873)</strong><br><small>Heber Drury</small></td>
+  <td><span class="ok">✓ trained (1,275 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/useful_plants_india_drury_1873.txt</code><br><small>1,358 KB</small></td>
+  <td><a href="https://archive.org/details/usefulplantsofin00drur">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Indian Materia Medica (K. M. Nadkarni, 1927)</strong><br><small>K. M. Nadkarni</small></td>
+  <td><span class="ok">✓ trained (2,371 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt</code><br><small>2,411 KB</small></td>
+  <td><a href="https://archive.org/details/indianmateriamed00nadk">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Materia Medica of India and Their Therapeutics (Khory &amp; Katrak, 1903)</strong><br><small>R. N. Khory; N. N. Katrak</small></td>
+  <td><span class="ok">✓ trained (911 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/materia_medica_india_khory_1903.txt</code><br><small>1,037 KB</small></td>
+  <td><a href="https://archive.org/details/materiamedicaofi00khor">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Pharmacopoeia of India (ed. E. J. Waring, 1868)</strong><br><small>ed. Edward John Waring</small></td>
+  <td><span class="ok">✓ trained (1,266 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/pharmacopoeia_india_waring_1868.txt</code><br><small>1,392 KB</small></td>
+  <td><a href="https://archive.org/details/pharmacopoeiaofi00wari">archive.org ↗</a><br><small>public domain</small></td>
+</tr></tbody></table>
+<h2>Samhitas & classical medicine</h2>
+<table><thead><tr><th>Granth</th><th>Status</th><th>Local file (cross-check yahin)</th><th>Source</th></tr></thead><tbody><tr>
+  <td><strong>Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)</strong><br><small>Swatmarama; tr. Pancham Sinh</small></td>
+  <td><span class="ok">✓ trained (94 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt</code><br><small>124 KB</small></td>
+  <td><a href="https://archive.org/details/dli.csl.7087">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Gheranda Samhita (tr. Srisa Chandra Vasu, 1914–15)</strong><br><small>Gheranda; tr. Srisa Chandra Vasu</small></td>
+  <td><span class="ok">✓ trained (86 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/gheranda_samhita_vasu_1914.txt</code><br><small>116 KB</small></td>
+  <td><a href="https://archive.org/details/Gheranda_Samhita">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Siva Samhita (tr. Srisa Chandra Vasu, 1914)</strong><br><small>tr. Srisa Chandra Vasu</small></td>
+  <td><span class="ok">✓ trained (122 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/siva_samhita_vasu_1914.txt</code><br><small>158 KB</small></td>
+  <td><a href="https://archive.org/details/sivasamhita00vasugoog">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Yoga Sutras of Patanjali (tr. Charles Johnston, 1912)</strong><br><small>Patanjali; tr. Charles Johnston</small></td>
+  <td><span class="ok">✓ trained (207 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yoga_sutras_patanjali_johnston_1912.txt</code><br><small>229 KB</small></td>
+  <td><a href="https://archive.org/details/yogasutrasofpata00pata">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Goraksha Paddhati / Goraksha Shataka (public domain, ~1920 ed.)</strong><br><small>Gorakhnath</small></td>
+  <td><span class="ok">✓ trained (153 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/goraksha_paddhati_1920.txt</code><br><small>399 KB</small></td>
+  <td><a href="https://archive.org/details/dli.ernet.170544">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Ashtanga Hridaya of Vagbhata (Sanskrit edition, 1939; with commentaries)</strong><br><small>Vagbhata</small></td>
+  <td><span class="ok">✓ trained (4,049 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/ashtanga_hridaya_vagbhata_sanskrit_1939.txt</code><br><small>11,065 KB</small></td>
+  <td><a href="https://archive.org/details/AshtangaHridayaOfVagbhata">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Sushruta Samhita (tr. K. K. L. Bhishagratna, 1907)</strong><br><small>Sushruta; tr. K. K. L. Bhishagratna</small></td>
+  <td><span class="ok">✓ trained (1,364 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sushruta_samhita_bhishagratna_1907.txt</code><br><small>4,108 KB</small></td>
+  <td><a href="https://archive.org/details/englishtransofsu00sushuoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Charaka Samhita (tr. Aviddhashastri / P. V. Sharma, public domain)</strong><br><small>Charaka; tr. Aviddhashastri</small></td>
+  <td><span class="ok">✓ trained (345 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/charaka_samhita_sharma_1949.txt</code><br><small>885 KB</small></td>
+  <td><a href="https://archive.org/details/CharakaSamhitaEnglishTranslationByAviddhashastri">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Ashtanga Sangraha of Vagbhata</strong><br><small>Vagbhata</small></td>
+  <td><span class="ok">✓ trained (1,667 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/ashtanga_sangraha_vagbhata_1900.txt</code><br><small>2,999 KB</small></td>
+  <td><a href="https://archive.org/details/AshtangaSangraha">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Madhava Nidana (diagnosis of diseases)</strong><br><small>Madhavakara</small></td>
+  <td><span class="ok">✓ trained (1,491 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/madhava_nidana_1900.txt</code><br><small>3,164 KB</small></td>
+  <td><a href="https://archive.org/details/MadhavaNidana">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Sharngadhara Samhita</strong><br><small>Sharngadhara</small></td>
+  <td><span class="ok">✓ trained (102 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sharngadhara_samhita_1900.txt</code><br><small>365 KB</small></td>
+  <td><a href="https://archive.org/details/SharngadharaSamhita">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Bhela Samhita</strong><br><small>Bhela</small></td>
+  <td><span class="ok">✓ trained (261 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/bhela_samhita_1921.txt</code><br><small>795 KB</small></td>
+  <td><a href="https://archive.org/details/BhelaSamhita">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Kashyapa Samhita (paediatrics &amp; nutrition)</strong><br><small>Kashyapa; tr. ed. 1938</small></td>
+  <td><span class="ok">✓ trained (2,850 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/kashyapa_samhita_1938.txt</code><br><small>7,055 KB</small></td>
+  <td><a href="https://archive.org/details/KashyapaSamhita">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Harita Samhita</strong><br><small>Harita</small></td>
+  <td><span class="ok">✓ trained (965 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/harita_samhita_1900.txt</code><br><small>2,291 KB</small></td>
+  <td><a href="https://archive.org/details/HaritaSamhita">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Chakradatta (Chakrapanidatta's treatment compendium)</strong><br><small>Chakrapanidatta</small></td>
+  <td><span class="ok">✓ trained (1,199 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/chakradatta_1900.txt</code><br><small>2,903 KB</small></td>
+  <td><a href="https://archive.org/details/Chakradatta">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Sushruta Samhita, Vol. III (tr. Bhishagratna, 1916)</strong><br><small>Sushruta; tr. K. K. L. Bhishagratna</small></td>
+  <td><span class="ok">✓ trained (660 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt</code><br><small>723 KB</small></td>
+  <td><a href="https://archive.org/details/englishtransofsu03sushuoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Charaka Samhita (Sanskrit text, Jibananda ed., 1877)</strong><br><small>Charaka; ed. Jibananda Vidyasagara</small></td>
+  <td><span class="ok">✓ trained (345 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/charaka_samhita_sanskrit_1877.txt</code><br><small>885 KB</small></td>
+  <td><a href="https://archive.org/details/charakasamhita00jiba">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Susruta Samhita (Sanskrit text, 1889 ed.)</strong><br><small>Sushruta</small></td>
+  <td><span class="ok">✓ trained (51 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sushruta_samhita_sanskrit_1889.txt</code><br><small>62 KB</small></td>
+  <td><a href="https://archive.org/details/susrutasamhita00susr">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Ashtanga Hridaya (Sanskrit, Kunte ed., 1891)</strong><br><small>Vagbhata; ed. A. M. Kunte</small></td>
+  <td><span class="ok">✓ trained (4,049 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/ashtanga_hridaya_sanskrit_kunte_1891.txt</code><br><small>11,065 KB</small></td>
+  <td><a href="https://archive.org/details/ashtangahridaya00vagb">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Bower Manuscript (ed. tr. A. F. R. Hoernle, 1893–1912)</strong><br><small>ed. tr. A. F. R. Hoernle</small></td>
+  <td><span class="ok">✓ trained (501 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/bower_manuscript_hoernle_1912.txt</code><br><small>551 KB</small></td>
+  <td><a href="https://archive.org/details/bowermanuscriptf00hoer">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Madhava Nidana (Sanskrit, with Madhukosha commentary)</strong><br><small>Madhavakara</small></td>
+  <td><span class="ok">✓ trained (220 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/madhava_nidana_sanskrit_1901.txt</code><br><small>309 KB</small></td>
+  <td><a href="https://archive.org/details/madhavanidana00madh">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Yogaratnakara (Ayurvedic compendium)</strong><br><small>anonymous (17th c.)</small></td>
+  <td><span class="ok">✓ trained (142 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yogaratnakara_1900.txt</code><br><small>425 KB</small></td>
+  <td><a href="https://archive.org/details/yogaratnakara00unse">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Bhaishajya Ratnavali (therapeutic compendium)</strong><br><small>Govinda Das</small></td>
+  <td><span class="ok">✓ trained (1,187 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/bhaishajya_ratnavali_1900.txt</code><br><small>2,802 KB</small></td>
+  <td><a href="https://archive.org/details/bhaishajyaratnav00govi">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Vangasena's Chikitsasara Samgraha</strong><br><small>Vangasena</small></td>
+  <td><span class="ok">✓ trained (407 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/vangasena_chikitsasara_1889.txt</code><br><small>594 KB</small></td>
+  <td><a href="https://archive.org/details/chikitsasarasamg00vang">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters</strong><br><small>tr. M. N. Dutt</small></td>
+  <td><span class="ok">✓ trained (1,897 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/garuda_purana_1911.txt</code><br><small>1,756 KB</small></td>
+  <td><a href="https://archive.org/details/garudapuranam00dutt">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Agni Purana (Sanskrit / Devanagari) — incl. Ayurveda chapters</strong><br><small>Vyasa (attrib.)</small></td>
+  <td><span class="ok">✓ trained (511 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/agni_purana_dutt_1903.txt</code><br><small>1,363 KB</small></td>
+  <td><a href="https://archive.org/details/india.history.resource.17026">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Rasa-Jala-Nidhi, or Ocean of Indian Chemistry &amp; Alchemy (Mookerjee, 1926)</strong><br><small>Bhudeb Mookerjee</small></td>
+  <td><span class="ok">✓ trained (348 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/rasa_jala_nidhi_1926.txt</code><br><small>398 KB</small></td>
+  <td><a href="https://archive.org/details/Rasajalanidhi_201601">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>A History of Hindu Chemistry (P. C. Ray, 1902–09)</strong><br><small>Prafulla Chandra Ray</small></td>
+  <td><span class="ok">✓ trained (481 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/history_hindu_chemistry_ray_1902.txt</code><br><small>544 KB</small></td>
+  <td><a href="https://archive.org/details/historyofhinduch01rayp">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Laws of Manu (SBE 25, tr. G. Bühler, 1886)</strong><br><small>tr. Georg Bühler</small></td>
+  <td><span class="ok">✓ trained (1,285 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/laws_of_manu_sbe25_1886.txt</code><br><small>1,481 KB</small></td>
+  <td><a href="https://archive.org/details/lawsofmanu00buhl">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Grihya-Sutras, Part I (SBE 29, tr. Oldenberg, 1886)</strong><br><small>tr. Hermann Oldenberg</small></td>
+  <td><span class="ok">✓ trained (731 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/grihya_sutras_sbe29_1886.txt</code><br><small>897 KB</small></td>
+  <td><a href="https://archive.org/details/grihyasutrasrule01olde">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Grihya-Sutras, Part II (SBE 30, tr. Oldenberg, 1892)</strong><br><small>tr. Hermann Oldenberg</small></td>
+  <td><span class="ok">✓ trained (630 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/grihya_sutras_sbe30_1892.txt</code><br><small>758 KB</small></td>
+  <td><a href="https://archive.org/details/grihyasutrasrule02olde">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Sacred Laws of the Aryas, Part I (SBE 2, tr. Bühler, 1879)</strong><br><small>tr. Georg Bühler</small></td>
+  <td><span class="ok">✓ trained (658 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sacred_laws_aryas_sbe2_1879.txt</code><br><small>746 KB</small></td>
+  <td>—<br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Sacred Laws of the Aryas, Part II (SBE 14, tr. Bühler, 1882)</strong><br><small>tr. Georg Bühler</small></td>
+  <td><span class="ok">✓ trained (652 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/sacred_laws_aryas_sbe14_1882.txt</code><br><small>749 KB</small></td>
+  <td>—<br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Institutes of Vishnu (SBE 7, tr. Julius Jolly, 1880)</strong><br><small>tr. Julius Jolly</small></td>
+  <td><span class="ok">✓ trained (624 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/institutes_of_vishnu_sbe7_1880.txt</code><br><small>760 KB</small></td>
+  <td><a href="https://archive.org/details/institutesofvish00joll">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Yajnavalkya Smriti (tr. S. C. Vidyarnava, 1918)</strong><br><small>tr. Srisa Chandra Vidyarnava</small></td>
+  <td><span class="ok">✓ trained (1,203 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yajnavalkya_smriti_1918.txt</code><br><small>1,369 KB</small></td>
+  <td><a href="https://archive.org/details/yajnavalkyasmrit00yj">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)</strong><br><small>Nagendra Nath Sen Gupta</small></td>
+  <td><span class="ok">✓ trained (892 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/ayurvedic_system_sengupta_1901.txt</code><br><small>921 KB</small></td>
+  <td><a href="https://archive.org/details/ayurvedicsystemo01seng">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)</strong><br><small>H. H. Bhagvat Sinh Jee</small></td>
+  <td><span class="ok">✓ trained (379 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/short_history_aryan_medical_1896.txt</code><br><small>364 KB</small></td>
+  <td><a href="https://archive.org/details/shorthistoryofar00bhaguoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Studies in the Medicine of Ancient India (A. F. R. Hoernle, 1907)</strong><br><small>A. F. R. Hoernle</small></td>
+  <td><span class="ok">✓ trained (569 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/studies_medicine_ancient_india_1907.txt</code><br><small>602 KB</small></td>
+  <td><a href="https://archive.org/details/studiesinmedicin00hoeruoft">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Commentary on the Hindu System of Medicine (T. A. Wise, 1845)</strong><br><small>Thomas A. Wise</small></td>
+  <td><span class="ok">✓ trained (1,174 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/hindu_system_medicine_wise_1845.txt</code><br><small>1,253 KB</small></td>
+  <td><a href="https://archive.org/details/commentaryonhind00wise">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>An Essay on the Antiquity of Hindoo Medicine (J. F. Royle, 1837)</strong><br><small>John Forbes Royle</small></td>
+  <td><span class="ok">✓ trained (446 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/antiquity_hindoo_medicine_royle_1837.txt</code><br><small>395 KB</small></td>
+  <td><a href="https://archive.org/details/essayonantiquity00royl">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Surgical Instruments of the Hindus (G. Mukhopadhyaya, 1913–14)</strong><br><small>Girindranath Mukhopadhyaya</small></td>
+  <td><span class="ok">✓ trained (27 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/surgical_instruments_hindus_1913.txt</code><br><small>39 KB</small></td>
+  <td><a href="https://archive.org/details/surgicalinstrume01mukh">archive.org ↗</a><br><small>public domain</small></td>
+</tr></tbody></table>
+<h2>Yoga texts</h2>
+<table><thead><tr><th>Granth</th><th>Status</th><th>Local file (cross-check yahin)</th><th>Source</th></tr></thead><tbody><tr>
+  <td><strong>The Bhagavad Gita (tr. Annie Besant, 1895)</strong><br><small>tr. Annie Besant</small></td>
+  <td><span class="ok">✓ trained (154 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/bhagavad_gita_besant_1895.txt</code><br><small>196 KB</small></td>
+  <td><a href="https://archive.org/details/bhagavadgitalord00besa">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Yoga-Vasishtha Maharamayana (tr. V. L. Mitra, 1891)</strong><br><small>tr. Vihari-Lala Mitra</small></td>
+  <td><span class="ok">✓ trained (1,927 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/yoga_vasishtha_mitra_1891.txt</code><br><small>2,408 KB</small></td>
+  <td><a href="https://archive.org/details/yogavasishthamah01mitr">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Serpent Power (Arthur Avalon, 1919)</strong><br><small>Arthur Avalon (John Woodroffe)</small></td>
+  <td><span class="ok">✓ trained (875 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/serpent_power_avalon_1919.txt</code><br><small>941 KB</small></td>
+  <td><a href="https://archive.org/details/serpentpowerbein00aval">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Raja Yoga (Swami Vivekananda, 1896)</strong><br><small>Swami Vivekananda</small></td>
+  <td><span class="ok">✓ trained (302 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/raja_yoga_vivekananda_1896.txt</code><br><small>347 KB</small></td>
+  <td><a href="https://archive.org/details/rajayogaorconque00vive">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>The Hindu-Yogi Science of Breath (Ramacharaka, 1905)</strong><br><small>Yogi Ramacharaka</small></td>
+  <td><span class="ok">✓ trained (161 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/science_of_breath_ramacharaka_1905.txt</code><br><small>164 KB</small></td>
+  <td><a href="https://archive.org/details/hinduyogiscience00rama">archive.org ↗</a><br><small>public domain</small></td>
+</tr>
+<tr>
+  <td><strong>Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)</strong><br><small>Yogi Ramacharaka</small></td>
+  <td><span class="ok">✓ trained (465 passages)</span><br><small>store: File store (S3-syncable)</small></td>
+  <td><code>data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt</code><br><small>442 KB</small></td>
+  <td><a href="https://archive.org/details/hathayogaoryogip00rama">archive.org ↗</a><br><small>public domain</small></td>
+</tr></tbody></table>
+</body></html>

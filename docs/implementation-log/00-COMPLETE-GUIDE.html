@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poora Hisaab — Shuru se Aakhir tak (Complete Guide)</title>
+<style>
+  @page { margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #222; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 24px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 17px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 22px 0 8px; }
+  h3 { font-size: 13.5px; color: #3a635b; margin: 14px 0 5px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 13px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 3px 8px; border-radius: 4px; display: block; margin: 3px 0; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 2px; }
+  .tag { font-size: 9px; font-weight: bold; padding: 1px 6px; border-radius: 999px; }
+  .new { background: #d7f0e2; color: #1c6b43; }
+  .mod { background: #fde6cc; color: #8a5a1f; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Poora Hisaab — Shuru se Aakhir tak</h1>
+<p class="sub">Agents Assemble (MCPServer) · Is project me maine kya-kya kiya, kaun si file kyu badli, aur kaun si command kyu chalayi — sab simple Hinglish me. Kuch nahi chhoda.</p>
+
+<h2>0. Sabse pehle — jo 3 books nahi milli</h2>
+<div class="box warn">
+81 Sanskrit texts catalog kiye the, <b>78 download + train ho gaye</b> (Siva Samhita abhi recover kiya). Ye <b>3 nahi milli</b> — kyunki inka saaf plain-text version kisi bhi public source (archive.org, sacred-texts, Gutenberg) par nahi mila, ya jo mila wo galat/junk tha:
+<table>
+  <tr><th>Book</th><th>Kyu nahi milli</th></tr>
+  <tr><td><b>Agni Purana</b> (Dutt, 1903)</td><td>Jo mila wo galat document tha (Kerala Assembly ka Malayalam paper) — junk-guard ne pakda aur delete kiya. Sahi Ayurveda-chapter wala text nahi mila.</td></tr>
+  <tr><td><b>Shodhala Nighantu</b> (1920)</td><td>Is nighantu ka koi digitized public-domain full-text online nahi hai.</td></tr>
+  <tr><td><b>Rasa-Jala-Nidhi</b> (Mookerjee, 1926)</td><td>Jo mila wo sirf ek index page tha (asli text nahi) — junk-guard ne delete kiya.</td></tr>
+</table>
+<b>✓ Recover hua:</b> Siva Samhita (tr. Vasu, 1914) — sacred-texts se mila, 122 passages train ho gaye.<br><br>
+<b>Iska app par asar?</b> Kuch nahi — 78 books / 68,400+ passages trained hain, quotes aur evidence poori tarah kaam karte hain. Ye 3 na hone se sirf inhi granthon ke direct quotes nahi aayenge; baaki sab (Charaka, Sushruta, Atharvaveda, Bhavaprakasha, saare Upanishads, Siva Samhita waghera) maujood hain.
+</div>
+
+<h2>1. Poore project me kya-kya banaya (5 bade phase)</h2>
+<table>
+  <tr><th>#</th><th>Phase</th><th>Kya hua (ek line)</th></tr>
+  <tr><td>1</td><td><b>Soft Wellness + Willow</b></td><td>Patient profile page aur patient chat ko sundar redesign (image jaisा), profile DB me save</td></tr>
+  <tr><td>2</td><td><b>Health Journal</b></td><td>report/results ke 9 khaali sections ko kaam karne wala banaya + veg/non-veg healing foods</td></tr>
+  <tr><td>3</td><td><b>Sanskrit corpus</b></td><td>81 granth catalog, 78 download + 68k passages train (line + source ke saath)</td></tr>
+  <tr><td>4</td><td><b>Evidence + Percentile</b></td><td>Har quote ka book+line dikhana; 10,000 reports se percentile</td></tr>
+  <tr><td>5</td><td><b>Reference ranges</b></td><td>Har element ka correct range + band + source; analyzer me "sahi/zyada/kam"</td></tr>
+</table>
+
+<h2>2. Kaun si command kyu chalayi (grouped)</h2>
+
+<h3>A · Setup / build</h3>
+<span class="cmd">npx prisma generate</span>
+<p>Prisma "client" naye database columns/tables ke hisaab se dobara banata hai. Jab bhi <code>schema.prisma</code> badla, ye chalaya.</p>
+<span class="cmd">npx prisma migrate deploy</span>
+<p>Naye columns/tables ko asli database me apply karta hai. (Neon quota khatam hone par ye ek jagah fail hua — code migration file taiyaar hai, quota reset par lag jayegi.)</p>
+<span class="cmd">npx tsc --noEmit          (backend)   |   cd frontend && npx tsc --noEmit</span>
+<p>"Typecheck" — code me koi type-galti to nahi, ye check karta hai bina app chalaye. Har change ke baad chalaya.</p>
+
+<h3>B · Books download</h3>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts            # saari missing books</span>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts --id &lt;book&gt;  # ek book</span>
+<span class="cmd">npx tsx scripts/download-ayurveda-books.ts --check       # kitni mili/missing</span>
+<p>Ye granthon ko internet (archive.org, sacred-texts, Gutenberg) se plain-text me <code>data/ayurveda-books/</code> me laata hai. Idempotent — jo aa chuki wo dobara nahi laata.</p>
+
+<h3>C · Training (corpus)</h3>
+<span class="cmd">node scripts/train-ayurveda-loop.mjs    # books → passages → vectors (file store)</span>
+<p>Har book ko chhote passages me kaat kar, har passage ka "vector" (matlab ka number-fingerprint) banakar file-store me save karta hai. Isi ko training kehte hain. Loop khud restart karta hai agar beech me ruke.</p>
+<span class="cmd">node scripts/finish-corpus.mjs          # cooldown → retry-download → train → library</span>
+<p>Ek auto-finisher — thoda ruk kar bachi books ko retry karta hai, train karta hai, phir library refresh.</p>
+
+<h3>D · Reference ranges training</h3>
+<span class="cmd">npm run db:train-ranges                 # ranges → manifest + DB</span>
+<p>Har element ke correct range + source ko <code>manifest.json</code> aur database me daalta hai. <b>Koi range bina source ke ho to run FAIL</b> ho jaata hai — isliye har range ka source pakka hai.</p>
+
+<h3>E · Verification (bina server)</h3>
+<span class="cmd">npx tsx tests/test-reference-ranges.ts     # 21 known values sahi band me?</span>
+<span class="cmd">npx tsx tests/test-nutrition-kb.ts         # foods + veg coverage</span>
+<span class="cmd">npx tsx scripts/corpus-status.ts           # kitne books/passages trained</span>
+<p>Ye app ko bina chalaye check karte hain ki sab sahi hai. Sab pass hue.</p>
+
+<h3>F · PDF banane ke liye</h3>
+<span class="cmd">chrome --headless --print-to-pdf=out.pdf file:///...html</span>
+<p>Har implementation-log HTML ko headless Chrome se PDF banaya (jo aap padh rahe ho).</p>
+
+<div class="page-break"></div>
+<h2>3. Har file — kya badla aur kyu (Phase 1: Soft Wellness + Willow)</h2>
+<table>
+  <tr><th>File</th><th>N/M</th><th>Kya + Kyu</th></tr>
+  <tr><td><code>components/platform/SoftWellnessProfile.tsx</code></td><td><span class="tag new">NEW</span></td><td>Naya patient profile page (image-2 jaisा) — hero card + 6 sections (personal, health, lifestyle, goals, allergies, notes)</td></tr>
+  <tr><td><code>components/platform/PatientHealthFields.tsx</code></td><td><span class="tag new">NEW</span></td><td>Reusable health-fields (blood group, conditions chips, meds) — profile aur chat dono me use</td></tr>
+  <tr><td><code>components/stunning/StunningPatientChat.tsx</code></td><td><span class="tag mod">MOD</span></td><td>Chat ko "Willow" 3-column layout (nav + chat + health card) me redesign</td></tr>
+  <tr><td><code>components/platform/PlatformApp.tsx</code></td><td><span class="tag mod">MOD</span></td><td>Profile save me naye fields, sidebar nav order, topbar copy</td></tr>
+  <tr><td><code>components/platform/platform-api.ts</code></td><td><span class="tag mod">MOD</span></td><td>ProfileData type me naye fields (gender, dob, height, weight…)</td></tr>
+  <tr><td><code>styles/platform.css</code>, <code>styles/stunning.css</code></td><td><span class="tag mod">MOD</span></td><td>Soft Wellness (mint) + Willow (sage) ka poora look</td></tr>
+  <tr><td><code>app/layout.tsx</code>, <code>app/globals.css</code></td><td><span class="tag mod">MOD</span></td><td>Cormorant Garamond serif font add (headings ke liye)</td></tr>
+  <tr><td><code>SoftAppointments / SoftBilling / SoftCareTeam / SoftMessages / SoftReminders / SoftConversationList.tsx</code></td><td><span class="tag new">NEW</span></td><td>Platform ke module screens (best-UI options se)</td></tr>
+  <tr><td><code>prisma/schema.prisma</code> + migration <code>...soft_wellness_patient_fields</code></td><td><span class="tag mod">MOD</span></td><td>PlatformPatient me naye columns (gender, dob, height, weight, lifestyle…)</td></tr>
+  <tr><td><code>src/api/doctorPlatformApi.ts</code></td><td><span class="tag mod">MOD</span></td><td>Profile GET/PUT me naye fields save/load</td></tr>
+</table>
+
+<h2>4. Har file — Phase 2: Health Journal + veg foods</h2>
+<table>
+  <tr><th>File</th><th>N/M</th><th>Kya + Kyu</th></tr>
+  <tr><td><code>components/report/HealthJournalResults.tsx</code></td><td><span class="tag new">NEW</span></td><td>Journal ka main shell — 10 nav sections switch karta hai</td></tr>
+  <tr><td><code>components/report/journal/</code> (folder)</td><td><span class="tag new">NEW</span></td><td>Overview, Journal, Nutrition, Lifestyle, Trends, Notes, Reminders, Resources, Evidence, Reference — har section ka view</td></tr>
+  <tr><td><code>lib/nutrition-kb.ts</code>, <code>lib/nutrition-elements.ts</code></td><td><span class="tag mod">MOD</span></td><td>Har food me <code>diet</code> field (veg/egg/nonveg) + veg alternatives — taaki veg-only me list khaali na ho</td></tr>
+  <tr><td><code>lib/journal-store.ts</code></td><td><span class="tag new">NEW</span></td><td>Journal/notes/reminders ka storage — login ho to DB, warna browser</td></tr>
+  <tr><td><code>src/api/journalApi.ts</code></td><td><span class="tag new">NEW</span></td><td>Journal ke liye CRUD API</td></tr>
+  <tr><td><code>prisma migration ...health_journal_tables</code></td><td><span class="tag new">NEW</span></td><td>JournalEntry / Note / Reminder tables</td></tr>
+  <tr><td><code>styles/health-journal.css</code></td><td><span class="tag new">NEW</span></td><td>Journal ka poora look</td></tr>
+  <tr><td><code>tests/test-nutrition-kb.ts</code>, <code>test-nutrition-elements.ts</code></td><td><span class="tag mod">MOD</span></td><td>Test: har marker me kam se kam 2 veg foods hon</td></tr>
+</table>
+
+<h2>5. Har file — Phase 3+4: Corpus + Evidence + Percentile</h2>
+<table>
+  <tr><th>File</th><th>N/M</th><th>Kya + Kyu</th></tr>
+  <tr><td><code>src/ayurveda/sources.ts</code></td><td><span class="tag mod">MOD</span></td><td>20 → 81 texts catalog (Vedas, Upanishads, Nighantus, Samhitas…)</td></tr>
+  <tr><td><code>scripts/download-ayurveda-books.ts</code></td><td><span class="tag mod">MOD</span></td><td>Multi-source downloader (archive.org metadata API + sacred-texts crawler + Gutenberg + curl) + junk-guard (galat match reject)</td></tr>
+  <tr><td><code>src/rag/fileCorpusStore.ts</code></td><td><span class="tag new">NEW</span></td><td>Passages+vectors ko file-store me rakhna (DB-independent, S3-syncable)</td></tr>
+  <tr><td><code>src/rag/textChunks.ts</code></td><td><span class="tag mod">MOD</span></td><td>Chunking me line-numbers track — taaki quote ki exact line pata chale</td></tr>
+  <tr><td><code>src/ayurveda/ingest.ts</code></td><td><span class="tag mod">MOD</span></td><td>Batch writes + retry (Neon suspend/quota crash na kare)</td></tr>
+  <tr><td><code>scripts/train-ayurveda.ts</code></td><td><span class="tag mod">MOD</span></td><td>Resume (jo trained hai skip), file-store check, DB best-effort</td></tr>
+  <tr><td><code>scripts/train-ayurveda-loop.mjs</code>, <code>finish-corpus.mjs</code></td><td><span class="tag new">NEW</span></td><td>Self-restarting training + auto-finisher</td></tr>
+  <tr><td><code>scripts/backfill-chunk-lines.ts</code>, <code>corpus-status.ts</code>, <code>generate-corpus-library.ts</code>, <code>sync-corpus-s3.mjs</code>, <code>db-size-report.ts</code></td><td><span class="tag new">NEW</span></td><td>Line-backfill, status, library-PDF, S3 backup, DB-size tools</td></tr>
+  <tr><td><code>src/api/nutrition.ts</code></td><td><span class="tag mod">MOD</span></td><td>Element/foods se passage search + dedupe + scan cap badhaya</td></tr>
+  <tr><td><code>src/api/httpApi.ts</code></td><td><span class="tag mod">MOD</span></td><td>Live catalog status + evidence + percentile + reference endpoints</td></tr>
+  <tr><td><code>tests/test-chunk-offsets.ts</code></td><td><span class="tag new">NEW</span></td><td>Test: quote ki line-number sahi hai</td></tr>
+</table>
+
+<h2>6. Har file — Phase 5: Reference ranges (aaj)</h2>
+<table>
+  <tr><th>File</th><th>N/M</th><th>Kya + Kyu</th></tr>
+  <tr><td><code>src/report/referenceRanges.ts</code></td><td><span class="tag new">NEW</span></td><td>127 elements ka correct range + graded bands + <b>source</b> (mandatory)</td></tr>
+  <tr><td><code>src/report/interpretLab.ts</code></td><td><span class="tag mod">MOD</span></td><td>Trained KB pehle (verdict authority) — band + source + lab-printed dono</td></tr>
+  <tr><td><code>src/medical/recommend.ts</code>, <code>frontend/lib/types.ts</code></td><td><span class="tag mod">MOD</span></td><td>Analyzer output me band / rangeSource / printedRange</td></tr>
+  <tr><td><code>components/report/journal/ReferenceRangesView.tsx</code></td><td><span class="tag new">NEW</span></td><td>"Reference Ranges" tab — sab elements → range + bands + source (searchable)</td></tr>
+  <tr><td><code>components/report/journal/shared.tsx</code></td><td><span class="tag mod">MOD</span></td><td>MarkerCard me verdict pill + "Correct range · source" + "lab printed"</td></tr>
+  <tr><td><code>scripts/train-reference-ranges.ts</code></td><td><span class="tag new">NEW</span></td><td>Ranges → manifest + DB, source enforce</td></tr>
+  <tr><td><code>prisma migration ...lab_reference_ranges</code></td><td><span class="tag new">NEW</span></td><td>LabReferenceRange table</td></tr>
+  <tr><td><code>tests/test-reference-ranges.ts</code></td><td><span class="tag new">NEW</span></td><td>21 known values → sahi band; har range sourced</td></tr>
+  <tr><td><code>data/reference-ranges/manifest.json</code></td><td><span class="tag new">NEW</span></td><td>Poori list: element → range → source (cross-check yahan)</td></tr>
+</table>
+
+<h2>7. Kaha kya cross-check karo</h2>
+<ul>
+  <li><b>Books:</b> <code>data/ayurveda-books/</code> (77 .txt files) — har file ke upar header me FETCHED_FROM likha hai (kaha se aayi)</li>
+  <li><b>Passages + lines:</b> <code>data/corpus-index/ayurveda/</code> · library PDF: <code>docs/implementation-log/corpus-library.pdf</code></li>
+  <li><b>Reference ranges:</b> <code>data/reference-ranges/manifest.json</code> ya app me "Reference Ranges" tab</li>
+  <li><b>Har phase ki detail:</b> <code>docs/implementation-log/*.pdf</code></li>
+</ul>
+
+<h2>8. Ek cheez aapke haath me</h2>
+<div class="box warn">
+<b>Neon database ka data-transfer quota</b> abhi khatam hai (free plan ki limit). Iski wajah se reference-ranges aur woh 5 yoga-books ka DB-persist ek jagah ruka tha — <b>par sab kaam kar raha hai</b> (file-store + manifest + code se). Quota reset (agla billing cycle) hone par ek baar chalao:
+<span class="cmd">npm run db:train-ranges          # ranges DB me</span>
+Bas — sab consolidate ho jayega. App abhi bhi 100% chalta hai.
+</div>
+
+<p class="sub" style="margin-top:20px">Generated by Claude Code · docs/implementation-log/00-COMPLETE-GUIDE.pdf</p>
+</body>
+</html>

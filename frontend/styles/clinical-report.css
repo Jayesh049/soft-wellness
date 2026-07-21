@@ -1,4 +1,4 @@
-/* Clean clinical report layout — one accurate "real lab report" view.
+﻿/* Clean clinical report layout â€” one accurate "real lab report" view.
    Themeable via the global tokens (works across all 5 Dr. Jungle themes). */
 
 .cr {
@@ -8,7 +8,7 @@
   gap: 16px;
 }
 
-/* ── Summary banner ── */
+/* â”€â”€ Summary banner â”€â”€ */
 .cr-summary {
   background: var(--gls);
   border: 1px solid var(--bdr);
@@ -114,7 +114,7 @@
   gap: 6px;
 }
 
-/* ── Organ result cards ── */
+/* â”€â”€ Organ result cards â”€â”€ */
 .cr-organ {
   background: var(--gls);
   border: 1px solid var(--bdr);
@@ -282,7 +282,7 @@
   color: var(--txt3);
 }
 
-/* ── Collapsible sections (care, other values) ── */
+/* â”€â”€ Collapsible sections (care, other values) â”€â”€ */
 .cr-fold {
   background: var(--gls);
   border: 1px solid var(--bdr);
@@ -306,7 +306,7 @@
   display: none;
 }
 .cr-fold > summary::after {
-  content: "▾";
+  content: "â–¾";
   margin-left: auto;
   font-size: 11px;
   color: var(--txt3);
@@ -379,7 +379,7 @@
   }
 }
 
-/* ── Report top row: PDF input (left) + 4-section overview (right) ────────── */
+/* â”€â”€ Report top row: PDF input (left) + 4-section overview (right) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .report-top-grid {
   display: grid;
   grid-template-columns: minmax(0, 560px) 1fr;
@@ -445,7 +445,7 @@
 }
 @media (max-width: 560px) { .cr-ov-panel { grid-template-columns: 1fr; } }
 
-/* ── Problems detected — flagged-only list with why + recognising source ──── */
+/* â”€â”€ Problems detected â€” flagged-only list with why + recognising source â”€â”€â”€â”€ */
 .cr-problems { margin-top: 14px; }
 .cr-problems-h {
   font-family: var(--font-display), serif;
@@ -481,7 +481,7 @@
   line-height: 1.55;
 }
 
-/* ── Healing-foods nutrition card ─────────────────────────────────────────── */
+/* â”€â”€ Healing-foods nutrition card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .nutri-card {
   background: var(--gls);
   border: 1px solid color-mix(in srgb, var(--risk-low) 30%, var(--bdr));
@@ -598,7 +598,7 @@
   font-style: italic;
 }
 
-/* ── Per-element foods strip (under each marker row) ──────────────────────── */
+/* â”€â”€ Per-element foods strip (under each marker row) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .el-foods {
   padding: 8px 14px 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--txt) 6%, transparent);
@@ -642,3 +642,4 @@
   margin-top: 8px;
   line-height: 1.5;
 }
+

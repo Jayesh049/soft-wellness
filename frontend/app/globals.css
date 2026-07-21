@@ -21,6 +21,8 @@
   --font-lora: var(--font-sans);
   --font-dm: var(--font-sans);
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Wellness serif — Soft Wellness profile + Willow chat headings. */
+  --font-serif: "Cormorant Garamond", "Lora", Georgia, serif;
 }
 
 html {
