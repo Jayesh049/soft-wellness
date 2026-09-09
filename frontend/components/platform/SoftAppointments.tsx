@@ -327,174 +327,176 @@ export function SoftAppointments({
 
     return (
       <div className={`panel${active ? " active" : ""}`}>
-        <div className="sw-book-page">
-          <header className="sw-book-head">
-            <h1>Book an Appointment</h1>
-            <p>Schedule time with your preferred doctor.</p>
-          </header>
+        <div className="sw-book-flow">
+          <div className="sw-book-flow-scroll">
+            <header className="sw-book-head">
+              <h1>Book an Appointment</h1>
+              <p>Schedule time with your preferred doctor.</p>
+            </header>
 
-          <div className="sw-book-stepper">
-            <div className={`sw-book-step${stepIndex > 1 ? " done" : ""}${stepIndex === 1 ? " on" : ""}`}>
-              <span className="num">1</span>
-              <span className="lbl">Doctor</span>
-            </div>
-            <div className={`sw-book-line${stepIndex > 1 ? " on" : ""}`} />
-            <div className={`sw-book-step${stepIndex > 2 ? " done" : ""}${stepIndex === 2 ? " on" : ""}`}>
-              <span className="num">2</span>
-              <span className="lbl">Date</span>
-            </div>
-            <div className={`sw-book-line${stepIndex > 2 ? " on" : ""}`} />
-            <div className={`sw-book-step${stepIndex === 3 ? " on" : ""}`}>
-              <span className="num">3</span>
-              <span className="lbl">Time</span>
-            </div>
-          </div>
-
-          {(pickingDoctor || !doctorId) && (
-            <div className="sw-book-docs">
-              <h3>Select a doctor</h3>
-              {docsLoading && bookDoctors.length === 0 ? (
-                <InlineLoader label="Loading doctors…" />
-              ) : docsError && bookDoctors.length === 0 ? (
-                <div className="sw-book-docs-empty">
-                  <p className="sw-muted">{docsError}</p>
-                  <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
-                    Retry
-                  </button>
-                </div>
-              ) : bookDoctors.length === 0 ? (
-                <div className="sw-book-docs-empty">
-                  <p className="sw-muted">No doctors available yet.</p>
-                  <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
-                    Retry
-                  </button>
-                </div>
-              ) : (
-                bookDoctors.map((d) => (
-                  <button
-                    type="button"
-                    key={d.id}
-                    className={`sw-ct-person${doctorId === d.id ? " on" : ""}`}
-                    onClick={() => {
-                      setDoctorId(d.id);
-                      setPickingDoctor(false);
-                    }}
-                  >
-                    <div className="sw-ct-av">{d.initials}</div>
-                    <div className="sw-ct-meta">
-                      <strong>{d.name}</strong>
-                      <span>{d.specialty}</span>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-
-          {doctor && !pickingDoctor && (
-            <>
-              <p className="sw-book-docchip">
-                With <strong>{doctor.name}</strong> · {doctor.specialty}
-                <button type="button" className="sw-book-change" onClick={() => setPickingDoctor(true)}>
-                  Change
-                </button>
-              </p>
-
-              <div className="sw-book-panels">
-                <section className="sw-book-panel">
-                  <h3>Select a Date</h3>
-                  <div className="sw-cal-nav">
-                    <button
-                      type="button"
-                      aria-label="Previous month"
-                      onClick={() => setCalMonth(new Date(y, m - 1, 1))}
-                    >
-                      ‹
-                    </button>
-                    <strong>
-                      {calMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-                    </strong>
-                    <button
-                      type="button"
-                      aria-label="Next month"
-                      onClick={() => setCalMonth(new Date(y, m + 1, 1))}
-                    >
-                      ›
-                    </button>
-                  </div>
-                  <div className="sw-cal-weekdays">
-                    {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-                      <span key={d}>{d}</span>
-                    ))}
-                  </div>
-                  <div className="sw-cal-grid">
-                    {cells.map((c, i) =>
-                      c.day == null ? (
-                        <span key={`e-${i}`} className="sw-cal-cell empty" />
-                      ) : (
-                        <button
-                          type="button"
-                          key={c.iso!}
-                          disabled={c.iso! < todayIso}
-                          className={`sw-cal-cell${dateStr === c.iso ? " on" : ""}`}
-                          onClick={() => {
-                            setDateStr(c.iso!);
-                            setTimeStr("");
-                          }}
-                        >
-                          {c.day}
-                        </button>
-                      )
-                    )}
-                  </div>
-                  <p className="sw-book-tz">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-                      <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                    </svg>
-                    All dates are shown in your local time zone.
-                  </p>
-                </section>
-
-                <section className="sw-book-panel">
-                  <h3>Select a Time</h3>
-                  <p className="sw-muted">
-                    {dateStr
-                      ? `Available time slots for ${selectedLabel}.`
-                      : "Pick a date to see available slots."}
-                  </p>
-                  <div className="sw-slots">
-                    {!dateStr ? (
-                      <p className="sw-muted">Pick a date to see available slots.</p>
-                    ) : slotsLoading ? (
-                      <InlineLoader label="Loading slots…" />
-                    ) : slotsError ? (
-                      <p className="sw-muted">{slotsError}</p>
-                    ) : slots.length === 0 ? (
-                      <p className="sw-muted">No office hours for this day.</p>
-                    ) : (
-                      slots.map((s) => (
-                        <button
-                          type="button"
-                          key={s.label}
-                          disabled={!s.available}
-                          className={`sw-slot${timeStr === s.label ? " on" : ""}`}
-                          onClick={() => setTimeStr(s.label)}
-                        >
-                          {timeStr === s.label && (
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                              <path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-                            </svg>
-                          )}
-                          {s.label}
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </section>
+            <div className="sw-book-stepper">
+              <div className={`sw-book-step${stepIndex > 1 ? " done" : ""}${stepIndex === 1 ? " on" : ""}`}>
+                <span className="num">1</span>
+                <span className="lbl">Doctor</span>
               </div>
-            </>
-          )}
+              <div className={`sw-book-line${stepIndex > 1 ? " on" : ""}`} />
+              <div className={`sw-book-step${stepIndex > 2 ? " done" : ""}${stepIndex === 2 ? " on" : ""}`}>
+                <span className="num">2</span>
+                <span className="lbl">Date</span>
+              </div>
+              <div className={`sw-book-line${stepIndex > 2 ? " on" : ""}`} />
+              <div className={`sw-book-step${stepIndex === 3 ? " on" : ""}`}>
+                <span className="num">3</span>
+                <span className="lbl">Time</span>
+              </div>
+            </div>
+
+            {(pickingDoctor || !doctorId) && (
+              <div className="sw-book-docs">
+                <h3>Select a doctor</h3>
+                {docsLoading && bookDoctors.length === 0 ? (
+                  <InlineLoader label="Loading doctors…" />
+                ) : docsError && bookDoctors.length === 0 ? (
+                  <div className="sw-book-docs-empty">
+                    <p className="sw-muted">{docsError}</p>
+                    <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
+                      Retry
+                    </button>
+                  </div>
+                ) : bookDoctors.length === 0 ? (
+                  <div className="sw-book-docs-empty">
+                    <p className="sw-muted">No doctors available yet.</p>
+                    <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
+                      Retry
+                    </button>
+                  </div>
+                ) : (
+                  bookDoctors.map((d) => (
+                    <button
+                      type="button"
+                      key={d.id}
+                      className={`sw-ct-person${doctorId === d.id ? " on" : ""}`}
+                      onClick={() => {
+                        setDoctorId(d.id);
+                        setPickingDoctor(false);
+                      }}
+                    >
+                      <div className="sw-ct-av">{d.initials}</div>
+                      <div className="sw-ct-meta">
+                        <strong>{d.name}</strong>
+                        <span>{d.specialty}</span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+
+            {doctor && !pickingDoctor && (
+              <>
+                <p className="sw-book-docchip">
+                  With <strong>{doctor.name}</strong> · {doctor.specialty}
+                  <button type="button" className="sw-book-change" onClick={() => setPickingDoctor(true)}>
+                    Change
+                  </button>
+                </p>
+
+                <div className="sw-book-panels">
+                  <section className="sw-book-panel">
+                    <h3>Select a Date</h3>
+                    <div className="sw-cal-nav">
+                      <button
+                        type="button"
+                        aria-label="Previous month"
+                        onClick={() => setCalMonth(new Date(y, m - 1, 1))}
+                      >
+                        ‹
+                      </button>
+                      <strong>
+                        {calMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                      </strong>
+                      <button
+                        type="button"
+                        aria-label="Next month"
+                        onClick={() => setCalMonth(new Date(y, m + 1, 1))}
+                      >
+                        ›
+                      </button>
+                    </div>
+                    <div className="sw-cal-weekdays">
+                      {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
+                        <span key={d}>{d}</span>
+                      ))}
+                    </div>
+                    <div className="sw-cal-grid">
+                      {cells.map((c, i) =>
+                        c.day == null ? (
+                          <span key={`e-${i}`} className="sw-cal-cell empty" />
+                        ) : (
+                          <button
+                            type="button"
+                            key={c.iso!}
+                            disabled={c.iso! < todayIso}
+                            className={`sw-cal-cell${dateStr === c.iso ? " on" : ""}`}
+                            onClick={() => {
+                              setDateStr(c.iso!);
+                              setTimeStr("");
+                            }}
+                          >
+                            {c.day}
+                          </button>
+                        )
+                      )}
+                    </div>
+                    <p className="sw-book-tz">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
+                        <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                      </svg>
+                      All dates are shown in your local time zone.
+                    </p>
+                  </section>
+
+                  <section className="sw-book-panel">
+                    <h3>Select a Time</h3>
+                    <p className="sw-muted">
+                      {dateStr
+                        ? `Available time slots for ${selectedLabel}.`
+                        : "Pick a date to see available slots."}
+                    </p>
+                    <div className="sw-slots">
+                      {!dateStr ? (
+                        <p className="sw-muted">Pick a date to see available slots.</p>
+                      ) : slotsLoading ? (
+                        <InlineLoader label="Loading slots…" />
+                      ) : slotsError ? (
+                        <p className="sw-muted">{slotsError}</p>
+                      ) : slots.length === 0 ? (
+                        <p className="sw-muted">No office hours for this day.</p>
+                      ) : (
+                        slots.map((s) => (
+                          <button
+                            type="button"
+                            key={s.label}
+                            disabled={!s.available}
+                            className={`sw-slot${timeStr === s.label ? " on" : ""}`}
+                            onClick={() => setTimeStr(s.label)}
+                          >
+                            {timeStr === s.label && (
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
+                                <path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+                              </svg>
+                            )}
+                            {s.label}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                </div>
+              </>
+            )}
+          </div>
 
           <div className="sw-book-foot">
             <button type="button" className="sw-book-back" onClick={() => onMode("hub")}>

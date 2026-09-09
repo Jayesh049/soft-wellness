@@ -20,6 +20,14 @@ COPY src ./src
 COPY public ./public
 # platform/ includes index.html + platform-bridge.js
 
+# Ayurveda Evidence / Lifestyle RAG — file store (not Neon). Required for
+# /api/ayurveda/evidence and organ nutrition passages in production.
+COPY data/corpus-index ./data/corpus-index
+COPY data/organ-evidence ./data/organ-evidence
+COPY data/reference-ranges ./data/reference-ranges
+COPY data/report ./data/report
+COPY data/care ./data/care
+
 # Imaging inference reads ml/artifacts/imaging/<slug>/pipeline.joblib and spawns
 # ml/scripts/imaging_sklearn_predict.py, so both must be present in the image.
 COPY ml/scripts ./ml/scripts
@@ -37,6 +45,8 @@ ENV NODE_ENV=production
 ENV PORT=3333
 ENV MCP_TRANSPORT=http
 ENV IMAGING_ML_PYTHON=python3
+# Evidence bookshelf reads the file corpus shipped above (not ayu_* in Postgres).
+ENV AYURVEDA_STORE=file
 
 EXPOSE 3333
 

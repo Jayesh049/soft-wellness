@@ -238,6 +238,23 @@
   display: flex;
   flex-direction: column;
 }
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .app-content > .panel.active > .sw-book-flow {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-book-flow-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-book-foot {
+  flex: 0 0 auto;
+}
 
 .platform-root[data-wellness="soft"] .sw-tip-card {
   display: flex;

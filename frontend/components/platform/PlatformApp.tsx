@@ -1572,7 +1572,7 @@ function PlatformAppInner() {
       data-role={role}
       data-bill-lifestyle={panel === "billing" ? "1" : undefined}
       data-soft-fit={
-        panel === "consult" && consultView === "hub" && apptMode === "hub" ? "1" : undefined
+        panel === "consult" && consultView === "hub" ? "1" : undefined
       }
       style={
         panel === "billing"
@@ -1583,7 +1583,7 @@ function PlatformAppInner() {
               overflow: "hidden",
               ["--sw-bill-desk" as string]: 'url("/soft-wellness/billing-scene/fallback/desk.jpg")',
             }
-          : panel === "consult" && consultView === "hub" && apptMode === "hub"
+          : panel === "consult" && consultView === "hub"
             ? {
                 background: "var(--sw-bg)",
                 color: "var(--sw-ink)",
@@ -1619,7 +1619,7 @@ function PlatformAppInner() {
                 maxHeight: "100%",
                 overflow: "hidden",
               }
-            : panel === "consult" && consultView === "hub" && apptMode === "hub"
+            : panel === "consult" && consultView === "hub"
               ? {
                   display: "flex",
                   flexDirection: "row",
