@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>overflow probe</title>
+<!-- TEMPORARY dev-only harness — measures horizontal overflow of a route at a
+     given width by loading it in a same-origin iframe. Delete after use. -->
+<body style="font:16px/1.6 monospace;padding:12px;background:#fff;color:#111">
+<pre id="out">measuring…</pre>
+<script>
+  const q = new URLSearchParams(location.search);
+  const width = Number(q.get("w") || 390);
+  const to = q.get("to") || "/report/results/bodymap";
+
+  sessionStorage.setItem("aa-welcome-seen", "1");
+
+  const show = q.get("show") === "1";
+  const f = document.createElement("iframe");
+  f.style.cssText = show
+    ? `width:${width}px;height:${q.get("h") || 900}px;border:0;position:absolute;left:0;top:0`
+    : `width:${width}px;height:900px;border:1px solid #ccc;position:absolute;left:-4000px`;
+  f.src = to;
+  document.body.appendChild(f);
+  if (show) document.getElementById("out").style.display = "none";
+
+  setTimeout(() => {
+    const d = f.contentDocument;
+    const lines = [`viewport ${width}px  route ${to}`,
+      `documentElement.scrollWidth = ${d.documentElement.scrollWidth}`];
+    const guilty = [];
+    for (const el of d.querySelectorAll("*")) {
+      const r = el.getBoundingClientRect();
+      if (r.right > width + 1 && r.width > 40) {
+        guilty.push(`${r.right.toFixed(0)}px  ${el.tagName.toLowerCase()}.${(el.className || "").toString().split(" ").filter(Boolean).slice(0,3).join(".")}`);
+      }
+    }
+    lines.push("", `overflowing elements (${guilty.length}):`, ...guilty.slice(0, 25));
+    document.getElementById("out").textContent = lines.join("\n");
+  }, 6000);
+</script>
+</body>

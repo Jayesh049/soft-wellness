@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loader fix — hold until content is actually loaded (28 July 2026)</title>
+<style>
+  @page { margin: 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0f0; border-color: #eccccc; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; white-space: pre; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a3423c; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Loader poora load hone tak nahi rukta tha — fix</h1>
+<p class="sub">28 July 2026 · Soft Wellness platform + entry splash · loader timing only, koi business logic change nahi</p>
+
+<h2>1. Problem kya thi</h2>
+<div class="box bad">
+Loader <b>fixed 2 second ke timer</b> par band ho jaata tha — chahe section ka data aaya ho ya nahi.<br><br>
+Matlab slow network par: loader 2s baad gayab, aur user ko <b>aadha-bana hua khaali page</b> dikhta tha. Aur fast section par ulta — data 200ms me aa gaya, par loader phir bhi 2s tak roke rakhta tha.
+</div>
+
+<h2>2. Asli root cause — floor vs cap</h2>
+<div class="box">
+<code>MIN_LOADER_MS</code> (2000ms) ka matlab hona chahiye tha "<b>kam se kam</b> itni der dikhao" (floor). Par code use kar raha tha "<b>bas</b> itni der dikhao" (cap):
+<span class="cmd">// PlatformApp.tsx — purana code
+useEffect(() => {
+  if (!routeBusy) return;
+  const t = setTimeout(() => setRouteBusy(null), MIN_LOADER_MS);
+  return () => clearTimeout(t);
+}, [pathname, panel, routeBusy]);</span>
+Ye <code>setTimeout</code> loading state ko dekhta hi nahi. Bas 2s ginta hai aur loader hata deta hai. <b>Yehi wo bug hai.</b>
+</div>
+
+<h2>3. Bugs jo mile (6)</h2>
+<table>
+  <tr><th>#</th><th>Kya mila</th><th>Asar</th></tr>
+  <tr><td>B1</td><td><b>Route loader fixed 2s timer par clear</b>, real load state ignore. <code>PlatformApp.tsx:591</code></td><td class="no">Slow network par loader jaldi hat jaata, khaali page dikhta.</td></tr>
+  <tr><td>B2</td><td><b>Double loader.</b> Overlay hata → khaali shell ka flash → panel ka apna compact loader aaya.</td><td class="no">"Load hi nahi hua" wala feel.</td></tr>
+  <tr><td>B3</td><td><b>Panels ka <code>loading</code> <code>useState(false)</code> se shuru</b> hota tha — fetch effect chalne se pehle ek frame ke liye <b>empty state</b> render ho jaata.</td><td class="no">"No appointments" jaisa text flash hota, phir loader.</td></tr>
+  <tr><td>B4</td><td><code>app/page.tsx</code> me <code>await sleep(2000)</code> — jabki <code>getPlatformToken()</code> <b>synchronous</b> hai.</td><td class="no">App entry par 2s pure dead time.</td></tr>
+  <tr><td>B5</td><td><code>RedirectIfAuthed</code> me bhi wahi blind fixed <code>sleep</code>.</td><td class="no">Wahi dead time.</td></tr>
+  <tr><td>B6</td><td>Loader ko real work par rokne se ek naya risk — <b>hung request loader ko hamesha ke liye atka sakti hai.</b></td><td class="warn">Safety cap chahiye tha.</td></tr>
+</table>
+
+<h2>4. Jo pehle se sahi tha — dobara nahi likha</h2>
+<div class="box">
+<ul>
+  <li><code>useMinLoader()</code> — ye <b>already sahi</b> hai: jab tak <code>loading</code> true hai dikhata hai, aur minimum bhi enforce karta hai. Isko reuse kiya.</li>
+  <li><code>waitAtLeast(started)</code> — "kaam karo, phir floor pura karo" ka sahi helper. Reuse kiya.</li>
+  <li><b>PlatformApp ka boot</b> (<code>:540</code>) already <code>await Promise.all([...loaders]); await waitAtLeast(started)</code> karta tha — <b>yehi pattern copy kiya</b> route loader ke liye.</li>
+</ul>
+</div>
+
+<h2>5. Timing policy (aapne choose kiya)</h2>
+<table>
+  <tr><th>Kahan</th><th>Floor (kam se kam)</th><th>Kab hatega</th></tr>
+  <tr><td>Route / section change</td><td><b>700 ms</b></td><td>data aa gaya <b>AND</b> floor pura</td></tr>
+  <tr><td>Boot, sign-in check, entry splash</td><td><b>2000 ms</b></td><td>data aa gaya <b>AND</b> floor pura</td></tr>
+  <tr><td>Safety cap (sab jagah)</td><td>—</td><td><b>12s</b> par zabardasti clear</td></tr>
+</table>
+
+<h2>6. Kya-kya badla</h2>
+<table>
+  <tr><th>File</th><th>Change</th><th>Kyun</th></tr>
+  <tr>
+    <td><code>lib/min-loader.ts</code></td>
+    <td>Naye constants: <code>ROUTE_LOADER_MIN_MS = 700</code>, <code>LOADER_MAX_MS = 12000</code>. Comment me likha ki ye <b>floor hain, cap nahi</b>.</td>
+    <td>Timing policy ek jagah, aur agli baar koi ise cap ki tarah use na kare.</td>
+  </tr>
+  <tr>
+    <td><code>lib/loading-gate.tsx</code> <b>(naya)</b></td>
+    <td><code>LoadingGateProvider</code> + <code>useTrackedLoading(loading)</code> + <code>usePendingCount()</code>. Actions aur counter <b>alag contexts</b> me.</td>
+    <td>Overlay ko pata chale ki "poora part" load hua ya nahi. Alag context isliye ki <code>begin/end</code> ki identity stable rahe — warna har count change par consumers ke effects dobara chalte aur counter double-release ho jaata.</td>
+  </tr>
+  <tr>
+    <td><code>components/platform/PlatformApp.tsx</code></td>
+    <td>App ko <code>LoadingGateProvider</code> me wrap kiya. Fixed-timer effect hata kar naya logic: <b>target route pahunch gaye</b> + <b>pendingLoads === 0</b> + <b>floor pura</b> → tabhi hide. Plus 12s safety cap. <code>routeBusy</code> me ab <code>target</code>, <code>startedAt</code>, <code>floorMs</code> bhi hai.</td>
+    <td>B1 + B6 ka asli fix. <code>target</code> isliye rakha ki "pahunch gaye" ka matlab sahi path ho, koi bhi pathname change nahi.</td>
+  </tr>
+  <tr>
+    <td><code>SoftAppointments</code>, <code>SoftBilling</code>, <code>SoftMessages</code>, <code>SoftReminders</code></td>
+    <td>Har ek me <code>useTrackedLoading(loading)</code> (Billing me <code>pageLoading</code>). Aur initial state <code>useState(false)</code> → <code>useState(active)</code>.</td>
+    <td>B2 + B3. <b>Note:</b> yahan seedha <code>true</code> nahi kiya — inka load effect <code>if (active)</code> par chalta hai, to inactive panel ka loader hamesha ke liye atak jaata. Isliye <code>active</code> se seed kiya.</td>
+  </tr>
+  <tr>
+    <td><code>app/page.tsx</code>, <code>components/auth/AuthGate.tsx</code></td>
+    <td>Blind <code>await sleep(MIN_LOADER_MS)</code> → <code>waitAtLeast(started)</code>, kaam pehle karke.</td>
+    <td>B4 + B5. Beat ab kaam ke <b>upar overlap</b> hoti hai, kaam ke baad add nahi hoti.</td>
+  </tr>
+</table>
+
+<h2>7. Naya behaviour</h2>
+<div class="box">
+<span class="cmd">fast section  (data 200ms) → loader ~700ms   (deliberate beat, flash nahi)
+slow section  (data 5s)    → loader ~5s      &lt;-- PEHLE 2s par gayab ho jaata tha
+hung request               → loader 12s par zabardasti clear (kabhi atkega nahi)</span>
+</div>
+
+<h2>8. Verify</h2>
+<ul>
+  <li>TypeScript: <span class="ok">source clean</span></li>
+  <li><code>npm run build</code>: <span class="ok">✔ Compiled successfully</span></li>
+  <li>Unused imports check kiye — <code>sleep</code>/<code>MIN_LOADER_MS</code> abhi bhi logout aur Medical Hub ke full-page navigation me use ho rahe hain (wahan page waise bhi chhod rahe hain, to fixed beat theek hai).</li>
+</ul>
+<div class="box warn">
+<b>Browser me abhi test nahi kiya.</b> Asli proof ke liye: DevTools → Network → <b>Slow 3G</b> karke koi section kholiye — loader ab 2s ke baad bhi rukna chahiye jab tak data na aa jaye. Aur API band karke dekhiye — 12s par loader khud clear ho jaana chahiye.
+</div>
+
+</body>
+</html>

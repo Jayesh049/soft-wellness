@@ -1,10 +1,17 @@
-# Imaging download + train (Python 3.11–3.13; Windows-friendly — no C compiler needed)
+# Imaging download + train (Windows-friendly — no C compiler needed).
+#
+# huggingface_hub is pinned >=1.5 because `transformers` 5.x in this repo requires
+# it; installing an older hub silently breaks the text models.
 numpy>=2.0,<3
-pandas>=2.2,<3
-pyarrow>=18,<22
 joblib>=1.4,<2
 scikit-learn>=1.6.1,<2
-Pillow>=10.4,<12
+Pillow>=10.4,<13
 tqdm>=4.66,<5
 requests>=2.32,<3
-huggingface_hub>=0.26,<1
+huggingface_hub>=1.5,<2
+
+# Parquet/CSV reader for `hf_parquet` and `hf_labeled_csv` sources. polars has its own
+# Rust parquet reader, so it works on Python 3.14 where pyarrow has no wheel and a
+# source build needs cmake + MSVC. pandas+pyarrow still work if present
+# (requirements-imaging-parquet.txt) but are no longer required.
+polars>=1.20,<2

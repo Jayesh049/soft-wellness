@@ -67,7 +67,7 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
   ],
   "breast-cancer": [
     { term: "breast cancer", weight: 0.5 },
-    { term: "mammogram", weight: 0.35 },
+    { term: "breast carcinoma", weight: 0.5 },
     { term: "birads", weight: 0.4 },
     { term: "malignancy", weight: 0.3 }
   ],
@@ -92,12 +92,10 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
   diabetes: [
     { term: "diabetes mellitus", weight: 0.5 },
     { term: "type 2 diabetes", weight: 0.5 },
-    { term: "hba1c", weight: 0.4 },
-    { term: "hb a1c", weight: 0.4 },
-    { term: "a1c", weight: 0.3 },
-    { term: "fasting glucose", weight: 0.35 },
+    { term: "type 1 diabetes", weight: 0.5 },
     { term: "hyperglycemia", weight: 0.3 },
-    { term: "diabetes", weight: 0.35 }
+    { term: "diabetes", weight: 0.35 },
+    { term: "diabetic", weight: 0.3 }
   ],
   "heart-disease": [
     { term: "coronary artery disease", weight: 0.5 },
@@ -111,7 +109,6 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
   "kidney-disease": [
     { term: "chronic kidney disease", weight: 0.5 },
     { term: "ckd stage", weight: 0.45 },
-    { term: "egfr", weight: 0.35 },
     { term: "proteinuria", weight: 0.35 },
     { term: "creatinine elevated", weight: 0.3 },
     { term: "chronic kidney", weight: 0.4 },
@@ -125,14 +122,14 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
     { term: "cirrhosis", weight: 0.45 },
     { term: "elevated alt", weight: 0.3 },
     { term: "elevated ast", weight: 0.3 },
-    { term: "bilirubin", weight: 0.2 }
+    { term: "hyperbilirubinemia", weight: 0.35 }
   ],
   hypertension: [
     { term: "hypertension", weight: 0.5 },
     { term: "stage 2 hypertension", weight: 0.5 },
     { term: "stage 1 hypertension", weight: 0.45 },
     { term: "blood pressure elevated", weight: 0.35 },
-    { term: "systolic blood pressure", weight: 0.2 }
+    { term: "hypertensive", weight: 0.4 }
   ],
   stroke: [
     { term: "ischemic stroke", weight: 0.5 },
@@ -160,6 +157,23 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
 
 function normalize(s: string): string {
   return s.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Substring matching turned short abbreviations into noise: `a1c` matched
+ * inside `hba1c`, `cad` inside `cadmium`, `tia` inside `initial`. Terms are
+ * matched on word boundaries instead, with `-` and `/` treated as separators
+ * so `cup-to-disc` and `sars-cov-2` still resolve.
+ */
+const termMatchers = new Map<string, RegExp>();
+function matchesTerm(haystack: string, term: string): boolean {
+  let re = termMatchers.get(term);
+  if (!re) {
+    const escaped = normalize(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    re = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i");
+    termMatchers.set(term, re);
+  }
+  return re.test(haystack);
 }
 
 function scoreToRiskLevel(score: number): ReportRiskLevel {
@@ -199,8 +213,7 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
     const evidenceSnippets: string[] = [];
 
     for (const { term, weight } of kwList) {
-      const nk = normalize(term);
-      if (t.includes(nk)) {
+      if (matchesTerm(t, term)) {
         totalWeight += weight;
         evidence.push(term);
         const snip = makeSnippet(text, term, 60);
@@ -211,7 +224,7 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
     }
 
     const highWeightHit = kwList.some(
-      ({ term, weight }) => weight >= 0.4 && t.includes(normalize(term))
+      ({ term, weight }) => weight >= 0.4 && matchesTerm(t, term)
     );
     if (evidence.length < 2 && !highWeightHit) continue;
 

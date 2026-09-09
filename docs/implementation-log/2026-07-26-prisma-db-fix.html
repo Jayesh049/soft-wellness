@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prisma DB data fetch fix — dev DB lifecycle (26 July 2026)</title>
+<style>
+  @page { margin: 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0f0; border-color: #eccccc; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a3423c; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Prisma database ka data fetch nahi ho raha tha — fix</h1>
+<p class="sub">26 July 2026 · local Prisma Postgres (<code>prisma dev</code>) lifecycle · koi doosra flow change nahi</p>
+
+<h2>1. Problem kya thi</h2>
+<div class="box bad">
+Har Prisma read fail ho raha tha:<br>
+<code>P1001: Can't reach database server at 127.0.0.1:51214</code><br><br>
+Confusing baat: port <b>listen kar raha tha</b> (<code>netstat</code> me dikhta tha), process bhi zinda tha — par query ka jawab nahi aa raha tha. Isliye lagta tha ki Prisma code toota hai, jabki asli DB server <b>aadha-mara (wedged)</b> pada tha.
+</div>
+
+<h2>2. Root causes (3 nikle)</h2>
+<table>
+  <tr><th>#</th><th>Kya mila</th><th>Asar</th></tr>
+  <tr>
+    <td>1</td>
+    <td><b>Dev DB ka koi owner nahi tha.</b> <code>prisma dev</code> server ek baar manually (Cursor ke temp <code>npx</code> se) chala tha — repo me na start script, na health check.</td>
+    <td>Server mar gaya / wedge hua to pata hi nahi chala; sirf "Prisma tuta hai" jaisa dikha.</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><b>Dev server ka stream log 2.5 GB</b> ho gaya tha — <code>durable-streams.sqlite</code> (query-insights/WAL telemetry, aapka data nahi).</td>
+    <td>Server slow + baar-baar wedge. 3-4 connection ke baad hi jawab dena band kar deta tha (maine reproduce kiya).</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><b>Neon (production DB) quota block:</b> "Your project has exceeded the data transfer quota."</td>
+    <td>Production DB par fallback bhi possible nahi tha — yeh Neon plan/quota reset ka kaam hai, code ka nahi.</td>
+  </tr>
+</table>
+
+<h2>3. Fix — kya banaya</h2>
+<ul>
+  <li><b>Dev DB lifecycle scripts</b> (naye) — ports <b>pin</b> kiye (51213/51214/51215), taaki restart ke baad bhi <code>.env.local</code> valid rahe:
+    <span class="cmd">npm run db:dev          # start (terminal band karne par bhi zinda rehta hai)</span>
+    <span class="cmd">npm run db:dev:status   # sach me jawab de raha hai? (port khula hona kaafi nahi)</span>
+    <span class="cmd">npm run db:dev:restart  # P1001 aaye to yehi chalao</span>
+  </li>
+  <li><b>Health = ek real query</b>, sirf TCP connect nahi — warna wedged server "up" dikhta hai.</li>
+  <li><b>Windows par truly detached start</b> — normal <code>detached</code> child shell ke job object ke saath mar jaata tha (yehi wajah thi ki DB "apne aap" gayab ho jaata tha); ab <code>Start-Process</code> se independent process banta hai.</li>
+  <li><b>Stale lock handling</b> — hard-kill ke baad <code>server.lock.lock</code> reh jaata tha aur next start "Lock file is already being held" se mar jaati thi. Ab automatic clear hota hai.</li>
+  <li><b>Port self-healing</b> — <code>scripts/load-env-override.mjs</code> ab dev server ka <code>server.json</code> padhta hai: agar port badal gaya to <code>DATABASE_URL</code> khud sudhar jaata hai. Neon/remote aur baaki local Postgres URLs ko <b>chhua nahi jaata</b>.</li>
+  <li><b><code>pgbouncer=true</code></b> + bounded <code>connect_timeout=10</code> in <code>.env.local</code> — dev server connections pool karta hai (warna <code>42P05 prepared statement "s0" already exists</code>), aur DB mare to API <b>turant error</b> deta hai, hamesha ke liye hang nahi hota.</li>
+  <li><b>2.5 GB stream log</b> ko side me rakh diya (rename, delete nahi — <code>durable-streams.sqlite.bak-20260726-214843</code>). Server ab fresh log banata hai; chahen to <code>.bak</code> delete kar sakte hain (~2.5 GB free).</li>
+  <li><b><code>npm run verify:flow</code> me naya Stage 0</b> — "Database reachable" (real query). <code>--backend</code> ke saath hard fail, warna warning — kyunki stage 1-3 bina DB chalte hain.</li>
+</ul>
+
+<h2>4. Proof — ab kya kaam kar raha hai</h2>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td><code>npm run db:dev:status</code></td><td class="ok">query OK · pid alive · port 51214</td></tr>
+  <tr><td>6 back-to-back connections (pehle 3-4 me wedge hota tha)</td><td class="ok">6/6 pass</td></tr>
+  <tr><td><code>prisma migrate status</code></td><td class="ok">17 migrations · schema up to date</td></tr>
+  <tr><td>Backend restart + <code>/api/health</code></td><td class="ok">200</td></tr>
+  <tr><td><code>/api/platform/doctors</code> · <code>/api/platform/patients</code></td><td class="ok">200 — DB se rows aa rahe hain</td></tr>
+  <tr><td>Register → login → <code>/auth/me</code> (real DB write + read)</td><td class="ok">201 / 200 / 200</td></tr>
+  <tr><td>Aapka data safe hai</td><td class="ok">3 users · 2 patients · 1 doctor · 15 journal entries · 134 lab ranges</td></tr>
+  <tr><td><code>MedicalDoctor</code> table khali thi → seed</td><td class="ok">265 doctors inserted (<code>npm run db:seed-doctors</code>)</td></tr>
+  <tr><td>Neon production DB</td><td class="no">still quota-blocked (Neon plan ka issue)</td></tr>
+</table>
+
+<h2>5. Aage kabhi P1001 aaye to</h2>
+<div class="box">
+<span class="cmd">npm run db:dev:status     # confirm karo DB hi problem hai</span>
+<span class="cmd">npm run db:dev:restart    # DB wapas up</span>
+<span class="cmd">npm run dev               # backend restart</span>
+Agar <code>db:dev:status</code> keh raha hai ki stream log phir se GB me chala gaya hai, to wahi command dikhayega jisse usse side me rakhna hai.
+</div>
+
+<h2>6. Jo maine nahi kiya (aapki permission chahiye)</h2>
+<ul>
+  <li><code>npm run db:train-doctors</code> — doctor RAG embeddings (long-running). Iske bina bhi doctors dikhte hain (top-rated fallback), sirf semantic matching off hai.</li>
+  <li><code>db:train-bank</code> / <code>db:train-ayurveda</code> / <code>train:report:db</code> — <code>Question</code>, <code>RagChunk</code>, <code>ReportCorpus*</code> tables abhi khali hain (in par network + bulk indexing lagta hai).</li>
+  <li>Neon plan upgrade / quota reset ka intezaar — production DB ke liye.</li>
+</ul>
+
+<div style="text-align:center;padding:20px;color:#999;font-size:10.5px;border-top:1px solid #eee;margin-top:18px">
+  MCPServer · Prisma dev DB fix · 26 July 2026 · educational use only
+</div>
+</body>
+</html>

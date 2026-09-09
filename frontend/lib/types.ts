@@ -125,6 +125,9 @@ export type OrganBodyRegion =
   | "lower-abdomen"
   | "skeleton";
 
+/** How far out of range, independent of direction. See src/report/buildOrganReport.ts. */
+export type ElementSeverity = "critical" | "out-of-range" | "borderline";
+
 export type OrganElementResult = {
   key: string;
   name: string;
@@ -135,6 +138,12 @@ export type OrganElementResult = {
   measuredValue?: number;
   measuredUnit?: string;
   status: ElementStatus;
+  /** Graded severity from the trained KB. Absent when normal. */
+  severity?: ElementSeverity;
+  /** Trained-KB band label, e.g. "Borderline high". */
+  bandLabel?: string;
+  /** The range the verdict was actually based on. */
+  rangeText?: string;
   statusNote: string;
 };
 
@@ -146,12 +155,16 @@ export type OrganReportEntry = {
   elements: OrganElementResult[];
   hasData: boolean;
   overallStatus: ElementStatus;
+  /** True if any element crossed a critical ("panic") threshold. */
+  hasCritical?: boolean;
 };
 
 export type OrganReport = {
   organs: OrganReportEntry[];
   organsWithData: number;
   totalMeasured: number;
+  /** Sex/age from report header when the analyzer could parse it. */
+  patient?: { sex?: "M" | "F"; age?: number };
 };
 
 export type LabCatalogRow = {
@@ -245,7 +258,7 @@ export type ElementOrganAnalysis = {
   referenceText?: string;
   /** Standard lab flag: "H" above range, "L" below, "" in range. */
   flag?: "H" | "L" | "";
-  status: "low" | "normal" | "high" | "abnormal";
+  status: "low" | "normal" | "high" | "abnormal" | "informational";
   /** Graded band label from the trained KB, e.g. "Above desirable", "Deficiency". */
   band?: string;
   /** Where the reference range was trained from. */

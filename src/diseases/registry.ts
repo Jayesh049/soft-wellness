@@ -13,6 +13,59 @@ import { imagingMlPredict } from "./predictors/predictImaging.js";
 import { loadImagingSklearnMeta } from "./predictors/imagingSklearn.js";
 import { loadTbSklearnMeta } from "./predictors/tuberculosisSklearn.js";
 import { predictTuberculosis } from "./predictors/predictTuberculosis.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __registryDir = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__registryDir, "..", "..");
+
+/** Honest held-out bar for showing imaging diseases in the product UI. */
+const IMAGING_PASS_ACCURACY = 0.95;
+
+type ImagingMetricsDisease = {
+  status?: string;
+  sourceFingerprintRisk?: string;
+  accuracy?: number;
+};
+
+type ImagingMetricsSummary = {
+  diseases?: Record<string, ImagingMetricsDisease>;
+};
+
+function loadImagingMetricsSummary(): ImagingMetricsSummary | null {
+  const candidates = [
+    path.join(REPO_ROOT, "data", "imaging-test", "metrics-summary.json"),
+    path.join(process.cwd(), "data", "imaging-test", "metrics-summary.json")
+  ];
+  for (const p of candidates) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      return JSON.parse(fs.readFileSync(p, "utf8")) as ImagingMetricsSummary;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/**
+ * Imaging diseases only appear in the UI when held-out accuracy clears the gate
+ * and the score is not confounded by source-archive shortcuts.
+ * Set IMAGING_SHOW_ALL=1 to list everything (debug).
+ */
+export function imagingDiseasePassesGate(slug: string): boolean {
+  if (process.env.IMAGING_SHOW_ALL === "1") return true;
+  const summary = loadImagingMetricsSummary();
+  const row = summary?.diseases?.[slug];
+  if (!row) return false;
+  const status = String(row.status || "");
+  const risk = String(row.sourceFingerprintRisk || "");
+  if (status !== "measured") return false;
+  if (risk === "suspect") return false;
+  const acc = row.accuracy;
+  return typeof acc === "number" && acc >= IMAGING_PASS_ACCURACY;
+}
 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -376,37 +429,39 @@ export const diseases: DiseaseConfig[] = [
       ])
   },
 
-  // ---------- 10. Lung cancer (CT) ----------
+  // ---------- 10. Lung cancer (histopathology) ----------
   {
     slug: "lung-cancer",
-    name: "Lung cancer (CT)",
+    name: "Lung cancer (histopathology)",
     category: "imaging",
     modality: "imaging",
-    description: "Detect suspicious lung nodules on chest CT.",
+    description:
+      "Educational classifier for lung histopathology tiles (adenocarcinoma vs benign tissue). Not a chest-CT nodule reader.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn lung imaging classifier (train:imaging pipeline).",
+    modelNotes:
+      "TorchScript MobileNetV3 trained on LC25000 lung tiles. Held-out accuracy is measured; not validated for clinical use.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "lung-cancer",
-      positiveLabel: "nodule_suspicious",
-      negativeLabel: "no_suspicious_nodule",
-      rationaleBase: "Pulmonary nodule classification."
+      positiveLabel: "lung_carcinoma",
+      negativeLabel: "benign_lung_tissue",
+      rationaleBase: "Lung histopathology tile classification (adenocarcinoma vs benign)."
     }),
     treatments: [
-      { forRiskLevel: "low", steps: ["Routine surveillance per Fleischner guidelines."] },
-      { forRiskLevel: "medium", steps: ["Short-interval follow-up CT in 3-6 months."] },
+      { forRiskLevel: "low", steps: ["Educational signal only — this is not a pathology report."] },
+      { forRiskLevel: "medium", steps: ["Have a pathologist review the original slide or report."] },
       {
         forRiskLevel: "high",
         steps: [
-          "Refer to pulmonology / thoracic oncology.",
-          "Consider PET-CT and tissue sampling per local pathway."
+          "This tool does not replace histopathology review.",
+          "Follow local oncology / pathology pathway."
         ]
       }
     ],
     buildSolution: (p) =>
       buildGenericSolution(p, [
-        "Smoking cessation reduces progression risk.",
-        "Annual low-dose CT for eligible high-risk patients.",
+        "This classifier reads histopathology tiles, not chest CT.",
+        "A pathologist must review the original slide before any clinical decision.",
         ...PATIENT_ED_GENERIC
       ])
   },
@@ -876,35 +931,113 @@ export const diseases: DiseaseConfig[] = [
   }
 ];
 
-/** Read held-out test accuracy + CV-AUC from the trained model's metadata. */
-function diseaseAccuracy(d: DiseaseConfig): { accuracy: number | null; cvAuc: number | null } {
-  if (d.category === "imaging") {
-    const m = loadImagingSklearnMeta(d.slug) as unknown as { metrics?: { testAccuracy?: number; cvAuc?: number } } | null;
-    return { accuracy: m?.metrics?.testAccuracy ?? null, cvAuc: m?.metrics?.cvAuc ?? null };
+type FidelityMeta = {
+  bySlug?: Record<string, { accuracy?: number; pass?: number; total?: number }>;
+};
+
+function loadDiabetesHoldoutAccuracy(): number | null {
+  const candidates = [
+    path.join(__registryDir, "models", "diabetes-lr.json"),
+    path.join(process.cwd(), "src", "diseases", "models", "diabetes-lr.json")
+  ];
+  for (const p of candidates) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
+        metrics?: { holdoutAccuracy?: number };
+      };
+      const v = raw.metrics?.holdoutAccuracy;
+      return typeof v === "number" ? v : null;
+    } catch {
+      continue;
+    }
   }
+  return null;
+}
+
+function loadClinicalFidelityAccuracy(slug: string): number | null {
+  const candidates = [
+    path.join(__registryDir, "models", "clinical-fidelity-meta.json"),
+    path.join(process.cwd(), "src", "diseases", "models", "clinical-fidelity-meta.json")
+  ];
+  for (const p of candidates) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as FidelityMeta;
+      const v = raw.bySlug?.[slug]?.accuracy;
+      return typeof v === "number" ? v : null;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** Read held-out / fidelity accuracy + CV-AUC from trained model metadata. */
+function diseaseAccuracy(d: DiseaseConfig): { accuracy: number | null; cvAuc: number | null } {
+  // TB is category "imaging" but uses text-ML meta — check slug first.
   if (d.slug === "tuberculosis") {
-    const m = loadTbSklearnMeta() as unknown as { metrics?: { trainAccuracy?: number; testAccuracy?: number; cvAuc?: number } } | null;
-    return { accuracy: m?.metrics?.testAccuracy ?? m?.metrics?.trainAccuracy ?? null, cvAuc: m?.metrics?.cvAuc ?? null };
+    const m = loadTbSklearnMeta() as unknown as {
+      metrics?: { testAccuracy?: number; cvAuc?: number };
+    } | null;
+    return {
+      accuracy: m?.metrics?.testAccuracy ?? null,
+      cvAuc: m?.metrics?.cvAuc ?? null
+    };
+  }
+  if (d.category === "imaging") {
+    const summary = loadImagingMetricsSummary()?.diseases?.[d.slug];
+    // Prefer source-held-out numbers from metrics-summary when present.
+    if (summary) {
+      if (summary.sourceFingerprintRisk === "suspect" || summary.status !== "measured") {
+        return { accuracy: null, cvAuc: null };
+      }
+      if (typeof summary.accuracy === "number") {
+        return { accuracy: summary.accuracy, cvAuc: null };
+      }
+    }
+    const m = loadImagingSklearnMeta(d.slug) as unknown as {
+      metrics?: { testAccuracy?: number; cvAuc?: number };
+      sourceFingerprintRisk?: string;
+    } | null;
+    // Suppress the score when image metadata alone separates the training classes:
+    // it measures which source archive an image came from, not the pathology.
+    // See ml/scripts/check_shortcut_leakage.py and data/imaging-test/metrics-summary.json.
+    if (m?.sourceFingerprintRisk === "suspect") {
+      return { accuracy: null, cvAuc: null };
+    }
+    return {
+      accuracy: m?.metrics?.testAccuracy ?? null,
+      cvAuc: m?.metrics?.cvAuc ?? null
+    };
+  }
+  if (d.slug === "diabetes") {
+    return { accuracy: loadDiabetesHoldoutAccuracy(), cvAuc: null };
+  }
+  if (d.category === "clinical" || d.category === "signal") {
+    return { accuracy: loadClinicalFidelityAccuracy(d.slug), cvAuc: null };
   }
   return { accuracy: null, cvAuc: null };
 }
 
 export function listDiseases(): DiseaseSummary[] {
-  return diseases.map((d) => {
-    const { accuracy, cvAuc } = diseaseAccuracy(d);
-    return {
-      slug: d.slug,
-      name: d.name,
-      category: d.category,
-      modality: d.modality,
-      description: d.description,
-      modelKind: d.modelKind,
-      modelNotes: d.modelNotes,
-      inputSpec: d.inputSpec,
-      accuracy,
-      cvAuc
-    };
-  });
+  return diseases
+    .filter((d) => d.category !== "imaging" || imagingDiseasePassesGate(d.slug))
+    .map((d) => {
+      const { accuracy, cvAuc } = diseaseAccuracy(d);
+      return {
+        slug: d.slug,
+        name: d.name,
+        category: d.category,
+        modality: d.modality,
+        description: d.description,
+        modelKind: d.modelKind,
+        modelNotes: d.modelNotes,
+        inputSpec: d.inputSpec,
+        accuracy,
+        cvAuc
+      };
+    });
 }
 
 export function getDiseaseBySlug(slug: string): DiseaseConfig | undefined {

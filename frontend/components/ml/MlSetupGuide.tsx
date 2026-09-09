@@ -125,19 +125,19 @@ const SECTIONS: Section[] = [
         icon: "1",
         title: "Check if TB sklearn model exists",
         commands: ["ls data/tuberculosis/"],
-        note: "Look for tb2_sklearn_pipeline.joblib. If missing, the system falls back to the keyword lexicon model."
+        note: "Look for ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib. If missing, the system falls back to the keyword lexicon model."
       },
       {
         icon: "2",
         title: "Train the TB sklearn model (one-time)",
-        commands: ["npm run ml:train-tb"],
-        tip: "Uses the public TB symptom dataset from WHO + Indian literature. Saved to data/tuberculosis/tb2_sklearn_pipeline.joblib."
+        commands: ["npm run train:tb2-ml"],
+        tip: "Uses the public TB symptom dataset from WHO + Indian literature. Saved to ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib."
       },
       {
         icon: "3",
         title: "Start ML sidecar (optional — for live inference)",
-        commands: ["npm run ml:sidecar"],
-        note: "Starts a local Flask sidecar on port 5001. Only needed for real-time TB inference. The main server auto-detects it."
+        commands: ["docker compose up -d disease-ml imaging-ml"],
+        note: "Starts Flask sidecars on ports 8090 (disease) and 8091 (imaging). Only needed for live sklearn inference. The main server auto-detects them via DISEASE_ML_URL / IMAGING_ML_URL."
       }
     ]
   },
@@ -151,7 +151,7 @@ const SECTIONS: Section[] = [
       {
         icon: "1",
         title: "Download imaging models (free HuggingFace models)",
-        commands: ["npm run ml:download-imaging"],
+        commands: ["npm run train:imaging:download"],
         note: "Downloads microsoft/resnet-50 (pneumonia ViT) from HuggingFace. ~100MB. Requires HF_API_TOKEN in .env."
       },
       {

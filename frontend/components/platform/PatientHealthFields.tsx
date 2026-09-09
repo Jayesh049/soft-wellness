@@ -293,6 +293,38 @@ export function PatientHealthFields({
             </div>
           </div>
         </>
+      ) : medicalOnly ? (
+        <>
+          <ChipEditor
+            id={`${idPrefix}-conditions`}
+            label="Conditions"
+            chips={conditions}
+            onChange={(conditions) => onChange({ conditions })}
+            placeholder="Add condition"
+            emptyLabel="No conditions on file"
+          />
+          <ChipEditor
+            id={`${idPrefix}-allergies`}
+            label="Allergies"
+            chips={allergies}
+            onChange={(allergies) => onChange({ allergies })}
+            placeholder="Add allergy"
+            emptyLabel="No allergies on file"
+          />
+          <div className="phf-field">
+            <label className="phf-label" htmlFor={`${idPrefix}-meds`}>
+              Medications
+            </label>
+            <textarea
+              id={`${idPrefix}-meds`}
+              className="phf-textarea"
+              rows={2}
+              placeholder="Metformin 500mg"
+              value={value.medications ?? ""}
+              onChange={(e) => onChange({ medications: e.target.value })}
+            />
+          </div>
+        </>
       ) : (
         <>
           <div className="phf-summary">

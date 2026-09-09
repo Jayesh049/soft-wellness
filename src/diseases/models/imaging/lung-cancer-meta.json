@@ -1,30 +1,27 @@
 {
-  "diseaseSlug": "lung-cancer",
-  "displayName": "Lung cancer (chest X-ray)",
-  "trainedAt": "2026-05-29T06:20:10.745736+00:00",
-  "methodology": {
-    "features": "RGB histogram + gradient bins + 8x8 gray + stats (Pillow/numpy)",
-    "classifiers": [
-      "LogisticRegression",
-      "RandomForest"
-    ],
-    "selection": "best stratified CV ROC-AUC"
-  },
+  "slug": "lung-cancer",
+  "mode": "torch_transfer",
+  "backbone": "mobilenet_v3_small",
+  "valAuc": 1.0,
+  "nTrain": 1536,
+  "nVal": 384,
+  "artifact": "ml\\artifacts\\imaging\\lung-cancer\\model.torchscript",
+  "onnx": null,
+  "sourceFingerprintRisk": "bytes-signal",
+  "geometryOnlyAccuracy": 0.5,
+  "metadataOnlyAccuracy": 0.6271,
   "metrics": {
-    "cvAuc": 0.9398,
-    "cvFolds": 10,
-    "formulaKey": "hog_rf",
-    "testAccuracy": 1.0,
-    "testF1": 1.0,
-    "nSamples": 100,
-    "nPositive": 50,
-    "nNegative": 50,
-    "featureDim": 246,
-    "imageSize": 128
+    "testAccuracy": 0.9646,
+    "testPrecision": 1.0,
+    "testRecall": 0.9292,
+    "nSamples": 480,
+    "nPositive": 240,
+    "nNegative": 240,
+    "note": "held-out histopathology tiles (adenocarcinoma vs benign). Not chest CT."
   },
-  "artifactPath": "ml/artifacts/imaging/lung-cancer/pipeline.joblib",
-  "dataDirs": {
-    "positive": "data/imaging/lung-cancer/positive",
-    "negative": "data/imaging/lung-cancer/negative"
+  "disclaimer": "Educational triage signal only — not a clinical diagnosis. Trained on LC25000 lung histopathology, not chest CT.",
+  "positiveSubtypeMix": {
+    "lung_aca": 1200,
+    "lung_scc": 0
   }
 }

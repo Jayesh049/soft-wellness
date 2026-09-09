@@ -6,6 +6,9 @@
 
 import "./load-env-override.mjs";
 import { prisma } from "../src/lib/prisma.js";
+import { coordsFor } from "./hospital-geo.js";
+import { organsFromDoctor } from "../src/care/organSpecialties.js";
+import { contactsFor } from "./hospital-contacts.js";
 
 type DoctorInput = {
   name: string;
@@ -317,18 +320,84 @@ const DOCTORS: DoctorInput[] = [
   { name: "Dr. T. G. Satheesh Kumar", specialty: "Medical Oncology",   hospital: "Regional Cancer Centre",       city: "Thiruvananthapuram", state: "Kerala", yearsOfExperience: 25, rating: 4.8, reviewCount: 501, bio: "Haematological malignancies, stem cell transplantation, myeloma, lymphoma.", diseases: ["breast-cancer"] },
   { name: "Dr. Kaliamurthy Sivadas",  specialty: "Radiation Oncology", hospital: "Apollo Cancer Centre",         city: "Chennai",    state: "Tamil Nadu",     yearsOfExperience: 18, rating: 4.7, reviewCount: 378, bio: "Proton therapy, head and neck cancer radiation, salivary gland tumours.", diseases: ["lung-cancer", "breast-cancer"] },
   { name: "Dr. Vamshi Krishna Reddyof", specialty: "Medical Oncology", hospital: "NIMS",                        city: "Hyderabad",  state: "Telangana",     yearsOfExperience: 16, rating: 4.7, reviewCount: 334, bio: "Immuno-oncology, checkpoint inhibitors, CAR-T cell therapy, clinical trials.", diseases: ["lung-cancer"] },
-  { name: "Dr. Raju Pillarisetti",    specialty: "Surgical Oncology",  hospital: "Asian Institute of Oncology", city: "Mumbai",     state: "Maharashtra",   yearsOfExperience: 22, rating: 4.7, reviewCount: 401, bio: "Head and neck oncology surgery, oral cancer, neck dissection, reconstructive surgery.", diseases: ["lung-cancer", "skin-cancer"] }
+  { name: "Dr. Raju Pillarisetti",    specialty: "Surgical Oncology",  hospital: "Asian Institute of Oncology", city: "Mumbai",     state: "Maharashtra",   yearsOfExperience: 22, rating: 4.7, reviewCount: 401, bio: "Head and neck oncology surgery, oral cancer, neck dissection, reconstructive surgery.", diseases: ["lung-cancer", "skin-cancer"] },
 ];
 
-async function main() {
-  process.stdout.write(`[seed-doctors] Starting — ${DOCTORS.length} doctors to insert...\n`);
+const METRO_SITES: Array<{ hospital: string; city: string; state: string }> = [
+  { hospital: "Fortis Hospital Bannerghatta Road", city: "Bengaluru", state: "Karnataka" },
+  { hospital: "Apollo Hospitals Bannerghatta", city: "Bengaluru", state: "Karnataka" },
+  { hospital: "Sakra World Hospital", city: "Bengaluru", state: "Karnataka" },
+  { hospital: "St. John's Medical College Hospital", city: "Bengaluru", state: "Karnataka" },
+  { hospital: "Manipal Hospitals Whitefield", city: "Bengaluru", state: "Karnataka" },
+  { hospital: "Indraprastha Apollo Hospital", city: "New Delhi", state: "Delhi" },
+  { hospital: "Max Super Speciality Hospital Saket", city: "New Delhi", state: "Delhi" },
+  { hospital: "Fortis Memorial Research Institute", city: "Gurugram", state: "Haryana" },
+  { hospital: "Max Super Speciality Hospital Noida", city: "Noida", state: "Uttar Pradesh" },
+  { hospital: "Fortis Hospital Noida", city: "Noida", state: "Uttar Pradesh" },
+  { hospital: "Kokilaben Dhirubhai Ambani Hospital", city: "Mumbai", state: "Maharashtra" },
+  { hospital: "Bombay Hospital", city: "Mumbai", state: "Maharashtra" },
+  { hospital: "KEM Hospital", city: "Mumbai", state: "Maharashtra" },
+  { hospital: "Apollo Hospitals Greams Road", city: "Chennai", state: "Tamil Nadu" },
+  { hospital: "Sri Ramachandra Hospital", city: "Chennai", state: "Tamil Nadu" },
+  { hospital: "Yashoda Hospital Somajiguda", city: "Hyderabad", state: "Telangana" },
+  { hospital: "Apollo Hospitals Jubilee Hills", city: "Hyderabad", state: "Telangana" },
+  { hospital: "Ruby Hall Clinic", city: "Pune", state: "Maharashtra" },
+  { hospital: "Jehangir Hospital", city: "Pune", state: "Maharashtra" },
+];
 
-  // Clear existing doctors
+const ORGAN_ROLES: Array<{ specialty: string; diseases: string[]; bio: string }> = [
+  { specialty: "Hepatology", diseases: ["liver-disease"], bio: "Fatty liver, hepatitis, cirrhosis, and liver transplant follow-up." },
+  { specialty: "Gastroenterology", diseases: ["liver-disease"], bio: "Hepatobiliary clinics, endoscopy, and chronic liver disease." },
+  { specialty: "Endocrinology", diseases: ["diabetes", "thyroid"], bio: "Type 2 diabetes, thyroid disorders, and metabolic clinics." },
+  { specialty: "Cardiology", diseases: ["heart-disease"], bio: "Preventive cardiology, heart failure, and cardiac rehabilitation." },
+  { specialty: "Nephrology", diseases: ["kidney-disease"], bio: "CKD clinics, dialysis planning, and kidney transplant follow-up." },
+];
+
+const FIRST_NAMES = ["Asha", "Neel", "Ira", "Kabir", "Diya", "Rohan", "Meera", "Arjun", "Sana", "Vikram", "Leela", "Dev"];
+const LAST_NAMES = ["Reddy", "Nair", "Shah", "Iyer", "Khan", "Menon", "Joshi", "Das", "Pillai", "Kulkarni", "Bose", "Rao"];
+
+function metroDoctors(): DoctorInput[] {
+  const rows: DoctorInput[] = [];
+  let n = 0;
+  for (const site of METRO_SITES) {
+    for (const role of ORGAN_ROLES) {
+      const first = FIRST_NAMES[n % FIRST_NAMES.length]!;
+      const last = LAST_NAMES[Math.floor(n / FIRST_NAMES.length) % LAST_NAMES.length]!;
+      rows.push({
+        name: `Dr. ${first} ${last}`,
+        specialty: role.specialty,
+        hospital: site.hospital,
+        city: site.city,
+        state: site.state,
+        yearsOfExperience: 10 + (n % 18),
+        rating: Number((4.5 + ((n % 5) * 0.1)).toFixed(1)),
+        reviewCount: 160 + (n % 40) * 11,
+        bio: `${role.bio} Based at ${site.hospital}, ${site.city}.`,
+        diseases: [...role.diseases],
+      });
+      n++;
+    }
+  }
+  return rows;
+}
+
+async function main() {
+  const extra = metroDoctors();
+  const all = [...DOCTORS, ...extra];
+  process.stdout.write(`[seed-doctors] Starting — ${all.length} doctors to insert...\n`);
+
   const deleted = await prisma.medicalDoctor.deleteMany();
   process.stdout.write(`[seed-doctors] Cleared ${deleted.count} existing records\n`);
 
   let inserted = 0;
-  for (const d of DOCTORS) {
+  for (const d of all) {
+    const diseases =
+      d.specialty.toLowerCase().includes("endocrin") && !d.diseases.includes("thyroid")
+        ? [...d.diseases, "thyroid"]
+        : d.diseases;
+    const organs = organsFromDoctor({ specialty: d.specialty, diseases, bio: d.bio });
+    const geo = coordsFor(d.hospital, d.city);
+    const contacts = contactsFor(d.hospital, d.city);
     await prisma.medicalDoctor.create({
       data: {
         name: d.name,
@@ -343,12 +412,18 @@ async function main() {
         isVerified: true,
         isActive: true,
         bio: d.bio,
-        diseases: d.diseases
+        diseases,
+        organs,
+        lat: geo.lat,
+        lng: geo.lng,
+        phone: contacts.phone,
+        reception: contacts.reception,
+        email: contacts.email,
       }
     });
     inserted++;
     if (inserted % 50 === 0) {
-      process.stdout.write(`[seed-doctors] ${inserted}/${DOCTORS.length} inserted...\n`);
+      process.stdout.write(`[seed-doctors] ${inserted}/${all.length} inserted...\n`);
     }
   }
 

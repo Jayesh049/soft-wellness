@@ -1,0 +1,554 @@
+#!/usr/bin/env python3
+"""
+Transfer-learn a pretrained vision backbone per imaging disease slug.
+
+Fine-tunes a torchvision ImageNet backbone (default: mobilenet_v3_small) with
+augmentation, class weights, and early stopping on validation AUC. Exports
+TorchScript (+ optional ONNX) for ml/serve_imaging.
+
+CPU-first. On a machine without GPU this is slow — train one slug at a time.
+
+Usage:
+  pip install -r ml/requirements-imaging-torch.txt
+  python ml/scripts/train_imaging_transfer.py --slug pneumonia
+  python ml/scripts/train_imaging_transfer.py --slug pneumonia --epochs 12 --export-onnx
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+from imaging_common import IMAGE_EXTS, REPO, disease_dir, load_config
+from PIL import Image
+
+ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
+META_ROOT = REPO / "src" / "diseases" / "models" / "imaging"
+LIVE_STATUS_PATH = REPO / ".tools" / "imaging-task-status.json"
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+MIN_PER_CLASS = 8
+
+
+def _list_class(slug: str, label: str) -> list[Path]:
+    folder = disease_dir(slug, label)
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
+
+
+def _update_live_status(slug: str, **fields: object) -> None:
+    """Mirror training progress into .tools/imaging-task-status.json for --status/--watch."""
+    try:
+        data: dict = {}
+        if LIVE_STATUS_PATH.exists():
+            data = json.loads(LIVE_STATUS_PATH.read_text(encoding="utf-8"))
+        data.update(
+            {
+                "slug": slug,
+                "task_completed": False,
+                "phase": "training",
+                **fields,
+            }
+        )
+        LIVE_STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        LIVE_STATUS_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _split(paths: list[Path], val_frac: float, seed: int) -> tuple[list[Path], list[Path]]:
+    rng = random.Random(seed)
+    ordered = list(paths)
+    rng.shuffle(ordered)
+    n_val = max(1, int(len(ordered) * val_frac)) if len(ordered) > 4 else max(1, len(ordered) // 5)
+    n_val = min(n_val, len(ordered) - 1) if len(ordered) > 1 else 0
+    return ordered[n_val:], ordered[:n_val]
+
+
+class FolderDataset:
+    def __init__(self, items: list[tuple[Path, int]], size: int, train: bool):
+        self.items = items
+        self.size = size
+        self.train = train
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, idx: int):
+        import torch
+        from torchvision import transforms
+
+        path, y = self.items[idx]
+        img = Image.open(path).convert("RGB")
+        ops = [transforms.Resize((self.size, self.size))]
+        if self.train:
+            ops.extend(
+                [
+                    transforms.RandomHorizontalFlip(),
+                    transforms.RandomAffine(degrees=8, translate=(0.04, 0.04), scale=(0.92, 1.08)),
+                    transforms.ColorJitter(brightness=0.15, contrast=0.15),
+                ]
+            )
+        ops.extend(
+            [
+                transforms.ToTensor(),
+                transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
+            ]
+        )
+        tensor = transforms.Compose(ops)(img)
+        return tensor, torch.tensor(y, dtype=torch.float32)
+
+
+def _build_model(backbone: str, pretrained: bool):
+    import torch.nn as nn
+    from torchvision import models
+
+    name = backbone.lower()
+    if name == "resnet18":
+        weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+        model = models.resnet18(weights=weights)
+        in_f = model.fc.in_features
+        model.fc = nn.Linear(in_f, 1)
+        head_name = "fc"
+    elif name == "efficientnet_b0":
+        weights = models.EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
+        model = models.efficientnet_b0(weights=weights)
+        in_f = model.classifier[-1].in_features
+        model.classifier[-1] = nn.Linear(in_f, 1)
+        head_name = "classifier"
+    else:
+        weights = models.MobileNet_V3_Small_Weights.IMAGENET1K_V1 if pretrained else None
+        model = models.mobilenet_v3_small(weights=weights)
+        in_f = model.classifier[-1].in_features
+        model.classifier[-1] = nn.Linear(in_f, 1)
+        head_name = "classifier"
+    return model, head_name
+
+
+def _freeze_backbone(model, head_name: str, freeze: bool) -> None:
+    for name, param in model.named_parameters():
+        if freeze and not name.startswith(head_name):
+            param.requires_grad = False
+        else:
+            param.requires_grad = True
+
+
+def _roc_auc(y_true: np.ndarray, y_score: np.ndarray) -> float:
+    order = np.argsort(-y_score)
+    y = y_true[order]
+    pos = float((y == 1).sum())
+    neg = float((y == 0).sum())
+    if pos == 0 or neg == 0:
+        return 0.5
+    tp = 0.0
+    fp = 0.0
+    auc = 0.0
+    prev_fpr = 0.0
+    prev_tpr = 0.0
+    for label in y:
+        if label == 1:
+            tp += 1
+        else:
+            fp += 1
+        tpr = tp / pos
+        fpr = fp / neg
+        auc += (fpr - prev_fpr) * (tpr + prev_tpr) / 2
+        prev_fpr, prev_tpr = fpr, tpr
+    return float(auc)
+
+
+def _best_threshold(y_true: np.ndarray, y_score: np.ndarray) -> float:
+    """Pick the score cutoff that maximizes validation accuracy."""
+    if len(y_true) == 0:
+        return 0.5
+    best_t, best_acc = 0.5, -1.0
+    for t in np.linspace(0.05, 0.95, 91):
+        acc = float(((y_score >= t) == y_true).mean())
+        if acc > best_acc:
+            best_acc, best_t = acc, float(t)
+    return best_t
+
+
+def _checkpoint_path(slug: str) -> Path:
+    return ART_ROOT / slug / "train-checkpoint.pt"
+
+
+def _save_checkpoint(
+    path: Path,
+    *,
+    slug: str,
+    backbone: str,
+    model,
+    epoch: int,
+    total_epochs: int,
+    best_auc: float,
+    best_state: dict | None,
+    stale: int,
+    history: list[dict],
+    hyper: dict,
+) -> None:
+    import torch
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "slug": slug,
+            "backbone": backbone,
+            "epoch": epoch,
+            "total_epochs": total_epochs,
+            "model_state": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+            "best_auc": best_auc,
+            "best_state": best_state,
+            "stale": stale,
+            "history": history,
+            "hyper": hyper,
+        },
+        path,
+    )
+
+
+def train_one(
+    slug: str,
+    *,
+    backbone: str,
+    epochs: int,
+    batch_size: int,
+    lr: float,
+    image_size: int,
+    val_frac: float,
+    patience: int,
+    export_onnx: bool,
+    pretrained: bool,
+    resume: bool = False,
+) -> dict | None:
+    import torch
+    from torch.utils.data import DataLoader
+
+    cfg = load_config()
+    disease = next((d for d in cfg["diseases"] if d["slug"] == slug), None)
+    if not disease:
+        print(f"Unknown slug: {slug}", file=sys.stderr)
+        return None
+
+    pos = _list_class(slug, "positive")
+    neg = _list_class(slug, "negative")
+    print(f"\n[{slug}] transfer pos={len(pos)} neg={len(neg)} backbone={backbone}")
+    if len(pos) < MIN_PER_CLASS or len(neg) < MIN_PER_CLASS:
+        print(
+            f"  SKIP: need >={MIN_PER_CLASS} images per class. "
+            f"Run: python ml/scripts/download_imaging_datasets.py --slug {slug}",
+            file=sys.stderr,
+        )
+        return None
+
+    pos_tr, pos_va = _split(pos, val_frac, seed=42)
+    neg_tr, neg_va = _split(neg, val_frac, seed=43)
+    train_items = [(p, 1) for p in pos_tr] + [(p, 0) for p in neg_tr]
+    val_items = [(p, 1) for p in pos_va] + [(p, 0) for p in neg_va]
+    random.Random(7).shuffle(train_items)
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    n_pos = sum(1 for _, y in train_items if y == 1)
+    n_neg = len(train_items) - n_pos
+    pos_weight = torch.tensor([n_neg / max(n_pos, 1)], device=device)
+
+    train_loader = DataLoader(
+        FolderDataset(train_items, image_size, train=True),
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=0,
+    )
+    val_loader = DataLoader(
+        FolderDataset(val_items, image_size, train=False),
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=0,
+    )
+
+    model, head_name = _build_model(backbone, pretrained)
+    model.to(device)
+    criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+
+    print(
+        f"  device={device}  train={len(train_items)}  val={len(val_items)}  "
+        f"epochs={epochs}  patience={patience}",
+        flush=True,
+    )
+    ckpt_path = _checkpoint_path(slug)
+    hyper = {
+        "batch_size": batch_size,
+        "lr": lr,
+        "image_size": image_size,
+        "val_frac": val_frac,
+        "patience": patience,
+        "pretrained": pretrained,
+    }
+    start_epoch = 0
+    best_auc = -1.0
+    best_state = None
+    stale = 0
+    history: list[dict] = []
+
+    if resume and ckpt_path.exists():
+        import torch
+
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        if ckpt.get("slug") == slug and ckpt.get("backbone") == backbone:
+            model.load_state_dict(ckpt["model_state"])
+            start_epoch = int(ckpt["epoch"])
+            best_auc = float(ckpt["best_auc"])
+            best_state = ckpt.get("best_state")
+            stale = int(ckpt.get("stale", 0))
+            history = list(ckpt.get("history", []))
+            print(f"  resumed from epoch {start_epoch}/{epochs}  best_val_auc={best_auc:.3f}", flush=True)
+        else:
+            print("  checkpoint backbone/slug mismatch — starting fresh", flush=True)
+
+    _update_live_status(
+        slug,
+        epoch=start_epoch,
+        total_epochs=epochs,
+        val_acc=history[-1]["valAcc"] if history else None,
+        val_auc=history[-1]["valAuc"] if history else None,
+        best_val_auc=round(best_auc, 4) if best_auc >= 0 else None,
+        message=(
+            f"resumed at epoch {start_epoch}/{epochs}"
+            if start_epoch
+            else "starting first epoch (large datasets can take several minutes before epoch 1 prints)"
+        ),
+    )
+
+    def run_epoch(loader, train: bool, *, epoch_label: str = "") -> tuple[float, np.ndarray, np.ndarray]:
+        model.train(train)
+        losses: list[float] = []
+        ys: list[float] = []
+        ps: list[float] = []
+        n_batches = len(loader)
+        for bi, (xb, yb) in enumerate(loader, start=1):
+            xb = xb.to(device)
+            yb = yb.to(device)
+            if train:
+                opt.zero_grad()
+            logits = model(xb).flatten()
+            loss = criterion(logits, yb)
+            if train:
+                loss.backward()
+                opt.step()
+            losses.append(float(loss.item()))
+            ys.extend(yb.detach().cpu().numpy().tolist())
+            ps.extend(torch.sigmoid(logits).detach().cpu().numpy().tolist())
+            if train and n_batches >= 10 and (bi == 1 or bi % max(1, n_batches // 10) == 0 or bi == n_batches):
+                pct = bi * 100 // n_batches
+                print(f"    {epoch_label} batch {bi}/{n_batches} ({pct}%)", flush=True)
+        return float(np.mean(losses) if losses else 0.0), np.array(ys), np.array(ps)
+
+    # Head-only warmup, then unfreeze.
+    phases = [(min(2, epochs), True), (max(0, epochs - 2), False)] if epochs > 2 else [(epochs, False)]
+    epoch_i = 0
+    for phase_epochs, freeze in phases:
+        _freeze_backbone(model, head_name, freeze)
+        opt = torch.optim.AdamW(
+            (p for p in model.parameters() if p.requires_grad),
+            lr=lr if freeze else lr / 5,
+            weight_decay=1e-4,
+        )
+        for _ in range(phase_epochs):
+            epoch_i += 1
+            if epoch_i <= start_epoch:
+                continue
+            ep_label = f"epoch {epoch_i:02d}/{epochs}"
+            tr_loss, _, _ = run_epoch(train_loader, True, epoch_label=ep_label)
+            va_loss, y_true, y_score = run_epoch(val_loader, False)
+            auc = _roc_auc(y_true, y_score)
+            acc = float(((y_score >= 0.5) == y_true).mean()) if len(y_true) else 0.0
+            history.append(
+                {
+                    "epoch": epoch_i,
+                    "trainLoss": round(tr_loss, 4),
+                    "valLoss": round(va_loss, 4),
+                    "valAuc": round(auc, 4),
+                    "valAcc": round(acc, 4),
+                    "frozen": freeze,
+                }
+            )
+            print(
+                f"  epoch {epoch_i:02d}/{epochs}  loss={tr_loss:.3f}/{va_loss:.3f}  "
+                f"val_auc={auc:.3f}  val_acc={acc*100:.1f}%  frozen={freeze}",
+                flush=True,
+            )
+            if auc > best_auc + 1e-4:
+                best_auc = auc
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                stale = 0
+            else:
+                stale += 1
+                if stale >= patience:
+                    print(f"  early stop at epoch {epoch_i} (best val AUC {best_auc:.3f})", flush=True)
+                    break
+            _update_live_status(
+                slug,
+                epoch=epoch_i,
+                total_epochs=epochs,
+                val_acc=round(acc, 4),
+                val_auc=round(auc, 4),
+                best_val_auc=round(best_auc, 4),
+                message=f"epoch {epoch_i}/{epochs}  val_acc={acc*100:.1f}%",
+            )
+            _save_checkpoint(
+                ckpt_path,
+                slug=slug,
+                backbone=backbone,
+                model=model,
+                epoch=epoch_i,
+                total_epochs=epochs,
+                best_auc=best_auc,
+                best_state=best_state,
+                stale=stale,
+                history=history,
+                hyper=hyper,
+            )
+        if stale >= patience:
+            break
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
+    model.eval()
+
+    _, val_y, val_score = run_epoch(val_loader, False)
+    threshold = _best_threshold(val_y, val_score)
+    val_acc_tuned = float(((val_score >= threshold) == val_y).mean()) if len(val_y) else 0.0
+    print(f"  val threshold={threshold:.3f}  tuned_acc={val_acc_tuned*100:.1f}%", flush=True)
+
+    model.to("cpu")
+
+    art = ART_ROOT / slug
+    art.mkdir(parents=True, exist_ok=True)
+    META_ROOT.mkdir(parents=True, exist_ok=True)
+
+    scripted = torch.jit.script(model)
+    ts_path = art / "model.torchscript"
+    scripted.save(str(ts_path))
+
+    onnx_path = None
+    if export_onnx:
+        try:
+            dummy = torch.zeros(1, 3, image_size, image_size)
+            onnx_path = art / "model.onnx"
+            torch.onnx.export(
+                model,
+                dummy,
+                str(onnx_path),
+                input_names=["image"],
+                output_names=["logits"],
+                dynamo=False,
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"  ONNX export skipped: {exc}", file=sys.stderr)
+            onnx_path = None
+
+    held_out = {
+        "valAuc": round(float(best_auc), 4),
+        "samples": {"train": len(train_items), "val": len(val_items)},
+        "note": "validation split of training tree — run eval_imaging.py --test-root for source-held-out",
+    }
+    # Record whether the training classes were separable from image metadata alone.
+    # ml/serve_imaging refuses to serve a model flagged "suspect", because its accuracy
+    # reflects which source archive an image came from rather than the pathology.
+    try:
+        from check_shortcut_leakage import check as leakage_check
+
+        leak = leakage_check(slug, REPO / "data" / "imaging", limit=2000)
+    except Exception as e:  # noqa: BLE001
+        leak = {"status": "unchecked", "error": f"{type(e).__name__}: {e}"}
+    if leak.get("status") == "suspect":
+        print(
+            f"  WARNING: classes are {leak['metadataOnlyAccuracy']*100:.1f}% separable from "
+            f"image metadata alone (majority {leak['majorityClassRate']*100:.1f}%). "
+            "This model will not be served; retrain on a single-source dataset."
+        )
+
+    torch_meta = {
+        "slug": slug,
+        "backbone": backbone,
+        "imageSize": image_size,
+        "mean": list(IMAGENET_MEAN),
+        "std": list(IMAGENET_STD),
+        "threshold": round(threshold, 4),
+        "positiveLabel": disease.get("positiveLabel", "positive"),
+        "negativeLabel": disease.get("negativeLabel", "negative"),
+        "heldOut": held_out,
+        "sourceFingerprintRisk": leak.get("status"),
+        "metadataOnlyAccuracy": leak.get("metadataOnlyAccuracy"),
+        "trainedAt": datetime.now(timezone.utc).isoformat(),
+        "history": history,
+        "pretrained": pretrained,
+    }
+    (art / "torch-meta.json").write_text(json.dumps(torch_meta, indent=2), encoding="utf-8")
+    if ckpt_path.exists():
+        ckpt_path.unlink()
+
+    summary = {
+        "slug": slug,
+        "mode": "torch_transfer",
+        "backbone": backbone,
+        "valAuc": held_out["valAuc"],
+        "nTrain": len(train_items),
+        "nVal": len(val_items),
+        "artifact": str(ts_path.relative_to(REPO)),
+        "onnx": str(onnx_path.relative_to(REPO)) if onnx_path else None,
+        "sourceFingerprintRisk": leak.get("status"),
+        "metadataOnlyAccuracy": leak.get("metadataOnlyAccuracy"),
+        "disclaimer": "Educational triage signal only — not a clinical diagnosis.",
+    }
+    (META_ROOT / f"{slug}-meta.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"  wrote {ts_path}  val_auc={best_auc:.3f}")
+    return summary
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--slug", default="")
+    ap.add_argument("--backbone", default="mobilenet_v3_small")
+    ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--image-size", type=int, default=224)
+    ap.add_argument("--val-frac", type=float, default=0.2)
+    ap.add_argument("--patience", type=int, default=3)
+    ap.add_argument("--export-onnx", action="store_true")
+    ap.add_argument("--no-pretrained", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="Continue from train-checkpoint.pt if present")
+    args = ap.parse_args()
+
+    cfg = load_config()
+    slugs = [args.slug] if args.slug else [d["slug"] for d in cfg["diseases"]]
+    rows = []
+    for slug in slugs:
+        row = train_one(
+            slug,
+            backbone=args.backbone,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            lr=args.lr,
+            image_size=args.image_size,
+            val_frac=args.val_frac,
+            patience=args.patience,
+            export_onnx=args.export_onnx,
+            pretrained=not args.no_pretrained,
+            resume=args.resume,
+        )
+        if row:
+            rows.append(row)
+    if not rows:
+        print("No models trained.", file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps({"ok": True, "models": rows}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

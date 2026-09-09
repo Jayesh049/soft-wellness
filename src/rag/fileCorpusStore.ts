@@ -133,9 +133,17 @@ function loadSource(sourceId: string): LoadedSource | null {
 }
 
 /** Cosine-scan every file-store source; returns hits sorted desc by score. */
-export function scanFileCorpus(queryVec: number[], topK = 8): FileCorpusHit[] {
+/**
+ * Rank chunks against a query vector.
+ * `onlySources` restricts the scan to specific books — used to give a
+ * priority text (e.g. Vagbhata) its own shot at the top-k instead of being
+ * crowded out by the whole corpus.
+ */
+export function scanFileCorpus(queryVec: number[], topK = 8, onlySources?: string[]): FileCorpusHit[] {
+  const allow = onlySources && onlySources.length ? new Set(onlySources) : null;
   const hits: FileCorpusHit[] = [];
   for (const { sourceId } of listFileSources()) {
+    if (allow && !allow.has(sourceId)) continue;
     const src = loadSource(sourceId);
     if (!src || src.dims !== queryVec.length) continue;
     const n = Math.min(src.chunks.length, Math.floor(src.embeddings.length / src.dims));

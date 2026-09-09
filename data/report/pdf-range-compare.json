@@ -1,0 +1,1314 @@
+{
+  "comparedAt": "2026-07-26T14:40:59.374Z",
+  "pdfs": [
+    "report.pdf",
+    "[patient].pdf",
+    "[patient], [patient].pdf"
+  ],
+  "totalRows": 120,
+  "mismatchCount": 3,
+  "mismatches": [
+    {
+      "key": "hba1c",
+      "count": 2,
+      "samples": [
+        {
+          "pdf": "report.pdf",
+          "testName": "(HbA1c)",
+          "refText": "5.2 % 4 - 5.6",
+          "refLow": 4,
+          "refHigh": 5.6,
+          "kbNormal": "<5.7 %",
+          "mismatch": "PDF 5.2 % 4 - 5.6 vs KB <5.7 %"
+        },
+        {
+          "pdf": "report.pdf",
+          "testName": "Glycosylated Hemoglobin (HbA1c)",
+          "refText": "5.2 \t% \t4 - 5.6 \tHPLC (NGSP certified)",
+          "refLow": 4,
+          "refHigh": 5.6,
+          "kbNormal": "<5.7 %",
+          "mismatch": "PDF 5.2 \t% \t4 - 5.6 \tHPLC (NGSP certified) vs KB <5.7 %"
+        }
+      ]
+    },
+    {
+      "key": "folate",
+      "count": 1,
+      "samples": [
+        {
+          "pdf": "report.pdf",
+          "testName": "Vitamin B9 (Folic Acid)",
+          "refText": "8.81 \tng/ml \t0.35-3.37 Deficient",
+          "refLow": 0.35,
+          "refHigh": 3.37,
+          "kbNormal": ">5.38 ng/mL",
+          "mismatch": "PDF 8.81 \tng/ml \t0.35-3.37 Deficient vs KB >5.38 ng/mL"
+        }
+      ]
+    }
+  ],
+  "allRows": [
+    {
+      "pdf": "report.pdf",
+      "testName": "Hemoglobin",
+      "value": 12.3,
+      "unit": "g/dL",
+      "refText": "12.3 g/dL 13.0 - 17.0",
+      "refLow": 13,
+      "refHigh": 17,
+      "elementKey": "hemoglobin",
+      "kbNormal": "13–17 g/dL",
+      "kbLow": 13,
+      "kbHigh": 17
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "RBC",
+      "value": 4.59,
+      "unit": "10^6",
+      "refText": "4.59 10^6/cu.mm 4.5 - 5.5",
+      "refLow": 4.5,
+      "refHigh": 5.5,
+      "elementKey": "rbc",
+      "kbNormal": "4.5–5.5 10^6/µL",
+      "kbLow": 4.5,
+      "kbHigh": 5.5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "HCT",
+      "value": 37.3,
+      "unit": "%",
+      "refText": "37.3 % 40 - 50",
+      "refLow": 40,
+      "refHigh": 50,
+      "elementKey": "hematocrit",
+      "kbNormal": "40–50 %",
+      "kbLow": 40,
+      "kbHigh": 50
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "MCV",
+      "value": 81.4,
+      "unit": "fL",
+      "refText": "81.4 fL 83 - 101",
+      "refLow": 83,
+      "refHigh": 101,
+      "elementKey": "mcv",
+      "kbNormal": "83–101 fL",
+      "kbLow": 83,
+      "kbHigh": 101
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "MCH",
+      "value": 26.8,
+      "unit": "pg",
+      "refText": "26.8 pg 27 - 32",
+      "refLow": 27,
+      "refHigh": 32,
+      "elementKey": "mch",
+      "kbNormal": "27–32 pg",
+      "kbLow": 27,
+      "kbHigh": 32
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "RDW-CV",
+      "value": 16.4,
+      "unit": "%",
+      "refText": "16.4 % 11.5 - 14",
+      "refLow": 11.5,
+      "refHigh": 14,
+      "elementKey": "rdw-cv",
+      "kbNormal": "11.5–14 %",
+      "kbLow": 11.5,
+      "kbHigh": 14
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Total Leucocyte Count",
+      "value": 8.01,
+      "unit": "10^3",
+      "refText": "8.01 10^3/ÂμL 4 - 10",
+      "refLow": 4,
+      "refHigh": 10,
+      "elementKey": "wbc",
+      "kbNormal": "4–10 10^3/µL",
+      "kbLow": 4,
+      "kbHigh": 10
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Neutrophils",
+      "value": 52.6,
+      "unit": "%",
+      "refText": "52.6 % 40 - 80",
+      "refLow": 40,
+      "refHigh": 80,
+      "elementKey": "neutrophils",
+      "kbNormal": "40–80 %",
+      "kbLow": 40,
+      "kbHigh": 80
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Lymphocytes",
+      "value": 37.5,
+      "unit": "%",
+      "refText": "37.5 % 20 - 40",
+      "refLow": 20,
+      "refHigh": 40,
+      "elementKey": "lymphocytes",
+      "kbNormal": "20–40 %",
+      "kbLow": 20,
+      "kbHigh": 40
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Monocytes",
+      "value": 8.4,
+      "unit": "%",
+      "refText": "8.4 % 2 - 10",
+      "refLow": 2,
+      "refHigh": 10,
+      "elementKey": "monocytes",
+      "kbNormal": "2–10 %",
+      "kbLow": 2,
+      "kbHigh": 10
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Eosinophils",
+      "value": 1.3,
+      "unit": "%",
+      "refText": "1.3 % 1 - 6",
+      "refLow": 1,
+      "refHigh": 6,
+      "elementKey": "eosinophils",
+      "kbNormal": "1–6 %",
+      "kbLow": 1,
+      "kbHigh": 6
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Basophils",
+      "value": 0.2,
+      "unit": "%",
+      "refText": "0.2 % 0 - 2",
+      "refLow": 0,
+      "refHigh": 2,
+      "elementKey": "basophils",
+      "kbNormal": "0–2 %",
+      "kbLow": 0,
+      "kbHigh": 2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Platelet Count",
+      "value": 274,
+      "unit": "10^3",
+      "refText": "274 10^3/ÂμL 150 - 410",
+      "refLow": 150,
+      "refHigh": 410,
+      "elementKey": "platelets",
+      "kbNormal": "150–410 10^3/µL",
+      "kbLow": 150,
+      "kbHigh": 410
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "PDW",
+      "value": 18.4,
+      "unit": "fL",
+      "refText": "18.4 fL 9 - 17",
+      "refLow": 9,
+      "refHigh": 17
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Rate",
+      "value": 2,
+      "unit": "mm/hr",
+      "refText": "2 mm/hr 0 - 10",
+      "refLow": 0,
+      "refHigh": 10
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(Quantitative)",
+      "value": 0.5,
+      "unit": "mg/L",
+      "refText": "<0.5 mg/L 0 - 3.3",
+      "refLow": 0,
+      "refHigh": 3.3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Iron Serum",
+      "value": 65,
+      "unit": "μg/dL",
+      "refText": "65 Âμg/dL 65 - 175",
+      "refLow": 65,
+      "refHigh": 175,
+      "elementKey": "iron-serum",
+      "kbNormal": "65–175 µg/dL",
+      "kbLow": 65,
+      "kbHigh": 175
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(TIBC)",
+      "value": 295.3,
+      "unit": "μg/dL",
+      "refText": "295.3 Âμg/dL 250 - 460",
+      "refLow": 250,
+      "refHigh": 460,
+      "elementKey": "tibc",
+      "kbNormal": "250–460 µg/dL",
+      "kbLow": 250,
+      "kbHigh": 460
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(HbA1c)",
+      "value": 5.2,
+      "unit": "%",
+      "refText": "5.2 % 4 - 5.6",
+      "refLow": 4,
+      "refHigh": 5.6,
+      "elementKey": "hba1c",
+      "kbNormal": "<5.7 %",
+      "kbHigh": 5.7,
+      "mismatch": "PDF 5.2 % 4 - 5.6 vs KB <5.7 %"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Glucose - Fasting",
+      "value": 88,
+      "unit": "mg/dL",
+      "refText": "88 mg/dL 70 - 99",
+      "refLow": 70,
+      "refHigh": 99,
+      "elementKey": "fasting-glucose",
+      "kbNormal": "70–100 mg/dL",
+      "kbLow": 70,
+      "kbHigh": 100
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Creatinine",
+      "value": 0.77,
+      "unit": "mg/dL",
+      "refText": "0.77 mg/dL 0.7 - 1.3",
+      "refLow": 0.7,
+      "refHigh": 1.3,
+      "elementKey": "creatinine",
+      "kbNormal": "0.7–1.3 mg/dL",
+      "kbLow": 0.7,
+      "kbHigh": 1.3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Uric Acid",
+      "value": 6.2,
+      "unit": "mg/dL",
+      "refText": "6.2 mg/dL 3.5 - 7.2",
+      "refLow": 3.5,
+      "refHigh": 7.2,
+      "elementKey": "uric-acid",
+      "kbNormal": "3.5–7.2 mg/dL",
+      "kbLow": 3.5,
+      "kbHigh": 7.2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Sodium",
+      "value": 136,
+      "unit": "mEq/L",
+      "refText": "136 mEq/L 136 - 145",
+      "refLow": 136,
+      "refHigh": 145,
+      "elementKey": "sodium",
+      "kbNormal": "136–145 mEq/L",
+      "kbLow": 136,
+      "kbHigh": 145
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Potassium",
+      "value": 4.96,
+      "unit": "mEq/L",
+      "refText": "4.96 mEq/L 3.5 - 5.1",
+      "refLow": 3.5,
+      "refHigh": 5.1,
+      "elementKey": "potassium",
+      "kbNormal": "3.5–5.1 mEq/L",
+      "kbLow": 3.5,
+      "kbHigh": 5.1
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Cholesterol - Total",
+      "value": 181,
+      "unit": "mg/dL",
+      "refText": "181 mg/dL <= 199.9",
+      "refHigh": 199.9,
+      "elementKey": "total-cholesterol",
+      "kbNormal": "<200 mg/dL",
+      "kbHigh": 200
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Triglycerides",
+      "value": 111,
+      "unit": "mg/dL",
+      "refText": "111 mg/dL <= 149.9",
+      "refHigh": 149.9,
+      "elementKey": "triglycerides",
+      "kbNormal": "<150 mg/dL",
+      "kbHigh": 150
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Cholesterol - HDL",
+      "value": 55,
+      "unit": "mg/dL",
+      "refText": "55 mg/dL >= 39.9",
+      "refLow": 39.9,
+      "elementKey": "hdl",
+      "kbNormal": ">40 mg/dL",
+      "kbLow": 40
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Cholesterol - LDL",
+      "value": 104,
+      "unit": "mg/dl",
+      "refText": "104 mg/dl <= 99.9",
+      "refHigh": 99.9,
+      "elementKey": "ldl",
+      "kbNormal": "<100 mg/dL",
+      "kbHigh": 100
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Non HDL Cholesterol",
+      "value": 126,
+      "unit": "mg/dL",
+      "refText": "126 mg/dL <= 129.9",
+      "refHigh": 129.9
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Bilirubin - Total",
+      "value": 0.86,
+      "unit": "mg/dL",
+      "refText": "0.86 mg/dL 0.3 - 1.2",
+      "refLow": 0.3,
+      "refHigh": 1.2,
+      "elementKey": "bilirubin",
+      "kbNormal": "0.3–1.2 mg/dL",
+      "kbLow": 0.3,
+      "kbHigh": 1.2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Protein, Total",
+      "value": 7.6,
+      "unit": "g/dL",
+      "refText": "7.60 g/dL 5.7 - 8.2",
+      "refLow": 5.7,
+      "refHigh": 8.2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Albumin",
+      "value": 4.84,
+      "unit": "g/dL",
+      "refText": "4.84 g/dL 3.2 - 4.8",
+      "refLow": 3.2,
+      "refHigh": 4.8,
+      "elementKey": "albumin",
+      "kbNormal": "3.2–4.8 g/dL",
+      "kbLow": 3.2,
+      "kbHigh": 4.8
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(SGOT)",
+      "value": 23,
+      "unit": "U/L",
+      "refText": "23 U/L 0 - 33.9",
+      "refLow": 0,
+      "refHigh": 33.9,
+      "elementKey": "ast",
+      "kbNormal": "0–34 U/L",
+      "kbLow": 0,
+      "kbHigh": 34
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(SGPT)",
+      "value": 21,
+      "unit": "U/L",
+      "refText": "21 U/L 10 - 49",
+      "refLow": 10,
+      "refHigh": 49,
+      "elementKey": "alt",
+      "kbNormal": "10–49 U/L",
+      "kbLow": 10,
+      "kbHigh": 49
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Alkaline Phosphatase",
+      "value": 107,
+      "unit": "U/L",
+      "refText": "107 U/L 46 - 116",
+      "refLow": 46,
+      "refHigh": 116,
+      "elementKey": "alp",
+      "kbNormal": "46–116 U/L",
+      "kbLow": 46,
+      "kbHigh": 116
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Glutamyltransferase (GGT)",
+      "value": 14,
+      "unit": "U/L",
+      "refText": "14 U/L 0 - 72.9",
+      "refLow": 0,
+      "refHigh": 72.9,
+      "elementKey": "ggt",
+      "kbNormal": "0–73 U/L",
+      "kbLow": 0,
+      "kbHigh": 73
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Specific gravity",
+      "value": 1.011,
+      "refText": "1.011 1.000 - 1.030",
+      "refLow": 1,
+      "refHigh": 1.03
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "pH",
+      "value": 6,
+      "refText": "6.0 5 - 8",
+      "refLow": 5,
+      "refHigh": 8
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Pus cells",
+      "value": 10.8,
+      "unit": "/hpf",
+      "refText": "10.80 /hpf 0 - 5",
+      "refLow": 0,
+      "refHigh": 5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Red blood cell",
+      "value": 2,
+      "unit": "/hpf",
+      "refText": "2.00 /hpf 0 - 2",
+      "refLow": 0,
+      "refHigh": 2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Calcium",
+      "value": 9.5,
+      "unit": "mg/dL",
+      "refText": "9.5 mg/dL 8.7 - 10.4",
+      "refLow": 8.7,
+      "refHigh": 10.4,
+      "elementKey": "calcium",
+      "kbNormal": "8.7–10.4 mg/dL",
+      "kbLow": 8.7,
+      "kbHigh": 10.4
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Vitamin D (25-OH)",
+      "value": 4.2,
+      "unit": "ng/ml",
+      "refText": "<4.20 ng/ml 30 - 100",
+      "refLow": 30,
+      "refHigh": 100,
+      "elementKey": "vitamin-d",
+      "kbNormal": "30–100 ng/mL",
+      "kbLow": 30,
+      "kbHigh": 100
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Vitamin B12",
+      "value": 207,
+      "unit": "pg/ml",
+      "refText": "207.0 pg/ml 211 - 911",
+      "refLow": 211,
+      "refHigh": 911,
+      "elementKey": "vitamin-b12",
+      "kbNormal": "211–911 pg/mL",
+      "kbLow": 211,
+      "kbHigh": 911
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Vitamin B9",
+      "value": 8.81,
+      "unit": "ng/ml",
+      "refText": "8.81 ng/ml >= 5.38",
+      "refLow": 5.38,
+      "elementKey": "folate",
+      "kbNormal": ">5.38 ng/mL",
+      "kbLow": 5.38
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "T3, Total",
+      "value": 1.05,
+      "unit": "ng/mL",
+      "refText": "1.05 ng/mL 0.60 - 1.81",
+      "refLow": 0.6,
+      "refHigh": 1.81,
+      "elementKey": "t3",
+      "kbNormal": "0.6–1.81 ng/mL",
+      "kbLow": 0.6,
+      "kbHigh": 1.81
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "T4, Total",
+      "value": 6.9,
+      "unit": "μg/dl",
+      "refText": "6.9 Âμg/dl 4.5 - 12.6",
+      "refLow": 4.5,
+      "refHigh": 12.6,
+      "elementKey": "t4",
+      "kbNormal": "4.5–12.6 µg/dL",
+      "kbLow": 4.5,
+      "kbHigh": 12.6
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Hormone - Ultra Sensitive",
+      "value": 2.954,
+      "unit": "uIU/ml",
+      "refText": "2.954 uIU/ml 0.55 - 4.78",
+      "refLow": 0.55,
+      "refHigh": 4.78
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Quantitative",
+      "value": 3.5,
+      "unit": "IU/mL",
+      "refText": "<3.5 IU/mL 0 - 13.9",
+      "refLow": 0,
+      "refHigh": 13.9
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Testosterone, total",
+      "value": 742.09,
+      "unit": "ng/dL",
+      "refText": "742.09 ng/dL 240.24 - 870.68",
+      "refLow": 240.24,
+      "refHigh": 870.68,
+      "elementKey": "testosterone",
+      "kbNormal": "240.24–870.68 ng/dL",
+      "kbLow": 240.24,
+      "kbHigh": 870.68
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "MCHC",
+      "value": 32.9,
+      "unit": "g/dL",
+      "refText": "32.9 \tg/dL \t31.5 - 34.5 \tCalculated",
+      "refLow": 31.5,
+      "refHigh": 34.5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Total Leucocyte Count",
+      "value": 8.01,
+      "unit": "10^3/μL",
+      "refText": "8.01 \t10^3/μL \t4 - 10 \tImpedance",
+      "refLow": 4,
+      "refHigh": 10,
+      "elementKey": "wbc",
+      "kbNormal": "4–10 10^3/µL",
+      "kbLow": 4,
+      "kbHigh": 10
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Absolute Neutrophil Count",
+      "value": 4.21,
+      "unit": "10^3/μL",
+      "refText": "4.21 \t10^3/μL \t2 - 7 \tCalculated",
+      "refLow": 2,
+      "refHigh": 7,
+      "elementKey": "absolute-neutrophils",
+      "kbNormal": "2–7 10^3/µL",
+      "kbLow": 2,
+      "kbHigh": 7
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Absolute Lymphocyte Count",
+      "value": 3,
+      "unit": "10^3/μL",
+      "refText": "3 \t10^3/μL \t1-3 \tCalculated",
+      "refLow": 1,
+      "refHigh": 3,
+      "elementKey": "absolute-lymphocytes",
+      "kbNormal": "1–3 10^3/µL",
+      "kbLow": 1,
+      "kbHigh": 3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Absolute Monocyte Count",
+      "value": 0.67,
+      "unit": "10^3/μL",
+      "refText": "0.67 \t10^3/μL \t0.2 - 1 \tCalculated",
+      "refLow": 0.2,
+      "refHigh": 1,
+      "elementKey": "absolute-monocytes",
+      "kbNormal": "0.2–1 10^3/µL",
+      "kbLow": 0.2,
+      "kbHigh": 1
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Absolute Eosinophil Count",
+      "value": 0.1,
+      "unit": "10^3/μL",
+      "refText": "0.1 \t10^3/μL \t0.02 - 0.5 \tCalculated",
+      "refLow": 0.02,
+      "refHigh": 0.5,
+      "elementKey": "absolute-eosinophils",
+      "kbNormal": "0.02–0.5 10^3/µL",
+      "kbLow": 0.02,
+      "kbHigh": 0.5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Absolute Basophil Count",
+      "value": 0.02,
+      "unit": "10^3/μL",
+      "refText": "0.02 \t10^3/μL \t0.02-0.1 \tCalculated",
+      "refLow": 0.02,
+      "refHigh": 0.1,
+      "elementKey": "absolute-basophils",
+      "kbNormal": "0.02–0.1 10^3/µL",
+      "kbLow": 0.02,
+      "kbHigh": 0.1
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Platelet Count",
+      "value": 274,
+      "unit": "10^3/μL",
+      "refText": "274 \t10^3/μL \t150-410 \tImpedance/Microscopy",
+      "refLow": 150,
+      "refHigh": 410,
+      "elementKey": "platelets",
+      "kbNormal": "150–410 10^3/µL",
+      "kbLow": 150,
+      "kbHigh": 410
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "MPV",
+      "value": 9.4,
+      "unit": "fL",
+      "refText": "9.4 \tfL \t6.5 - 12 \tCalculated",
+      "refLow": 6.5,
+      "refHigh": 12
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Erythrocyte Sedimentation Rate",
+      "value": 2,
+      "unit": "mm/hr",
+      "refText": "2 \tmm/hr \t0-10 \tCapillary Photometry",
+      "refLow": 0,
+      "refHigh": 10,
+      "elementKey": "esr",
+      "kbNormal": "0–10 mm/hr",
+      "kbLow": 0,
+      "kbHigh": 10
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Glycosylated Hemoglobin (HbA1c)",
+      "value": 5.2,
+      "unit": "%",
+      "refText": "5.2 \t% \t4 - 5.6 \tHPLC (NGSP certified)",
+      "refLow": 4,
+      "refHigh": 5.6,
+      "elementKey": "hba1c",
+      "kbNormal": "<5.7 %",
+      "kbHigh": 5.7,
+      "mismatch": "PDF 5.2 \t% \t4 - 5.6 \tHPLC (NGSP certified) vs KB <5.7 %"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Estimated average glucose (eAG)",
+      "value": 102.54,
+      "unit": "mg/dL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Fasting Plasma Glucose (mg/dL)",
+      "value": 2,
+      "unit": "mg/dL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "100 to",
+      "value": 125,
+      "refText": "125 \t140 to 199 \tPre-Diabetes (IGT)",
+      "refLow": 140,
+      "refHigh": 199
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "have it yet. A level of",
+      "value": 126,
+      "unit": "mg/dL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "glucose level of",
+      "value": 200,
+      "unit": "mg/dL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "2 Hours after meal Less than",
+      "value": 180,
+      "unit": "mg/dL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "HbA1c Less than",
+      "value": 7,
+      "unit": "%",
+      "elementKey": "hba1c",
+      "kbNormal": "<5.7 %",
+      "kbHigh": 5.7
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Cholesterol- VLDL",
+      "value": 22,
+      "unit": "mg/dl",
+      "refText": "22 \tmg/dl \t<30 \tCalculated",
+      "refHigh": 30
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Cholesterol : HDL Cholesterol",
+      "value": 3.3,
+      "unit": "Ratio",
+      "refText": "3.3 \tRatio \tDesirable : 3.5-4.5",
+      "refLow": 3.5,
+      "refHigh": 4.5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "LDL : HDL Cholesterol",
+      "value": 1.87,
+      "unit": "Ratio",
+      "refText": "1.87 \tRatio \tDesirable : 2.5-3.0",
+      "refLow": 2.5,
+      "refHigh": 3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "factor; seen in almost two-third of Indians. Values above",
+      "value": 60,
+      "unit": "mg/dl"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Low-risk group",
+      "value": 100,
+      "refText": "<100 \t<130 \t<90",
+      "refHigh": 100
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Moderate-risk group",
+      "value": 100,
+      "refText": "<100",
+      "refHigh": 100
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "High-risk group",
+      "value": 70,
+      "refText": "<70 \t<100 \t<80",
+      "refHigh": 70
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Very high-risk group",
+      "value": 50,
+      "refText": "<50 \t<80 \t<65",
+      "refHigh": 50
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Extreme-risk group- category A",
+      "value": 50,
+      "refText": "<50",
+      "refHigh": 50
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "(optional ≤60)",
+      "value": 65,
+      "refText": "<65",
+      "refHigh": 65
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Extreme-risk group- category B ≤30 ≤60",
+      "value": 50,
+      "refText": "<50",
+      "refHigh": 50
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Extreme-risk group- category C",
+      "value": 45,
+      "refText": "10-15 \t40-45 \t-",
+      "refLow": 10,
+      "refHigh": 15
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Bilirubin-Total",
+      "value": 0.86,
+      "unit": "mg/dL",
+      "refText": "0.86 \tmg/dL \t0.3 – 1.2 \tVanadate oxidation",
+      "refLow": 0.3,
+      "refHigh": 1.2,
+      "elementKey": "bilirubin",
+      "kbNormal": "0.3–1.2 mg/dL",
+      "kbLow": 0.3,
+      "kbHigh": 1.2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Bilirubin-Direct",
+      "value": 0.23,
+      "unit": "mg/dL",
+      "refText": "0.23 \tmg/dL \t0.0-0.3 \tVanadate oxidation",
+      "refLow": 0,
+      "refHigh": 0.3,
+      "elementKey": "direct-bilirubin",
+      "kbNormal": "0–0.3 mg/dL",
+      "kbLow": 0,
+      "kbHigh": 0.3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Bilirubin-Indirect",
+      "value": 0.63,
+      "unit": "mg/dL",
+      "refText": "0.63 \tmg/dL \t0.2-0.8 \tCalculated",
+      "refLow": 0.2,
+      "refHigh": 0.8,
+      "elementKey": "indirect-bilirubin",
+      "kbNormal": "0.2–0.8 mg/dL",
+      "kbLow": 0.2,
+      "kbHigh": 0.8
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Globulin",
+      "value": 2.8,
+      "unit": "g/dl",
+      "refText": "2.8 \tg/dl \t2.1 - 3.9 \tCalculated",
+      "refLow": 2.1,
+      "refHigh": 3.9
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "A/G Ratio",
+      "value": 1.75,
+      "unit": "Ratio",
+      "refText": "1.75 \tRatio \t0.8 - 2.1 \tCalculated",
+      "refLow": 0.8,
+      "refHigh": 2.1
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "SGOT (Aspartate Aminotransferase)",
+      "value": 23,
+      "unit": "U/L",
+      "refText": "23 \tU/L \t<34 \tModified IFCC",
+      "refHigh": 34,
+      "elementKey": "ast",
+      "kbNormal": "0–34 U/L",
+      "kbLow": 0,
+      "kbHigh": 34
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "SGPT (Alanine Transaminase)",
+      "value": 21,
+      "unit": "U/L",
+      "refText": "21 \tU/L \t10-49 \tModified IFCC",
+      "refLow": 10,
+      "refHigh": 49,
+      "elementKey": "alt",
+      "kbNormal": "10–49 U/L",
+      "kbLow": 10,
+      "kbHigh": 49
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "SGOT/SGPT",
+      "value": 1.1,
+      "unit": "Ratio"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Gamma Glutamyltransferase (GGT)",
+      "value": 14,
+      "unit": "U/L",
+      "refText": "14 \tU/L \t<73 \tModified IFCC",
+      "refHigh": 73,
+      "elementKey": "ggt",
+      "kbNormal": "0–73 U/L",
+      "kbLow": 0,
+      "kbHigh": 73
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "SGOT/SGPT Ratio: Typically",
+      "value": 1,
+      "unit": "ratio",
+      "refText": "<1 in healthy individuals (vary between 0.7-1.4; higher in women than men). High SGPT (ratio",
+      "refLow": 0.7,
+      "refHigh": 1.4
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Blood Urea Nitrogen",
+      "value": 9,
+      "unit": "mg/dL",
+      "refText": "9 \tmg/dL \t9.0 - 23.0 \tUrease with GLDH",
+      "refLow": 9,
+      "refHigh": 23,
+      "elementKey": "bun",
+      "kbNormal": "9–23 mg/dL",
+      "kbLow": 9,
+      "kbHigh": 23
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Urea",
+      "value": 19.26,
+      "unit": "mg/dL",
+      "refText": "19.26 \tmg/dL \t19.26 - 49.22 \tCalculated",
+      "refLow": 19.26,
+      "refHigh": 49.22,
+      "elementKey": "urea",
+      "kbNormal": "19.26–49.22 mg/dL",
+      "kbLow": 19.26,
+      "kbHigh": 49.22
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Chloride",
+      "value": 100,
+      "unit": "mmol/L",
+      "refText": "100.0 \tmmol/L \t98-107 \tIndirect ISE",
+      "refLow": 98,
+      "refHigh": 107,
+      "elementKey": "chloride",
+      "kbNormal": "98–107 mmol/L",
+      "kbLow": 98,
+      "kbHigh": 107
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "BUN/Creatinine Ratio",
+      "value": 11.7,
+      "unit": "Ratio",
+      "refText": "11.7 \tRatio \t12:1 - 20:1 \tCalculated",
+      "refLow": 1,
+      "refHigh": 20
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "BUN/Creatinine ratio",
+      "value": 1,
+      "refText": "12:1–20:1) is decreased in acute tubular necrosis, advanced liver disease, low protein intake,",
+      "refLow": 1,
+      "refHigh": 20
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Unsaturated Iron Binding Capacity",
+      "value": 230,
+      "unit": "μg/dL",
+      "refText": "230 \tμg/dL \t120 - 470 \tFerene",
+      "refLow": 120,
+      "refHigh": 470,
+      "elementKey": "uibc",
+      "kbNormal": "120–470 µg/dL",
+      "kbLow": 120,
+      "kbHigh": 470
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Total Iron Binding Capacity ( TIBC)",
+      "value": 295.3,
+      "unit": "μg/dL",
+      "refText": "295.3 \tμg/dL \t250 - 460 \tCalculated",
+      "refLow": 250,
+      "refHigh": 460,
+      "elementKey": "tibc",
+      "kbNormal": "250–460 µg/dL",
+      "kbLow": 250,
+      "kbHigh": 460
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Transferrin Saturation",
+      "value": 22.01,
+      "unit": "%",
+      "refText": "22.01 \t% \t20 - 50 \tCalculated",
+      "refLow": 20,
+      "refHigh": 50
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "C-Reactive Protein (Quantitative)",
+      "value": 0.5,
+      "unit": "mg/L",
+      "refText": "<0.5 \tmg/L \t0-3.3 \tImmunoturbidimetric",
+      "refLow": 0,
+      "refHigh": 3.3,
+      "elementKey": "crp",
+      "kbNormal": "0–3.3 mg/L",
+      "kbLow": 0,
+      "kbHigh": 3.3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Rheumatoid Factor - Quantitative",
+      "value": 3.5,
+      "unit": "IU/mL",
+      "refText": "<3.5 \tIU/mL \t0-14 \tTurbidimetry",
+      "refLow": 0,
+      "refHigh": 14
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "1st trimester",
+      "value": 14.8,
+      "refText": "0.1-2.5 \t0.81-1.90 \t7.33-14.8",
+      "refLow": 0.1,
+      "refHigh": 2.5
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "2nd trimester",
+      "value": 16.1,
+      "refText": "0.2-3.0 \t1.00-2.60 \t7.93-16.1",
+      "refLow": 0.2,
+      "refHigh": 3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "3rd trimester",
+      "value": 15.7,
+      "refText": "0.3-3.0 \t1.00-2.60 \t6.95-15.7",
+      "refLow": 0.3,
+      "refHigh": 3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "The variation is of the order of",
+      "value": 50,
+      "unit": "%"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "is",
+      "value": 3,
+      "unit": "%",
+      "refText": "30-40%.These pulses occur regularly every 1-3 hrs.",
+      "refLow": 30,
+      "refHigh": 40
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "concentration compared to the active",
+      "value": 125,
+      "refText": "1,25-(OH)2-vitamin D. 25-OH vitamin D has a half-life of 2-3 weeks vs. 4 hours for",
+      "refLow": 2,
+      "refHigh": 3
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Vitamin B9 (Folic Acid)",
+      "value": 8.81,
+      "unit": "ng/ml",
+      "refText": "8.81 \tng/ml \t0.35-3.37 Deficient",
+      "refLow": 0.35,
+      "refHigh": 3.37,
+      "elementKey": "folate",
+      "kbNormal": ">5.38 ng/mL",
+      "kbLow": 5.38,
+      "mismatch": "PDF 8.81 \tng/ml \t0.35-3.37 Deficient vs KB >5.38 ng/mL"
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Tanner Stage I",
+      "value": 32.3,
+      "unit": "ng/dL",
+      "refText": "2.52 - 29.29 ng/dL \t1.18 - 32.30 ng/dL",
+      "refLow": 2.52,
+      "refHigh": 29.29
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Tanner Stage II",
+      "value": 22.21,
+      "unit": "ng/dL",
+      "refText": "3.86 - 278.59 ng/dL \t5.05 - 22.21 ng/dL",
+      "refLow": 3.86,
+      "refHigh": 278.59
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Tanner Stage III",
+      "value": 41.24,
+      "unit": "ng/dL",
+      "refText": "8.91- 655.39 ng/dL \t7.43 - 41.24 ng/dL",
+      "refLow": 8.91,
+      "refHigh": 655.39
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Tanner Stage IV",
+      "value": 53.64,
+      "unit": "ng/dL",
+      "refText": "19.96 - 754.45 ng/dL \t15.19 - 53.64 ng/dL",
+      "refLow": 19.96,
+      "refHigh": 754.45
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Tanner Stage V",
+      "value": 98.78,
+      "unit": "ng/dL",
+      "refText": "16.64 - 902.09 ng/dL \t17.02 - 98.78 ng/dL",
+      "refLow": 16.64,
+      "refHigh": 902.09
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "In men, there is a diurnal variation in serum testosterone with a",
+      "value": 20,
+      "unit": "%",
+      "elementKey": "testosterone",
+      "kbNormal": "240.24–870.68 ng/dL",
+      "kbLow": 240.24,
+      "kbHigh": 870.68
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Red Blood Cells",
+      "value": 2,
+      "unit": "/hpf",
+      "refText": "2.00 \t/hpf \t0.0-2.0",
+      "refLow": 0,
+      "refHigh": 2
+    },
+    {
+      "pdf": "report.pdf",
+      "testName": "Calcium phosphate",
+      "value": 0,
+      "unit": "/hpf",
+      "refText": "0.00 \t/hpf \t0.0-0.99",
+      "refLow": 0,
+      "refHigh": 0.99
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "30 min",
+      "value": 3.8,
+      "unit": "ml"
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "Sperm Concentration( Million/mi)",
+      "value": 4,
+      "unit": "Million/ml",
+      "refText": "4.0 Million/ml L — __>16 million/ml",
+      "refLow": 16,
+      "elementKey": "sperm-concentration",
+      "kbNormal": ">16 million/mL",
+      "kbLow": 16
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "Total Sperm Count (Million)",
+      "value": 15.2,
+      "unit": "million",
+      "refText": "15.2 million | >39%/ejaculate",
+      "refLow": 39,
+      "elementKey": "total-sperm-count",
+      "kbNormal": ">39 million/ejaculate",
+      "kbLow": 39
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "Total Motility (PR-NP)",
+      "value": 34,
+      "unit": "%",
+      "refText": "34% | 8 >42%",
+      "refLow": 42,
+      "elementKey": "total-motility",
+      "kbNormal": ">42 %",
+      "kbLow": 42
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "Progressive Motility (PR)",
+      "value": 9,
+      "unit": "%",
+      "elementKey": "progressive-motility",
+      "kbNormal": ">30 %",
+      "kbLow": 30
+    },
+    {
+      "pdf": "[patient], [patient].pdf",
+      "testName": "Non Motile |",
+      "value": 66,
+      "unit": "%",
+      "elementKey": "non-motile"
+    }
+  ]
+}

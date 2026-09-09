@@ -1,0 +1,95 @@
+{
+  "note": "Source-level held-out metrics from eval_imaging.py --test-root data/imaging-test. Entries marked SUSPECT have metadata-only accuracy close to model accuracy.",
+  "readThisFirst": "metadataOnlyAccuracy is the accuracy a decision tree reaches from image metadata alone. When it approaches model accuracy, classes came from different source archives. Run ml/scripts/check_shortcut_leakage.py to reproduce.",
+  "diseases": {
+    "pneumonia": {
+      "status": "measured",
+      "sourceFingerprintRisk": "suspect",
+      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+      "model": "torchscript:resnet18",
+      "accuracy": 0.9563,
+      "precision": 0.9932,
+      "recall": 0.9187,
+      "metadataOnlyAccuracy": 0.806
+    },
+    "lung-cancer": {
+      "status": "measured",
+      "sourceFingerprintRisk": "bytes-signal",
+      "dataset": "Alwaly/Lung_and_Colon_Cancer",
+      "model": "torchscript:mobilenet_v3_small",
+      "accuracy": 0.9646,
+      "precision": 1.0,
+      "recall": 0.9292,
+      "metadataOnlyAccuracy": 0.6271
+    },
+    "cataract": {
+      "status": "measured-but-confounded",
+      "sourceFingerprintRisk": "suspect",
+      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+      "model": "torchscript:mobilenet_v3_small",
+      "accuracy": 0.9742,
+      "precision": 0.982,
+      "recall": 0.965,
+      "metadataOnlyAccuracy": 0.884
+    },
+    "skin-cancer": {
+      "status": "measured",
+      "sourceFingerprintRisk": "ok",
+      "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
+      "model": "torchscript:resnet18",
+      "accuracy": 0.9156,
+      "precision": 0.876,
+      "recall": 0.9688,
+      "metadataOnlyAccuracy": 0.6,
+      "caveat": "Still below 95% held-out target; retrain in progress."
+    },
+    "glaucoma": {
+      "status": "measured-but-confounded",
+      "sourceFingerprintRisk": "suspect",
+      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+      "model": "torchscript:resnet18",
+      "accuracy": 0.9254,
+      "precision": 0.896,
+      "recall": 0.954,
+      "metadataOnlyAccuracy": 0.873,
+      "caveat": "Still below 95% held-out target."
+    },
+    "alzheimers": {
+      "status": "measured",
+      "sourceFingerprintRisk": "ok",
+      "dataset": "Falah/Alzheimer_MRI",
+      "model": "torchscript:resnet18",
+      "accuracy": 0.8881,
+      "precision": 0.905,
+      "recall": 0.867,
+      "metadataOnlyAccuracy": 0.598,
+      "caveat": "Still below 95% held-out target."
+    },
+    "bone-fracture": {
+      "status": "measured",
+      "sourceFingerprintRisk": "ok",
+      "dataset": "JishnuSatwik/BoneFractureDataset + Hemg/bone-fracture-detection",
+      "model": "torchscript:resnet18",
+      "accuracy": 0.7058,
+      "precision": 0.7562,
+      "recall": 0.5823,
+      "metadataOnlyAccuracy": 0.5308,
+      "caveat": "Held-out 70.6% after max-data ResNet18 (early stop epoch 18). Improved from 57.2% Hemg-only and 55.5% sklearn; still below 95% target. Leakage status ok."
+    },
+    "tuberculosis": {
+      "status": "measured-but-invalid",
+      "sourceFingerprintRisk": "suspect",
+      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+      "model": "torchscript:mobilenet_v3_small",
+      "accuracy": 0.9385,
+      "precision": 1.0,
+      "recall": 0.798,
+      "metadataOnlyAccuracy": 0.997
+    },
+    "breast-cancer": {
+      "status": "unevaluated",
+      "reason": "download complete (420 malignant / 618 benign); training queued",
+      "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound"
+    }
+  }
+}

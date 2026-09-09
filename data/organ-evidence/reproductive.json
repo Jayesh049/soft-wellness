@@ -1,0 +1,257 @@
+{
+  "organ": "reproductive",
+  "label": "Reproductive health (shukra)",
+  "generatedAt": "2026-07-21T20:10:00.123Z",
+  "food": [
+    {
+      "sourceId": "materia_medica_hindus_dutt_1877",
+      "sourceTitle": "The Materia Medica of the Hindus (Udoy Chand Dutt, 1877)",
+      "url": "local:data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "quote": "In diseases of the pregnant state the following called Garbha- vinoda rasa21 is much used, as an alterative tonic. Take of iron pyrites and cinnabar, each four tolas, ginger, long pepper and black pepper, each three tola's, cloves and mace, each six tol&s, beat them . <rr ' II i. 2. irKfr^T*: ifwm? i f«n?fanfif ift ^r*f GOLD. 57 together with water and divide into pills about four grains each- One pill to be taken tw",
+      "score": 0.6106067180970166,
+      "chunkIndex": 157,
+      "lineStart": 3056,
+      "lineEnd": 3085,
+      "localPath": "data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "ayurvedic_system_sengupta_1901",
+      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "quote": "cases the primary disease should be cured. Some time, how¬ ever, one may loose weight without any apparent reason. In such cases irregularity of diet or of habits, anxiety or great mental or bodily.labour or inordinate sexual indulgence or onanism is found at the root. When this ailment sets in, the adeps, flesh, and all the other ingredients become attenuated, with the r esult that the patient gradually becomes weak",
+      "score": 0.6006327887696014,
+      "chunkIndex": 586,
+      "lineStart": 21202,
+      "lineEnd": 21240,
+      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "for six months. He should only use rice, milk, and sugar for food, and bathe in cold water towards evening. His memory will thus be improved and he may live for a hundred years. This plan of treatment may be adopted in leprosy and dropsy, with the addition of cow's urine instead of water. With this medicine the juice of the manduka- parni is used, after which milk should be taken, and barley, rice, jesimin, and ghee ",
+      "score": 0.589865179228203,
+      "chunkIndex": 454,
+      "lineStart": 11039,
+      "lineEnd": 11055,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "garuda_purana_1911",
+      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
+      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
+      "quote": "woman is sure ta conceive. A woman desiring the birth of male* child slMuId take Eranda-roots and McLtulunga seeds in com- bination wiib clarilkd buiter. Milk cooked in combina«- tioF^ witb a decoction of Ashvagandhd (acts as an agent)- that leads to the conception of a male-child. A woman^ desiring to get rid of menstruation- and pregnancy, should take PalcLsha-seeds parted wilii honey, during the period ot ber mont",
+      "score": 0.5754027571741294,
+      "chunkIndex": 1529,
+      "lineStart": 28804,
+      "lineEnd": 28812,
+      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
+      "kind": "food"
+    },
+    {
+      "sourceId": "hindu_system_medicine_wise_1845",
+      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
+      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "quote": "156 and animal food. Of this class is considered good food and drink, good news, anointing the body, especially towards the full moon, the presence of young women, love songs, clear nights, betel-nut, wine, flowers, such as garlands round the neck, sweet smells, beau- tiful gardens, and a fine prospect. The powder of Viddra with ghee and honey, and also the powder of Amalaka with sugar, honey and ghee, the flower of ",
+      "score": 0.5700023104819062,
+      "chunkIndex": 455,
+      "lineStart": 11058,
+      "lineEnd": 11075,
+      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
+      "kind": "food"
+    }
+  ],
+  "yoga": [
+    {
+      "sourceId": "short_history_aryan_medical_1896",
+      "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+      "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "quote": "76 PRINCIPLES OF HYGIENE [Chap. V. earliest period recognised the influence of Posture in parturition, and described in detail the positions which women in labour should adopt. A sage named Patanjala, the founder of the Yoga philosophy, who flourished about B.C. 200, in his work called \" Yoga Sutras,\" prescribes various Asanas or Postures for pre- venting and curing diseases to which ascetics and others practising ab",
+      "score": 0.6024259261037571,
+      "chunkIndex": 115,
+      "lineStart": 2203,
+      "lineEnd": 2218,
+      "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "ascribed. These are more in the nature of a gymnastic than an Asana in its sense of a seated posture. Some forms of this gymnastic are done seated, but others are not so, but standing upright, bending, lying down, and standing on the head. This latter is Vrikshasana. Thus, again, in Ohakrasana the Yogi stands and bends and touches his feet with his hand, a familiar exercise, as is also Vama- dakshinapadasana, a kind ",
+      "score": 0.5848588039491984,
+      "chunkIndex": 394,
+      "lineStart": 10371,
+      "lineEnd": 10393,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "garuda_purana_1911",
+      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
+      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
+      "quote": "n-^r.c*. ^r.d ncr.-acc»ptt:r.ce of gifts arc the five Yamas or NJva.T^as (rjles of scJf-cofHrol . There are two kinds ol purity or cleanliness such as, the external 'or bodily and internal or mental. C 'ntentment. bli^s won by practi^injo^ Tapas. And worship of the god V4sudeva are calird Damas, T::e difrerent st;ats or poatures in Yoga are called Padmaka, etc.. wliile PranayAnia consists in checking or controlling t",
+      "score": 0.6368827519520577,
+      "chunkIndex": 1806,
+      "lineStart": 33025,
+      "lineEnd": 33042,
+      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+      "score": 0.6302973763427443,
+      "chunkIndex": 408,
+      "lineStart": 10722,
+      "lineEnd": 10745,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "This transmutation of the reproductive energy gives great vitality to those practicing it. It fills them with great vital force, which will radiate from them and cause them to be known as \"magnetic\" personalities. The energy thus transmuted may be turned into new channels and used to great advantage. Nature has con- 232 HATHA YOGA. densed one of its most powerful manifestations of prana into reproductive energy, as i",
+      "score": 0.6120205351909085,
+      "chunkIndex": 434,
+      "lineStart": 8544,
+      "lineEnd": 8561,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+      "score": 0.6078608265095445,
+      "chunkIndex": 410,
+      "lineStart": 10770,
+      "lineEnd": 10785,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "Yoga is divided into several branches, ranging from that which teaches the control of the body, to that which teaches the attainment of the highest spiritual develop- ment In the work we will not go into the higher phases of the subject, except when the “Science of Breath” touches upon the same. The “Science of Breath” touches Yoga at many points, and although chiefly concerned with the development and control of the",
+      "score": 0.6025438785753628,
+      "chunkIndex": 4,
+      "lineStart": 214,
+      "lineEnd": 223,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
+    }
+  ],
+  "practices": {
+    "asana": [
+      {
+        "sourceId": "short_history_aryan_medical_1896",
+        "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+        "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+        "quote": "76 PRINCIPLES OF HYGIENE [Chap. V. earliest period recognised the influence of Posture in parturition, and described in detail the positions which women in labour should adopt. A sage named Patanjala, the founder of the Yoga philosophy, who flourished about B.C. 200, in his work called \" Yoga Sutras,\" prescribes various Asanas or Postures for pre- venting and curing diseases to which ascetics and others practising ab",
+        "score": 0.6024259261037571,
+        "chunkIndex": 115,
+        "lineStart": 2203,
+        "lineEnd": 2218,
+        "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "ascribed. These are more in the nature of a gymnastic than an Asana in its sense of a seated posture. Some forms of this gymnastic are done seated, but others are not so, but standing upright, bending, lying down, and standing on the head. This latter is Vrikshasana. Thus, again, in Ohakrasana the Yogi stands and bends and touches his feet with his hand, a familiar exercise, as is also Vama- dakshinapadasana, a kind ",
+        "score": 0.5848588039491984,
+        "chunkIndex": 394,
+        "lineStart": 10371,
+        "lineEnd": 10393,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      }
+    ],
+    "pranayama": [
+      {
+        "sourceId": "garuda_purana_1911",
+        "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
+        "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
+        "quote": "n-^r.c*. ^r.d ncr.-acc»ptt:r.ce of gifts arc the five Yamas or NJva.T^as (rjles of scJf-cofHrol . There are two kinds ol purity or cleanliness such as, the external 'or bodily and internal or mental. C 'ntentment. bli^s won by practi^injo^ Tapas. And worship of the god V4sudeva are calird Damas, T::e difrerent st;ats or poatures in Yoga are called Padmaka, etc.. wliile PranayAnia consists in checking or controlling t",
+        "score": 0.6368827519520577,
+        "chunkIndex": 1806,
+        "lineStart": 33025,
+        "lineEnd": 33042,
+        "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+        "score": 0.6302973763427443,
+        "chunkIndex": 408,
+        "lineStart": 10722,
+        "lineEnd": 10745,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "This transmutation of the reproductive energy gives great vitality to those practicing it. It fills them with great vital force, which will radiate from them and cause them to be known as \"magnetic\" personalities. The energy thus transmuted may be turned into new channels and used to great advantage. Nature has con- 232 HATHA YOGA. densed one of its most powerful manifestations of prana into reproductive energy, as i",
+        "score": 0.6120205351909085,
+        "chunkIndex": 434,
+        "lineStart": 8544,
+        "lineEnd": 8561,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+        "score": 0.6078608265095445,
+        "chunkIndex": 410,
+        "lineStart": 10770,
+        "lineEnd": 10785,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "science_of_breath_ramacharaka_1905",
+        "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+        "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "quote": "Yoga is divided into several branches, ranging from that which teaches the control of the body, to that which teaches the attainment of the highest spiritual develop- ment In the work we will not go into the higher phases of the subject, except when the “Science of Breath” touches upon the same. The “Science of Breath” touches Yoga at many points, and although chiefly concerned with the development and control of the",
+        "score": 0.6025438785753628,
+        "chunkIndex": 4,
+        "lineStart": 214,
+        "lineEnd": 223,
+        "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "kind": "yoga"
+      }
+    ],
+    "exercise": [
+      {
+        "sourceId": "ayurvedic_system_sengupta_1901",
+        "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
+        "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+        "quote": "tion, nutritive, and capable of creating relish. She should not undergo much labour, nor should she totally abstain from all labour. She should avoid all acts in doing which the breath has to be stopped for sufficiently long intervals, or which require straining. All acts, again, which cause pressure on the womb should be abstained from. Walking long distances, and journies by quickly-moving vehicles, are baneful. Sh",
+        "score": 0.5534524759726807,
+        "chunkIndex": 812,
+        "lineStart": 27267,
+        "lineEnd": 27301,
+        "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
+        "kind": "yoga"
+      }
+    ]
+  }
+}

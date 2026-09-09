@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "genders": ["male", "female"],
+  "body": {
+    "base": "/body-map/body-base.png",
+    "master": "/body-map/body-map-master.png",
+    "cinemaMale": "/body-map/ui/male-body-clean.png",
+    "cinemaFemale": "/body-map/ui/female-body-clean.png",
+    "atlasMale": "/body-map/ui/male-atlas-ref.png",
+    "atlasFemale": "/body-map/ui/female-atlas-ref.png",
+    "layers": {
+      "male": {
+        "organs": "/body-map/ui/male-layer-organs.png",
+        "urinary": "/body-map/ui/male-layer-urinary.png",
+        "reproductive": "/body-map/ui/male-layer-reproductive.png"
+      },
+      "female": {
+        "organs": "/body-map/ui/female-layer-organs.png",
+        "urinary": "/body-map/ui/female-layer-urinary.png",
+        "reproductive": "/body-map/ui/female-layer-reproductive.png"
+      }
+    },
+    "aspect": "2:3"
+  },
+  "heroes": "/body-map/heroes",
+  "organs": {
+    "brain": { "hero": "/body-map/heroes/brain.png", "label": "Brain", "sub": "Cognitive health" },
+    "eyes": { "hero": "/body-map/heroes/eyes.png", "label": "Eyes", "sub": "Vision health" },
+    "thyroid": { "hero": "/body-map/heroes/thyroid.png", "label": "Thyroid", "sub": "Metabolism & hormones" },
+    "lungs": { "hero": "/body-map/heroes/lungs.png", "label": "Lungs", "sub": "Respiratory health" },
+    "heart": { "hero": "/body-map/heroes/heart.png", "label": "Heart", "sub": "Cardiovascular health" },
+    "blood": {
+      "hero": "/body-map/heroes/blood.png",
+      "label": "Blood",
+      "sub": "Oxygen, immunity & clotting",
+      "nested": ["rbc", "wbc", "platelets", "plasma"]
+    },
+    "rbc": { "hero": "/body-map/heroes/rbc.png", "label": "Red Blood Cells" },
+    "wbc": { "hero": "/body-map/heroes/wbc.png", "label": "White Blood Cells" },
+    "platelets": { "hero": "/body-map/heroes/platelets.png", "label": "Platelets" },
+    "plasma": { "hero": "/body-map/heroes/plasma.png", "label": "Plasma" },
+    "immune": { "hero": "/body-map/heroes/immune.png", "label": "Immune", "sub": "Defense & recovery" },
+    "liver": { "hero": "/body-map/heroes/liver.png", "label": "Liver", "sub": "Detox & metabolism" },
+    "gallbladder": { "hero": "/body-map/heroes/gallbladder.png", "label": "Gallbladder", "sub": "Bile storage & release" },
+    "bile": { "hero": "/body-map/heroes/bile.png", "label": "Bile" },
+    "breasts": { "hero": "/body-map/heroes/breasts.png", "label": "Breasts", "sub": "Tissue & screening awareness", "gender": "female" },
+    "stomach": { "hero": "/body-map/heroes/stomach.png", "label": "Stomach", "sub": "Digestion" },
+    "pancreas": { "hero": "/body-map/heroes/pancreas.png", "label": "Pancreas", "sub": "Blood sugar balance" },
+    "kidney": { "hero": "/body-map/heroes/kidney.png", "label": "Kidneys", "sub": "Filtration & balance" },
+    "intestines": { "hero": "/body-map/heroes/intestines.png", "label": "Digestive System", "sub": "Gut health" },
+    "hormones": { "hero": "/body-map/heroes/hormones.png", "label": "Hormones", "sub": "Balance & regulation" },
+    "reproductive": {
+      "hero": "/body-map/heroes/reproductive.png",
+      "heroFemale": "/body-map/heroes/reproductive-female.png",
+      "label": "Reproductive",
+      "sub": "Hormones & fertility"
+    },
+    "cycle": { "hero": "/body-map/heroes/cycle.png", "label": "Cycle" },
+    "muscles": { "hero": "/body-map/heroes/muscles.png", "label": "Muscles", "sub": "Strength & function" },
+    "bone": { "hero": "/body-map/heroes/bone.png", "label": "Bones", "sub": "Structure & density" },
+    "joints": { "hero": "/body-map/heroes/joints.png", "label": "Joints", "sub": "Mobility & comfort" },
+    "skin": { "hero": "/body-map/heroes/skin.png", "label": "Skin", "sub": "Barrier & repair" }
+  },
+  "reviewOrder": [
+    "brain",
+    "eyes",
+    "thyroid",
+    "lungs",
+    "heart",
+    "blood",
+    "immune",
+    "liver",
+    "gallbladder",
+    "breasts",
+    "stomach",
+    "pancreas",
+    "kidney",
+    "intestines",
+    "hormones",
+    "reproductive",
+    "muscles",
+    "bone",
+    "joints",
+    "skin"
+  ]
+}

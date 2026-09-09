@@ -10,21 +10,34 @@ import { apiUrl } from "../../../lib/api-base";
 import { nutritionForElement } from "../../../lib/nutrition-elements";
 import { sourceLabel, isVegFood, type FoodItem } from "../../../lib/nutrition-kb";
 import type { ElementOrganAnalysis } from "../../../lib/types";
+import { CalmInlineLoader } from "../../ui/CalmLoader";
 
 export type NavId =
   | "overview"
   | "labs"
+  | "bodymap"
   | "evidence"
   | "journal"
   | "nutrition"
   | "lifestyle"
+  | "plan"
+  | "reference"
+  | "resources"
   | "trends"
   | "notes"
-  | "reminders"
-  | "reference"
-  | "resources";
+  | "reminders";
+
+/**
+ * "informational" markers have no reference range at all (Non-Motile Sperm,
+ * Non-Progressive Motility). They are never an issue — counting them inflated
+ * the organ's issue count and badged them "Out Of Range".
+ */
+export function isInformational(a: ElementOrganAnalysis): boolean {
+  return a.status === "informational";
+}
 
 export function isAbnormal(a: ElementOrganAnalysis): boolean {
+  if (isInformational(a)) return false;
   return (
     a.flag === "H" ||
     a.flag === "L" ||
@@ -35,6 +48,7 @@ export function isAbnormal(a: ElementOrganAnalysis): boolean {
 }
 
 export function statusPhrase(a: ElementOrganAnalysis): string {
+  if (isInformational(a)) return "Reference only";
   if (a.flag === "H" || a.status === "high") return "High";
   if (a.flag === "L" || a.status === "low") return "Low";
   if (a.status === "abnormal") return "Out of range";
@@ -203,7 +217,11 @@ export function ClassicalTexts({ a, foods }: { a: ElementOrganAnalysis; foods: F
       <summary>
         <span aria-hidden>🕉</span> From the classical texts
       </summary>
-      {loading ? <p className="hj-classical-empty">Searching the shastras…</p> : null}
+      {loading ? (
+        <p className="hj-classical-empty">
+          <CalmInlineLoader label="Searching the shastras…" />
+        </p>
+      ) : null}
       {passages && passages.length === 0 && !loading ? (
         <p className="hj-classical-empty">
           No indexed passages yet — the Sanskrit corpus is still being trained.

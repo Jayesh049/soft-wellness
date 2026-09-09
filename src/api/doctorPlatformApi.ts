@@ -6,12 +6,16 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { ensurePrismaReady, prisma } from "../lib/prisma.js";
-import { userFacingDbError } from "../lib/prismaErrors.js";
+import { ensurePrismaReady, prisma, recoverPrismaConnection } from "../lib/prisma.js";
+import { isDatabaseUnreachableError, userFacingDbError } from "../lib/prismaErrors.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
 import {
+  createBillingPortalSession,
   createStripeCheckoutSession,
+  createStripeCustomer,
+  paymentIntentId,
+  retrieveCheckoutSession,
   stripeConfigured,
   stripePublishableKey,
   verifyStripeWebhook,
@@ -35,7 +39,19 @@ import {
   digilockerConfigured
 } from "./digilocker.js";
 import { runRatingValidation } from "../rating/validation.js";
-import { sendSignupConfirmationEmail } from "../lib/platformEmail.js";
+import {
+  ensureBillingScene,
+  mimeForSceneFile,
+  resolveBillingSceneFile,
+} from "../billing/billingScene.js";
+import {
+  ensureDailyDeskScene,
+  listDeskPropPlans,
+  mimeForDeskPropFile,
+  resolveDeskPropFile,
+} from "../desk-props/deskProps.js";
+import { dayKeyLocal } from "../care/careTipsDaily.js";
+import fs from "node:fs";
 
 const SALT_ROUNDS = 10;
 const digilockerStateToUser = new Map<string, string>();
@@ -112,7 +128,7 @@ type PatientProfileFields = {
   about: string | null;
 };
 
-/** Save patient row — raw SQL fallback if Prisma client was not regenerated after migration. */
+/** Save patient row — full Soft Wellness field set; raw SQL if Prisma client is stale. */
 async function persistPatientProfile(userId: string, fields: PatientProfileFields): Promise<void> {
   try {
     await prisma.platformPatient.upsert({
@@ -120,65 +136,137 @@ async function persistPatientProfile(userId: string, fields: PatientProfileField
       create: { userId, ...fields },
       update: { ...fields },
     });
+    return;
   } catch (e) {
-    // Fallback for older Prisma clients missing newer columns
     const msg = e instanceof Error ? e.message : String(e);
-    if (!msg.includes("Unknown argument")) {
+    if (!msg.includes("Unknown argument") && !msg.includes("Unknown field") && !msg.includes("column")) {
       throw e;
     }
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "PlatformPatient" ("userId", age, "bloodGroup", city, languages, medications, conditions, allergies)
-       VALUES ($8, $1, $2, $3, $4, $5, $6::text[], $7::text[])
-       ON CONFLICT ("userId") DO UPDATE
-       SET age = $1,
-           "bloodGroup" = $2,
-           city = $3,
-           languages = $4,
-           medications = $5,
-           conditions = $6::text[],
-           allergies = $7::text[]`,
-      fields.age,
-      fields.bloodGroup,
-      fields.city,
-      fields.languages,
-      fields.medications,
-      fields.conditions,
-      fields.allergies,
-      userId
-    );
-    // Best-effort: persist the Soft Wellness columns when the DB is migrated
-    // even though the Prisma client is stale.
-    try {
-      await prisma.$executeRawUnsafe(
-        `UPDATE "PlatformPatient" SET
-           gender = $1, dob = $2, phone = $3, "maritalStatus" = $4, occupation = $5,
-           "heightCm" = $6, "weightKg" = $7, "sleepHours" = $8, "energyLevel" = $9,
-           diet = $10, exercise = $11, "waterIntake" = $12, smoking = $13, alcohol = $14,
-           goals = $15, notes = $16, about = $17
-         WHERE "userId" = $18`,
-        fields.gender,
-        fields.dob,
-        fields.phone,
-        fields.maritalStatus,
-        fields.occupation,
-        fields.heightCm,
-        fields.weightKg,
-        fields.sleepHours,
-        fields.energyLevel,
-        fields.diet,
-        fields.exercise,
-        fields.waterIntake,
-        fields.smoking,
-        fields.alcohol,
-        fields.goals,
-        fields.notes,
-        fields.about,
-        userId
-      );
-    } catch {
-      // DB not migrated yet — legacy fields were saved, new ones are skipped.
-    }
   }
+
+  // Single upsert covering every Soft Wellness profile column (legacy + lifestyle/goals/notes).
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO "PlatformPatient" (
+       id, "userId", age, "bloodGroup", city, languages, medications, conditions, allergies,
+       gender, dob, phone, "maritalStatus", occupation, "heightCm", "weightKg",
+       "sleepHours", "energyLevel", diet, exercise, "waterIntake", smoking, alcohol,
+       goals, notes, about
+     ) VALUES (
+       $1, $2, $3, $4, $5, $6, $7, $8::text[], $9::text[],
+       $10, $11, $12, $13, $14, $15, $16,
+       $17, $18, $19, $20, $21, $22, $23,
+       $24, $25, $26
+     )
+     ON CONFLICT ("userId") DO UPDATE SET
+       age = EXCLUDED.age,
+       "bloodGroup" = EXCLUDED."bloodGroup",
+       city = EXCLUDED.city,
+       languages = EXCLUDED.languages,
+       medications = EXCLUDED.medications,
+       conditions = EXCLUDED.conditions,
+       allergies = EXCLUDED.allergies,
+       gender = EXCLUDED.gender,
+       dob = EXCLUDED.dob,
+       phone = EXCLUDED.phone,
+       "maritalStatus" = EXCLUDED."maritalStatus",
+       occupation = EXCLUDED.occupation,
+       "heightCm" = EXCLUDED."heightCm",
+       "weightKg" = EXCLUDED."weightKg",
+       "sleepHours" = EXCLUDED."sleepHours",
+       "energyLevel" = EXCLUDED."energyLevel",
+       diet = EXCLUDED.diet,
+       exercise = EXCLUDED.exercise,
+       "waterIntake" = EXCLUDED."waterIntake",
+       smoking = EXCLUDED.smoking,
+       alcohol = EXCLUDED.alcohol,
+       goals = EXCLUDED.goals,
+       notes = EXCLUDED.notes,
+       about = EXCLUDED.about`,
+    `pp_${userId.slice(0, 20)}_${Date.now().toString(36)}`,
+    userId,
+    fields.age,
+    fields.bloodGroup,
+    fields.city,
+    fields.languages,
+    fields.medications,
+    fields.conditions,
+    fields.allergies,
+    fields.gender,
+    fields.dob,
+    fields.phone,
+    fields.maritalStatus,
+    fields.occupation,
+    fields.heightCm,
+    fields.weightKg,
+    fields.sleepHours,
+    fields.energyLevel,
+    fields.diet,
+    fields.exercise,
+    fields.waterIntake,
+    fields.smoking,
+    fields.alcohol,
+    fields.goals,
+    fields.notes,
+    fields.about
+  );
+}
+
+function patientProfilePayload(
+  name: string,
+  patient: {
+    age: number | null;
+    bloodGroup: string | null;
+    city: string | null;
+    languages: string | null;
+    medications: string | null;
+    conditions: string[];
+    allergies: string[];
+    gender?: string | null;
+    dob?: string | null;
+    phone?: string | null;
+    maritalStatus?: string | null;
+    occupation?: string | null;
+    heightCm?: number | null;
+    weightKg?: number | null;
+    sleepHours?: string | null;
+    energyLevel?: string | null;
+    diet?: string | null;
+    exercise?: string | null;
+    waterIntake?: string | null;
+    smoking?: string | null;
+    alcohol?: string | null;
+    goals?: string | null;
+    notes?: string | null;
+    about?: string | null;
+  } | null
+) {
+  return {
+    name,
+    age: patient?.age ?? null,
+    bloodGroup: patient?.bloodGroup ?? null,
+    city: patient?.city ?? null,
+    languages: patient?.languages ?? null,
+    medications: patient?.medications ?? null,
+    conditions: patient?.conditions ?? [],
+    allergies: patient?.allergies ?? [],
+    gender: patient?.gender ?? null,
+    dob: patient?.dob ?? null,
+    phone: patient?.phone ?? null,
+    maritalStatus: patient?.maritalStatus ?? null,
+    occupation: patient?.occupation ?? null,
+    heightCm: patient?.heightCm ?? null,
+    weightKg: patient?.weightKg ?? null,
+    sleepHours: patient?.sleepHours ?? null,
+    energyLevel: patient?.energyLevel ?? null,
+    diet: patient?.diet ?? null,
+    exercise: patient?.exercise ?? null,
+    waterIntake: patient?.waterIntake ?? null,
+    smoking: patient?.smoking ?? null,
+    alcohol: patient?.alcohol ?? null,
+    goals: patient?.goals ?? null,
+    notes: patient?.notes ?? null,
+    about: patient?.about ?? null,
+  };
 }
 
 const PLATFORM_CORS_ORIGIN = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || "*";
@@ -215,6 +303,66 @@ async function readRawBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const c of req) chunks.push(Buffer.from(c));
   return Buffer.concat(chunks).toString("utf8");
+}
+
+function platformOrigin(req: IncomingMessage): string {
+  return (
+    (typeof req.headers.origin === "string" && req.headers.origin) ||
+    process.env.PLATFORM_PUBLIC_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.APP_URL ||
+    "http://localhost:3000"
+  );
+}
+
+async function getOrCreateStripeCustomer(userId: string): Promise<string | null> {
+  if (!stripeConfigured()) return null;
+  const user = await prisma.platformUser.findUnique({
+    where: { id: userId },
+    include: { patient: true },
+  });
+  if (!user?.patient) return null;
+  if (user.patient.stripeCustomerId) return user.patient.stripeCustomerId;
+  const customer = await createStripeCustomer({
+    email: user.email,
+    name: user.name,
+    metadata: { platformUserId: userId },
+  });
+  await prisma.platformPatient.update({
+    where: { userId },
+    data: { stripeCustomerId: customer.id },
+  });
+  return customer.id;
+}
+
+async function markInvoicePaidFromStripe(
+  invoiceId: string,
+  sessionId: string | null,
+  pi: string | null
+): Promise<void> {
+  await prisma.platformInvoice.updateMany({
+    where: { id: invoiceId, status: { not: "PAID" } },
+    data: {
+      status: "PAID",
+      stripeSessionId: sessionId ?? undefined,
+      stripePaymentIntentId: pi ?? undefined,
+    },
+  });
+}
+
+async function markTipPaidFromStripe(tipId: string, pi: string | null): Promise<void> {
+  const tip = await prisma.platformTip.findUnique({ where: { id: tipId } });
+  if (!tip || tip.status === "PAID") return;
+  await prisma.platformTip.update({
+    where: { id: tipId },
+    data: { status: "PAID", gatewayPaymentId: pi ?? undefined },
+  });
+  void createNotification(tip.receiverId, {
+    type: "tip",
+    title: `You received ₹${tip.amount}`,
+    body: tip.note ?? "Thank-you tip",
+    link: "earnings",
+  });
 }
 
 /** Ensure Soft Wellness invoices exist for a patient (tips, consult fees, demo labs). */
@@ -274,60 +422,163 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
     });
   }
 
-  const labCount = await prisma.platformInvoice.count({ where: { patientId, type: "LAB" } });
-  if (labCount === 0) {
-    await prisma.platformInvoice.createMany({
-      data: [
-        {
-          patientId,
-          type: "LAB",
-          description: "Complete blood count (CBC)",
-          amount: 450,
-          currency: "INR",
-          status: "DUE",
-        },
-        {
-          patientId,
-          type: "LAB",
-          description: "Lipid profile panel",
-          amount: 800,
-          currency: "INR",
-          status: "PAID",
-        },
-      ],
-    });
-  }
 }
 
 async function ensurePatientReminders(userId: string): Promise<void> {
-  const count = await prisma.platformReminder.count({ where: { userId } });
-  if (count > 0) return;
+  await syncPatientReminders(userId);
+}
+
+/** Default bookable starts (minutes from midnight) persisted on first slot fetch. */
+const DEFAULT_SLOT_STARTS = [540, 570, 600, 630, 660, 690, 720, 810, 840, 900, 930, 960, 990, 1020, 1050];
+
+function formatSlotLabel(startMin: number): string {
+  const h = Math.floor(startMin / 60);
+  const m = startMin % 60;
+  const ap = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ap}`;
+}
+
+function parseIsoDateLocal(iso: string): Date | null {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+async function ensureDoctorAvailability(doctorUserId: string): Promise<string | null> {
+  const doc = await prisma.platformDoctor.findUnique({ where: { userId: doctorUserId }, select: { id: true } });
+  if (!doc) return null;
+  // Ensure each Mon–Sat (JS getDay 1–6) has at least one slot — covers empty and partial seeds.
+  for (let weekday = 1; weekday <= 6; weekday++) {
+    const n = await prisma.doctorAvailability.count({ where: { doctorId: doc.id, weekday } });
+    if (n > 0) continue;
+    const rows = DEFAULT_SLOT_STARTS.map((startMin) => ({
+      doctorId: doc.id,
+      weekday,
+      startMin,
+      endMin: startMin + 30,
+    }));
+    await prisma.doctorAvailability.createMany({ data: rows, skipDuplicates: true });
+  }
+  return doc.id;
+}
+
+/** Hidden prefix in body — links auto reminders to appointments / invoices. */
+const REM_AUTO = "sw-auto:";
+
+function reminderAutoKey(body: string): string | null {
+  const m = body.match(/^sw-auto:([^\n]+)/);
+  return m ? m[1]! : null;
+}
+
+function reminderAutoBody(key: string, text: string): string {
+  return `${REM_AUTO}${key}\n\n${text}`;
+}
+
+/** Sync reminders from real platform data (visits, payments). */
+async function syncPatientReminders(userId: string): Promise<void> {
+  const activeKeys = new Set<string>();
   const now = Date.now();
-  await prisma.platformReminder.createMany({
-    data: [
-      {
-        userId,
-        title: "A gentle reminder: you are enough",
-        body: "Take a slow breath. Hydrate, stretch for a minute, and check in with how you feel today.",
-        dueAt: new Date(now + 2 * 60 * 60 * 1000),
-        read: false,
-      },
-      {
-        userId,
-        title: "Upcoming consultation",
-        body: "Your Soft Wellness visit is coming up. Prepare any questions for your care team.",
-        dueAt: new Date(now + 24 * 60 * 60 * 1000),
-        read: false,
-      },
-      {
-        userId,
-        title: "Medication check-in",
-        body: "If you take daily medication, confirm today’s dose and note any side effects for your doctor.",
-        dueAt: new Date(now - 3 * 60 * 60 * 1000),
-        read: true,
-      },
-    ],
+
+  const consults = await prisma.consultation.findMany({
+    where: {
+      OR: [{ user1Id: userId }, { user2Id: userId }],
+      status: { in: ["REQUESTED", "ACTIVE"] },
+    },
+    include: {
+      user1: { select: { id: true, name: true, role: true } },
+      user2: { select: { id: true, name: true, role: true } },
+    },
+    orderBy: { scheduledAt: "asc" },
+    take: 20,
   });
+
+  for (const c of consults) {
+    const other = c.user1Id === userId ? c.user2 : c.user1;
+    const careName = other?.name || "your care team";
+    const when = c.scheduledAt ?? c.startedAt;
+    const key = `appt:${c.id}`;
+    activeKeys.add(key);
+
+    const whenLabel = when
+      ? when.toLocaleString([], {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "soon";
+    const dueAt = when
+      ? new Date(Math.max(now, when.getTime() - 24 * 60 * 60 * 1000))
+      : new Date(now + 24 * 60 * 60 * 1000);
+
+    const title = `Visit with ${careName}`;
+    const body = reminderAutoBody(
+      key,
+      `Your Soft Wellness appointment with ${careName} is scheduled for ${whenLabel}. Prepare any questions or symptoms you'd like to discuss.`
+    );
+
+    const existing = await prisma.platformReminder.findFirst({
+      where: { userId, body: { startsWith: `${REM_AUTO}${key}` } },
+    });
+    if (existing) {
+      // Preserve dismissed — Mark as Done / Remove must not be undone by sync.
+      await prisma.platformReminder.update({
+        where: { id: existing.id },
+        data: { title, body, dueAt },
+      });
+    } else {
+      await prisma.platformReminder.create({
+        data: { userId, title, body, dueAt, read: false },
+      });
+    }
+  }
+
+  const invoices = await prisma.platformInvoice.findMany({
+    where: { patientId: userId, status: "DUE" },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
+
+  for (const inv of invoices) {
+    const key = `pay:${inv.id}`;
+    activeKeys.add(key);
+    const amount = Number(inv.amount) || 0;
+    const title = `Payment due · ${inv.description || "Invoice"}`;
+    const body = reminderAutoBody(
+      key,
+      `You have an outstanding balance of ₹${amount.toLocaleString("en-IN")} for ${inv.description || "care services"}. Open Billing to pay securely via Stripe Checkout.`
+    );
+    const dueAt = new Date(now + 3 * 24 * 60 * 60 * 1000);
+
+    const existing = await prisma.platformReminder.findFirst({
+      where: { userId, body: { startsWith: `${REM_AUTO}${key}` } },
+    });
+    if (existing) {
+      await prisma.platformReminder.update({
+        where: { id: existing.id },
+        data: { title, body, dueAt },
+      });
+    } else {
+      await prisma.platformReminder.create({
+        data: { userId, title, body, dueAt, read: false },
+      });
+    }
+  }
+
+  const stale = await prisma.platformReminder.findMany({
+    where: { userId, body: { startsWith: REM_AUTO }, dismissed: false },
+  });
+  for (const r of stale) {
+    const key = reminderAutoKey(r.body);
+    if (key && !activeKeys.has(key)) {
+      await prisma.platformReminder.update({
+        where: { id: r.id },
+        data: { dismissed: true },
+      });
+    }
+  }
 }
 
 /** Protected routes: verify JWT from Authorization header. */
@@ -341,6 +592,23 @@ function requireAuth(
   }
   sendJson(res, 401, { ok: false, error: result.error, code: result.code });
   return null;
+}
+
+/**
+ * Rating moderation is a cross-tenant action, so it needs more than the DOCTOR
+ * role. Reviewers are named in PLATFORM_ADMIN_EMAILS (comma separated).
+ */
+async function isRatingReviewer(userId: string): Promise<boolean> {
+  const allow = (process.env.PLATFORM_ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (allow.length === 0) return false;
+  const user = await prisma.platformUser.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+  return !!user && allow.includes(user.email.toLowerCase());
 }
 
 function initials(name: string): string {
@@ -358,16 +626,22 @@ function safeUser(user: {
   name: string;
   role: string;
   passwordHash?: string;
+  passwordSet?: boolean;
+  googleId?: string | null;
   twoFactorEnabled?: boolean;
   doctor?: unknown;
   patient?: unknown;
   createdAt?: Date;
 }) {
-  const { passwordHash: _p, totpSecret: _t, ...rest } = user as typeof user & { totpSecret?: string };
+  const { passwordHash: _p, totpSecret: _t, googleId, ...rest } = user as typeof user & {
+    totpSecret?: string;
+  };
   return {
     ...rest,
     initials: initials(user.name),
     twoFactorEnabled: user.twoFactorEnabled ?? false,
+    passwordSet: user.passwordSet === true,
+    hasGoogle: Boolean(googleId ?? user.googleId),
   };
 }
 
@@ -377,6 +651,8 @@ type PlatformUserRow = {
   name: string;
   role: "DOCTOR" | "PATIENT";
   passwordHash: string;
+  passwordSet?: boolean;
+  googleId?: string | null;
   twoFactorEnabled: boolean;
   totpSecret: string | null;
   doctor?: unknown;
@@ -408,27 +684,13 @@ function issueAuthResponse(res: ServerResponse, status: number, user: PlatformUs
   });
 }
 
+/** After signup: same as login — issue JWT so the client enters the app immediately. */
 async function issueRegisterResponse(
   res: ServerResponse,
   status: number,
   user: PlatformUserRow
 ): Promise<void> {
-  const confirmationEmailSent = await sendSignupConfirmationEmail({
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  });
-  sendJson(res, status, {
-    ok: true,
-    step: "registered",
-    message: "Your account has been set up successfully",
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    userId: user.id,
-    storedInDatabase: true,
-    confirmationEmailSent,
-  });
+  issueAuthResponse(res, status, user);
 }
 
 function formatPost(
@@ -506,6 +768,10 @@ export async function handleDoctorPlatformRequest(
   const path = url.pathname.replace("/api/platform", "");
 
   try {
+    // Always have a live query engine before any route hits Prisma.
+    // Prevents "Engine is not yet connected" after DB restarts / recover races.
+    await ensurePrismaReady();
+
     // ── POST /auth/register ─────────────────────────────────────────────
     if (req.method === "POST" && path === "/auth/register") {
       if (isRateLimited(req)) {
@@ -538,13 +804,23 @@ export async function handleDoctorPlatformRequest(
 
       const existing = await prisma.platformUser.findUnique({ where: { email: body.email } });
       if (existing) {
-        // Return 201 shape (not an error) so the email existence is not revealed to callers.
-        // A real signup confirmation email is the correct signal to the legitimate owner.
+        if (existing.googleId && !(existing as { passwordSet?: boolean }).passwordSet) {
+          sendJson(res, 409, {
+            ok: false,
+            code: "GOOGLE_PASSWORD_REQUIRED",
+            error:
+              "This email already uses Google Sign-In. Sign in with Google, then set a password in Settings — or use Google on the Sign in tab.",
+          });
+          return true;
+        }
+        // Same 201 shape as a new signup so email existence is not revealed to callers.
         sendJson(res, 201, {
           ok: true,
           step: "registered",
-          message: "If this email is new, your account has been created. Check your inbox.",
+          message: "If this email is new, your account has been created. You can sign in.",
           email: body.email,
+          name: body.name,
+          role: body.role,
         });
         return true;
       }
@@ -554,6 +830,7 @@ export async function handleDoctorPlatformRequest(
         data: {
           email: body.email,
           passwordHash,
+          passwordSet: true,
           name: body.name,
           role: body.role,
           ...(body.role === "DOCTOR"
@@ -594,7 +871,22 @@ export async function handleDoctorPlatformRequest(
         include: { doctor: true, patient: true },
       });
 
-      if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
+      if (!user) {
+        sendJson(res, 401, { ok: false, error: "Invalid credentials" });
+        return true;
+      }
+
+      const passwordOk = await bcrypt.compare(body.password, user.passwordHash);
+      if (!passwordOk) {
+        if (user.googleId && user.passwordSet === false) {
+          sendJson(res, 401, {
+            ok: false,
+            code: "GOOGLE_PASSWORD_REQUIRED",
+            error:
+              "This account was created with Google. Sign in with Google, then you can set a password in Settings for email login.",
+          });
+          return true;
+        }
         sendJson(res, 401, { ok: false, error: "Invalid credentials" });
         return true;
       }
@@ -645,6 +937,7 @@ export async function handleDoctorPlatformRequest(
             email: profile.email,
             name: profile.name,
             passwordHash,
+            passwordSet: false,
             role,
             googleId: profile.googleId,
             ...(role === "DOCTOR"
@@ -721,10 +1014,11 @@ export async function handleDoctorPlatformRequest(
       const user = await prisma.platformUser.findUnique({ where: { id: auth.userId } });
       const otpauthUrl = totpOtpauthUrl(user!.email, secret);
       const qrDataUrl = await totpQrDataUrl(otpauthUrl);
+      // Never return the raw TOTP secret in JSON — the QR is the only carrier.
+      res.setHeader("Cache-Control", "no-store, max-age=0");
+      res.setHeader("Pragma", "no-cache");
       sendJson(res, 200, {
         ok: true,
-        secret,
-        otpauthUrl,
         qrDataUrl,
         message: "Scan QR in Google Authenticator, then POST /auth/2fa/enable with a code",
       });
@@ -760,6 +1054,63 @@ export async function handleDoctorPlatformRequest(
       });
       sendJson(res, 200, { ok: true, twoFactorEnabled: true });
       return true;
+    }
+
+    // ── POST /auth/password — set (Google) or change local password ───
+    if (req.method === "POST" && path === "/auth/password") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      try {
+        const body = await readBody<{ newPassword?: string; currentPassword?: string }>(req);
+        const nextPw = body?.newPassword?.trim() ?? "";
+        if (nextPw.length < 8) {
+          sendJson(res, 400, { ok: false, error: "New password must be at least 8 characters" });
+          return true;
+        }
+        const user = await prisma.platformUser.findUnique({ where: { id: auth.userId } });
+        if (!user) {
+          sendJson(res, 401, { ok: false, error: "User not found" });
+          return true;
+        }
+
+        const hasGoogle = Boolean(user.googleId);
+        const hasLocalPassword = user.passwordSet === true;
+        // Email/password accounts must confirm the current password.
+        // Google-linked sessions may set or replace a password without it
+        // (migration defaulted passwordSet=true for random Google hashes).
+        if (hasLocalPassword && !hasGoogle) {
+          if (!body?.currentPassword) {
+            sendJson(res, 400, { ok: false, error: "Current password required" });
+            return true;
+          }
+          if (!(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
+            sendJson(res, 403, { ok: false, error: "Current password is incorrect" });
+            return true;
+          }
+        }
+
+        const passwordHash = await bcrypt.hash(nextPw, SALT_ROUNDS);
+        await prisma.platformUser.update({
+          where: { id: user.id },
+          data: { passwordHash, passwordSet: true },
+        });
+        sendJson(res, 200, {
+          ok: true,
+          passwordSet: true,
+          message:
+            hasLocalPassword && !hasGoogle
+              ? "Password updated"
+              : "Password set — you can sign in with email now",
+        });
+        return true;
+      } catch (e) {
+        console.error("[doctorPlatformApi] /auth/password", e);
+        sendJson(res, 500, {
+          ok: false,
+          error: userFacingDbError(e) || "Could not save password. Try again.",
+        });
+        return true;
+      }
     }
 
     // ── GET /auth/me — verify JWT + return current user from DB ───────
@@ -808,6 +1159,8 @@ export async function handleDoctorPlatformRequest(
 
     // ── GET /doctors ──────────────────────────────────────────────────
     if (req.method === "GET" && path === "/doctors") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
       const doctors = await prisma.platformUser.findMany({
         where: { role: "DOCTOR" },
         include: { doctor: true },
@@ -836,6 +1189,7 @@ export async function handleDoctorPlatformRequest(
               consults: u.doctor?.totalConsults ?? 0,
               status: (u.doctor?.status ?? "ONLINE").toLowerCase(),
               verified: u.doctor?.verified ?? false,
+              avatarUrl: u.doctor?.avatarUrl ?? null,
             };
           })
         ),
@@ -843,10 +1197,173 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
+    // ── GET /care-team/organs ────────────────────────────────────────
+    if (req.method === "GET" && path === "/care-team/organs") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const { ORGAN_CHIP_CATALOG, LABEL_FOR_ORGAN, SPECIALTIES_FOR_ORGAN } = await import("../care/organSpecialties.js");
+      sendJson(res, 200, {
+        ok: true,
+        organs: ORGAN_CHIP_CATALOG.map((c) => ({
+          ...c,
+          specialty: LABEL_FOR_ORGAN[c.key] || c.name,
+          specialties: SPECIALTIES_FOR_ORGAN[c.key] || [],
+        })),
+      });
+      return true;
+    }
+
+    // ── GET /care-team/search-intent ─────────────────────────────────
+    if (req.method === "GET" && path === "/care-team/search-intent") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const q = (url.searchParams.get("q") || "").trim();
+      const { resolveSearchIntent, listSearchIntentSuggestions } = await import("../care/searchIntent.js");
+      const suggestions = listSearchIntentSuggestions(q, 8);
+      const intent = q.length >= 2 ? await resolveSearchIntent(q) : null;
+      sendJson(res, 200, {
+        ok: true,
+        query: q,
+        intent,
+        suggestions,
+        emptyReason:
+          q.length >= 2 && !intent
+            ? "Could not tell which body part that search refers to. Try naming a region or symptom (stomach, kidney, testis)."
+            : undefined,
+      });
+      return true;
+    }
+
+    // ── GET /care-team/match ──────────────────────────────────────────
+    if (req.method === "GET" && path === "/care-team/match") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const { buildCareTeamMatch } = await import("../care/careTeamMatch.js");
+      const result = await buildCareTeamMatch({
+        userId: auth.userId,
+        diseaseSlug: url.searchParams.get("diseaseSlug") || undefined,
+        diseaseName: url.searchParams.get("diseaseName") || undefined,
+        labSummary: url.searchParams.get("labs") || undefined,
+        organ: url.searchParams.get("organ") || undefined,
+        specialties: url.searchParams.get("specialties")
+          ? url.searchParams.get("specialties")!.split(",").map((s) => s.trim()).filter(Boolean)
+          : undefined,
+        lat: url.searchParams.get("lat") ? Number(url.searchParams.get("lat")) : undefined,
+        lng: url.searchParams.get("lng") ? Number(url.searchParams.get("lng")) : undefined,
+        radiusKm: url.searchParams.get("radiusKm") ? Number(url.searchParams.get("radiusKm")) : undefined,
+        state: url.searchParams.get("state") || undefined,
+        coverage:
+          url.searchParams.get("coverage") === "india"
+            ? "india"
+            : url.searchParams.get("coverage") === "nearby"
+              ? "nearby"
+              : undefined,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return true;
+    }
+
+    // ── GET /care-team/google-photo ──────────────────────────────────
+    if (req.method === "GET" && path === "/care-team/google-photo") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const { fetchGooglePlacePhoto } = await import("../care/googlePlaceMedia.js");
+      const latRaw = url.searchParams.get("lat");
+      const lngRaw = url.searchParams.get("lng");
+      const photo = await fetchGooglePlacePhoto({
+        name: url.searchParams.get("name") || "",
+        city: url.searchParams.get("city") || "",
+        state: url.searchParams.get("state") || undefined,
+        lat: latRaw ? Number(latRaw) : undefined,
+        lng: lngRaw ? Number(lngRaw) : undefined,
+      });
+      if (!photo) {
+        sendJson(res, 404, { ok: false, error: "No Google photo for this hospital." });
+        return true;
+      }
+      setCors(res);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", photo.contentType);
+      res.setHeader("Cache-Control", "private, max-age=86400");
+      res.end(photo.body);
+      return true;
+    }
+
+    // ── GET /board-leaves/daily ──────────────────────────────────────
+    if (req.method === "GET" && path === "/board-leaves/daily") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const { ensureDailyBoardLeaf } = await import("../care/dailyBoardLeaf.js");
+      const { dayKeyLocal } = await import("../care/careTipsDaily.js");
+      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      const leaf = await ensureDailyBoardLeaf(dayKey);
+      sendJson(res, 200, { ok: true, leaf });
+      return true;
+    }
+
+    // ── GET /care-tips/daily ─────────────────────────────────────────
+    if (req.method === "GET" && path === "/care-tips/daily") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const { getDailyCareTips, dayKeyLocal } = await import("../care/careTipsDaily.js");
+      const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 4;
+      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      let conditions: string[] = [];
+      try {
+        const patient = await prisma.platformPatient.findUnique({ where: { userId: auth.userId } });
+        if (patient?.conditions?.length) conditions = patient.conditions;
+      } catch {
+        /* ignore */
+      }
+      const tips = await getDailyCareTips({
+        userId: auth.userId,
+        dayKey,
+        limit: Number.isFinite(limit) ? Math.min(8, Math.max(1, limit)) : 4,
+        conditions,
+      });
+      sendJson(res, 200, { ok: true, dayKey, tips });
+      return true;
+    }
+
+    // ── POST /care-tips/use ──────────────────────────────────────────
+    if (req.method === "POST" && path === "/care-tips/use") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = (await readBody<{ tipId?: string; visibleIds?: string[]; dayKey?: string }>(req)) || {};
+      if (!body.tipId) {
+        sendJson(res, 400, { ok: false, error: "tipId required" });
+        return true;
+      }
+      const { markCareTipUsed, dayKeyLocal } = await import("../care/careTipsDaily.js");
+      const result = await markCareTipUsed({
+        userId: auth.userId,
+        tipId: body.tipId,
+        dayKey: body.dayKey || dayKeyLocal(),
+        visibleIds: Array.isArray(body.visibleIds) ? body.visibleIds : [],
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return true;
+    }
+
     // ── GET /patients ─────────────────────────────────────────────────
     if (req.method === "GET" && path === "/patients") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "DOCTOR") {
+        sendJson(res, 403, { ok: false, error: "Only doctors can list patients." });
+        return true;
+      }
+      // A doctor sees patients they have a care relationship with: an existing
+      // consultation, or a board question they are already entitled to read.
       const patients = await prisma.platformUser.findMany({
-        where: { role: "PATIENT" },
+        where: {
+          role: "PATIENT",
+          OR: [
+            { consultsAs1: { some: { user2Id: auth.userId } } },
+            { consultsAs2: { some: { user1Id: auth.userId } } },
+            { posts: { some: { replies: { some: { doctorId: auth.userId } } } } },
+          ],
+        },
         include: { patient: true },
         take: 30,
         orderBy: { createdAt: "desc" },
@@ -975,6 +1492,17 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "comment must be 2000 characters or fewer" });
         return true;
       }
+      // Mirror the GET /posts visibility rule: doctors see every thread, a
+      // patient only their own. Without this a patient could comment on a
+      // stranger's post by guessing its id.
+      const commentablePost = await prisma.diseasePost.findFirst({
+        where: auth.role === "DOCTOR" ? { id: postId } : { id: postId, authorId: auth.userId },
+        select: { id: true },
+      });
+      if (!commentablePost) {
+        sendJson(res, 404, { ok: false, error: "Post not found" });
+        return true;
+      }
       const comment = await prisma.postComment.create({
         data: { postId, authorId: auth.userId, body: body.body.trim() },
         include: { author: { select: { id: true, name: true, role: true } } }
@@ -1034,6 +1562,15 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
 
+      const replyPost = await prisma.diseasePost.findUnique({
+        where: { id: postId },
+        select: { id: true },
+      });
+      if (!replyPost) {
+        sendJson(res, 404, { ok: false, error: "Post not found" });
+        return true;
+      }
+
       const reply = await prisma.doctorReply.create({
         data: { postId, doctorId: auth.userId, body: body.body.trim() },
         include: { doctor: { select: { name: true, doctor: { select: { specialty: true } } } } },
@@ -1059,37 +1596,18 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
-    // ── POST /tips ────────────────────────────────────────────────────
+    // ── POST /tips (retired unpaid shortcut) ──────────────────────────
     if (req.method === "POST" && path === "/tips") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-
-      const body = await readBody<{
-        receiverId: string;
-        amount: number;
-        replyId?: string;
-        note?: string;
-      }>(req);
-      if (!body?.receiverId || !body.amount || body.amount < 1) {
-        sendJson(res, 400, { ok: false, error: "receiverId and amount (>=1) required" });
-        return true;
-      }
-
-      const tip = await prisma.platformTip.create({
-        data: {
-          giverId: auth.userId,
-          receiverId: body.receiverId,
-          amount: Math.floor(body.amount),
-          replyId: body.replyId,
-          note: body.note,
-        },
+      sendJson(res, 410, {
+        ok: false,
+        error: "Unpaid tips are retired. Use POST /tips/order to start a paid tip.",
       });
-
-      sendJson(res, 201, { ok: true, tip });
       return true;
     }
 
-    // ── POST /tips/order — start a tip payment (Razorpay, or simulated) ──
+    // ── POST /tips/order — start a tip payment (Stripe, Razorpay, or simulated) ──
     if (req.method === "POST" && path === "/tips/order") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
@@ -1099,6 +1617,57 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       const amount = Math.floor(body.amount);
+      const origin = platformOrigin(req);
+
+      if (stripeConfigured()) {
+        const tip = await prisma.platformTip.create({
+          data: {
+            giverId: auth.userId,
+            receiverId: body.receiverId,
+            amount,
+            replyId: body.replyId,
+            note: body.note,
+            currency: "INR",
+            status: "CREATED",
+          },
+        });
+        try {
+          const user = await prisma.platformUser.findUnique({
+            where: { id: auth.userId },
+            select: { email: true },
+          });
+          const customerId = await getOrCreateStripeCustomer(auth.userId);
+          const session = await createStripeCheckoutSession({
+            amountInr: amount,
+            tipId: tip.id,
+            description: body.note?.slice(0, 80) || "Thank-you tip — Soft Wellness",
+            successUrl: `${origin}/platform?panel=billing&billing=success&session_id={CHECKOUT_SESSION_ID}`,
+            cancelUrl: `${origin}/platform?panel=billing&billing=cancel`,
+            customerEmail: user?.email,
+            customerId: customerId ?? undefined,
+          });
+          if (!session?.id) {
+            sendJson(res, 502, { ok: false, error: "Stripe session not created" });
+            return true;
+          }
+          sendJson(res, 200, {
+            ok: true,
+            simulated: false,
+            stripe: true,
+            tipId: tip.id,
+            url: session.url,
+            sessionId: session.id,
+            publishableKey: stripePublishableKey(),
+            amount,
+            currency: "INR",
+          });
+        } catch (e) {
+          await prisma.platformTip.delete({ where: { id: tip.id } }).catch(() => {});
+          sendJson(res, 502, { ok: false, error: (e as Error).message });
+        }
+        return true;
+      }
+
       const simulated = !razorpayConfigured();
       let gatewayOrderId: string | null = null;
       if (!simulated) {
@@ -1203,6 +1772,90 @@ export async function handleDoctorPlatformRequest(
           time: t.createdAt.toLocaleString(),
         })),
         total,
+      });
+      return true;
+    }
+
+    // ── GET /desk-props/daily — clinic-desk pen/plant/leaf for today ─
+    if (req.method === "GET" && path === "/desk-props/daily") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      const scene = await ensureDailyDeskScene(dayKey);
+      sendJson(res, 200, { ok: true, scene });
+      return true;
+    }
+
+    // ── GET /desk-props/plans — stored recipes + assets ─
+    if (req.method === "GET" && path === "/desk-props/plans") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      try {
+        const plans = await listDeskPropPlans();
+        sendJson(res, 200, { ok: true, plans });
+      } catch (e) {
+        sendJson(res, 500, { ok: false, error: (e as Error).message || "Could not list desk prop plans" });
+      }
+      return true;
+    }
+
+    // ── GET /desk-props/file/:date/:name — generated daily cutouts ─
+    {
+      const m = path.match(/^\/desk-props\/file\/([^/]+)\/([^/]+)$/);
+      if (req.method === "GET" && m) {
+        const filePath = resolveDeskPropFile(m[1]!, m[2]!);
+        if (!filePath) {
+          sendJson(res, 404, { ok: false, error: "Desk prop file not found" });
+          return true;
+        }
+        setCors(res);
+        res.statusCode = 200;
+        res.setHeader("Content-Type", mimeForDeskPropFile(m[2]!));
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        fs.createReadStream(filePath).pipe(res);
+        return true;
+      }
+    }
+
+    // ── GET /billing/scene — day-stable lifestyle props (leaf/plate/linen) ─
+    if (req.method === "GET" && path === "/billing/scene") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      const scene = await ensureBillingScene();
+      sendJson(res, 200, { ok: true, ...scene });
+      return true;
+    }
+
+    // ── GET /billing/scene/file/:date/:name — public scene asset serve ─
+    {
+      const m = path.match(/^\/billing\/scene\/file\/([^/]+)\/([^/]+)$/);
+      if (req.method === "GET" && m) {
+        const filePath = resolveBillingSceneFile(m[1]!, m[2]!);
+        if (!filePath) {
+          sendJson(res, 404, { ok: false, error: "Scene file not found" });
+          return true;
+        }
+        setCors(res);
+        res.statusCode = 200;
+        res.setHeader("Content-Type", mimeForSceneFile(m[2]!));
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        fs.createReadStream(filePath).pipe(res);
+        return true;
+      }
+    }
+
+    // ── GET /billing/config ───────────────────────────────────────────
+    if (req.method === "GET" && path === "/billing/config") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      sendJson(res, 200, {
+        ok: true,
+        stripeConfigured: stripeConfigured(),
+        publishableKey: stripePublishableKey(),
       });
       return true;
     }
@@ -1332,12 +1985,11 @@ export async function handleDoctorPlatformRequest(
         where: { id: auth.userId },
         select: { email: true },
       });
-      const origin =
-        (typeof req.headers.origin === "string" && req.headers.origin) ||
-        process.env.PLATFORM_PUBLIC_URL ||
-        "http://localhost:3001";
-      const successUrl = body.successUrl || `${origin}/platform?billing=success&invoice=${invoice.id}`;
-      const cancelUrl = body.cancelUrl || `${origin}/platform?billing=cancel`;
+      const origin = platformOrigin(req);
+      const successUrl =
+        body.successUrl ||
+        `${origin}/platform?panel=billing&billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoice.id}`;
+      const cancelUrl = body.cancelUrl || `${origin}/platform?panel=billing&billing=cancel`;
 
       if (!stripeConfigured()) {
         const paid = await prisma.platformInvoice.update({
@@ -1352,6 +2004,7 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       try {
+        const customerId = await getOrCreateStripeCustomer(auth.userId);
         const session = await createStripeCheckoutSession({
           amountInr: invoice.amount,
           currency: invoice.currency,
@@ -1360,6 +2013,7 @@ export async function handleDoctorPlatformRequest(
           successUrl,
           cancelUrl,
           customerEmail: user?.email,
+          customerId: customerId ?? undefined,
         });
         if (!session?.id) {
           sendJson(res, 502, { ok: false, error: "Stripe session not created" });
@@ -1382,15 +2036,109 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
+    // ── POST /billing/verify — confirm Checkout Session after redirect ─
+    if (req.method === "POST" && path === "/billing/verify") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = await readBody<{ sessionId: string }>(req);
+      if (!body?.sessionId) {
+        sendJson(res, 400, { ok: false, error: "sessionId required" });
+        return true;
+      }
+      if (!stripeConfigured()) {
+        sendJson(res, 200, { ok: true, simulated: true });
+        return true;
+      }
+      try {
+        const session = await retrieveCheckoutSession(body.sessionId);
+        if (session.payment_status !== "paid") {
+          sendJson(res, 400, { ok: false, error: "Payment not completed" });
+          return true;
+        }
+        const pi = paymentIntentId(session);
+        const meta = session.metadata || {};
+        const invoiceId =
+          meta.invoiceId ||
+          (typeof session.client_reference_id === "string" && !meta.tipId ? session.client_reference_id : null);
+        const tipId = meta.tipId || null;
+
+        if (invoiceId) {
+          const inv = await prisma.platformInvoice.findFirst({
+            where: { id: invoiceId, patientId: auth.userId },
+          });
+          if (!inv) {
+            sendJson(res, 404, { ok: false, error: "Invoice not found" });
+            return true;
+          }
+          await markInvoicePaidFromStripe(invoiceId, session.id, pi);
+          sendJson(res, 200, { ok: true, kind: "invoice", invoiceId, status: "PAID" });
+          return true;
+        }
+        if (tipId) {
+          const tip = await prisma.platformTip.findFirst({
+            where: { id: tipId, giverId: auth.userId },
+          });
+          if (!tip) {
+            sendJson(res, 404, { ok: false, error: "Tip not found" });
+            return true;
+          }
+          await markTipPaidFromStripe(tipId, pi);
+          sendJson(res, 200, { ok: true, kind: "tip", tipId, status: "PAID" });
+          return true;
+        }
+        sendJson(res, 400, { ok: false, error: "Unknown payment session" });
+      } catch (e) {
+        sendJson(res, 502, { ok: false, error: (e as Error).message });
+      }
+      return true;
+    }
+
+    // ── POST /billing/portal — Stripe Customer Portal ─────────────────
+    if (req.method === "POST" && path === "/billing/portal") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      if (!stripeConfigured()) {
+        sendJson(res, 503, { ok: false, error: "Stripe is not configured" });
+        return true;
+      }
+      const body = await readBody<{ returnUrl?: string }>(req);
+      const origin = platformOrigin(req);
+      const returnUrl = body?.returnUrl || `${origin}/platform?panel=billing`;
+      try {
+        const customerId = await getOrCreateStripeCustomer(auth.userId);
+        if (!customerId) {
+          sendJson(res, 400, { ok: false, error: "Could not create Stripe customer" });
+          return true;
+        }
+        const portal = await createBillingPortalSession(customerId, returnUrl);
+        sendJson(res, 200, { ok: true, url: portal.url });
+      } catch (e) {
+        sendJson(res, 502, { ok: false, error: (e as Error).message });
+      }
+      return true;
+    }
+
     // ── POST /billing/webhook — Stripe events ─────────────────────────
     if (req.method === "POST" && path === "/billing/webhook") {
       const raw = await readRawBody(req);
       const sig = String(req.headers["stripe-signature"] || "");
-      if (stripeConfigured() && process.env.STRIPE_WEBHOOK_SECRET) {
+      // Unsigned webhooks can mark invoices/tips PAID, so they are only tolerated
+      // in local development where no webhook secret is configured yet.
+      if (process.env.STRIPE_WEBHOOK_SECRET) {
         if (!verifyStripeWebhook(raw, sig)) {
           sendJson(res, 400, { ok: false, error: "Invalid Stripe signature" });
           return true;
         }
+      } else if (process.env.NODE_ENV === "production") {
+        sendJson(res, 503, {
+          ok: false,
+          error: "STRIPE_WEBHOOK_SECRET is not configured; refusing unsigned webhook.",
+        });
+        return true;
       }
       let event: { type?: string; data?: { object?: Record<string, unknown> } };
       try {
@@ -1401,11 +2149,11 @@ export async function handleDoctorPlatformRequest(
       }
       if (event.type === "checkout.session.completed") {
         const obj = event.data?.object || {};
+        const meta = (obj.metadata as Record<string, string> | undefined) || {};
         const invoiceId =
-          (typeof obj.client_reference_id === "string" && obj.client_reference_id) ||
-          (obj.metadata && typeof (obj.metadata as { invoiceId?: string }).invoiceId === "string"
-            ? (obj.metadata as { invoiceId: string }).invoiceId
-            : null);
+          meta.invoiceId ||
+          (typeof obj.client_reference_id === "string" && !meta.tipId ? obj.client_reference_id : null);
+        const tipId = meta.tipId || null;
         const sessionId = typeof obj.id === "string" ? obj.id : null;
         const pi =
           typeof obj.payment_intent === "string"
@@ -1414,14 +2162,9 @@ export async function handleDoctorPlatformRequest(
               ? (obj.payment_intent as { id: string }).id
               : null;
         if (invoiceId) {
-          await prisma.platformInvoice.updateMany({
-            where: { id: invoiceId },
-            data: {
-              status: "PAID",
-              stripeSessionId: sessionId ?? undefined,
-              stripePaymentIntentId: pi ?? undefined,
-            },
-          });
+          await markInvoicePaidFromStripe(invoiceId, sessionId, pi);
+        } else if (tipId) {
+          await markTipPaidFromStripe(tipId, pi);
         } else if (sessionId) {
           await prisma.platformInvoice.updateMany({
             where: { stripeSessionId: sessionId },
@@ -1437,7 +2180,11 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/reminders") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      await ensurePatientReminders(auth.userId);
+      try {
+        await ensurePatientReminders(auth.userId);
+      } catch (err) {
+        console.warn("[platform] reminder sync failed", err);
+      }
       const reminders = await prisma.platformReminder.findMany({
         where: { userId: auth.userId, dismissed: false },
         orderBy: [{ dueAt: "asc" }, { createdAt: "desc" }],
@@ -1494,7 +2241,7 @@ export async function handleDoctorPlatformRequest(
       const auth = requireAuth(req, res);
       if (!auth) return true;
       const id = remMatch[1]!;
-      const body = await readBody<{ read?: boolean; dismissed?: boolean }>(req);
+      const body = await readBody<{ read?: boolean; dismissed?: boolean; dueAt?: string | null }>(req);
       const existing = await prisma.platformReminder.findFirst({
         where: { id, userId: auth.userId },
       });
@@ -1507,6 +2254,11 @@ export async function handleDoctorPlatformRequest(
         data: {
           ...(typeof body?.read === "boolean" ? { read: body.read } : {}),
           ...(typeof body?.dismissed === "boolean" ? { dismissed: body.dismissed } : {}),
+          ...(body?.dueAt === null
+            ? { dueAt: null }
+            : body?.dueAt
+              ? { dueAt: new Date(body.dueAt) }
+              : {}),
         },
       });
       sendJson(res, 200, {
@@ -1523,6 +2275,26 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
+    // ── DELETE /reminders/:id ─────────────────────────────────────────
+    if (req.method === "DELETE" && remMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const id = remMatch[1]!;
+      const existing = await prisma.platformReminder.findFirst({
+        where: { id, userId: auth.userId },
+      });
+      if (!existing) {
+        sendJson(res, 404, { ok: false, error: "Reminder not found" });
+        return true;
+      }
+      await prisma.platformReminder.update({
+        where: { id },
+        data: { dismissed: true, read: true },
+      });
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
     // ── POST /consultations/book — Soft Wellness appointment book ─────
     if (req.method === "POST" && path === "/consultations/book") {
       const auth = requireAuth(req, res);
@@ -1531,7 +2303,7 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 403, { ok: false, error: "Patients book appointments" });
         return true;
       }
-      const body = await readBody<{ doctorId: string; scheduledAt?: string }>(req);
+      const body = await readBody<{ doctorId: string; scheduledAt?: string; durationMin?: number }>(req);
       if (!body?.doctorId) {
         sendJson(res, 400, { ok: false, error: "doctorId required" });
         return true;
@@ -1566,6 +2338,7 @@ export async function handleDoctorPlatformRequest(
             status: "REQUESTED",
             requestedById: auth.userId,
             scheduledAt: scheduledAt ?? undefined,
+            durationMin: body.durationMin && body.durationMin > 0 ? Math.min(180, body.durationMin) : 30,
           },
           include: {
             messages: true,
@@ -1646,6 +2419,39 @@ export async function handleDoctorPlatformRequest(
           sendJson(res, 403, {
             ok: false,
             error: "Consultation can start after the doctor replies to your post."
+          });
+          return true;
+        }
+      } else {
+        // Symmetric gate for doctors: a care relationship must already exist,
+        // otherwise any doctor could open a thread with any patient.
+        const other = await prisma.platformUser.findUnique({
+          where: { id: body.otherUserId },
+          select: { role: true }
+        });
+        if (other?.role !== "PATIENT") {
+          sendJson(res, 403, { ok: false, error: "Doctor can start consultation only with a patient." });
+          return true;
+        }
+        const [priorReply, priorConsult] = await Promise.all([
+          prisma.doctorReply.findFirst({
+            where: { doctorId: auth.userId, post: { authorId: body.otherUserId } },
+            select: { id: true }
+          }),
+          prisma.consultation.findFirst({
+            where: {
+              OR: [
+                { user1Id: auth.userId, user2Id: body.otherUserId },
+                { user1Id: body.otherUserId, user2Id: auth.userId }
+              ]
+            },
+            select: { id: true }
+          })
+        ]);
+        if (!priorReply && !priorConsult) {
+          sendJson(res, 403, {
+            ok: false,
+            error: "Reply to this patient's question before starting a consultation."
           });
           return true;
         }
@@ -1821,6 +2627,7 @@ export async function handleDoctorPlatformRequest(
           startedAt: r.startedAt,
           updatedAt: r.updatedAt,
           scheduledAt: r.scheduledAt,
+          durationMin: r.durationMin,
           patientConsentedRecording: r.patientConsentedRecording,
           doctorConsentedRecording: r.doctorConsentedRecording,
           participants: [r.user1, r.user2],
@@ -1980,32 +2787,58 @@ export async function handleDoctorPlatformRequest(
     if (path === "/settings" && (req.method === "GET" || req.method === "PUT")) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      if (req.method === "PUT") {
-        const b = await readBody<{ availability?: string; notifPrefs?: Record<string, boolean> }>(req);
-        await prisma.platformUser.update({
-          where: { id: auth.userId },
-          data: {
-            ...(b?.availability && ["ONLINE", "AWAY", "OFFLINE"].includes(b.availability)
-              ? { availability: b.availability }
-              : {}),
-            ...(b?.notifPrefs && typeof b.notifPrefs === "object" ? { notifPrefs: b.notifPrefs } : {})
-          }
-        });
-      }
-      const u = await prisma.platformUser.findUnique({
-        where: { id: auth.userId },
-        select: { availability: true, notifPrefs: true, name: true, email: true }
-      });
-      sendJson(res, 200, {
-        ok: true,
-        settings: {
-          availability: u?.availability ?? "ONLINE",
-          notifPrefs: u?.notifPrefs ?? null,
-          name: u?.name,
-          email: u?.email
+      try {
+        if (req.method === "PUT") {
+          const b = await readBody<{ availability?: string; notifPrefs?: Record<string, boolean> }>(req);
+          await prisma.platformUser.update({
+            where: { id: auth.userId },
+            data: {
+              ...(b?.availability && ["ONLINE", "AWAY", "OFFLINE"].includes(b.availability)
+                ? { availability: b.availability }
+                : {}),
+              ...(b?.notifPrefs && typeof b.notifPrefs === "object" ? { notifPrefs: b.notifPrefs } : {}),
+            },
+          });
         }
-      });
-      return true;
+        const u = await prisma.platformUser.findUnique({
+          where: { id: auth.userId },
+          select: {
+            availability: true,
+            notifPrefs: true,
+            name: true,
+            email: true,
+            passwordSet: true,
+            googleId: true,
+            createdAt: true,
+            patient: { select: { phone: true } },
+          },
+        });
+        if (!u) {
+          sendJson(res, 404, { ok: false, error: "User not found" });
+          return true;
+        }
+        sendJson(res, 200, {
+          ok: true,
+          settings: {
+            availability: u.availability ?? "ONLINE",
+            notifPrefs: u.notifPrefs ?? null,
+            name: u.name,
+            email: u.email,
+            phone: u.patient?.phone ?? null,
+            createdAt: u.createdAt?.toISOString() ?? null,
+            passwordSet: u.passwordSet === true,
+            hasGoogle: Boolean(u.googleId),
+          },
+        });
+        return true;
+      } catch (e) {
+        console.error("[doctorPlatformApi] /settings", e);
+        sendJson(res, 500, {
+          ok: false,
+          error: userFacingDbError(e) || "Could not load settings",
+        });
+        return true;
+      }
     }
 
     // ── GET /notifications — list + unread count ──
@@ -2215,6 +3048,19 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "10-form answers are required." });
         return true;
       }
+      const patientConsult = await prisma.consultation.findFirst({
+        where: {
+          id: body.consultationId,
+          AND: [
+            { OR: [{ user1Id: auth.userId }, { user2Id: auth.userId }] },
+            { OR: [{ user1Id: body.patientId }, { user2Id: body.patientId }] }
+          ]
+        }
+      });
+      if (!patientConsult) {
+        sendJson(res, 404, { ok: false, error: "Consultation/patient relation not found." });
+        return true;
+      }
       const rating = await prisma.patientRating.upsert({
         where: {
           consultationId_doctorId_patientId: {
@@ -2257,8 +3103,8 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/ratings/review-queue") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      if (auth.role !== "DOCTOR") {
-        sendJson(res, 403, { ok: false, error: "Doctors only review queue (admin-lite)." });
+      if (!(await isRatingReviewer(auth.userId))) {
+        sendJson(res, 403, { ok: false, error: "Rating moderation is restricted to reviewers." });
         return true;
       }
       const runs = await prisma.ratingValidationRun.findMany({
@@ -2275,8 +3121,8 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && reviewMatch) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      if (auth.role !== "DOCTOR") {
-        sendJson(res, 403, { ok: false, error: "Doctors only review endpoint." });
+      if (!(await isRatingReviewer(auth.userId))) {
+        sendJson(res, 403, { ok: false, error: "Rating moderation is restricted to reviewers." });
         return true;
       }
       const id = reviewMatch[1]!;
@@ -2460,7 +3306,7 @@ export async function handleDoctorPlatformRequest(
       const auth = requireAuth(req, res);
       if (!auth) return true;
 
-      const user = await prisma.platformUser.findUnique({
+      let user = await prisma.platformUser.findUnique({
         where: { id: auth.userId },
         include: {
           doctor: true,
@@ -2477,6 +3323,55 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
 
+      // Ensure every PATIENT has a PlatformPatient row so Soft Wellness fields can load/save.
+      if (user.role === "PATIENT" && !user.patient) {
+        try {
+          await prisma.platformPatient.create({ data: { userId: user.id } });
+        } catch {
+          await persistPatientProfile(user.id, {
+            age: null,
+            bloodGroup: null,
+            city: null,
+            languages: null,
+            medications: null,
+            conditions: [],
+            allergies: [],
+            gender: null,
+            dob: null,
+            phone: null,
+            maritalStatus: null,
+            occupation: null,
+            heightCm: null,
+            weightKg: null,
+            sleepHours: null,
+            energyLevel: null,
+            diet: null,
+            exercise: null,
+            waterIntake: null,
+            smoking: null,
+            alcohol: null,
+            goals: null,
+            notes: null,
+            about: null,
+          });
+        }
+        user = await prisma.platformUser.findUnique({
+          where: { id: auth.userId },
+          include: {
+            doctor: true,
+            patient: true,
+            posts: { orderBy: { createdAt: "desc" }, take: 10 },
+            replies: { orderBy: { createdAt: "desc" }, take: 10 },
+            tipsReceived: { orderBy: { createdAt: "desc" }, take: 20, include: { giver: { select: { name: true } } } },
+            _count: { select: { posts: true, consultsAs1: true, consultsAs2: true, tipsGiven: true } },
+          },
+        });
+        if (!user) {
+          sendJson(res, 404, { ok: false, error: "User not found" });
+          return true;
+        }
+      }
+
       const consultCount =
         (user._count?.consultsAs1 ?? 0) + (user._count?.consultsAs2 ?? 0);
 
@@ -2489,34 +3384,8 @@ export async function handleDoctorPlatformRequest(
           tipsGivenCount: user._count?.tipsGiven ?? 0,
         },
         profile:
-          user.role === "PATIENT" && user.patient
-            ? {
-                name: user.name,
-                age: user.patient.age,
-                bloodGroup: user.patient.bloodGroup,
-                city: user.patient.city,
-                languages: user.patient.languages,
-                medications: user.patient.medications,
-                conditions: user.patient.conditions,
-                allergies: user.patient.allergies,
-                gender: user.patient.gender ?? null,
-                dob: user.patient.dob ?? null,
-                phone: user.patient.phone ?? null,
-                maritalStatus: user.patient.maritalStatus ?? null,
-                occupation: user.patient.occupation ?? null,
-                heightCm: user.patient.heightCm ?? null,
-                weightKg: user.patient.weightKg ?? null,
-                sleepHours: user.patient.sleepHours ?? null,
-                energyLevel: user.patient.energyLevel ?? null,
-                diet: user.patient.diet ?? null,
-                exercise: user.patient.exercise ?? null,
-                waterIntake: user.patient.waterIntake ?? null,
-                smoking: user.patient.smoking ?? null,
-                alcohol: user.patient.alcohol ?? null,
-                goals: user.patient.goals ?? null,
-                notes: user.patient.notes ?? null,
-                about: user.patient.about ?? null,
-              }
+          user.role === "PATIENT"
+            ? patientProfilePayload(user.name, user.patient)
             : user.role === "DOCTOR" && user.doctor
               ? {
                   name: user.name,
@@ -2526,6 +3395,7 @@ export async function handleDoctorPlatformRequest(
                   experience: user.doctor.experience,
                   bio: user.doctor.bio,
                   fee: user.doctor.fee,
+                  avatarUrl: user.doctor.avatarUrl,
                 }
               : null,
       });
@@ -2539,7 +3409,7 @@ export async function handleDoctorPlatformRequest(
 
       const body = await readBody<{
         name?: string;
-        age?: number;
+        age?: number | null;
         bloodGroup?: string;
         city?: string;
         languages?: string;
@@ -2551,8 +3421,8 @@ export async function handleDoctorPlatformRequest(
         phone?: string;
         maritalStatus?: string;
         occupation?: string;
-        heightCm?: number;
-        weightKg?: number;
+        heightCm?: number | null;
+        weightKg?: number | null;
         sleepHours?: string;
         energyLevel?: string;
         diet?: string;
@@ -2569,6 +3439,7 @@ export async function handleDoctorPlatformRequest(
         experience?: number;
         bio?: string;
         fee?: number;
+        avatarUrl?: string;
       }>(req);
 
       const user = await prisma.platformUser.findUnique({
@@ -2605,8 +3476,12 @@ export async function handleDoctorPlatformRequest(
           body?.allergies !== undefined ? (toList(body.allergies) ?? []) : (p?.allergies ?? []);
         const str = (v: string | undefined, prev: string | null | undefined): string | null =>
           v !== undefined ? v.trim() || null : (prev ?? null);
-        const num = (v: number | undefined, prev: number | null | undefined): number | null =>
-          v !== undefined ? Number(v) || null : (prev ?? null);
+        const num = (v: number | null | undefined, prev: number | null | undefined): number | null => {
+          if (v === undefined) return prev ?? null;
+          if (v === null) return null;
+          const n = Number(v);
+          return Number.isFinite(n) ? n : null;
+        };
         await persistPatientProfile(auth.userId, {
           age: num(body?.age, p?.age),
           bloodGroup: str(body?.bloodGroup, p?.bloodGroup),
@@ -2643,6 +3518,7 @@ export async function handleDoctorPlatformRequest(
             ...(body?.experience !== undefined ? { experience: Number(body.experience) || 0 } : {}),
             ...(body?.bio !== undefined ? { bio: body.bio.trim() || null } : {}),
             ...(body?.fee !== undefined ? { fee: Number(body.fee) || 500 } : {}),
+            ...(body?.avatarUrl !== undefined ? { avatarUrl: String(body.avatarUrl).trim() || null } : {}),
           },
         });
       } else {
@@ -2659,14 +3535,171 @@ export async function handleDoctorPlatformRequest(
         ok: true,
         storedInDatabase: true,
         user: updated ? safeUser(updated) : null,
+        profile:
+          updated?.role === "PATIENT"
+            ? patientProfilePayload(updated.name, updated.patient)
+            : updated?.role === "DOCTOR" && updated.doctor
+              ? {
+                  name: updated.name,
+                  specialty: updated.doctor.specialty,
+                  regNo: updated.doctor.regNo,
+                  hospital: updated.doctor.hospital,
+                  experience: updated.doctor.experience,
+                  bio: updated.doctor.bio,
+                  fee: updated.doctor.fee,
+                  avatarUrl: updated.doctor.avatarUrl,
+                }
+              : null,
         message: "Profile updated",
       });
+      return true;
+    }
+
+    // ── GET /doctors/:id/slots?date=YYYY-MM-DD ───────────────────────
+    const slotsMatch = path.match(/^\/doctors\/([^/]+)\/slots$/);
+    if (req.method === "GET" && slotsMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const doctorUserId = slotsMatch[1]!;
+      const dateIso = (url.searchParams.get("date") || "").trim();
+      const day = parseIsoDateLocal(dateIso);
+      if (!day) {
+        sendJson(res, 400, { ok: false, error: "date=YYYY-MM-DD required" });
+        return true;
+      }
+      const doctorRowId = await ensureDoctorAvailability(doctorUserId);
+      if (!doctorRowId) {
+        sendJson(res, 404, { ok: false, error: "Doctor not found" });
+        return true;
+      }
+      const weekday = day.getDay();
+      const slots = await prisma.doctorAvailability.findMany({
+        where: { doctorId: doctorRowId, weekday },
+        orderBy: { startMin: "asc" },
+      });
+      const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+      const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+      const booked = await prisma.consultation.findMany({
+        where: {
+          OR: [{ user1Id: doctorUserId }, { user2Id: doctorUserId }],
+          status: { in: ["REQUESTED", "ACTIVE"] },
+          scheduledAt: { gte: dayStart, lt: dayEnd },
+        },
+        select: { scheduledAt: true },
+      });
+      const taken = new Set(
+        booked
+          .filter((b) => b.scheduledAt)
+          .map((b) => b.scheduledAt!.getHours() * 60 + b.scheduledAt!.getMinutes())
+      );
+      sendJson(res, 200, {
+        ok: true,
+        date: dateIso,
+        slots: slots.map((s) => ({
+          label: formatSlotLabel(s.startMin),
+          startMin: s.startMin,
+          endMin: s.endMin,
+          available: !taken.has(s.startMin),
+        })),
+      });
+      return true;
+    }
+
+    // ── GET /health-records ──────────────────────────────────────────
+    if (req.method === "GET" && path === "/health-records") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const records = await prisma.healthRecord.findMany({
+        where: { userId: auth.userId },
+        orderBy: [{ recordedAt: "desc" }, { createdAt: "desc" }],
+        take: 200,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        records: records.map((r) => ({
+          id: r.id,
+          name: r.name,
+          category: r.category,
+          type: r.type,
+          size: r.sizeBytes > 0 ? `${Math.max(1, Math.round(r.sizeBytes / 1024))} KB` : "—",
+          date: (r.recordedAt ?? r.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          storagePath: r.storagePath,
+        })),
+      });
+      return true;
+    }
+
+    // ── POST /health-records ─────────────────────────────────────────
+    if (req.method === "POST" && path === "/health-records") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const body = await readBody<{
+        name?: string;
+        category?: string;
+        type?: string;
+        storagePath?: string;
+        recordedAt?: string;
+        sizeBytes?: number;
+      }>(req);
+      if (!body?.name?.trim() || !body?.category?.trim()) {
+        sendJson(res, 400, { ok: false, error: "name and category required" });
+        return true;
+      }
+      const rec = await prisma.healthRecord.create({
+        data: {
+          userId: auth.userId,
+          name: body.name.trim(),
+          category: body.category.trim(),
+          type: (body.type || "PDF").trim(),
+          storagePath: body.storagePath?.trim() || null,
+          sizeBytes: Number(body.sizeBytes) || 0,
+          recordedAt: body.recordedAt ? new Date(body.recordedAt) : null,
+        },
+      });
+      sendJson(res, 201, { ok: true, record: rec });
+      return true;
+    }
+
+    // ── GET /health-records/:id ──────────────────────────────────────
+    const healthRecordMatch = path.match(/^\/health-records\/([^/]+)$/);
+    if (req.method === "GET" && healthRecordMatch) {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      const rec = await prisma.healthRecord.findFirst({
+        where: { id: healthRecordMatch[1]!, userId: auth.userId },
+      });
+      if (!rec) {
+        sendJson(res, 404, { ok: false, error: "Record not found" });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, record: rec });
       return true;
     }
 
     sendJson(res, 404, { ok: false, error: `Unknown platform route: ${path}` });
     return true;
   } catch (e) {
+    // Avoid flooding the terminal (and wedging the event loop) when the local
+    // Prisma DB is down — log once per 15s and attempt a reconnect.
+    if (isDatabaseUnreachableError(e)) {
+      const now = Date.now();
+      const g = globalThis as unknown as { __platformDbErrLogAt?: number; __platformDbRecoverAt?: number };
+      if (!g.__platformDbErrLogAt || now - g.__platformDbErrLogAt > 15_000) {
+        g.__platformDbErrLogAt = now;
+        console.error("[doctorPlatformApi] database unreachable —", userFacingDbError(e));
+      }
+      // Serialize recovery attempts (avoid disconnect storms).
+      if (!g.__platformDbRecoverAt || now - g.__platformDbRecoverAt > 5_000) {
+        g.__platformDbRecoverAt = now;
+        void recoverPrismaConnection();
+      }
+      sendJson(res, 503, { ok: false, error: userFacingDbError(e) });
+      return true;
+    }
     console.error("[doctorPlatformApi]", e);
     sendJson(res, 500, {
       ok: false,

@@ -2,36 +2,73 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { getPlatformToken } from "../../lib/platform-client";
+import { getPlatformToken, verifyPlatformSession } from "../../lib/platform-client";
+import { CalmLoader } from "../ui/CalmLoader";
+import { waitAtLeast } from "../../lib/min-loader";
 
-/** Redirect when no platform JWT (client-only). */
+/** Redirect when no valid platform JWT (client-only). */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!getPlatformToken()) {
-      router.replace("/login");
-      return;
-    }
-    setReady(true);
-  }, [router]);
+    let cancelled = false;
+    void (async () => {
+      const started = Date.now();
+      const authed = await verifyPlatformSession();
+      await waitAtLeast(started);
+      if (cancelled) return;
+      if (!authed) {
+        const next = encodeURIComponent(
+          typeof window !== "undefined"
+            ? window.location.pathname + window.location.search
+            : "/platform"
+        );
+        router.replace(`/login?next=${next}`);
+        return;
+      }
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only gate
+  }, []);
 
   if (!ready) {
-    return (
-      <div className="auth-root">
-        <p style={{ color: "rgba(255,255,255,0.6)" }}>Loading…</p>
-      </div>
-    );
+    return <CalmLoader overlay label="Checking sign-in…" />;
   }
   return <>{children}</>;
 }
 
-/** Redirect away from login/signup when already signed in. */
+/** Redirect away from login/signup only when the session is still valid. */
 export function RedirectIfAuthed({ to = "/platform" }: { to?: string }) {
   const router = useRouter();
+  const [redirecting, setRedirecting] = useState(false);
+
   useEffect(() => {
-    if (getPlatformToken()) router.replace(to);
-  }, [router, to]);
+    if (!getPlatformToken()) return;
+    let cancelled = false;
+    setRedirecting(true);
+    void (async () => {
+      const started = Date.now();
+      const ok = await verifyPlatformSession();
+      await waitAtLeast(started);
+      if (cancelled) return;
+      if (!ok) {
+        setRedirecting(false);
+        return;
+      }
+      router.replace(to);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only gate
+  }, [to]);
+
+  if (redirecting) {
+    return <CalmLoader overlay label="Taking you in…" />;
+  }
   return null;
 }

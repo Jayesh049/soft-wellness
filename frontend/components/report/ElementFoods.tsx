@@ -22,7 +22,7 @@ export function ElementFoods({
   status
 }: {
   elementKey: string;
-  status: "low" | "normal" | "high" | "abnormal" | "not-found";
+  status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
 }) {
   const fix = nutritionForElement(elementKey, status);
   if (!fix) return null;

@@ -1,0 +1,159 @@
+name,city,state,lat,lng,ownership
+AIIMS New Delhi,New Delhi,Delhi,28.5672,77.21,GOVT
+Safdarjung Hospital,New Delhi,Delhi,28.5685,77.206,GOVT
+Ram Manohar Lohia Hospital,New Delhi,Delhi,28.626,77.211,GOVT
+GB Pant Hospital,New Delhi,Delhi,28.6426,77.2339,GOVT
+Lok Nayak Hospital,New Delhi,Delhi,28.641,77.239,GOVT
+Indraprastha Apollo Hospital,New Delhi,Delhi,28.541,77.283,PRIVATE
+Max Super Speciality Hospital Saket,New Delhi,Delhi,28.527,77.211,PRIVATE
+Fortis Escorts Heart Institute,New Delhi,Delhi,28.561,77.272,PRIVATE
+Sir Ganga Ram Hospital,New Delhi,Delhi,28.638,77.189,PRIVATE
+Fortis Memorial Research Institute,Gurugram,Haryana,28.457,77.072,PRIVATE
+Medanta The Medicity,Gurugram,Haryana,28.439,77.041,PRIVATE
+PGIMS Rohtak,Rohtak,Haryana,28.89,76.58,GOVT
+Max Super Speciality Hospital Noida,Noida,Uttar Pradesh,28.574,77.322,PRIVATE
+Fortis Hospital Noida,Noida,Uttar Pradesh,28.57,77.325,PRIVATE
+Kailash Hospital & Heart Institute,Noida,Uttar Pradesh,28.568,77.327,PRIVATE
+SGPGI,Lucknow,Uttar Pradesh,26.748,80.932,GOVT
+King George's Medical University,Lucknow,Uttar Pradesh,26.869,80.916,GOVT
+IMS BHU,Varanasi,Uttar Pradesh,25.268,82.991,GOVT
+AIIMS Gorakhpur,Gorakhpur,Uttar Pradesh,26.746,83.364,GOVT
+Jaypee Hospital,Noida,Uttar Pradesh,28.516,77.376,PRIVATE
+PGIMER,Chandigarh,Chandigarh,30.76,76.775,GOVT
+GMCH Sector 32,Chandigarh,Chandigarh,30.708,76.781,GOVT
+Fortis Hospital Mohali,Mohali,Punjab,30.707,76.72,PRIVATE
+Dayanand Medical College,Ludhiana,Punjab,30.9,75.86,PRIVATE
+Government Medical College Amritsar,Amritsar,Punjab,31.634,74.872,GOVT
+SMS Hospital,Jaipur,Rajasthan,26.905,75.815,GOVT
+AIIMS Jodhpur,Jodhpur,Rajasthan,26.241,73.005,GOVT
+AIIMS Bikaner,Bikaner,Rajasthan,28.013,73.314,GOVT
+Fortis Escorts Jaipur,Jaipur,Rajasthan,26.847,75.802,PRIVATE
+AIIMS Rishikesh,Rishikesh,Uttarakhand,30.078,78.285,GOVT
+Doon Medical College Hospital,Dehradun,Uttarakhand,30.316,78.032,GOVT
+IGMC Shimla,Shimla,Himachal Pradesh,31.104,77.173,GOVT
+AIIMS Bilaspur,Bilaspur,Himachal Pradesh,31.33,76.75,GOVT
+SKIMS,Srinagar,Jammu and Kashmir,34.137,74.801,GOVT
+GMC Jammu,Jammu,Jammu and Kashmir,32.73,74.86,GOVT
+SNM Hospital,Leh,Ladakh,34.164,77.585,GOVT
+KEM Hospital,Mumbai,Maharashtra,19.002,72.842,GOVT
+JJ Hospital,Mumbai,Maharashtra,18.962,72.833,GOVT
+Tata Memorial Hospital,Mumbai,Maharashtra,19.005,72.843,GOVT
+Kokilaben Dhirubhai Ambani Hospital,Mumbai,Maharashtra,19.133,72.829,PRIVATE
+Bombay Hospital,Mumbai,Maharashtra,18.94,72.828,PRIVATE
+Asian Heart Institute,Mumbai,Maharashtra,19.119,72.866,PRIVATE
+Sassoon General Hospital,Pune,Maharashtra,18.528,73.872,GOVT
+Ruby Hall Clinic,Pune,Maharashtra,18.533,73.877,PRIVATE
+Jehangir Hospital,Pune,Maharashtra,18.532,73.877,PRIVATE
+AIIMS Nagpur,Nagpur,Maharashtra,21.124,79.051,GOVT
+Indira Gandhi Government Medical College,Nagpur,Maharashtra,21.15,79.088,GOVT
+Victoria Hospital,Bengaluru,Karnataka,12.963,77.574,GOVT
+NIMHANS,Bengaluru,Karnataka,12.943,77.596,GOVT
+Jayadeva Institute of Cardiovascular Sciences,Bengaluru,Karnataka,12.926,77.599,GOVT
+Narayana Health City,Bengaluru,Karnataka,12.801,77.696,PRIVATE
+Manipal Hospitals,Bengaluru,Karnataka,12.958,77.649,PRIVATE
+St. John's Medical College Hospital,Bengaluru,Karnataka,12.929,77.62,PRIVATE
+Kidwai Memorial Institute,Bengaluru,Karnataka,12.937,77.597,GOVT
+KMC Manipal,Manipal,Karnataka,13.352,74.786,PRIVATE
+Rajiv Gandhi Government General Hospital,Chennai,Tamil Nadu,13.081,80.276,GOVT
+Stanley Medical College Hospital,Chennai,Tamil Nadu,13.106,80.284,GOVT
+Apollo Hospitals Greams Road,Chennai,Tamil Nadu,13.063,80.251,PRIVATE
+Madras Diabetes Research Foundation,Chennai,Tamil Nadu,13.041,80.234,PRIVATE
+M.V. Hospital for Diabetes,Chennai,Tamil Nadu,13.05,80.24,PRIVATE
+CMC Vellore,Vellore,Tamil Nadu,12.925,79.136,PRIVATE
+JIPMER,Puducherry,Puducherry,11.954,79.798,GOVT
+Sri Ramachandra Hospital,Chennai,Tamil Nadu,13.032,80.143,PRIVATE
+Osmania General Hospital,Hyderabad,Telangana,17.372,78.477,GOVT
+Gandhi Hospital,Hyderabad,Telangana,17.423,78.501,GOVT
+NIMS,Hyderabad,Telangana,17.423,78.45,GOVT
+Apollo Hospitals Jubilee Hills,Hyderabad,Telangana,17.423,78.411,PRIVATE
+Yashoda Hospital Somajiguda,Hyderabad,Telangana,17.424,78.458,PRIVATE
+AIIMS Mangalagiri,Mangalagiri,Andhra Pradesh,16.43,80.55,GOVT
+King George Hospital,Visakhapatnam,Andhra Pradesh,17.704,83.305,GOVT
+KIMS,Secunderabad,Telangana,17.44,78.498,PRIVATE
+Government Medical College Thiruvananthapuram,Thiruvananthapuram,Kerala,8.512,76.927,GOVT
+SCTIMST,Thiruvananthapuram,Kerala,8.522,76.924,GOVT
+Amrita Institute of Medical Sciences,Kochi,Kerala,10.036,76.308,PRIVATE
+Kottayam Medical College,Kottayam,Kerala,9.595,76.531,GOVT
+SSKM Hospital,Kolkata,West Bengal,22.54,88.342,GOVT
+Medical College and Hospital Kolkata,Kolkata,West Bengal,22.573,88.36,GOVT
+Tata Medical Center,Kolkata,West Bengal,22.627,88.45,PRIVATE
+AIIMS Kalyani,Kalyani,West Bengal,22.975,88.434,GOVT
+Apollo Gleneagles Hospital,Kolkata,West Bengal,22.575,88.413,PRIVATE
+AIIMS Patna,Patna,Bihar,25.609,85.087,GOVT
+IGIMS,Patna,Bihar,25.609,85.089,GOVT
+Patna Medical College Hospital,Patna,Bihar,25.62,85.148,GOVT
+RIMS Ranchi,Ranchi,Jharkhand,23.39,85.32,GOVT
+AIIMS Deoghar,Deoghar,Jharkhand,24.48,86.7,GOVT
+SCB Medical College,Cuttack,Odisha,20.462,85.883,GOVT
+AIIMS Bhubaneswar,Bhubaneswar,Odisha,20.296,85.818,GOVT
+GMCH Guwahati,Guwahati,Assam,26.153,91.77,GOVT
+AIIMS Guwahati,Guwahati,Assam,26.2,91.7,GOVT
+NEIGRIHMS,Shillong,Meghalaya,25.578,91.893,GOVT
+RIMS Imphal,Imphal,Manipur,24.807,93.94,GOVT
+Civil Hospital Aizawl,Aizawl,Mizoram,23.727,92.718,GOVT
+Naga Hospital,Kohima,Nagaland,25.675,94.108,GOVT
+GBP Hospital,Agartala,Tripura,23.831,91.287,GOVT
+TRIHMS,Naharlagun,Arunachal Pradesh,27.105,93.696,GOVT
+STNM Hospital,Gangtok,Sikkim,27.332,88.614,GOVT
+Civil Hospital Ahmedabad,Ahmedabad,Gujarat,23.05,72.603,GOVT
+AIIMS Rajkot,Rajkot,Gujarat,22.303,70.802,GOVT
+Sterling Hospital,Ahmedabad,Gujarat,23.027,72.508,PRIVATE
+Apollo Hospitals Ahmedabad,Ahmedabad,Gujarat,23.04,72.51,PRIVATE
+GMC Bambolim,Bambolim,Goa,15.463,73.858,GOVT
+Manipal Hospital Goa,Dona Paula,Goa,15.46,73.81,PRIVATE
+AIIMS Bhopal,Bhopal,Madhya Pradesh,23.209,77.46,GOVT
+Hamidia Hospital,Bhopal,Madhya Pradesh,23.259,77.413,GOVT
+Choithram Hospital,Indore,Madhya Pradesh,22.693,75.868,PRIVATE
+AIIMS Raipur,Raipur,Chhattisgarh,21.256,81.605,GOVT
+Dr. Bhimrao Ambedkar Memorial Hospital,Raipur,Chhattisgarh,21.25,81.63,GOVT
+GB Pant Hospital Port Blair,Port Blair,Andaman and Nicobar Islands,11.668,92.738,GOVT
+Vinoba Bhave Civil Hospital,Silvassa,Dadra and Nagar Haveli and Daman and Diu,20.27,73,GOVT
+Indira Gandhi Hospital Kavaratti,Kavaratti,Lakshadweep,10.567,72.642,GOVT
+BLK-Max Super Speciality Hospital,New Delhi,Delhi,28.643,77.178,PRIVATE
+Apollo Hospital Noida,Noida,Uttar Pradesh,28.535,77.391,PRIVATE
+AIIMS Raebareli,Raebareli,Uttar Pradesh,26.23,81.24,GOVT
+AIIMS Bathinda,Bathinda,Punjab,30.21,74.945,GOVT
+Christian Medical College Ludhiana,Ludhiana,Punjab,30.91,75.85,PRIVATE
+Max Super Speciality Hospital Mohali,Mohali,Punjab,30.705,76.717,PRIVATE
+Narayana Multispeciality Hospital Jaipur,Jaipur,Rajasthan,26.85,75.8,PRIVATE
+Manipal Hospital Jaipur,Jaipur,Rajasthan,26.84,75.79,PRIVATE
+Max Super Speciality Hospital Dehradun,Dehradun,Uttarakhand,30.325,78.04,PRIVATE
+Fortis Hospital Kangra,Kangra,Himachal Pradesh,32.1,76.27,PRIVATE
+AIIMS Vijaypur,Vijaypur,Jammu and Kashmir,32.57,74.95,GOVT
+Lilavati Hospital,Mumbai,Maharashtra,19.051,72.829,PRIVATE
+Fortis Hospital Mulund,Mumbai,Maharashtra,19.172,72.956,PRIVATE
+Narayana Health Pune,Pune,Maharashtra,18.56,73.81,PRIVATE
+Manipal Hospital Pune,Pune,Maharashtra,18.56,73.91,PRIVATE
+Apollo Hospitals Bannerghatta,Bengaluru,Karnataka,12.89,77.6,PRIVATE
+Fortis Hospital Bannerghatta,Bengaluru,Karnataka,12.889,77.598,PRIVATE
+Kauvery Hospital Chennai,Chennai,Tamil Nadu,13.05,80.25,PRIVATE
+Fortis Malar Hospital,Chennai,Tamil Nadu,13,80.26,PRIVATE
+Government General Hospital Guntur,Guntur,Andhra Pradesh,16.31,80.44,GOVT
+Manipal Hospital Vijayawada,Vijayawada,Andhra Pradesh,16.51,80.65,PRIVATE
+Care Hospitals Banjara Hills,Hyderabad,Telangana,17.413,78.448,PRIVATE
+Fortis Hospital Hyderabad,Hyderabad,Telangana,17.42,78.4,PRIVATE
+Government Medical College Kozhikode,Kozhikode,Kerala,11.276,75.837,GOVT
+Government Medical College Thrissur,Thrissur,Kerala,10.527,76.214,GOVT
+Aster Medcity,Kochi,Kerala,10.01,76.31,PRIVATE
+NRS Medical College,Kolkata,West Bengal,22.58,88.37,GOVT
+Fortis Hospital Anandapur,Kolkata,West Bengal,22.515,88.4,PRIVATE
+Paras HMRI Hospital,Patna,Bihar,25.61,85.14,PRIVATE
+Medanta Ranchi,Ranchi,Jharkhand,23.36,85.33,PRIVATE
+SUM Hospital,Bhubaneswar,Odisha,20.29,85.82,PRIVATE
+Apollo Hospitals Bhubaneswar,Bhubaneswar,Odisha,20.3,85.82,PRIVATE
+Narayana Super Speciality Hospital Guwahati,Guwahati,Assam,26.14,91.74,PRIVATE
+Apollo Hospitals Guwahati,Guwahati,Assam,26.15,91.78,PRIVATE
+Zoram Medical College Hospital,Falkawn,Mizoram,23.68,92.72,GOVT
+CIHSR Dimapur,Dimapur,Nagaland,25.9,93.73,PRIVATE
+Agartala Government Medical College,Agartala,Tripura,23.83,91.28,GOVT
+UNIMS Itanagar,Itanagar,Arunachal Pradesh,27.1,93.62,GOVT
+Central Referral Hospital Tadong,Gangtok,Sikkim,27.32,88.61,PRIVATE
+UN Mehta Institute of Cardiology,Ahmedabad,Gujarat,23.05,72.6,GOVT
+Zydus Hospital,Ahmedabad,Gujarat,23.04,72.51,PRIVATE
+Fortis Hospital Vadodara,Vadodara,Gujarat,22.31,73.18,PRIVATE
+Goa Medical College Hospital,Bambolim,Goa,15.46,73.86,GOVT
+Apollo Hospitals Indore,Indore,Madhya Pradesh,22.72,75.88,PRIVATE
+Bombay Hospital Indore,Indore,Madhya Pradesh,22.72,75.86,PRIVATE
+MY Hospital,Indore,Madhya Pradesh,22.72,75.87,GOVT
+Ramkrishna Care Hospital,Raipur,Chhattisgarh,21.24,81.66,PRIVATE
+MMI Narayana Super Speciality Hospital,Raipur,Chhattisgarh,21.25,81.66,PRIVATE

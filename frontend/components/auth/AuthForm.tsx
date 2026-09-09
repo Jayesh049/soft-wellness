@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AuthTabs } from "./AuthTabs";
 import { RedirectIfAuthed } from "./AuthGate";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import {
@@ -10,19 +12,39 @@ import {
   loginGoogle,
   normalizeAuthResult,
   registerUser,
-  type AuthResult
+  type AuthResult,
 } from "../../lib/platform-client";
+import { LeafLogo } from "../platform/botany/LeafProps";
 
 type Mode = "signin" | "signup";
 type Role = "DOCTOR" | "PATIENT";
 
 type Props = {
+  /** Fallback when pathname is not /login or /signup (tests / embeds). */
   initialMode?: Mode;
   googleFinish?: boolean;
 };
 
+function safeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const decoded = decodeURIComponent(raw);
+    if (decoded.startsWith("/") && !decoded.startsWith("//")) return decoded;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 export function AuthForm({ initialMode = "signin", googleFinish = false }: Props) {
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const mode: Mode =
+    pathname === "/signup" ? "signup" : pathname === "/login" ? "signin" : initialMode;
+  const isSignup = mode === "signup";
+
   const [role, setRole] = useState<Role>("PATIENT");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -35,14 +57,18 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
   });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [signupSuccess, setSignupSuccess] = useState<{
-    email: string;
-    role: Role;
-    confirmationEmailSent?: boolean;
-  } | null>(null);
+  const [googlePasswordHint, setGooglePasswordHint] = useState(false);
 
-  const isSignup = mode === "signup";
-  const googleRoleFinish = googleFinish || Boolean(googleIdToken);
+  const googleRoleFinish =
+    googleFinish ||
+    searchParams.get("google") === "1" ||
+    Boolean(googleIdToken);
+
+  // Prefill email from ?email= (post-signup redirect) once.
+  useEffect(() => {
+    const q = searchParams.get("email");
+    if (q) setEmail(q);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!googleRoleFinish) return;
@@ -57,13 +83,27 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
     }
   }, [googleRoleFinish]);
 
+  function goSignIn(prefillEmail?: string) {
+    const q = new URLSearchParams();
+    if (prefillEmail) q.set("email", prefillEmail);
+    const next = searchParams.get("next");
+    if (next) q.set("next", next);
+    const qs = q.toString();
+    router.push(qs ? `/login?${qs}` : "/login");
+  }
+
+  function enterApp(result: AuthResult) {
+    completeAuth(result, safeNextPath(searchParams.get("next")));
+  }
+
   async function handleGoogle(idToken: string) {
     setErr("");
+    setGooglePasswordHint(false);
     setBusy(true);
     try {
       const raw = await loginGoogle(idToken, isSignup && !googleRoleFinish ? role : undefined, {
         specialty,
-        regNo: regNo || "GOOGLE"
+        regNo: regNo || "GOOGLE",
       });
       const result = normalizeAuthResult(raw);
       handleGoogleResult(result, idToken);
@@ -84,31 +124,33 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
       setGoogleIdToken(idToken);
       setEmail(result.email);
       setName(result.name);
-      setMode("signup");
-      return;
-    }
-    if (result.step === "registered") {
-      sessionStorage.removeItem("google_id_token");
-      sessionStorage.removeItem("google_signup");
-      setSignupSuccess({
-        email: result.email,
-        role: result.role,
-        confirmationEmailSent: result.confirmationEmailSent
-      });
+      const next = searchParams.get("next");
+      const q = new URLSearchParams({ google: "1" });
+      if (next) q.set("next", next);
+      router.push(`/signup?${q.toString()}`);
       return;
     }
     sessionStorage.removeItem("google_id_token");
     sessionStorage.removeItem("google_signup");
-    completeAuth(result);
+    if (result.step === "registered") {
+      // Duplicate / privacy response — send to sign-in
+      goSignIn(result.email);
+      return;
+    }
+    enterApp(result);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
+    setGooglePasswordHint(false);
     setBusy(true);
     try {
       if (googleIdToken && isSignup) {
-        const raw = await loginGoogle(googleIdToken, role, { specialty, regNo: regNo || "GOOGLE" });
+        const raw = await loginGoogle(googleIdToken, role, {
+          specialty,
+          regNo: regNo || "GOOGLE",
+        });
         sessionStorage.removeItem("google_id_token");
         sessionStorage.removeItem("google_signup");
         handleGoogleResult(normalizeAuthResult(raw), googleIdToken);
@@ -121,26 +163,27 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           password,
           name: name.trim(),
           role,
-          ...(role === "DOCTOR" ? { specialty, regNo, experience: 0, hospital: "" } : {})
+          ...(role === "DOCTOR" ? { specialty, regNo, experience: 0, hospital: "" } : {}),
         });
         const result = normalizeAuthResult(raw);
         if (result.step === "registered") {
-          setSignupSuccess({
-            email: result.email,
-            role: result.role,
-            confirmationEmailSent: result.confirmationEmailSent
-          });
+          // Existing account (privacy response) — go sign in instead of trapping on success wall
+          goSignIn(result.email);
           return;
         }
-        completeAuth(result);
+        enterApp(result);
         return;
       }
 
       const raw = await loginEmail(email.trim(), password);
-      completeAuth(normalizeAuthResult(raw));
+      enterApp(normalizeAuthResult(raw));
     } catch (ex) {
       const msg = ex instanceof Error ? ex.message : "Request failed";
-      if (msg.includes("PlatformUser") || msg.includes("does not exist")) {
+      const code = ex && typeof ex === "object" && "code" in ex ? String((ex as { code?: string }).code) : "";
+      if (code === "GOOGLE_PASSWORD_REQUIRED") {
+        setGooglePasswordHint(true);
+        setErr(msg);
+      } else if (msg.includes("PlatformUser") || msg.includes("does not exist")) {
         setErr("Database tables missing — run: npm run db:migrate:deploy");
       } else {
         setErr(msg);
@@ -161,63 +204,31 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
         ? "Sign up"
         : "Sign in";
 
-  if (signupSuccess) {
-    const roleLabel = signupSuccess.role === "DOCTOR" ? "Doctor" : "Patient";
-    return (
-      <div className="auth-root">
-        <RedirectIfAuthed />
-        <div className="auth-card">
-          <div className="auth-logo">
-            <div className="auth-logo-mark">✓</div>
-            <h1>Account ready</h1>
-            <p>Medical platform · {roleLabel}</p>
-          </div>
-          <div className="auth-success">
-            <p className="auth-success-title">Your account has been set up successfully</p>
-            <p className="auth-success-body">
-              We{signupSuccess.confirmationEmailSent === false ? " tried to send" : " sent"} a confirmation email to{" "}
-              <strong>{signupSuccess.email}</strong> with a link to sign in.
-            </p>
-            <p className="auth-success-hint">Check your inbox, then sign in to continue.</p>
-          </div>
-          <Link href="/login" className="auth-btn auth-btn-link">
-            Go to sign in
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="auth-root">
-      <RedirectIfAuthed />
+    <div className="auth-root sw-auth-botany">
+      <RedirectIfAuthed to={safeNextPath(searchParams.get("next")) ?? "/platform"} />
       <div className="auth-card">
         <div className="auth-logo">
-          <div className="auth-logo-mark">🩺</div>
+          <div className="auth-logo-mark" aria-hidden>
+            <LeafLogo size={48} />
+          </div>
+          <p className="auth-kick">Soft Wellness</p>
           <h1>{isSignup ? "Create account" : "Welcome back"}</h1>
-          <p>Doctor &amp; patient platform · accounts saved in PostgreSQL</p>
+          <p>Doctor &amp; patient platform · sign in with your registered account</p>
         </div>
 
-        {!googleRoleFinish ? (
-          <div className="auth-tabs">
-            <button
-              type="button"
-              className={`auth-tab${mode === "signin" ? " on" : ""}`}
-              onClick={() => setMode("signin")}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              className={`auth-tab${mode === "signup" ? " on" : ""}`}
-              onClick={() => setMode("signup")}
-            >
-              Sign up
-            </button>
-          </div>
-        ) : null}
+        {!googleRoleFinish ? <AuthTabs /> : null}
 
         {err ? <div className="auth-err">{err}</div> : null}
+        {googlePasswordHint ? (
+          <div className="auth-success" style={{ marginBottom: 14 }}>
+            <p className="auth-success-title">Google account</p>
+            <p className="auth-success-body">
+              Use <strong>Sign in with Google</strong> for this email. After you&apos;re in, open{" "}
+              <strong>Settings</strong> to set or reset an email password.
+            </p>
+          </div>
+        ) : null}
 
         {(isSignup || googleRoleFinish) && (
           <div className="auth-role-toggle">
@@ -250,24 +261,35 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
             <div className="auth-divider">or use email</div>
           </>
         ) : (
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginBottom: 16 }}>
-            Finish Google sign-up for <strong style={{ color: "#fff" }}>{email}</strong>
+          <p className="auth-google-finish">
+            Finish Google sign-up for <strong>{email}</strong>
           </p>
         )}
 
         <form onSubmit={handleSubmit}>
           {isSignup && !googleRoleFinish ? (
             <div className="auth-field">
-              <label className="auth-label">Full name</label>
-              <input className="auth-input" value={name} onChange={(e) => setName(e.target.value)} required />
+              <label className="auth-label" htmlFor="auth-name">
+                Full name
+              </label>
+              <input
+                id="auth-name"
+                className="auth-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
           ) : null}
 
           {!googleRoleFinish ? (
             <>
               <div className="auth-field">
-                <label className="auth-label">Email</label>
+                <label className="auth-label" htmlFor="auth-email">
+                  Email
+                </label>
                 <input
+                  id="auth-email"
                   className="auth-input"
                   type="email"
                   autoComplete="email"
@@ -277,8 +299,11 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
                 />
               </div>
               <div className="auth-field">
-                <label className="auth-label">Password</label>
+                <label className="auth-label" htmlFor="auth-password">
+                  Password
+                </label>
                 <input
+                  id="auth-password"
                   className="auth-input"
                   type="password"
                   autoComplete={isSignup ? "new-password" : "current-password"}
@@ -294,12 +319,26 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           {(isSignup || googleRoleFinish) && role === "DOCTOR" ? (
             <>
               <div className="auth-field">
-                <label className="auth-label">Specialty</label>
-                <input className="auth-input" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
+                <label className="auth-label" htmlFor="auth-specialty">
+                  Specialty
+                </label>
+                <input
+                  id="auth-specialty"
+                  className="auth-input"
+                  value={specialty}
+                  onChange={(e) => setSpecialty(e.target.value)}
+                />
               </div>
               <div className="auth-field">
-                <label className="auth-label">Registration no.</label>
-                <input className="auth-input" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
+                <label className="auth-label" htmlFor="auth-regno">
+                  Registration no.
+                </label>
+                <input
+                  id="auth-regno"
+                  className="auth-input"
+                  value={regNo}
+                  onChange={(e) => setRegNo(e.target.value)}
+                />
               </div>
             </>
           ) : null}

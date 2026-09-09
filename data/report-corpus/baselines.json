@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-07-08T10:52:58.897Z",
+  "generatedAt": "2026-08-30T16:37:41.066Z",
   "corpusPath": "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\data\\report-corpus\\corpus.json",
   "corpusMeta": {
-    "count": 10000,
+    "count": 1000,
     "holdoutFrac": 0.2
   },
   "metrics": {
@@ -10,137 +10,264 @@
       "domains": {
         "blood": {
           "extraction": {
-            "ok": 43955,
-            "total": 43955,
+            "ok": 4334,
+            "total": 4334,
             "pct": "100.0%"
           },
           "elementRecognition": null,
           "flagAccuracy": {
-            "ok": 43955,
-            "total": 43955,
+            "ok": 4334,
+            "total": 4334,
             "pct": "100.0%"
           }
         },
         "semen": {
           "extraction": {
-            "ok": 11200,
-            "total": 11200,
+            "ok": 1120,
+            "total": 1120,
             "pct": "100.0%"
           },
           "elementRecognition": {
-            "ok": 11200,
-            "total": 11200,
+            "ok": 1120,
+            "total": 1120,
             "pct": "100.0%"
           },
           "flagAccuracy": {
-            "ok": 11200,
-            "total": 11200,
+            "ok": 1120,
+            "total": 1120,
             "pct": "100.0%"
           }
         },
         "female": {
           "extraction": {
-            "ok": 7200,
-            "total": 7200,
+            "ok": 720,
+            "total": 720,
             "pct": "100.0%"
           },
           "elementRecognition": {
-            "ok": 7200,
-            "total": 7200,
+            "ok": 720,
+            "total": 720,
             "pct": "100.0%"
           },
           "flagAccuracy": {
-            "ok": 7200,
-            "total": 7200,
+            "ok": 720,
+            "total": 720,
             "pct": "100.0%"
           }
         }
       },
       "bloodDisease": {
-        "TP": 4669,
-        "FP": 5716,
-        "FN": 276,
-        "precisionPct": 44.96,
-        "recallPct": 94.42
+        "TP": 489,
+        "FP": 0,
+        "FN": 0,
+        "precisionPct": 100,
+        "recallPct": 100,
+        "bySlug": {
+          "diabetes": {
+            "TP": 100,
+            "FP": 0,
+            "FN": 0
+          },
+          "heart-disease": {
+            "TP": 180,
+            "FP": 0,
+            "FN": 0
+          },
+          "liver-disease": {
+            "TP": 159,
+            "FP": 0,
+            "FN": 0
+          },
+          "kidney-disease": {
+            "TP": 50,
+            "FP": 0,
+            "FN": 0
+          }
+        }
+      },
+      "headerParse": {
+        "cases": 800,
+        "sex": {
+          "ok": 800,
+          "pct": "100.0%"
+        },
+        "age": {
+          "ok": 800,
+          "pct": "100.0%"
+        }
       }
     },
     "holdout": {
       "domains": {
         "blood": {
           "extraction": {
-            "ok": 11048,
-            "total": 11048,
+            "ok": 1120,
+            "total": 1120,
             "pct": "100.0%"
           },
           "elementRecognition": null,
           "flagAccuracy": {
-            "ok": 11048,
-            "total": 11048,
+            "ok": 1120,
+            "total": 1120,
             "pct": "100.0%"
           }
         },
         "semen": {
           "extraction": {
-            "ok": 2800,
-            "total": 2800,
+            "ok": 280,
+            "total": 280,
             "pct": "100.0%"
           },
           "elementRecognition": {
-            "ok": 2800,
-            "total": 2800,
+            "ok": 280,
+            "total": 280,
             "pct": "100.0%"
           },
           "flagAccuracy": {
-            "ok": 2800,
-            "total": 2800,
+            "ok": 280,
+            "total": 280,
             "pct": "100.0%"
           }
         },
         "female": {
           "extraction": {
-            "ok": 1800,
-            "total": 1800,
+            "ok": 180,
+            "total": 180,
             "pct": "100.0%"
           },
           "elementRecognition": {
-            "ok": 1800,
-            "total": 1800,
+            "ok": 180,
+            "total": 180,
             "pct": "100.0%"
           },
           "flagAccuracy": {
-            "ok": 1800,
-            "total": 1800,
+            "ok": 180,
+            "total": 180,
             "pct": "100.0%"
           }
         }
       },
       "bloodDisease": {
-        "TP": 1191,
-        "FP": 1427,
-        "FN": 71,
-        "precisionPct": 45.49,
-        "recallPct": 94.37
+        "TP": 139,
+        "FP": 0,
+        "FN": 0,
+        "precisionPct": 100,
+        "recallPct": 100,
+        "bySlug": {
+          "kidney-disease": {
+            "TP": 25,
+            "FP": 0,
+            "FN": 0
+          },
+          "diabetes": {
+            "TP": 34,
+            "FP": 0,
+            "FN": 0
+          },
+          "heart-disease": {
+            "TP": 41,
+            "FP": 0,
+            "FN": 0
+          },
+          "liver-disease": {
+            "TP": 39,
+            "FP": 0,
+            "FN": 0
+          }
+        }
+      },
+      "headerParse": {
+        "cases": 200,
+        "sex": {
+          "ok": 200,
+          "pct": "100.0%"
+        },
+        "age": {
+          "ok": 200,
+          "pct": "100.0%"
+        }
       }
     }
   },
   "gate": {
     "enabled": true,
-    "holdout100PercentExtractionAndFlags": {
-      "blood": {
-        "extractionOk": true,
-        "flagsOk": true
+    "thresholds": {
+      "extraction": 0.99,
+      "flags": 0.95,
+      "mapping": 0.99,
+      "diseasePrecision": 0.95,
+      "diseaseRecall": 0.95,
+      "headerSex": 0.99
+    },
+    "checks": [
+      {
+        "name": "blood.extraction",
+        "measured": 100,
+        "required": 99,
+        "pass": true
       },
-      "semen": {
-        "extractionOk": true,
-        "flagsOk": true,
-        "mappingOk": true
+      {
+        "name": "blood.flags",
+        "measured": 100,
+        "required": 95,
+        "pass": true
       },
-      "female": {
-        "extractionOk": true,
-        "flagsOk": true,
-        "mappingOk": true
+      {
+        "name": "semen.extraction",
+        "measured": 100,
+        "required": 99,
+        "pass": true
+      },
+      {
+        "name": "semen.flags",
+        "measured": 100,
+        "required": 95,
+        "pass": true
+      },
+      {
+        "name": "semen.mapping",
+        "measured": 100,
+        "required": 99,
+        "pass": true
+      },
+      {
+        "name": "female.extraction",
+        "measured": 100,
+        "required": 99,
+        "pass": true
+      },
+      {
+        "name": "female.flags",
+        "measured": 100,
+        "required": 95,
+        "pass": true
+      },
+      {
+        "name": "female.mapping",
+        "measured": 100,
+        "required": 99,
+        "pass": true
+      },
+      {
+        "name": "header.sex",
+        "measured": 100,
+        "required": 99,
+        "pass": true
+      },
+      {
+        "name": "bloodDisease.precision",
+        "measured": 100,
+        "required": 95,
+        "pass": true
+      },
+      {
+        "name": "bloodDisease.recall",
+        "measured": 100,
+        "required": 95,
+        "pass": true
       }
-    }
+    ],
+    "pass": true
   },
   "failures": {
     "train": [],

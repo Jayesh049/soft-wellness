@@ -1,7 +1,7 @@
 {
   "organ": "liver",
   "label": "Liver (yakrit)",
-  "generatedAt": "2026-07-21T04:26:24.744Z",
+  "generatedAt": "2026-07-21T20:06:39.711Z",
   "food": [
     {
       "sourceId": "ayurvedic_system_sengupta_1901",
@@ -62,90 +62,54 @@
       "lineEnd": 14409,
       "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
       "kind": "food"
-    },
-    {
-      "sourceId": "hindu_system_medicine_wise_1845",
-      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
-      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "quote": "Bacha, (Orris root, Acorus calamus,) powder, mix, and give half a told or more, according to the age of the patient, for a dose, w^ith a little hot water, wine, or conjee. When deranged bile produces this disease, heating and stimulat- ing medicines are not to be given ; but he should take conjee, and agreeable bitter medicines. After some days of fasting, when he has some appetite, such bitters as Atis, (turmerick,)",
-      "score": 0.5636453620060005,
-      "chunkIndex": 919,
-      "lineStart": 21166,
-      "lineEnd": 21188,
-      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "sushruta_samhita_vol3_bhishagratna_1916",
-      "sourceTitle": "Sushruta Samhita, Vol. III (tr. Bhishagratna, 1916)",
-      "url": "local:data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
-      "quote": "The best six Yogas A paste (Kalka) of Trapusi-roots in combination with honey and washings of rice or two TolAs of the pasted Yashii-madhu should be taken (with the same vehicles). A compound con- sisting of Chandana , Yashti-mad/m, and Rodhra taken in equal parts or Karaija-se.c:&s made into a paste with sugar and honey should be similarly used In a similar way, the pith of Iiigudi together with Yashti-madhu should ",
-      "score": 0.5628439524090859,
-      "chunkIndex": 452,
-      "lineStart": 13263,
-      "lineEnd": 13283,
-      "localPath": "data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "hindu_system_medicine_wise_1845",
-      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
-      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "quote": "cold hours of the day, when the body is cool ; and when cold or bitter things are taken, especially when they feel grateful thev mitigate the symptoms. In the treatment mild vomits are to be used, and then drink cold water, and every thing cooling, while warm articles are avoided. Cooling things are to be applied to the pained part, as stone, silver, copper, or vessels filled with cold water. He should use purgatives",
-      "score": 0.5605493166369679,
-      "chunkIndex": 938,
-      "lineStart": 21545,
-      "lineEnd": 21558,
-      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "kind": "food"
     }
   ],
   "yoga": [
     {
-      "sourceId": "raja_yoga_vivekananda_1896",
-      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
-      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
-      "quote": "“After practising the postures as desired, ac- cording to rules, then, O Gargi, the man who has conquered the posture will practise Pra- nayama. “Seated in an easy posture, on a (deer or tiger) skin, placed on Kusha grass, worshipping Ganapati with fruits and sweetmeats, placing the right palm on the left, holding the throat and head in the same line, the lips closed and firm, facing the east or the north, the eyes f",
-      "score": 0.600972600274854,
-      "chunkIndex": 291,
-      "lineStart": 10385,
-      "lineEnd": 10406,
-      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "Place the palms of both the hands on the ground, and place the navel on both the elbows and balancing thus, the body should be stretched backward like a stick. This is called Mayura-asana. 32. 5*5 WOT f^2[5&gt;i =5* 3T7RFOTT STOT^OTf II II \\\\ II This iisana soon destroys all diseases, and removes abdominal dis¬ orders, and also those arising from irregularities of phlegm, bile and wind, digests unwholesome food taken",
-      "score": 0.5851147187761179,
-      "chunkIndex": 29,
-      "lineStart": 1491,
-      "lineEnd": 1544,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "kind": "food"
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "Exercise IX. ( 1 ) Stand erect, with the arms extended straight in front of you, from the shoulders, and of course on a level with the shoulders — the palms must be down, fin- gers straight out, thumbs folded under, and the thumb side of hands touching each other; (2) Bend the body forward from the hips, stooping forward as far as 200 HATHA YOGA. possible, and at the same time swing the arms forward with a sweeping m",
+      "score": 0.6055028069275877,
+      "chunkIndex": 372,
+      "lineStart": 7373,
+      "lineEnd": 7392,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
     },
     {
       "sourceId": "hatha_yoga_ramacharaka_1904",
       "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
       "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "quote": "The stomach and other organs of nutrition suffer much from improper breathing. Not only are they ill nourished by reason of the lack of oxygen, but as the food must absorb oxygen from the blood and become oxygenated before it can be digested and assimilated, it is readily seen how digestion and assimilation is im- paired by incorrect breathing. And whenever assimi- lation is not normal, the system receives less and l",
-      "score": 0.5780292927733273,
-      "chunkIndex": 211,
-      "lineStart": 4190,
-      "lineEnd": 4208,
+      "quote": "(i) Extend the arms straight out from the shoul- der, sideways, with opened hands; (2) With the arms so extended, swing the hands around in circles, (not too wide) keeping the arms back as far as possible, and not allowing the hands to pass in front of the line of the breast while making the circles. Continue making the circles until say twelve are made. It improves this exercise to inhale a full breath (according to",
+      "score": 0.5789405690125695,
+      "chunkIndex": 365,
+      "lineStart": 7236,
+      "lineEnd": 7249,
       "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "kind": "food"
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "This exercise is for those troubled with a too large abdomen, which trouble is caused by too much fat gath- ering there. The abdomen may be materially reduced by a reasonable indulgence in this exercise — but al- ways remember \"moderation in all things,\" and do not overdo matters, or be in too much of a hurry. Here is the exercise: (1) Exhale the breath (breathe out all the air in the lungs, without straining yoursel",
+      "score": 0.5765164569526113,
+      "chunkIndex": 375,
+      "lineStart": 7448,
+      "lineEnd": 7472,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
     },
     {
       "sourceId": "serpent_power_avalon_1919",
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
-      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
-      "score": 0.5656322705838693,
-      "chunkIndex": 410,
-      "lineStart": 10770,
-      "lineEnd": 10785,
+      "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+      "score": 0.6033912154279809,
+      "chunkIndex": 408,
+      "lineStart": 10722,
+      "lineEnd": 10745,
       "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
       "kind": "yoga"
     },
@@ -153,49 +117,165 @@
       "sourceId": "hatha_yoga_ramacharaka_1904",
       "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
       "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
-      "score": 0.5654395649615821,
-      "chunkIndex": 105,
-      "lineStart": 2252,
-      "lineEnd": 2258,
+      "quote": "In the practice of the Complete Breath, during in- halation, the diaphragm contracts and exerts a gentle pressure upon the liver, stomach and other organs, which in connection with the rhythm of the lungs acts as a gentle massage of these organs and stimulates their actions, and encourages normal functioning. Each inhalation aids in this internal exercise, and assists in causing a normal circulation to the organs of ",
+      "score": 0.5985481620404933,
+      "chunkIndex": 213,
+      "lineStart": 4224,
+      "lineEnd": 4247,
       "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "kind": "food"
+      "kind": "yoga"
     },
     {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "-honj.i i ,0 taken at the end of the exercise, and then food should be taken. 15. Yogis should always take wholesome food and never anything unwholesome. After dinner he should eat Ihlcbl or iavanga. 1C. Sonic Uka .amphor. and hotel leaf. To the Yogis, practising Pranay.ima.bctoll. sf Without, powders, t. e., lime, nuts and katha, i.s beneficial. 17 After taking food l.e should road books treating of salvation, or ho",
-      "score": 0.560739795881759,
-      "chunkIndex": 49,
-      "lineStart": 2472,
-      "lineEnd": 2512,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "kind": "food"
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "In the practice of the Complete Breath, during inhala- tion, the diaphragm contracts and exerts a gentle pressnre SCIENCE Op B RE ATE. ‘6\\i upon the lirer, stomach and other organs, which in con* nection with the rhythm of the lungs acts as a gentle mas- sage of these organs and stimulates their actions, and encourages normal functioning. Each inhalation aids in this internal exercise, and assists in causing a normal",
+      "score": 0.5942585271412357,
+      "chunkIndex": 77,
+      "lineStart": 1719,
+      "lineEnd": 1735,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
     },
     {
-      "sourceId": "hindu_system_medicine_wise_1845",
-      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
-      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "quote": "should be warmed with fires, and all persons should sleep upon a charpay, during the night. In Autumn (sharat) bitter and sweet arti- cles of food are to be preferred, and light and clean water is to be used freely for drink. Exercise is to be taken in the evening ; and deranged bile is to be cured by bleeding or purging. Sherbets and spirituous liquids, especially such as relieve the increased secretion of bile, are",
-      "score": 0.5561423498774792,
-      "chunkIndex": 351,
-      "lineStart": 7932,
-      "lineEnd": 7949,
-      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "kind": "food"
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+      "score": 0.5849638874544439,
+      "chunkIndex": 410,
+      "lineStart": 10770,
+      "lineEnd": 10785,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
     },
     {
-      "sourceId": "hindu_system_medicine_wise_1845",
-      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
-      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "quote": "In the Veda sha'stras the use of wines and spirits are forbidden ; but in the Tantra they are allowed, and the worshippers of Shiva indulge in their use. When digestion has been completed, the state of the stomach will depend on the qualities of the food or medicine which has been taken. W hen bitter and astringent articles of food or medicine have been eaten, they produce a bitter state of the stomach ; soiu* food p",
-      "score": 0.5470740443522436,
-      "chunkIndex": 350,
-      "lineStart": 7913,
-      "lineEnd": 7930,
-      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "kind": "food"
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
+      "score": 0.5759276391925102,
+      "chunkIndex": 242,
+      "lineStart": 8012,
+      "lineEnd": 8055,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
     }
-  ]
+  ],
+  "practices": {
+    "asana": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "Exercise IX. ( 1 ) Stand erect, with the arms extended straight in front of you, from the shoulders, and of course on a level with the shoulders — the palms must be down, fin- gers straight out, thumbs folded under, and the thumb side of hands touching each other; (2) Bend the body forward from the hips, stooping forward as far as 200 HATHA YOGA. possible, and at the same time swing the arms forward with a sweeping m",
+        "score": 0.6055028069275877,
+        "chunkIndex": 372,
+        "lineStart": 7373,
+        "lineEnd": 7392,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "(i) Extend the arms straight out from the shoul- der, sideways, with opened hands; (2) With the arms so extended, swing the hands around in circles, (not too wide) keeping the arms back as far as possible, and not allowing the hands to pass in front of the line of the breast while making the circles. Continue making the circles until say twelve are made. It improves this exercise to inhale a full breath (according to",
+        "score": 0.5789405690125695,
+        "chunkIndex": 365,
+        "lineStart": 7236,
+        "lineEnd": 7249,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "This exercise is for those troubled with a too large abdomen, which trouble is caused by too much fat gath- ering there. The abdomen may be materially reduced by a reasonable indulgence in this exercise — but al- ways remember \"moderation in all things,\" and do not overdo matters, or be in too much of a hurry. Here is the exercise: (1) Exhale the breath (breathe out all the air in the lungs, without straining yoursel",
+        "score": 0.5765164569526113,
+        "chunkIndex": 375,
+        "lineStart": 7448,
+        "lineEnd": 7472,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ],
+    "pranayama": [
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+        "score": 0.6033912154279809,
+        "chunkIndex": 408,
+        "lineStart": 10722,
+        "lineEnd": 10745,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "In the practice of the Complete Breath, during in- halation, the diaphragm contracts and exerts a gentle pressure upon the liver, stomach and other organs, which in connection with the rhythm of the lungs acts as a gentle massage of these organs and stimulates their actions, and encourages normal functioning. Each inhalation aids in this internal exercise, and assists in causing a normal circulation to the organs of ",
+        "score": 0.5985481620404933,
+        "chunkIndex": 213,
+        "lineStart": 4224,
+        "lineEnd": 4247,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "science_of_breath_ramacharaka_1905",
+        "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+        "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "quote": "In the practice of the Complete Breath, during inhala- tion, the diaphragm contracts and exerts a gentle pressnre SCIENCE Op B RE ATE. ‘6\\i upon the lirer, stomach and other organs, which in con* nection with the rhythm of the lungs acts as a gentle mas- sage of these organs and stimulates their actions, and encourages normal functioning. Each inhalation aids in this internal exercise, and assists in causing a normal",
+        "score": 0.5942585271412357,
+        "chunkIndex": 77,
+        "lineStart": 1719,
+        "lineEnd": 1735,
+        "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+        "score": 0.5849638874544439,
+        "chunkIndex": 410,
+        "lineStart": 10770,
+        "lineEnd": 10785,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
+        "score": 0.5759276391925102,
+        "chunkIndex": 242,
+        "lineStart": 8012,
+        "lineEnd": 8055,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      }
+    ],
+    "exercise": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
+        "score": 0.5419217553498181,
+        "chunkIndex": 105,
+        "lineStart": 2252,
+        "lineEnd": 2258,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ]
+  }
 }

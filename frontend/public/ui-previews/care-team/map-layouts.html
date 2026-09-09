@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Care Team map layouts</title>
+  <style>
+    body { font-family: Georgia, serif; background: #f4f1e8; color: #2c4633; margin: 0; padding: 24px; }
+    h1 { font-size: 22px; }
+    p.lead { max-width: 720px; color: #5a7368; }
+    .grid { display: grid; gap: 20px; }
+    article { background: #fff; border: 1px solid #d5e0d5; border-radius: 16px; padding: 16px; }
+    h2 { margin: 0 0 6px; font-size: 16px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #3e563c; color: #fff; border-radius: 999px; padding: 3px 8px; margin-bottom: 8px; }
+    .mock { display: grid; gap: 6px; background: #fbfaf6; border-radius: 12px; padding: 10px; min-height: 140px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip { background: #e8eee8; border-radius: 999px; padding: 4px 8px; font-size: 11px; }
+    .map { background: #cfe0cf; border-radius: 8px; min-height: 48px; display: grid; place-items: center; font-size: 12px; color: #3e563c; }
+    .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .card { background: #fff; border: 1px solid #e2eae2; border-radius: 6px; height: 36px; }
+    .side { display: grid; grid-template-columns: 1fr 120px; gap: 6px; }
+    .overlay { position: relative; }
+    .overlay .map { min-height: 110px; }
+    .overlay .float { position: absolute; right: 8px; top: 8px; bottom: 8px; width: 90px; background: #fff; border-radius: 8px; opacity: .92; }
+  </style>
+</head>
+<body>
+  <h1>Five Care Team map layouts</h1>
+  <p class="lead">The old layout put a small map beside the chips, so the map sat clingy in the corner. Pick one. <strong>A is applied now</strong> on organ view. Broader search is unchanged.</p>
+  <div class="grid">
+    <article>
+      <span class="tag">A · applied</span>
+      <h2>Stack — chips, then full-width map, then cards</h2>
+      <p>Map gets its own row. Nothing overlaps the filters.</p>
+      <div class="mock">
+        <div class="chips"><span class="chip">Liver</span><span class="chip">Heart</span><span class="chip">Lungs</span></div>
+        <div class="map">map</div>
+        <div class="cards"><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i></div>
+      </div>
+    </article>
+    <article>
+      <span class="tag">B</span>
+      <h2>Classic — chips left, map right (previous)</h2>
+      <p>Compact, but the map hugs the chip column and feels clingy.</p>
+      <div class="mock side">
+        <div class="chips"><span class="chip">Liver</span><span class="chip">Heart</span></div>
+        <div class="map">map</div>
+        <div class="cards" style="grid-column:1/-1"><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i></div>
+      </div>
+    </article>
+    <article>
+      <span class="tag">C</span>
+      <h2>Map first — large map, chips as a legend under it</h2>
+      <p>Best if the map is the main object. Cards stay last.</p>
+      <div class="mock">
+        <div class="map" style="min-height:72px">map</div>
+        <div class="chips"><span class="chip">Liver</span><span class="chip">Heart</span></div>
+        <div class="cards"><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i><i class="card"></i></div>
+      </div>
+    </article>
+    <article>
+      <span class="tag">D</span>
+      <h2>Split — map 60% left, cards 40% right</h2>
+      <p>Desktop-heavy. Chips stay on top. Not for small laptops.</p>
+      <div class="mock">
+        <div class="chips"><span class="chip">Liver</span><span class="chip">Heart</span></div>
+        <div class="side">
+          <div class="map" style="min-height:80px">map</div>
+          <div><i class="card" style="display:block;margin-bottom:4px"></i><i class="card" style="display:block;margin-bottom:4px"></i></div>
+        </div>
+      </div>
+    </article>
+    <article>
+      <span class="tag">E</span>
+      <h2>Float list on map (Broader view style)</h2>
+      <p>Search overlay on the map. Clingy by design — keep this only in Broader view.</p>
+      <div class="mock overlay">
+        <div class="map">map</div>
+        <div class="float"></div>
+      </div>
+    </article>
+  </div>
+</body>
+</html>

@@ -1,138 +1,104 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { authorInitials } from "./platform-api";
+import { useMemo } from "react";
 import type { ApptRow } from "./SoftAppointments";
 
-type CvTab = "all" | "doctors" | "care";
-
-function otherOf(row: ApptRow, userId: string) {
-  return row.participants.find((p) => p.id !== userId) || row.participants[0];
-}
-
-function relTime(iso?: string | null): string {
-  if (!iso) return "";
+function relTime(iso?: string | null, slot?: number): string {
+  if (!iso) {
+    if (slot === 2) return "Yesterday";
+    if (slot === 3) return "2 Days Ago";
+    return "Tap to start";
+  }
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+  if (Number.isNaN(d.getTime())) return "Today";
   const diff = Date.now() - d.getTime();
   const day = 86_400_000;
-  if (diff < 0) return d.toLocaleDateString([], { day: "numeric", month: "short" });
-  if (diff < 60_000) return "now";
-  if (diff < day) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (diff < day) return `${t} · Today`;
   if (diff < 2 * day) return "Yesterday";
-  if (diff < 7 * day) return d.toLocaleDateString([], { weekday: "short" });
+  if (diff < 3 * day) return "2 Days Ago";
   return d.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-function previewOf(row: ApptRow, userId: string): string {
-  const o = otherOf(row, userId);
-  const spec = o?.doctor?.specialty;
-  const count = row.messageCount ?? 0;
-  if (spec) return spec;
-  if (count > 0) return `${count} message${count === 1 ? "" : "s"}`;
-  return row.status === "REQUESTED" ? "Awaiting approval" : "Start the conversation";
-}
-
+/**
+ * Physical 3-compartment cardboard taskboard.
+ * Structure: tray → wells (boxes) → stacked sheets → card text
+ */
 export function SoftConversationList({
   rows,
-  userId,
+  userId: _userId,
   activeId,
   onSelect,
   onNew,
+  leafOrder,
 }: {
   rows: ApptRow[];
   userId: string;
   activeId: string | null;
   onSelect: (id: string) => void;
   onNew?: () => void;
+  leafOrder?: string[];
 }) {
-  const [tab, setTab] = useState<CvTab>("all");
-  const [q, setQ] = useState("");
-
-  const filtered = useMemo(() => {
-    const qq = q.trim().toLowerCase();
-    return rows.filter((row) => {
-      const o = otherOf(row, userId);
-      if (tab === "doctors" && !o?.doctor?.specialty) return false;
-      if (!qq) return true;
-      return (o?.name || "").toLowerCase().includes(qq);
-    });
-  }, [rows, userId, tab, q]);
+  const slots = useMemo(() => {
+    const list = rows.slice(0, 3);
+    while (list.length < 3) list.push(null as unknown as ApptRow);
+    return list.map((row, i) => ({ row: row || null, slot: i + 1 }));
+  }, [rows]);
 
   return (
-    <aside className="sw-cv" aria-label="Conversations">
-      <div className="sw-cv-head">
-        <h3 className="sw-cv-title">Conversations</h3>
-        <button
-          type="button"
-          className="sw-cv-new"
-          title="New message"
-          aria-label="New message"
-          onClick={onNew}
-        >
-          ✎
-        </button>
-      </div>
-
-      <div className="sw-cv-tabs" role="tablist">
-        <button type="button" className={tab === "all" ? "on" : ""} onClick={() => setTab("all")}>
-          All
-        </button>
-        <button
-          type="button"
-          className={tab === "doctors" ? "on" : ""}
-          onClick={() => setTab("doctors")}
-        >
-          Doctors
-        </button>
-        <button type="button" className={tab === "care" ? "on" : ""} onClick={() => setTab("care")}>
-          Care Team
-        </button>
-      </div>
-
-      <input
-        className="sw-cv-search"
-        placeholder="Search conversations…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-
-      <div className="sw-cv-list">
-        {filtered.length === 0 ? (
-          <p className="sw-cv-empty">No conversations yet. Book a visit to start chatting.</p>
-        ) : (
-          filtered.map((row) => {
-            const o = otherOf(row, userId);
-            const on = row.id === activeId;
-            const when = relTime(row.updatedAt || row.scheduledAt || row.startedAt);
-            const unread = !on && (row.messageCount ?? 0) > 0 && row.status === "ACTIVE";
-            return (
-              <button
-                type="button"
-                key={row.id}
-                className={`sw-cv-item${on ? " on" : ""}`}
-                onClick={() => onSelect(row.id)}
-              >
-                <span className="sw-cv-av">{authorInitials(o?.name)}</span>
-                <span className="sw-cv-body">
-                  <span className="sw-cv-row1">
-                    <strong className="sw-cv-name">{o?.name || "Care team"}</strong>
-                    {when && <span className="sw-cv-time">{when}</span>}
+    <aside className="sw-tb" aria-label="Conversation taskboard">
+      {/* Outer cardboard tray */}
+      <div className="sw-tb-tray">
+        {slots.map(({ row, slot }, idx) => {
+          const empty = !row;
+          const on = !!row && row.id === activeId;
+          const when = relTime(
+            row ? row.updatedAt || row.scheduledAt || row.startedAt : null,
+            empty ? slot : undefined
+          );
+          return (
+            <div key={row?.id || `well-${slot}`} className="sw-tb-well-wrap">
+              {/* Recessed compartment / box */}
+              <div className={`sw-tb-well${on ? " on" : ""}${empty ? " empty" : ""}`}>
+                <button
+                  type="button"
+                  className="sw-tb-hit"
+                  onClick={() => (row ? onSelect(row.id) : onNew?.())}
+                  title={`Conversation ${slot}`}
+                >
+                  {/* Stacked paper edges behind the top card */}
+                  <span className="sw-tb-stack" aria-hidden>
+                    <span className="sw-tb-sheet sh4" />
+                    <span className="sw-tb-sheet sh3" />
+                    <span className="sw-tb-sheet sh2" />
+                    <span className="sw-tb-sheet sh1" />
                   </span>
-                  <span className="sw-cv-row2">
-                    <span className="sw-cv-preview">{previewOf(row, userId)}</span>
-                    {unread && <span className="sw-cv-dot" aria-label="Unread" />}
-                  </span>
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
 
-      <button type="button" className="sw-cv-all" onClick={onNew}>
-        See all conversations <span aria-hidden>›</span>
-      </button>
+                  {/* Top card — text goes here */}
+                  <span className="sw-tb-card">
+                    <span className="sw-tb-row">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={leafOrder?.[idx] || leafOrder?.[0] || "/clinic-desk/leaf-mark.svg"}
+                        alt=""
+                        className="sw-tb-leaf sw-desk-prop-photo"
+                      />
+                      <strong className="sw-tb-title">Conversation {slot}</strong>
+                    </span>
+                    <span className="sw-tb-meta">{when}</span>
+                    <span className="sw-tb-rules" aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </span>
+                </button>
+              </div>
+              {idx < slots.length - 1 && <div className="sw-tb-divider" aria-hidden />}
+            </div>
+          );
+        })}
+      </div>
     </aside>
   );
 }

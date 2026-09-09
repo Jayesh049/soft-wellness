@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { AuthForm } from "../../components/auth/AuthForm";
+import { LeafLoader } from "../../components/ui/LeafLoader";
 
 function SignupPageInner() {
   const params = useSearchParams();
@@ -12,13 +13,7 @@ function SignupPageInner() {
 
 export default function SignupPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="auth-root">
-          <p style={{ color: "rgba(255,255,255,0.55)" }}>Loading…</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<LeafLoader overlay label="Loading…" />}>
       <SignupPageInner />
     </Suspense>
   );

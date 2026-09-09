@@ -1,7 +1,7 @@
 {
   "organ": "thyroid",
   "label": "Thyroid (galaganda)",
-  "generatedAt": "2026-07-21T04:27:22.830Z",
+  "generatedAt": "2026-07-21T20:08:08.660Z",
   "food": [
     {
       "sourceId": "ayurvedic_system_sengupta_1901",
@@ -62,102 +62,18 @@
       "lineEnd": 9006,
       "localPath": "data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
       "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "'A hen the disease is of great intensity it is desirable, that the patient should fast. When the dis¬ ease loses its intensity, the symptoms an appetite r turns, liquid !iel such as Diet become favourable. VISUCHJKA'. <8L ^0^-root, Sago or the Pdlo of the fruits of Trap a bispinosa . boiled in water, should be given. The several kinds of gruel mentioned under Diarrhoea are also beneficial. A little juice of Citrus me",
-      "score": 0.48232854986574863,
-      "chunkIndex": 355,
-      "lineStart": 14043,
-      "lineEnd": 14076,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "materia_medica_hindus_dutt_1877",
-      "sourceTitle": "The Materia Medica of the Hindus (Udoy Chand Dutt, 1877)",
-      "url": "local:data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
-      "quote": "sometimes grow to an immense size, from six to eight feet in length and can be preserved fur a considerable time. Hence they are of great importance in jail dietary when fresh vegetables become scarce in the bazar or jail garden. They thrive best in shade under the eaves of huts or buildings and beside fences. Medicinally mdnaka is said to be useful in anasarca, in which disease it is used in the following manner. Ta",
-      "score": 0.4807646843604139,
-      "chunkIndex": 494,
-      "lineStart": 10730,
-      "lineEnd": 10751,
-      "localPath": "data/ayurveda-books/materia_medica_hindus_dutt_1877.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "hindu_system_medicine_wise_1845",
-      "sourceTitle": "Commentary on the Hindu System of Medicine (T. A. Wise, 1845)",
-      "url": "local:data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "quote": "* Which consists of myrobalan, Emblici myrobalan, and Beleric my- robalan, mixed in equal proportions, or one tola. 270 ral days the person takes the powder of myrobalan (dmlaki), liquorice root with sugar ; or Legusticum ajwaen (jawdni) with sugar, and uses the proper diet he will be cured of the disease. The juice of fresh ginger, with old impure sugar {jagary)^ is also used. In Sitapita, the same treatment is to b",
-      "score": 0.47919271276372416,
-      "chunkIndex": 756,
-      "lineStart": 17416,
-      "lineEnd": 17435,
-      "localPath": "data/ayurveda-books/hindu_system_medicine_wise_1845.txt",
-      "kind": "food"
     }
   ],
   "yoga": [
     {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "-honj.i i ,0 taken at the end of the exercise, and then food should be taken. 15. Yogis should always take wholesome food and never anything unwholesome. After dinner he should eat Ihlcbl or iavanga. 1C. Sonic Uka .amphor. and hotel leaf. To the Yogis, practising Pranay.ima.bctoll. sf Without, powders, t. e., lime, nuts and katha, i.s beneficial. 17 After taking food l.e should road books treating of salvation, or ho",
-      "score": 0.5706089968697423,
-      "chunkIndex": 49,
-      "lineStart": 2472,
-      "lineEnd": 2512,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "kind": "food"
-    },
-    {
       "sourceId": "hatha_yoga_ramacharaka_1904",
       "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
       "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
-      "score": 0.5152703201842523,
-      "chunkIndex": 105,
-      "lineStart": 2252,
-      "lineEnd": 2258,
-      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "raja_yoga_vivekananda_1896",
-      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
-      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
-      "quote": "“After practising the postures as desired, ac- cording to rules, then, O Gargi, the man who has conquered the posture will practise Pra- nayama. “Seated in an easy posture, on a (deer or tiger) skin, placed on Kusha grass, worshipping Ganapati with fruits and sweetmeats, placing the right palm on the left, holding the throat and head in the same line, the lips closed and firm, facing the east or the north, the eyes f",
-      "score": 0.5120756411107625,
-      "chunkIndex": 291,
-      "lineStart": 10385,
-      "lineEnd": 10406,
-      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "miSTfty INTRODUCTION. &lt;SL The Asanas are a means of gaining steadiness of position and help to gain success in contemplation, without any distraction ot the mind. If the position be not comfortable, the slightest inconvenience will draw the mind away from the laktfya (aim), and so no peace of mind will oe possible till the posture has ceased to cause pain by regular exercise. Of all the various methods for concent",
-      "score": 0.5104369873880522,
-      "chunkIndex": 21,
-      "lineStart": 1103,
-      "lineEnd": 1132,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "kind": "yoga"
-    },
-    {
-      "sourceId": "hatha_yoga_ramacharaka_1904",
-      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
-      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "quote": "5 6 PUBLISHER'S NOTICE. It is probable that, at some future time, we will make arrangements with the same author to take up the \"Raja Yoga\" portions of \"Science of Breath\" and to amplify and enlarge upon same, adding to the foun- dation already built, just as he has done in the present book upon the \"Hatha Yoga\" foundation contained in the little book first published by us. If this course is followed, the present boo",
-      "score": 0.508920808181275,
-      "chunkIndex": 4,
-      "lineStart": 203,
-      "lineEnd": 230,
+      "quote": "You will be surprised at the measure of control which you may gain over your body by following the above method and variations of the same. You will be able to relieve your headaches by directing the blood to flow downward; you will be able to warm your cold fee* by ordering the blood to flow to them in increased qua*/*- tities, the Prana, of course, going along also ; you may 148 HATHA YOGA. equalize the circulation",
+      "score": 0.5357043590107664,
+      "chunkIndex": 276,
+      "lineStart": 5432,
+      "lineEnd": 5457,
       "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
       "kind": "yoga"
     },
@@ -165,37 +81,153 @@
       "sourceId": "serpent_power_avalon_1919",
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
-      "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
-      "score": 0.5038239256567298,
-      "chunkIndex": 410,
-      "lineStart": 10770,
-      "lineEnd": 10785,
+      "quote": "The hearing of the NMa sounds is included under Pratyahara, and under Dharana the rousing of Kundali, As Japa, or recitation of Mantra, is the chief element in Mantrayoga, and Pranayama in the ordinary Hathayoga, so Dharana is, with the last as a preliminary, the most impoi’tant part of Layayoga. It is to be observed, how- ever, that Pranayama is only a preliminary method to secure mastery of the breath. It is the lo",
+      "score": 0.5793558342752899,
+      "chunkIndex": 427,
+      "lineStart": 11225,
+      "lineEnd": 11248,
       "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
       "kind": "yoga"
     },
     {
-      "sourceId": "sushruta_samhita_vol3_bhishagratna_1916",
-      "sourceTitle": "Sushruta Samhita, Vol. III (tr. Bhishagratna, 1916)",
-      "url": "local:data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
-      "quote": "medical treatment in the case of the Medoja type of Svarabheda should be the same as in the Kaphaja type. The medical treatment of the Tri-DoBhaja and Kshayaja types of the disease Should be taken in hand without holding out any hope of recovery. Milk j* duly cooked with the drugs of the Madhura group should be taken in combination with sugar and honey in a case due to the effects of loud speaking. 14 — 15. Thus ends",
-      "score": 0.5023367482855537,
-      "chunkIndex": 535,
-      "lineStart": 15778,
-      "lineEnd": 15817,
-      "localPath": "data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
-      "kind": "food"
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+      "score": 0.5619682456465597,
+      "chunkIndex": 33,
+      "lineStart": 1066,
+      "lineEnd": 1095,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
     },
     {
-      "sourceId": "indian_materia_medica_nadkarni_1927",
-      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
-      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
-      "quote": "added to it, is recommended to be taken in suitable doses at bed time; or two tolas each of ginger juice, mango juice, fine sugar and cow’s ghee well mixed and melted down to half the quantity is to be taken morn- ing and evening daily. Belaxed sore throat, hoarseness",
-      "score": 0.5007089402667289,
-      "chunkIndex": 1489,
-      "lineStart": 41600,
-      "lineEnd": 41604,
-      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
-      "kind": "food"
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+      "score": 0.5582998974875576,
+      "chunkIndex": 81,
+      "lineStart": 2541,
+      "lineEnd": 2569,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "The name \"Solar\" is well bestowed on this \"brain,\" as it radiates strength and energy to all parts of the body, even the upper brains depending largely upon it as a storehouse of Prana. Sooner or later Western science will fully recognize the real function of the Solar Plexus, and will accord to it a far more im- portant place than it now occupies in their text- books and teachings. CHAPTER XXL PRANIC EXERCISES. We h",
+      "score": 0.5517294749895553,
+      "chunkIndex": 295,
+      "lineStart": 5830,
+      "lineEnd": 5854,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "Pranayama ^ should be practised according to the in- structions laid down by the Guru, the Sadhaka living on a iShaiidilya Up., Ch. I. 2 pranasya filiunyapadavi tatlia rajapatbayate (ib,, vv. 2, 3). ^ That is, they are relaxed and devitalised, as every part of tbe body is from which the Prana Shakti is withdrawn. ^ The Shandilya Up., Ch. I, says : ‘‘As lions, elephants, and tigers, are gradually tamed, so also the br",
+      "score": 0.5419215790677081,
+      "chunkIndex": 409,
+      "lineStart": 10747,
+      "lineEnd": 10768,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
     }
-  ]
+  ],
+  "practices": {
+    "asana": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "You will be surprised at the measure of control which you may gain over your body by following the above method and variations of the same. You will be able to relieve your headaches by directing the blood to flow downward; you will be able to warm your cold fee* by ordering the blood to flow to them in increased qua*/*- tities, the Prana, of course, going along also ; you may 148 HATHA YOGA. equalize the circulation",
+        "score": 0.5357043590107664,
+        "chunkIndex": 276,
+        "lineStart": 5432,
+        "lineEnd": 5457,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ],
+    "pranayama": [
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "The hearing of the NMa sounds is included under Pratyahara, and under Dharana the rousing of Kundali, As Japa, or recitation of Mantra, is the chief element in Mantrayoga, and Pranayama in the ordinary Hathayoga, so Dharana is, with the last as a preliminary, the most impoi’tant part of Layayoga. It is to be observed, how- ever, that Pranayama is only a preliminary method to secure mastery of the breath. It is the lo",
+        "score": 0.5793558342752899,
+        "chunkIndex": 427,
+        "lineStart": 11225,
+        "lineEnd": 11248,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+        "score": 0.5619682456465597,
+        "chunkIndex": 33,
+        "lineStart": 1066,
+        "lineEnd": 1095,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+        "score": 0.5582998974875576,
+        "chunkIndex": 81,
+        "lineStart": 2541,
+        "lineEnd": 2569,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "The name \"Solar\" is well bestowed on this \"brain,\" as it radiates strength and energy to all parts of the body, even the upper brains depending largely upon it as a storehouse of Prana. Sooner or later Western science will fully recognize the real function of the Solar Plexus, and will accord to it a far more im- portant place than it now occupies in their text- books and teachings. CHAPTER XXL PRANIC EXERCISES. We h",
+        "score": 0.5517294749895553,
+        "chunkIndex": 295,
+        "lineStart": 5830,
+        "lineEnd": 5854,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "Pranayama ^ should be practised according to the in- structions laid down by the Guru, the Sadhaka living on a iShaiidilya Up., Ch. I. 2 pranasya filiunyapadavi tatlia rajapatbayate (ib,, vv. 2, 3). ^ That is, they are relaxed and devitalised, as every part of tbe body is from which the Prana Shakti is withdrawn. ^ The Shandilya Up., Ch. I, says : ‘‘As lions, elephants, and tigers, are gradually tamed, so also the br",
+        "score": 0.5419215790677081,
+        "chunkIndex": 409,
+        "lineStart": 10747,
+        "lineEnd": 10768,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      }
+    ],
+    "exercise": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "You will be surprised at the measure of control which you may gain over your body by following the above method and variations of the same. You will be able to relieve your headaches by directing the blood to flow downward; you will be able to warm your cold fee* by ordering the blood to flow to them in increased qua*/*- tities, the Prana, of course, going along also ; you may 148 HATHA YOGA. equalize the circulation",
+        "score": 0.541657560745882,
+        "chunkIndex": 276,
+        "lineStart": 5432,
+        "lineEnd": 5457,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ]
+  }
 }

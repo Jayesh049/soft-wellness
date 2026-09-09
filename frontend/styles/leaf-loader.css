@@ -1,0 +1,224 @@
+/* Soft Wellness leaf loader (from Loader/leaf-loader.html) */
+
+.leaf-loader {
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 28px);
+  background: #f7f8f5;
+  padding: 32px 20px;
+  font-family: "DM Sans", "Jost", system-ui, sans-serif;
+}
+
+.leaf-loader--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loader, 600);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: rgba(247, 248, 245, 0.94);
+  backdrop-filter: blur(6px);
+}
+
+.leaf-loader--compact {
+  min-height: 160px;
+  padding: 20px 12px;
+  background: transparent;
+}
+
+.leaf-loader--compact .leaf-loader__stage {
+  width: clamp(96px, 22vw, 140px);
+  height: clamp(96px, 22vw, 140px);
+}
+
+.leaf-loader--compact .leaf-loader__name {
+  font-size: 18px;
+}
+
+.leaf-loader__stage {
+  position: relative;
+  width: clamp(140px, 32vw, 200px);
+  height: clamp(140px, 32vw, 200px);
+  flex-shrink: 0;
+}
+
+.leaf-loader__glow {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 94%;
+  height: 94%;
+  border-radius: 50%;
+  filter: blur(24px);
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(130, 178, 74, 0.34) 0%, rgba(130, 178, 74, 0) 70%);
+  animation: leaf-glowPulse 7s ease-in-out infinite;
+}
+
+.leaf-loader__badge {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 84%;
+  height: 84%;
+  animation: leaf-breathe 7s ease-in-out infinite;
+}
+
+.leaf-loader__disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #eef7f1 0%, #dff0e7 55%, #d2eae0 100%);
+  box-shadow:
+    0 14px 34px -10px rgba(61, 82, 69, 0.28),
+    inset 0 1px 3px rgba(255, 255, 255, 0.7);
+}
+
+.leaf-loader__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.leaf-loader__reveal {
+  transform-origin: 100px 200px;
+  transform: scaleY(0);
+  animation: leaf-revealGrow 7s ease-in-out infinite;
+}
+
+.leaf-loader__sheen {
+  mix-blend-mode: soft-light;
+}
+
+.leaf-loader__veins {
+  opacity: 0;
+  animation: leaf-veinFade 7s ease-in-out infinite;
+}
+
+.leaf-loader__outline {
+  stroke-dashoffset: 1;
+  animation: leaf-outlineDraw 7s ease-in-out infinite;
+}
+
+.leaf-loader__wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.leaf-loader__name {
+  font-family: "Playfair Display", "Marcellus", Georgia, serif;
+  font-size: clamp(1.25rem, 3vw, 1.85rem);
+  color: #3e5245;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+.leaf-loader__tagline {
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: #8ca093;
+  text-transform: uppercase;
+}
+
+@keyframes leaf-revealGrow {
+  0% {
+    transform: scaleY(0);
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  34% {
+    transform: scaleY(1);
+    animation-timing-function: linear;
+  }
+  86% {
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes leaf-veinFade {
+  0%,
+  26% {
+    opacity: 0;
+    animation-timing-function: ease-in;
+  }
+  40% {
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  80% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes leaf-outlineDraw {
+  0%,
+  36% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  70% {
+    stroke-dashoffset: 0;
+    animation-timing-function: linear;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+  }
+  88%,
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes leaf-breathe {
+  0% {
+    transform: scale(1);
+  }
+  70% {
+    transform: scale(1.035);
+  }
+  80% {
+    transform: scale(1.035);
+  }
+  97%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes leaf-glowPulse {
+  0% {
+    opacity: 0.28;
+    transform: scale(0.94);
+  }
+  70% {
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+  80% {
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.28;
+    transform: scale(0.94);
+  }
+}

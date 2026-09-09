@@ -1,7 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { platformApi, type DoctorCard } from "./platform-api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { platformApi, authorInitials, type DoctorCard } from "./platform-api";
+import { IconCalendar, IconLeaf, SoftIconBadge } from "./SoftNavIcons";
+import { InlineLoader } from "../ui/Loader";
+import { useMinLoader } from "../../lib/use-min-loader";
+import { useTrackedLoading } from "../../lib/loading-gate";
+import { PANEL_LOADER_MIN_MS } from "../../lib/min-loader";
 
 export type ApptRow = {
   id: string;
@@ -13,30 +18,15 @@ export type ApptRow = {
     id: string;
     name: string;
     role?: string;
-    doctor?: { specialty?: string | null; hospital?: string | null } | null;
+    doctor?: { specialty?: string | null; hospital?: string | null; avatarUrl?: string | null; experience?: number | null } | null;
   }>;
   messageCount?: number;
+  durationMin?: number;
 };
 
 type HubTab = "all" | "upcoming" | "past" | "cancelled";
 
-const SLOTS_12H = [
-  "09:00 AM",
-  "09:30 AM",
-  "10:00 AM",
-  "10:30 AM",
-  "11:00 AM",
-  "11:30 AM",
-  "12:00 PM",
-  "01:30 PM",
-  "02:00 PM",
-  "03:00 PM",
-  "03:30 PM",
-  "04:00 PM",
-  "04:30 PM",
-  "05:00 PM",
-  "05:30 PM",
-];
+type BookableSlot = { label: string; startMin: number; available: boolean };
 
 function otherOf(row: ApptRow, userId: string) {
   return row.participants.find((p) => p.id !== userId) || row.participants[0];
@@ -65,13 +55,40 @@ function to24h(label: string): string {
   return `${String(h).padStart(2, "0")}:${min}`;
 }
 
-function formatSlotRange(when: Date) {
-  const start = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const end = new Date(when.getTime() + 60 * 60 * 1000).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${start} – ${end}`;
+function apptWhen(row: ApptRow): Date | null {
+  if (row.scheduledAt) return new Date(row.scheduledAt);
+  if (row.startedAt) return new Date(row.startedAt);
+  return null;
+}
+
+function apptTimestamp(row: ApptRow): number {
+  return apptWhen(row)?.getTime() ?? 0;
+}
+
+function sortTimeline(rows: ApptRow[], tab: HubTab): ApptRow[] {
+  const up = rows.filter(isUpcoming).sort((a, b) => apptTimestamp(a) - apptTimestamp(b));
+  const done = rows.filter(isPast).sort((a, b) => apptTimestamp(b) - apptTimestamp(a));
+  const cancelled = rows.filter(isCancelled).sort((a, b) => apptTimestamp(b) - apptTimestamp(a));
+  if (tab === "upcoming") return up;
+  if (tab === "past") return done;
+  if (tab === "cancelled") return cancelled;
+  return [...up, ...done, ...cancelled];
+}
+
+function statusLabel(row: ApptRow): string {
+  if (isCancelled(row)) return "Cancelled";
+  if (isPast(row)) return "Completed";
+  return "Upcoming";
+}
+
+function statusClass(row: ApptRow): string {
+  if (isCancelled(row)) return "cancelled";
+  if (isPast(row)) return "completed";
+  return "upcoming";
+}
+
+function formatTimeOnly(when: Date) {
+  return when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 export function SoftAppointments({
@@ -84,6 +101,7 @@ export function SoftAppointments({
   onJoin,
   onToast,
   onLoadDoctors,
+  canBook = true,
 }: {
   active: boolean;
   userId: string;
@@ -94,9 +112,10 @@ export function SoftAppointments({
   onJoin: (consultId: string) => void;
   onToast: (msg: string, kind?: "ok" | "gold" | "err") => void;
   onLoadDoctors: () => void;
+  /** Patients book visits; doctors only manage their schedule hub. */
+  canBook?: boolean;
 }) {
   const [rows, setRows] = useState<ApptRow[]>([]);
-  const [tab, setTab] = useState<HubTab>("upcoming");
   const [error, setError] = useState<string | null>(null);
   const [doctorId, setDoctorId] = useState<string | null>(bookDoctorId);
   const [pickingDoctor, setPickingDoctor] = useState(false);
@@ -106,24 +125,82 @@ export function SoftAppointments({
   });
   const [dateStr, setDateStr] = useState("");
   const [timeStr, setTimeStr] = useState("");
+  const [slots, setSlots] = useState<BookableSlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Seed from `active`: the load effect below only fires when active, so the
+  // first paint of an active panel shows the loader instead of an empty list.
+  const [loading, setLoading] = useState(active);
+  const [bookDoctors, setBookDoctors] = useState<DoctorCard[]>(doctors);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [docsError, setDocsError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const showListLoader = useMinLoader(active && loading && rows.length === 0, PANEL_LOADER_MIN_MS);
+  useTrackedLoading(active && loading && rows.length === 0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
     try {
       setError(null);
+      if (!opts?.silent) setLoading(true);
       const data = await platformApi<{ consultations?: ApptRow[] }>("/consultations");
       setRows(data.consultations || []);
+      if ((data.consultations || []).length > 0) hasLoadedRef.current = true;
     } catch (e) {
       setError((e as Error).message || "Could not load appointments");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (active) {
-      void load();
-      onLoadDoctors();
+  const loadBookDoctors = useCallback(async () => {
+    setDocsLoading(true);
+    setDocsError(null);
+    try {
+      const data = await platformApi<{ doctors?: DoctorCard[] }>("/doctors");
+      const list = data.doctors || [];
+      setBookDoctors(list);
+      if (list.length === 0) setDocsError("No doctors available yet. Ask your clinic to add doctors, or retry.");
+    } catch (e) {
+      setDocsError((e as Error).message || "Could not load doctors");
+    } finally {
+      setDocsLoading(false);
     }
-  }, [active, load, onLoadDoctors]);
+  }, []);
+
+  // Parent often passes an inline `() => loadDoctors…` — keep it out of effect deps
+  // or every PlatformApp re-render retriggers load() and pins "Loading appointments…".
+  const onLoadDoctorsRef = useRef(onLoadDoctors);
+  onLoadDoctorsRef.current = onLoadDoctors;
+
+  useEffect(() => {
+    if (!active) return;
+    void load({ silent: hasLoadedRef.current });
+    onLoadDoctorsRef.current();
+  }, [active, load]);
+
+  useEffect(() => {
+    if (!active) setLoading(false);
+  }, [active]);
+
+  // Keep book list in sync when parent already has doctors; otherwise fetch for book flow only.
+  useEffect(() => {
+    if (doctors.length > 0) {
+      setBookDoctors(doctors);
+      setDocsError(null);
+    }
+  }, [doctors]);
+
+  useEffect(() => {
+    if (mode !== "book") return;
+    // Always refresh when opening book so a prior empty/error state recovers.
+    if (doctors.length > 0) {
+      setBookDoctors(doctors);
+      setDocsError(null);
+      return;
+    }
+    void loadBookDoctors();
+  }, [mode, doctors, loadBookDoctors]);
 
   useEffect(() => {
     if (bookDoctorId) {
@@ -136,13 +213,35 @@ export function SoftAppointments({
     if (mode === "book" && !bookDoctorId && !doctorId) setPickingDoctor(true);
   }, [mode, bookDoctorId, doctorId]);
 
-  const upcoming = useMemo(() => rows.filter(isUpcoming), [rows]);
-  const past = useMemo(() => rows.filter(isPast), [rows]);
-  const cancelled = useMemo(() => rows.filter(isCancelled), [rows]);
-  const list =
-    tab === "past" ? past : tab === "upcoming" ? upcoming : tab === "cancelled" ? cancelled : rows;
+  useEffect(() => {
+    if (!doctorId || !dateStr) {
+      setSlots([]);
+      setSlotsError(null);
+      return;
+    }
+    let cancelled = false;
+    setSlotsLoading(true);
+    setSlotsError(null);
+    void platformApi<{ slots?: BookableSlot[] }>(`/doctors/${doctorId}/slots?date=${dateStr}`)
+      .then((data) => {
+        if (!cancelled) setSlots(data.slots || []);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setSlots([]);
+          setSlotsError((e as Error).message || "Could not load time slots");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorId, dateStr]);
 
-  const doctor = doctors.find((d) => d.id === doctorId) || null;
+
+  const doctor = bookDoctors.find((d) => d.id === doctorId) || doctors.find((d) => d.id === doctorId) || null;
   const stepIndex = pickingDoctor || !doctorId ? 1 : dateStr ? (timeStr ? 3 : 2) : 2;
 
   const confirmBook = async () => {
@@ -159,7 +258,7 @@ export function SoftAppointments({
       const scheduledAt = new Date(`${dateStr}T${to24h(timeStr)}:00`).toISOString();
       await platformApi<{ consultation?: { id: string } }>("/consultations/book", {
         method: "POST",
-        body: JSON.stringify({ doctorId, scheduledAt }),
+        body: JSON.stringify({ doctorId, scheduledAt, durationMin: 30 }),
       });
       onToast("Appointment booked", "ok");
       onMode("hub");
@@ -183,8 +282,28 @@ export function SoftAppointments({
     onMode("book");
   };
 
-  /* ── Book flow ── */
-  if (mode === "book") {
+  const upcoming = useMemo(
+    () => rows.filter(isUpcoming).sort((a, b) => apptTimestamp(a) - apptTimestamp(b)),
+    [rows]
+  );
+  const past = useMemo(
+    () => rows.filter(isPast).sort((a, b) => apptTimestamp(b) - apptTimestamp(a)),
+    [rows]
+  );
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [slide, setSlide] = useState(0);
+
+  const scrollToSlide = (idx: number) => {
+    const el = carouselRef.current;
+    if (!el || upcoming.length === 0) return;
+    const i = Math.max(0, Math.min(idx, upcoming.length - 1));
+    setSlide(i);
+    const card = el.children[i] as HTMLElement | undefined;
+    card?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  };
+
+  /* ── Book flow (patients only) ── */
+  if (mode === "book" && canBook) {
     const y = calMonth.getFullYear();
     const m = calMonth.getMonth();
     const firstDow = new Date(y, m, 1).getDay();
@@ -234,10 +353,24 @@ export function SoftAppointments({
           {(pickingDoctor || !doctorId) && (
             <div className="sw-book-docs">
               <h3>Select a doctor</h3>
-              {doctors.length === 0 ? (
-                <p className="sw-muted">Loading doctors…</p>
+              {docsLoading && bookDoctors.length === 0 ? (
+                <InlineLoader label="Loading doctors…" />
+              ) : docsError && bookDoctors.length === 0 ? (
+                <div className="sw-book-docs-empty">
+                  <p className="sw-muted">{docsError}</p>
+                  <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
+                    Retry
+                  </button>
+                </div>
+              ) : bookDoctors.length === 0 ? (
+                <div className="sw-book-docs-empty">
+                  <p className="sw-muted">No doctors available yet.</p>
+                  <button type="button" className="sw-btn-ghost" onClick={() => void loadBookDoctors()}>
+                    Retry
+                  </button>
+                </div>
               ) : (
-                doctors.map((d) => (
+                bookDoctors.map((d) => (
                   <button
                     type="button"
                     key={d.id}
@@ -331,22 +464,32 @@ export function SoftAppointments({
                       : "Pick a date to see available slots."}
                   </p>
                   <div className="sw-slots">
-                    {SLOTS_12H.map((t) => (
-                      <button
-                        type="button"
-                        key={t}
-                        disabled={!dateStr}
-                        className={`sw-slot${timeStr === t ? " on" : ""}`}
-                        onClick={() => setTimeStr(t)}
-                      >
-                        {timeStr === t && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                            <path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-                          </svg>
-                        )}
-                        {t}
-                      </button>
-                    ))}
+                    {!dateStr ? (
+                      <p className="sw-muted">Pick a date to see available slots.</p>
+                    ) : slotsLoading ? (
+                      <InlineLoader label="Loading slots…" />
+                    ) : slotsError ? (
+                      <p className="sw-muted">{slotsError}</p>
+                    ) : slots.length === 0 ? (
+                      <p className="sw-muted">No office hours for this day.</p>
+                    ) : (
+                      slots.map((s) => (
+                        <button
+                          type="button"
+                          key={s.label}
+                          disabled={!s.available}
+                          className={`sw-slot${timeStr === s.label ? " on" : ""}`}
+                          onClick={() => setTimeStr(s.label)}
+                        >
+                          {timeStr === s.label && (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
+                              <path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+                            </svg>
+                          )}
+                          {s.label}
+                        </button>
+                      ))
+                    )}
                   </div>
                 </section>
               </div>
@@ -368,7 +511,7 @@ export function SoftAppointments({
                   <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.8" />
                   <path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
-                {busy ? "Booking…" : "Confirm Booking"}
+                {busy ? <InlineLoader label="Booking…" /> : "Confirm Booking"}
               </button>
               <p className="sw-book-secure">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -384,125 +527,163 @@ export function SoftAppointments({
     );
   }
 
-  /* ── Hub list ── */
+
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      <div className="sw-appt-page">
+      <div className="sw-appt-page sw-appt-carousel-page">
         <header className="sw-appt-head">
-          <div>
-            <h1>Appointments</h1>
-            <p>View and manage your past and upcoming appointments.</p>
+          <div className="sw-mod-title">
+            <SoftIconBadge tone="sage" size={40}>
+              <IconCalendar size={20} />
+            </SoftIconBadge>
+            <div>
+              <h1>Appointments</h1>
+              <p className="sw-appt-tagline">
+                <span className="sw-appt-tagline-ico" aria-hidden>
+                  <IconLeaf size={15} />
+                </span>
+                Your wellness journey, one step at a time.
+              </p>
+            </div>
           </div>
-          <button type="button" className="sw-appt-book-cta" onClick={() => openBook()}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            Book New Appointment
-          </button>
+          {canBook ? (
+            <button type="button" className="sw-appt-book-cta" onClick={() => openBook()}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              Book New Appointment
+            </button>
+          ) : null}
         </header>
 
         {error && <p className="sw-err">{error}</p>}
 
-        <div className="sw-appt-tabs">
-          {(["all", "upcoming", "past", "cancelled"] as HubTab[]).map((t) => (
-            <button key={t} type="button" className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {t[0]!.toUpperCase() + t.slice(1)}
-            </button>
-          ))}
+        <div style={showListLoader ? { visibility: "hidden", minHeight: 240 } : undefined}>
+          <div className="sw-appt-carousel-h">
+            <h2>Upcoming Appointments</h2>
+            {upcoming.length > 0 && canBook ? (
+              <button type="button" className="sw-home-viewall" onClick={() => openBook()}>
+                View All
+              </button>
+            ) : null}
+          </div>
+
+          {upcoming.length === 0 ? (
+            <div className="sw-timeline-empty">
+              <p>No upcoming appointments.</p>
+              {canBook ? (
+                <button type="button" className="sw-appt-book-cta" onClick={() => openBook()}>
+                  Book your first visit
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="sw-appt-carousel-wrap">
+                <button
+                  type="button"
+                  className="sw-appt-carousel-nav prev"
+                  aria-label="Previous"
+                  onClick={() => scrollToSlide(slide - 1)}
+                  disabled={slide <= 0}
+                >
+                  ‹
+                </button>
+                <div className="sw-appt-carousel" ref={carouselRef}>
+                  {upcoming.map((row) => {
+                    const o = otherOf(row, userId);
+                    const when = apptWhen(row);
+                    const mon = when
+                      ? when.toLocaleDateString("en-US", { month: "short" }).toUpperCase()
+                      : "TBD";
+                    const day = when ? String(when.getDate()) : "—";
+                    const timeLabel = when ? formatTimeOnly(when) : "—";
+                    const specialty = o?.doctor?.specialty || "General Physician";
+                    const initials = authorInitials(o?.name);
+                    const photo = o?.doctor?.avatarUrl || "";
+                    const hospital = o?.doctor?.hospital?.trim() || "Clinic";
+
+                    return (
+                      <article className="sw-appt-carousel-card" key={row.id}>
+                        <div className="sw-appt-carousel-date">
+                          <span>{mon}</span>
+                          <strong>{day}</strong>
+                        </div>
+                        <div className="sw-appt-carousel-photo">
+                          {photo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={photo} alt="" />
+                          ) : (
+                            initials
+                          )}
+                        </div>
+                        <h3>{o?.name || "Care team"}</h3>
+                        <p className="sw-appt-carousel-spec">{specialty}</p>
+                        <p className="sw-appt-carousel-time">{timeLabel}</p>
+                        <p className="sw-appt-carousel-loc">{hospital}</p>
+                        <button type="button" className="sw-appt-carousel-btn" onClick={() => onJoin(row.id)}>
+                          View Details
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="sw-appt-carousel-nav next"
+                  aria-label="Next"
+                  onClick={() => scrollToSlide(slide + 1)}
+                  disabled={slide >= upcoming.length - 1}
+                >
+                  ›
+                </button>
+              </div>
+              <div className="sw-appt-carousel-dots">
+                {upcoming.map((_, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    className={i === slide ? "on" : ""}
+                    aria-label={`Slide ${i + 1}`}
+                    onClick={() => scrollToSlide(i)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {past.length > 0 ? (
+            <section className="sw-appt-past-section">
+              <h3>Past visits</h3>
+              <div className="sw-appt-past-list">
+                {past.slice(0, 4).map((row) => {
+                  const o = otherOf(row, userId);
+                  const when = apptWhen(row);
+                  return (
+                    <button type="button" key={row.id} className="sw-appt-past-row" onClick={() => onJoin(row.id)}>
+                      <strong>{o?.name || "Visit"}</strong>
+                      <span>
+                        {when
+                          ? when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                          : "Completed"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </div>
 
-        <div className="sw-appt-summary">
-          <strong>
-            {tab === "upcoming"
-              ? "Upcoming Appointments"
-              : tab === "past"
-                ? "Past Appointments"
-                : tab === "cancelled"
-                  ? "Cancelled"
-                  : "All Appointments"}
-          </strong>
+        <div className="sw-appt-wellness-banner">
+          <span className="sw-appt-wellness-ico" aria-hidden>
+            <IconLeaf size={14} />
+          </span>
           <p>
-            {tab === "upcoming"
-              ? `You have ${upcoming.length} upcoming appointment${upcoming.length === 1 ? "" : "s"}.`
-              : `Showing ${list.length} appointment${list.length === 1 ? "" : "s"}.`}
+            <strong>Stay on track with your health goals.</strong>
+            <span>Regular check-ups help you lead a healthier life.</span>
           </p>
         </div>
-
-        <div className="sw-appt-cards">
-          {list.length === 0 ? (
-            <p className="sw-muted">No appointments in this view.</p>
-          ) : (
-            list.map((row, idx) => {
-              const o = otherOf(row, userId);
-              const when = row.scheduledAt
-                ? new Date(row.scheduledAt)
-                : row.startedAt
-                  ? new Date(row.startedAt)
-                  : null;
-              const specialty = o?.doctor?.specialty || "Consultation";
-              return (
-                <article className="sw-appt-card-rich" key={row.id}>
-                  <div className={`sw-appt-ico tone-${idx % 3}`} aria-hidden>
-                    {idx % 3 === 0 ? "🌿" : idx % 3 === 1 ? "🪷" : "🍃"}
-                  </div>
-                  <div className="sw-appt-info">
-                    <h3>Consultation with {o?.name || "Care team"}</h3>
-                    <p className="with">with {o?.name || "your provider"}</p>
-                    <span className="sw-appt-tag">{specialty}</span>
-                  </div>
-                  <div className="sw-appt-meta">
-                    <span>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
-                        <path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" strokeWidth="1.6" />
-                      </svg>
-                      {when
-                        ? when.toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })
-                        : "TBD"}
-                    </span>
-                    <span>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-                        <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                      </svg>
-                      {when ? formatSlotRange(when) : "—"}
-                    </span>
-                    <span>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path
-                          d="M4 8h16v9a2 2 0 01-2 2H6a2 2 0 01-2-2V8zM8 8V6a4 4 0 018 0v2"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                        />
-                      </svg>
-                      Online Session
-                    </span>
-                  </div>
-                  <div className="sw-appt-actions">
-                    <button type="button" className="sw-appt-view" onClick={() => onJoin(row.id)}>
-                      View Details
-                    </button>
-                    {isUpcoming(row) && o?.id && (
-                      <button type="button" className="sw-appt-resched" onClick={() => openBook(o.id)}>
-                        Reschedule
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })
-          )}
-        </div>
-
-        <footer className="sw-appt-foot">
-          <span aria-hidden>🌿</span>
-          Taking care of yourself is progress.
-        </footer>
       </div>
     </div>
   );

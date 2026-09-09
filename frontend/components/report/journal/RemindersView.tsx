@@ -10,6 +10,7 @@ import {
   isJournalSynced,
   type JournalReminder
 } from "../../../lib/journal-store";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 const TIMES = ["Morning", "Afternoon", "Evening", "Night"];
 
@@ -90,7 +91,7 @@ export function RemindersView({ suggestions }: { suggestions: string[] }) {
       ) : null}
 
       {reminders === null ? (
-        <p className="hj-empty">Opening reminders…</p>
+        <HjModuleLoader label="Opening reminders…" />
       ) : reminders.length === 0 ? (
         <p className="hj-empty">No reminders yet — add one above, or tap a suggestion.</p>
       ) : (

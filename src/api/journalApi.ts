@@ -128,18 +128,28 @@ export async function handleJournalRequest(
       const filename = body?.filename ? String(body.filename).slice(0, 200) : null;
 
       // One entry per analysed report — re-posting the same session updates it.
-      const existing = await prisma.journalEntry.findFirst({
-        where: { userId: auth.userId, analyzedAt },
-      });
-      const entry = existing
-        ? await prisma.journalEntry.update({
-            where: { id: existing.id },
-            data: { filename, needsCare, markers },
-          })
-        : await prisma.journalEntry.create({
-            data: { userId: auth.userId, analyzedAt, filename, needsCare, markers },
-          });
-      sendJson(res, existing ? 200 : 201, { ok: true, entry });
+      let entry;
+      try {
+        entry = await prisma.journalEntry.upsert({
+          where: { userId_analyzedAt: { userId: auth.userId, analyzedAt } },
+          create: { userId: auth.userId, analyzedAt, filename, needsCare, markers },
+          update: { filename, needsCare, markers },
+        });
+      } catch {
+        // Pre-migration fallback (no unique on userId+analyzedAt yet).
+        const existing = await prisma.journalEntry.findFirst({
+          where: { userId: auth.userId, analyzedAt },
+        });
+        entry = existing
+          ? await prisma.journalEntry.update({
+              where: { id: existing.id },
+              data: { filename, needsCare, markers },
+            })
+          : await prisma.journalEntry.create({
+              data: { userId: auth.userId, analyzedAt, filename, needsCare, markers },
+            });
+      }
+      sendJson(res, 200, { ok: true, entry });
       return true;
     }
 

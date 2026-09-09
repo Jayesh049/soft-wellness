@@ -1,0 +1,140 @@
+{
+  "intents": [
+    {
+      "id": "liver",
+      "organ": "liver",
+      "slug": "liver-disease",
+      "label": "Gastroenterology",
+      "specialties": ["Gastroenterology", "Hepatology"],
+      "aliases": [
+        "liver",
+        "hepatic",
+        "hepatitis",
+        "cirrhosis",
+        "jaundice",
+        "fatty liver",
+        "hepatology",
+        "gastro",
+        "stomach",
+        "abdomen",
+        "abdominal",
+        "belly",
+        "tummy",
+        "gastric",
+        "pain in stomach",
+        "stomach pain",
+        "abdominal pain",
+        "left stomach",
+        "stomachache"
+      ]
+    },
+    {
+      "id": "diabetes",
+      "organ": "diabetes",
+      "slug": "diabetes",
+      "label": "Endocrinology",
+      "specialties": ["Endocrinology"],
+      "aliases": ["diabetes", "diabetic", "sugar", "insulin", "blood sugar", "hba1c", "endocrinology"]
+    },
+    {
+      "id": "heart",
+      "organ": "heart",
+      "slug": "heart-disease",
+      "label": "Cardiology",
+      "specialties": ["Cardiology", "Interventional Cardiology"],
+      "aliases": ["heart", "cardiac", "cardio", "cardiology", "bp", "blood pressure", "hypertension", "chest pain", "cholesterol"]
+    },
+    {
+      "id": "kidney",
+      "organ": "kidney",
+      "slug": "kidney-disease",
+      "label": "Nephrology",
+      "specialties": ["Nephrology"],
+      "aliases": ["kidney", "renal", "nephro", "nephrology", "dialysis", "creatinine", "transplant kidney"]
+    },
+    {
+      "id": "thyroid",
+      "organ": "thyroid",
+      "slug": "thyroid",
+      "label": "Endocrinology",
+      "specialties": ["Endocrinology"],
+      "aliases": ["thyroid", "goiter", "goitre", "tsh", "hypothyroid", "hyperthyroid"]
+    },
+    {
+      "id": "reproductive",
+      "organ": "reproductive",
+      "slug": "reproductive",
+      "label": "Urology",
+      "specialties": ["Urology", "Andrology", "Gynecology"],
+      "aliases": [
+        "testis",
+        "testes",
+        "testicle",
+        "testicular",
+        "semen",
+        "sperm",
+        "prostate",
+        "andrology",
+        "urology",
+        "urologist",
+        "male fertility",
+        "fertility",
+        "ovary",
+        "ovaries",
+        "uterus",
+        "gynecology",
+        "gynaecology",
+        "reproductive",
+        "scrotum"
+      ]
+    },
+    {
+      "id": "lungs",
+      "organ": "lungs",
+      "slug": "pneumonia",
+      "label": "Pulmonology",
+      "specialties": ["Pulmonology", "Respiratory Medicine"],
+      "aliases": ["lung", "lungs", "breath", "breathing", "asthma", "pneumonia", "tb", "cough", "pulmonology"]
+    },
+    {
+      "id": "brain",
+      "organ": "brain",
+      "slug": "stroke",
+      "label": "Neurology",
+      "specialties": ["Neurology", "Neurosurgery"],
+      "aliases": ["brain", "neuro", "stroke", "headache", "migraine", "seizure", "paralysis", "neurology"]
+    },
+    {
+      "id": "bone",
+      "organ": "bone",
+      "slug": "bone-fracture",
+      "label": "Orthopedics",
+      "specialties": ["Orthopedics"],
+      "aliases": ["bone", "bones", "joint", "fracture", "ortho", "orthopedic", "spine", "knee"]
+    },
+    {
+      "id": "pancreas",
+      "organ": "pancreas",
+      "slug": "pancreatitis",
+      "label": "Endocrinology",
+      "specialties": ["Endocrinology", "Gastroenterology"],
+      "aliases": ["pancreas", "pancreatic", "pancreatitis"]
+    },
+    {
+      "id": "blood",
+      "organ": "blood",
+      "slug": "anemia",
+      "label": "Hematology",
+      "specialties": ["Hematology"],
+      "aliases": ["blood", "anemia", "anaemia", "hemoglobin", "haemoglobin", "hematology", "haematology", "cbc"]
+    },
+    {
+      "id": "immune",
+      "organ": "immune",
+      "slug": "rheumatoid-arthritis",
+      "label": "Immunology",
+      "specialties": ["Immunology", "Rheumatology"],
+      "aliases": ["immune", "immunity", "allergy", "rheumatoid", "autoimmune", "rheumatology"]
+    }
+  ]
+}

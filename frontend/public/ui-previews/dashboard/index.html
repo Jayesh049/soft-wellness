@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soft Wellness — Dashboard UI options 1–5</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --ink: #24352d;
+      --muted: #6a7a70;
+      --card: #fff;
+      --line: #d8e2da;
+      --forest: #3c5948;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 28px 20px 64px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.7rem; }
+    .lead { margin: 0 0 28px; color: var(--muted); max-width: 60ch; line-height: 1.5; }
+    .grid { display: grid; gap: 28px; max-width: 1100px; }
+    figure {
+      margin: 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(36, 53, 45, 0.06);
+    }
+    figcaption {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    figcaption strong { display: block; color: var(--forest); font-size: 16px; margin-bottom: 4px; }
+    figcaption span { color: var(--muted); font-size: 13px; }
+    img { display: block; width: 100%; height: auto; background: #e8ebe6; }
+    a { color: var(--forest); font-weight: 600; }
+    .note {
+      margin-top: 28px;
+      padding: 16px 18px;
+      background: #fff8e8;
+      border: 1px solid #e8dcc0;
+      border-radius: 12px;
+      max-width: 720px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Dashboard UI — pick 1 to 5</h1>
+  <p class="lead">
+    These are web layouts for the Soft Wellness dashboard (main area). Open each image, then reply with the number you want implemented.
+  </p>
+
+  <div class="grid">
+    <figure>
+      <figcaption>
+        <strong>#1 Welcome Home</strong>
+        <span>Greeting + next visit card, then Care Team and Messages. <a href="./dashboard-ui-1-welcome-home.png" target="_blank">Open PNG</a></span>
+      </figcaption>
+      <img src="./dashboard-ui-1-welcome-home.png" alt="Dashboard option 1 Welcome Home" />
+    </figure>
+
+    <figure>
+      <figcaption>
+        <strong>#2 Hero Visit</strong>
+        <span>Large next-visit card on top, with small chips for messages and billing. <a href="./dashboard-ui-2-hero-visit.png" target="_blank">Open PNG</a></span>
+      </figcaption>
+      <img src="./dashboard-ui-2-hero-visit.png" alt="Dashboard option 2 Hero Visit" />
+    </figure>
+
+    <figure>
+      <figcaption>
+        <strong>#3 Widget Grid</strong>
+        <span>Four equal cards: visit, care team, billing, reminders. <a href="./dashboard-ui-3-widget-grid.png" target="_blank">Open PNG</a></span>
+      </figcaption>
+      <img src="./dashboard-ui-3-widget-grid.png" alt="Dashboard option 3 Widget Grid" />
+    </figure>
+
+    <figure>
+      <figcaption>
+        <strong>#4 Activity Feed</strong>
+        <span>Timeline of visits, payments, and messages. <a href="./dashboard-ui-4-activity-feed.png" target="_blank">Open PNG</a></span>
+      </figcaption>
+      <img src="./dashboard-ui-4-activity-feed.png" alt="Dashboard option 4 Activity Feed" />
+    </figure>
+
+    <figure>
+      <figcaption>
+        <strong>#5 Garden Split</strong>
+        <span>Quote on the left, visit and reminders on the right. <a href="./dashboard-ui-5-garden-split.png" target="_blank">Open PNG</a></span>
+      </figcaption>
+      <img src="./dashboard-ui-5-garden-split.png" alt="Dashboard option 5 Garden Split" />
+    </figure>
+  </div>
+
+  <div class="note">
+    Tell the agent: <strong>Dashboard 1</strong> (or 2, 3, 4, 5) and it will implement that web layout.
+  </div>
+</body>
+</html>

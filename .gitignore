@@ -31,7 +31,8 @@ npm-debug.log*
 # OS / editor
 .DS_Store
 Thumbs.db
-.cursor/
+.cursor/*
+!.cursor/mcp.json
 
 # Local scratch copies (duplicates; real sources live under src/)
 files (1)/
@@ -44,6 +45,18 @@ data/imaging/**
 !data/imaging/README.md
 data/imaging/.hf_cache/
 data/imaging/_zip_cache/
+
+# Held-out evaluation images: same reason, but keep the docs and the measured metrics
+data/imaging-test/**
+!data/imaging-test/README.txt
+!data/imaging-test/metrics-summary.json
+
+# Daily Soft Wellness billing lifestyle props (generated images)
+data/billing-scene/*/
+!data/billing-scene/desk.jpg
+
+# Daily clinic-desk pen/plant/leaf generations
+data/desk-props/*/
 
 # Python ML generated artifacts (see ml/README.md); keep trained TB sklearn pipeline in git
 ml/artifacts/*
@@ -62,6 +75,16 @@ ml/diseases/*.json
 # Flask disease ML local artifacts (also under ml/artifacts/)
 ml/artifacts/disease_ml/
 
+# Daily Care Team leaf previews (regenerate with npm run care-team:leaves)
+tmp/
+frontend/public/soft-wellness/care-team/generated/
+
+# Playwright (frontend E2E)
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
 # Large local tooling, downloaded books, generated reports & build cache (not for VCS)
 .tools/
 data/medical-books/
@@ -71,3 +94,11 @@ data/medical-books/
 /report.html
 /report.pdf
 /ElevenLabs_image*.png
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+.neon

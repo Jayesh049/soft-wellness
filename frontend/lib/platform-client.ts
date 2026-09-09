@@ -32,6 +32,8 @@ export type PlatformUser = {
   role: "DOCTOR" | "PATIENT";
   initials?: string;
   twoFactorEnabled?: boolean;
+  passwordSet?: boolean;
+  hasGoogle?: boolean;
 };
 
 export type AuthResult =
@@ -44,7 +46,6 @@ export type AuthResult =
       name: string;
       role: "DOCTOR" | "PATIENT";
       message: string;
-      confirmationEmailSent?: boolean;
     };
 
 type ApiAuthPayload = {
@@ -59,7 +60,6 @@ type ApiAuthPayload = {
   name?: string;
   role?: "DOCTOR" | "PATIENT";
   message?: string;
-  confirmationEmailSent?: boolean;
   googleId?: string;
   error?: string;
 };
@@ -74,14 +74,13 @@ export function normalizeAuthResult(data: ApiAuthPayload): AuthResult {
       googleId: data.googleId
     };
   }
-  if (data.step === "registered" && data.email && data.role) {
+  if (data.step === "registered" && data.email) {
     return {
       step: "registered",
       email: data.email,
       name: data.name ?? data.email,
-      role: data.role,
+      role: data.role === "DOCTOR" || data.role === "PATIENT" ? data.role : "PATIENT",
       message: data.message ?? "Your account has been set up successfully",
-      confirmationEmailSent: data.confirmationEmailSent
     };
   }
   if (data.step === "2fa_required" && data.pendingToken && data.user) {
@@ -100,14 +99,18 @@ export function normalizeAuthResult(data: ApiAuthPayload): AuthResult {
 }
 
 async function platformFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getPlatformToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let res: Response;
   try {
     res = await fetch(`/api/platform${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers ?? {}),
-      },
+      headers,
     });
   } catch {
     throw new Error(
@@ -132,8 +135,20 @@ async function platformFetch<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
 
+  if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+    clearPlatformAuth();
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.assign(`/login?next=${next}`);
+    throw new Error("Session expired. Please sign in again.");
+  }
   if (!res.ok) {
-    throw new Error(data?.error ?? (res.statusText || "Request failed"));
+    const err = new Error(data?.error ?? (res.statusText || "Request failed")) as Error & {
+      code?: string;
+    };
+    if (data && typeof data === "object" && "code" in data && typeof (data as { code?: unknown }).code === "string") {
+      err.code = (data as { code: string }).code;
+    }
+    throw err;
   }
   if (!data) throw new Error("Empty response from server");
   return data;
@@ -164,6 +179,16 @@ export async function loginGoogle(
   });
 }
 
+export async function setOrChangePassword(body: {
+  newPassword: string;
+  currentPassword?: string;
+}): Promise<{ ok: boolean; passwordSet?: boolean; message?: string }> {
+  return platformFetch("/auth/password", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function verify2fa(pendingToken: string, code: string): Promise<ApiAuthPayload> {
   return platformFetch<ApiAuthPayload>("/auth/2fa/verify", {
     method: "POST",
@@ -177,14 +202,39 @@ export async function fetchMe(token: string): Promise<{ user: PlatformUser }> {
   });
 }
 
-export function completeAuth(result: AuthResult): void {
+/**
+ * True only when a stored JWT is accepted by the API.
+ * Clears local auth when the token is missing, expired, or the DB/user is gone
+ * (prevents “ghost” redirects to /platform after a DB reset).
+ */
+export async function verifyPlatformSession(): Promise<boolean> {
+  const token = getPlatformToken();
+  if (!token) return false;
+  try {
+    const data = await fetchMe(token);
+    return Boolean(data?.user);
+  } catch {
+    clearPlatformAuth();
+    return false;
+  }
+}
+
+export function completeAuth(result: AuthResult, nextPath?: string | null): void {
   if (result.step === "complete") {
     setPlatformToken(result.token);
     if (result.userId) sessionStorage.setItem("platform_user_id", result.userId);
-    window.location.href = "/platform";
+    const dest =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : "/platform";
+    window.location.href = dest;
   } else if (result.step === "2fa_required") {
     setPending2fa(result.pendingToken);
-    window.location.href = "/verify-2fa";
+    const q =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? `?next=${encodeURIComponent(nextPath)}`
+        : "";
+    window.location.href = `/verify-2fa${q}`;
   }
 }
 

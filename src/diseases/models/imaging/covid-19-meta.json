@@ -26,5 +26,9 @@
   "dataDirs": {
     "positive": "data/imaging/covid-19/positive",
     "negative": "data/imaging/covid-19/negative"
-  }
+  },
+  "sourceFingerprintRisk": "suspect",
+  "metadataOnlyAccuracy": 0.9,
+  "metricsCaveat": "metrics.testAccuracy is not a disease-detection rate: image geometry alone (width/height/greyscale) separates these classes 82.0% of the time vs a 50.0% majority baseline, so the classes came from different source archives and the score largely reflects which one.",
+  "geometryOnlyAccuracy": 0.82
 }

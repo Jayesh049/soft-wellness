@@ -111,6 +111,10 @@ function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof b
       existing.score = Math.min(0.95, Math.max(existing.score, sig.score));
       existing.evidence.push(...sig.evidence);
       existing.riskLevel = scoreToRiskLevel(existing.score);
+    } else if (sig.tier === "atRisk") {
+      // A watch-band value on its own is not the disease. It still reaches the
+      // reader through the organ report and the risk findings list.
+      continue;
     } else {
       bySlug.set(sig.slug, {
         slug: sig.slug,
@@ -126,28 +130,19 @@ function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof b
   // Validated clinical formulas (NAFLD-FS, CKD-EPI, Framingham, ADA) on the
   // parsed labs — a calibrated band that complements the threshold rules above.
   for (const c of clinicalRisksFromLabs(labRows, patient)) {
-    // Precision-first: low risk formula outputs frequently create false-positive
-    // disease slugs (especially on synthetic labeled corpora). We only allow
-    // formula emissions for medium/high risk levels.
     if (c.riskLevel === "low") continue;
     const name = nameBySlug.get(c.slug);
     if (!name) continue;
-    const ev = `Formula risk (${c.riskLevel}): ${c.rationale}`;
     const existing = bySlug.get(c.slug);
-    if (existing) {
-      existing.score = Math.min(0.95, Math.max(existing.score, c.score));
-      existing.evidence.push(ev);
-      existing.riskLevel = scoreToRiskLevel(existing.score);
-    } else {
-      bySlug.set(c.slug, {
-        slug: c.slug,
-        name,
-        score: c.score,
-        riskLevel: scoreToRiskLevel(c.score),
-        evidence: [ev],
-        evidenceSnippets: []
-      });
-    }
+    // A risk score is a probability of future disease, not a diagnosis: the
+    // NAFLD-FS middle band is explicitly indeterminate and Framingham grades
+    // healthy people by age alone. Formulas therefore corroborate a slug that
+    // a diagnostic threshold or a clinical keyword already raised, and never
+    // introduce one on their own.
+    if (!existing) continue;
+    existing.score = Math.min(0.95, Math.max(existing.score, c.score));
+    existing.evidence.push(`Formula risk (${c.riskLevel}): ${c.rationale}`);
+    existing.riskLevel = scoreToRiskLevel(existing.score);
   }
 
   return [...bySlug.values()].sort((a, b) => b.score - a.score).slice(0, 5);
@@ -214,19 +209,75 @@ export async function enhanceTbMlDetection(
   };
 }
 
-/** Parse patient sex/age from common report headers (improves range accuracy). */
+const AGE_WORD = "(?:years?|yrs?|y|yo)";
+
+/**
+ * Parse patient sex/age from common report headers (improves range accuracy).
+ *
+ * Indian labs overwhelmingly print a combined field — `Age/Sex: 40 Years / Female`,
+ * `Age / Gender : 29Y / F` — so a plain `Sex: Male` regex silently returns nothing
+ * and every sex-specific reference band gets skipped.
+ */
 export function parsePatient(text: string): Patient {
   const patient: Patient = {};
-  const sex = /\b(?:sex|gender)\s*[:\-]?\s*(male|female|m|f)\b/i.exec(text);
-  if (sex) {
-    const v = sex[1]!.toLowerCase();
-    patient.sex = v.startsWith("m") ? "M" : "F";
+
+  const normalizeSex = (raw: string | undefined): "M" | "F" | undefined => {
+    const v = (raw || "").trim().toLowerCase();
+    if (!v) return undefined;
+    if (v === "m" || v.startsWith("male")) return "M";
+    if (v === "f" || v.startsWith("female")) return "F";
+    return undefined;
+  };
+
+  const setAge = (raw: string | undefined) => {
+    if (patient.age != null || !raw) return;
+    const a = Number(raw);
+    if (Number.isFinite(a) && a > 0 && a < 130) patient.age = a;
+  };
+
+  // 1) Combined "Age/Sex: 40 Years / Female" (also Age-Gender, Age & Sex).
+  const combined = new RegExp(
+    `\\bage\\s*[/&,\\-]\\s*(?:sex|gender)\\s*[:\\-]?\\s*` +
+      `(\\d{1,3})\\s*${AGE_WORD}?\\s*[/,\\-]?\\s*(male|female|m|f)\\b`,
+    "i"
+  ).exec(text);
+  if (combined) {
+    setAge(combined[1]);
+    patient.sex = normalizeSex(combined[2]) ?? patient.sex;
   }
-  const age = /\bage\s*[:\-]?\s*(\d{1,3})\b/i.exec(text);
-  if (age) {
-    const a = Number(age[1]);
-    if (a > 0 && a < 130) patient.age = a;
+
+  // 2) Reversed "Sex/Age: Female / 29 Years".
+  const reversed = new RegExp(
+    `\\b(?:sex|gender)\\s*[/&,\\-]\\s*age\\s*[:\\-]?\\s*` +
+      `(male|female|m|f)\\s*[/,\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?\\b`,
+    "i"
+  ).exec(text);
+  if (reversed) {
+    patient.sex = patient.sex ?? normalizeSex(reversed[1]);
+    setAge(reversed[2]);
   }
+
+  // 3) Standalone "Sex: Male" / "Gender : F".
+  if (!patient.sex) {
+    const sex = /\b(?:sex|gender)\s*[:\-]?\s*(male|female|m|f)\b/i.exec(text);
+    patient.sex = normalizeSex(sex?.[1]);
+  }
+
+  // 4) Bare "34Y/M" or "34 Yrs / Female" with no labels at all.
+  if (!patient.sex || patient.age == null) {
+    const bare = new RegExp(`\\b(\\d{1,3})\\s*${AGE_WORD}\\s*[/,\\-]\\s*(male|female|m|f)\\b`, "i").exec(text);
+    if (bare) {
+      setAge(bare[1]);
+      patient.sex = patient.sex ?? normalizeSex(bare[2]);
+    }
+  }
+
+  // 5) Standalone "Age: 40" / "Age 40 Years".
+  if (patient.age == null) {
+    const age = new RegExp(`\\bage\\s*[:\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?\\b`, "i").exec(text);
+    setAge(age?.[1]);
+  }
+
   return patient;
 }
 
@@ -321,7 +372,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       detectedDiseases: [],
       primaryDisease: null,
       carePlan: null,
-      organReport: buildOrganReport(text),
+      organReport: buildOrganReport(text, parsePatient(text)),
       labCatalog: buildLabCatalog(text),
       reproductiveFindings: [],
       reportLexicon: getReportLexiconMeta(),
@@ -348,7 +399,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     detectedDiseases: hits,
     primaryDisease: primary,
     carePlan,
-    organReport: buildOrganReport(text),
+    organReport: buildOrganReport(text, patient),
     labCatalog,
     reproductiveFindings: inferReproductiveFindings(labCatalog, text, patient),
     reportLexicon: getReportLexiconMeta(),

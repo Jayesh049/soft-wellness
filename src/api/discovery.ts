@@ -11,6 +11,7 @@ export function getApiDiscovery() {
     rest: [
       { method: "GET", path: "/api", description: "This index." },
       { method: "GET", path: "/api/health", description: "Liveness." },
+      { method: "GET", path: "/api/ready", description: "Readiness (liveness + Postgres)." },
       { method: "GET", path: "/api/diseases", description: "List disease slugs." },
       { method: "GET", path: "/api/qa/info", description: "Examples for unified ask." },
       { method: "POST", path: "/api/qa/ask", description: "Unified ask→answer." },

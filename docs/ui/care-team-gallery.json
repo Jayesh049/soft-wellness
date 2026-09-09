@@ -1,0 +1,21 @@
+{
+  "projectId": "321ccfe9-e7c0-4c7e-bd3d-79a230d7c9b0",
+  "workspace_id": "23c03f06fa592bfff24c",
+  "name": "Soft Wellness Care Team UI Gallery",
+  "editor_url": "https://lovable.dev/projects/321ccfe9-e7c0-4c7e-bd3d-79a230d7c9b0",
+  "preview_url": "https://id-preview--321ccfe9-e7c0-4c7e-bd3d-79a230d7c9b0.lovable.app",
+  "mockups": [
+    "care-team-01-atlas-focus.png",
+    "care-team-02-clinic-split.png",
+    "care-team-03-match-engine.png",
+    "care-team-04-garden-quiet.png",
+    "care-team-05-editorial-care.png",
+    "care-team-06-command-calm.png",
+    "care-team-07-journey-path.png",
+    "care-team-08-portrait-stack.png",
+    "care-team-09-network-graph.png",
+    "care-team-10-concierge-desk.png"
+  ],
+  "status": "awaiting_user_pick",
+  "note": "Do not port to frontend until user approves a concept number."
+}

@@ -22,11 +22,11 @@ export function statusColor(status: ElementStatus): string {
 }
 
 export const WIZARD_STEPS: { id: WizardStep; label: string; hint: string }[] = [
-  { id: "body", label: "1. Body", hint: "Poora sharir — kis hisse par click karein" },
-  { id: "organ", label: "2. Organ", hint: "Aapki report se is organ ka data" },
+  { id: "body", label: "1. Body", hint: "Full body — click a region" },
+  { id: "organ", label: "2. Organ", hint: "Data for this organ from your report" },
   {
     id: "elements",
     label: "3. Elements",
-    hint: "Kaun si cheez responsible hai · kitni healthy hai · kyu perfect hai"
+    hint: "Which markers matter · how healthy · why it matters"
   }
 ];

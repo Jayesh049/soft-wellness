@@ -67,7 +67,7 @@
     },
     {
       "slug": "lung-cancer",
-      "displayName": "Lung cancer (CT)",
+      "displayName": "Lung cancer (histopathology)",
       "category": "imaging",
       "modality": "imaging",
       "wikipediaTitle": "Lung_cancer"

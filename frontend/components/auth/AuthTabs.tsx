@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export function AuthTabs() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const onLogin = pathname === "/login";
   const onSignup = pathname === "/signup";
+  const next = searchParams.get("next");
+
+  const withNext = (href: string) => {
+    if (!next) return href;
+    return `${href}?next=${encodeURIComponent(next)}`;
+  };
 
   return (
     <div className="auth-tabs">
-      <Link href="/login" className={`auth-tab${onLogin ? " on" : ""}`}>
+      <Link href={withNext("/login")} className={`auth-tab${onLogin ? " on" : ""}`}>
         Sign in
       </Link>
-      <Link href="/signup" className={`auth-tab${onSignup ? " on" : ""}`}>
+      <Link href={withNext("/signup")} className={`auth-tab${onSignup ? " on" : ""}`}>
         Sign up
       </Link>
     </div>

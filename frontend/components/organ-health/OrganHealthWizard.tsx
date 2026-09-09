@@ -207,8 +207,8 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   const currentHint =
     mode === "corpus"
       ? step === "body"
-        ? "Corpus aggregate — organ par click karein"
-        : "Corpus — is organ ke tests across saari reports"
+        ? "Corpus aggregate — click an organ"
+        : "Corpus — this organ’s tests across all reports"
       : (WIZARD_STEPS.find((s) => s.id === step)?.hint ?? "");
 
   const sessionFilename = filename ?? loadReportOrganSession()?.filename;

@@ -1,11 +1,7 @@
-import { Suspense } from "react";
-import { HealthJournalResults } from "../../../../components/report/HealthJournalResults";
-import { InlineLoader } from "../../../../components/ui/Loader";
+import { redirect } from "next/navigation";
+import { HJ_DEFAULT_SECTION, hjPath } from "@/lib/health-journal-nav";
 
-export default function ReportResultsPage() {
-  return (
-    <Suspense fallback={<InlineLoader label="Loading lab journal…" />}>
-      <HealthJournalResults />
-    </Suspense>
-  );
+/** /report/results → /report/results/overview */
+export default function ReportResultsIndexPage() {
+  redirect(hjPath(HJ_DEFAULT_SECTION));
 }

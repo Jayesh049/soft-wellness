@@ -1,30 +1,13 @@
 {
-  "diseaseSlug": "glaucoma",
-  "displayName": "Glaucoma",
-  "trainedAt": "2026-05-29T06:19:48.811536+00:00",
-  "methodology": {
-    "features": "RGB histogram + gradient bins + 8x8 gray + stats (Pillow/numpy)",
-    "classifiers": [
-      "LogisticRegression",
-      "RandomForest"
-    ],
-    "selection": "best stratified CV ROC-AUC"
-  },
-  "metrics": {
-    "cvAuc": 0.7931,
-    "cvFolds": 10,
-    "formulaKey": "hog_lr",
-    "testAccuracy": 0.5385,
-    "testF1": 0.625,
-    "nSamples": 62,
-    "nPositive": 33,
-    "nNegative": 29,
-    "featureDim": 246,
-    "imageSize": 128
-  },
-  "artifactPath": "ml/artifacts/imaging/glaucoma/pipeline.joblib",
-  "dataDirs": {
-    "positive": "data/imaging/glaucoma/positive",
-    "negative": "data/imaging/glaucoma/negative"
-  }
+  "slug": "glaucoma",
+  "mode": "torch_transfer",
+  "backbone": "resnet18",
+  "valAuc": 0.9697,
+  "nTrain": 732,
+  "nVal": 183,
+  "artifact": "ml\\artifacts\\imaging\\glaucoma\\model.torchscript",
+  "onnx": null,
+  "sourceFingerprintRisk": "suspect",
+  "metadataOnlyAccuracy": 0.8437,
+  "disclaimer": "Educational triage signal only \u2014 not a clinical diagnosis."
 }

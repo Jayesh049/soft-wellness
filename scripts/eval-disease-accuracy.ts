@@ -1,17 +1,19 @@
 /**
- * Per-disease accuracy report for the DETERMINISTIC pipelines (clinical + lab).
+ * Per-disease accuracy report for the DETERMINISTIC pipelines (clinical + signal + lab).
  * Run:  npx tsx scripts/eval-disease-accuracy.ts   (or: npm run eval:disease)
  *
- * Two kinds of labeled cases:
- *   • report cases  — lab-report TEXT → analyzeReportText → expected disease detected
- *   • form cases    — clinical fields → calculateClinicalRisk → expected band
+ * Writes src/diseases/models/clinical-fidelity-meta.json for the Disease Categories sidebar.
  *
- * Clinical + lab paths are deterministic, so this should report 100%. Imaging ML
- * accuracy is measured separately by ml/scripts/eval_imaging.py (never 100%).
+ * Clinical + signal paths are deterministic formula/rule fidelity on labeled fixtures.
+ * Imaging ML accuracy is measured separately by ml/scripts/eval_imaging.py (never 100%).
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { analyzeReportText } from "../src/report/analyzeReport.js";
 import { calculateClinicalRisk } from "../src/diseases/riskCalculator.js";
+import { getDiseaseBySlug } from "../src/diseases/registry.js";
 
 type Level = "low" | "medium" | "high";
 const RANK: Record<Level, number> = { low: 0, medium: 1, high: 2 };
@@ -43,13 +45,109 @@ const reportCases: Array<{ name: string; slug: string; minLevel: Level; text: st
   }
 ];
 
-const formCases: Array<{ name: string; slug: string; form: Record<string, unknown>; expectClass?: string; expectLevel?: Level }> = [
-  { name: "Hypertension — 185/120", slug: "hypertension", form: { systolic: 185, diastolic: 120 }, expectClass: "hypertensive_crisis", expectLevel: "high" },
-  { name: "Hypertension — 118/75", slug: "hypertension", form: { systolic: 118, diastolic: 75 }, expectClass: "normal_bp", expectLevel: "low" },
-  { name: "Diabetes — HbA1c 7.4", slug: "diabetes", form: { hba1c: 7.4 }, expectClass: "diabetes_likely", expectLevel: "high" },
-  { name: "Kidney — eGFR 40", slug: "kidney-disease", form: { egfr: 40 }, expectClass: "ckd_likely", expectLevel: "high" },
-  { name: "Stroke — age 80 + AFib", slug: "stroke", form: { age: 80, afib: true, hypertension: true, diabetic: true }, expectLevel: "high" },
-  { name: "Liver — ALT130/AST160", slug: "liver-disease", form: { alt: 130, ast: 160, bilirubin: 2.5, albumin: 3.0 }, expectLevel: "high" }
+const formCases: Array<{
+  name: string;
+  slug: string;
+  form: Record<string, unknown>;
+  expectClass?: string;
+  expectLevel?: Level;
+}> = [
+  {
+    name: "Hypertension — 185/120",
+    slug: "hypertension",
+    form: { systolic: 185, diastolic: 120 },
+    expectClass: "hypertensive_crisis",
+    expectLevel: "high"
+  },
+  {
+    name: "Hypertension — 118/75",
+    slug: "hypertension",
+    form: { systolic: 118, diastolic: 75 },
+    expectClass: "normal_bp",
+    expectLevel: "low"
+  },
+  {
+    name: "Diabetes — HbA1c 7.4",
+    slug: "diabetes",
+    form: { hba1c: 7.4 },
+    expectClass: "diabetes_likely",
+    expectLevel: "high"
+  },
+  {
+    name: "Kidney — eGFR 40",
+    slug: "kidney-disease",
+    form: { egfr: 40 },
+    expectClass: "ckd_likely",
+    expectLevel: "high"
+  },
+  {
+    name: "Stroke — age 80 + AFib",
+    slug: "stroke",
+    form: { age: 80, afib: true, hypertension: true, diabetic: true },
+    expectLevel: "high"
+  },
+  {
+    name: "Liver — ALT130/AST160",
+    slug: "liver-disease",
+    form: { alt: 130, ast: 160, bilirubin: 2.5, albumin: 3.0 },
+    expectLevel: "high"
+  }
+];
+
+/** Signal diseases use registry heuristics (not calculateClinicalRisk). */
+const signalCases: Array<{
+  name: string;
+  slug: string;
+  form: Record<string, unknown>;
+  expectClass?: string;
+  expectLevel?: Level;
+}> = [
+  {
+    name: "Parkinson's — high jitter/shimmer + tremor",
+    slug: "parkinsons",
+    form: { jitter: 5, shimmer: 10, hnr: 5, tremorReported: true },
+    expectClass: "parkinsonism_likely",
+    expectLevel: "high"
+  },
+  {
+    name: "Parkinson's — normal voice features",
+    slug: "parkinsons",
+    form: { jitter: 0.1, shimmer: 0.2, hnr: 25, tremorReported: false },
+    expectClass: "low_signal",
+    expectLevel: "low"
+  },
+  {
+    name: "Sleep apnea — STOP-BANG 6/8",
+    slug: "sleep-apnea",
+    form: {
+      snoring: true,
+      tired: true,
+      observedApnea: true,
+      highBp: true,
+      bmiOver35: true,
+      ageOver50: true,
+      neckOver40cm: false,
+      male: false
+    },
+    expectClass: "high_risk_osa",
+    expectLevel: "high"
+  },
+  {
+    name: "Sleep apnea — STOP-BANG 0/8",
+    slug: "sleep-apnea",
+    form: {
+      snoring: false,
+      tired: false,
+      observedApnea: false,
+      highBp: false,
+      bmiOver35: false,
+      ageOver50: false,
+      neckOver40cm: false,
+      male: false
+    },
+    expectClass: "low_risk_osa",
+    expectLevel: "low"
+  }
 ];
 
 let total = 0;
@@ -71,7 +169,9 @@ for (const c of reportCases) {
   const hit = res.detectedDiseases.find((h) => h.slug === c.slug);
   const ok = !!hit && RANK[(hit.riskLevel ?? "low") as Level] >= RANK[c.minLevel];
   tally(c.slug, ok);
-  console.log(`${ok ? "✓" : "✗"} [report] ${c.name} → ${hit ? `${c.slug}/${hit.riskLevel}` : "not detected"}`);
+  console.log(
+    `${ok ? "✓" : "✗"} [report] ${c.name} → ${hit ? `${c.slug}/${hit.riskLevel}` : "not detected"}`
+  );
 }
 
 for (const c of formCases) {
@@ -83,6 +183,26 @@ for (const c of formCases) {
   console.log(`${ok ? "✓" : "✗"} [form]   ${c.name} → ${r.classification}/${r.riskLevel}`);
 }
 
+for (const c of signalCases) {
+  const cfg = getDiseaseBySlug(c.slug);
+  if (!cfg) {
+    tally(c.slug, false);
+    console.log(`✗ [signal] ${c.name} → missing disease config`);
+    continue;
+  }
+  const raw = cfg.predict({ form: c.form });
+  if (raw instanceof Promise) {
+    tally(c.slug, false);
+    console.log(`✗ [signal] ${c.name} → async predict not supported in fidelity eval`);
+    continue;
+  }
+  const okClass = c.expectClass ? raw.classification === c.expectClass : true;
+  const okLevel = c.expectLevel ? raw.riskLevel === c.expectLevel : true;
+  const ok = okClass && okLevel;
+  tally(c.slug, ok);
+  console.log(`${ok ? "✓" : "✗"} [signal] ${c.name} → ${raw.classification}/${raw.riskLevel}`);
+}
+
 console.log("-".repeat(60));
 console.log("Per-disease:");
 for (const [slug, d] of [...byDisease.entries()].sort()) {
@@ -91,5 +211,23 @@ for (const [slug, d] of [...byDisease.entries()].sort()) {
 console.log("-".repeat(60));
 console.log(`Overall (deterministic): ${passed}/${total} = ${((passed / total) * 100).toFixed(1)}%`);
 console.log("Imaging ML accuracy is measured separately (ml/scripts/eval_imaging.py) and is not 100%.\n");
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const outPath = path.join(__dirname, "..", "src", "diseases", "models", "clinical-fidelity-meta.json");
+const bySlug: Record<string, { accuracy: number; pass: number; total: number }> = {};
+for (const [slug, d] of byDisease.entries()) {
+  bySlug[slug] = {
+    accuracy: d.total > 0 ? Number((d.pass / d.total).toFixed(4)) : 0,
+    pass: d.pass,
+    total: d.total
+  };
+}
+const fidelity = {
+  updatedAt: new Date().toISOString(),
+  methodology: "labeled fixture fidelity (report + form + signal rules)",
+  bySlug
+};
+fs.writeFileSync(outPath, JSON.stringify(fidelity, null, 2) + "\n", "utf8");
+console.log(`Wrote ${outPath}`);
 
 if (passed !== total) process.exit(1);

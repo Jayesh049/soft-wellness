@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" fill="none">
+  <!-- shallow wooden bowl + dried botanicals  transparent cutout -->
+  <ellipse cx="128" cy="118" rx="78" ry="22" fill="#000" opacity="0.12"/>
+  <ellipse cx="128" cy="108" rx="80" ry="48" fill="#C4A574"/>
+  <ellipse cx="128" cy="108" rx="80" ry="48" fill="url(#wood)" opacity="0.9"/>
+  <ellipse cx="128" cy="100" rx="62" ry="34" fill="#A8885A"/>
+  <ellipse cx="128" cy="100" rx="54" ry="28" fill="#8F7348"/>
+  <!-- pampas / dried grass -->
+  <g stroke="#E8D9C0" stroke-width="2.2" stroke-linecap="round" fill="#F0E6D4">
+    <path d="M118 96 C110 70 104 48 108 28" />
+    <ellipse cx="108" cy="26" rx="10" ry="16" transform="rotate(-18 108 26)" opacity="0.95"/>
+    <path d="M128 94 C130 68 136 44 142 22" />
+    <ellipse cx="144" cy="20" rx="11" ry="18" transform="rotate(12 144 20)" opacity="0.95"/>
+    <path d="M138 96 C148 72 158 52 168 34" />
+    <ellipse cx="170" cy="32" rx="9" ry="15" transform="rotate(28 170 32)" opacity="0.9"/>
+    <path d="M112 98 C98 78 88 58 84 40" />
+    <ellipse cx="82" cy="38" rx="8" ry="14" transform="rotate(-32 82 38)" opacity="0.9"/>
+  </g>
+  <defs>
+    <linearGradient id="wood" x1="48" y1="70" x2="208" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D4B896"/>
+      <stop offset="0.5" stop-color="#B8956A"/>
+      <stop offset="1" stop-color="#9A7A4E"/>
+    </linearGradient>
+  </defs>
+</svg>

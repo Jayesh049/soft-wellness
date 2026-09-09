@@ -397,8 +397,9 @@
     "name": "Erythrocyte Sedimentation Rate",
     "unit": "mm/hr",
     "panel": "Inflammatory markers",
-    "normal": "≤ 10 mm/hr",
+    "normal": "0 – 10 mm/hr",
     "bands": [
+      "Low",
       "Normal",
       "High"
     ],
@@ -414,8 +415,9 @@
     "name": "C-Reactive Protein (Quantitative)",
     "unit": "mg/L",
     "panel": "Inflammatory markers",
-    "normal": "≤ 3.3 mg/L",
+    "normal": "0 – 3.3 mg/L",
     "bands": [
+      "Low",
       "Normal",
       "High"
     ],
@@ -513,7 +515,22 @@
       "org": "Mayo Clinic Laboratories",
       "guideline": "Reference values"
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Mayo Clinic Laboratories",
+          "guideline": "Reference values"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Mayo Clinic Laboratories",
+          "guideline": "Reference values"
+        }
+      }
+    ]
   },
   {
     "key": "hba1c",
@@ -624,7 +641,24 @@
       "guideline": "Dyslipidemia guideline",
       "year": 2020
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "NCEP ATP III + Lipid Association of India",
+          "guideline": "Dyslipidemia guideline",
+          "year": 2020
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "NCEP ATP III + Lipid Association of India",
+          "guideline": "Dyslipidemia guideline",
+          "year": 2020
+        }
+      }
+    ]
   },
   {
     "key": "ldl",
@@ -850,8 +884,9 @@
     "name": "AST (SGOT)",
     "unit": "U/L",
     "panel": "Liver Function",
-    "normal": "≤ 34 U/L",
+    "normal": "0 – 34 U/L",
     "bands": [
+      "Low",
       "Normal",
       "High"
     ],
@@ -903,8 +938,9 @@
     "name": "Gamma Glutamyltransferase (GGT)",
     "unit": "U/L",
     "panel": "Liver Function",
-    "normal": "≤ 73 U/L",
+    "normal": "0 – 73 U/L",
     "bands": [
+      "Low",
       "Normal",
       "High"
     ],
@@ -967,7 +1003,24 @@
       "guideline": "Printed bio-reference interval",
       "year": 2026
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Tata 1mg Labs (NABL)",
+          "guideline": "Printed bio-reference interval",
+          "year": 2026
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Tata 1mg Labs (NABL)",
+          "guideline": "Printed bio-reference interval",
+          "year": 2026
+        }
+      }
+    ]
   },
   {
     "key": "uric-acid",
@@ -1768,7 +1821,50 @@
       "org": "Endocrine Society",
       "guideline": "Adult hormone reference intervals"
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      }
+    ]
   },
   {
     "key": "lh",
@@ -1785,7 +1881,50 @@
       "org": "Endocrine Society",
       "guideline": "Adult hormone reference intervals"
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      }
+    ]
   },
   {
     "key": "estradiol",
@@ -1802,7 +1941,50 @@
       "org": "Endocrine Society",
       "guideline": "Adult hormone reference intervals"
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      }
+    ]
   },
   {
     "key": "progesterone",
@@ -1818,7 +2000,43 @@
       "org": "Endocrine Society",
       "guideline": "Adult hormone reference intervals"
     },
-    "variants": []
+    "variants": [
+      {
+        "sex": "M",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      },
+      {
+        "sex": "F",
+        "source": {
+          "org": "Endocrine Society",
+          "guideline": "Adult hormone reference intervals"
+        }
+      }
+    ]
   },
   {
     "key": "dheas",
@@ -2252,6 +2470,147 @@
     "source": {
       "org": "Mayo Clinic Laboratories",
       "guideline": "Reference values"
+    },
+    "variants": []
+  },
+  {
+    "key": "semen-volume",
+    "name": "Semen Volume",
+    "unit": "mL",
+    "panel": "Semen Analysis",
+    "normal": "1.4 – 5.5 mL",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal",
+      "High"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "sperm-concentration",
+    "name": "Sperm Concentration",
+    "unit": "million/mL",
+    "panel": "Semen Analysis",
+    "normal": "≥ 16 million/mL",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "total-sperm-count",
+    "name": "Total Sperm Count",
+    "unit": "million/ejaculate",
+    "panel": "Semen Analysis",
+    "normal": "≥ 39 million/ejaculate",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "total-motility",
+    "name": "Total Motility",
+    "unit": "%",
+    "panel": "Semen Analysis",
+    "normal": "≥ 42 %",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "progressive-motility",
+    "name": "Progressive Motility (PR)",
+    "unit": "%",
+    "panel": "Semen Analysis",
+    "normal": "≥ 30 %",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "sperm-morphology",
+    "name": "Sperm Morphology (% Normal)",
+    "unit": "%",
+    "panel": "Semen Analysis",
+    "normal": "≥ 4 %",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
+    },
+    "variants": []
+  },
+  {
+    "key": "sperm-vitality",
+    "name": "Sperm Vitality",
+    "unit": "%",
+    "panel": "Semen Analysis",
+    "normal": "≥ 54 %",
+    "bands": [
+      "Severe",
+      "Low",
+      "Borderline",
+      "Normal"
+    ],
+    "source": {
+      "org": "WHO",
+      "guideline": "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+      "year": 2021,
+      "url": "https://www.who.int/publications/i/item/9789240030787"
     },
     "variants": []
   }

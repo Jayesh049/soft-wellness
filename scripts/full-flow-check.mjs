@@ -5,6 +5,7 @@
  *   node scripts/full-flow-check.mjs --backend  # + backend API e2e (needs Postgres/env)
  *
  * Stages:
+ *   0. Database     — dev/prod DB actually answers a query (warn-only without --backend)
  *   1. Typecheck    — backend + frontend tsc --noEmit
  *   2. Unit tests   — deterministic report/disease accuracy (must be 100%)
  *   3. Frontend     — next build, boot next start, smoke the routes, tear down
@@ -31,18 +32,23 @@ const TSX = path.join("node_modules", "tsx", "dist", "cli.mjs");
 const NEXT = path.join("node_modules", "next", "dist", "bin", "next");
 
 const stages = [];
-function record(name, ok, ms, detail = "") {
-  stages.push({ name, ok, ms, detail });
-  console.log(`\n[${ok ? "PASS" : "FAIL"}] ${name}  (${(ms / 1000).toFixed(1)}s)${detail ? " — " + detail : ""}`);
+function label(s) {
+  return s.ok ? "PASS" : s.warn ? "WARN" : "FAIL";
 }
-async function stage(name, fn) {
+function record(name, ok, ms, detail = "", warn = false) {
+  const s = { name, ok, ms, detail, warn: warn && !ok };
+  stages.push(s);
+  console.log(`\n[${label(s)}] ${name}  (${(ms / 1000).toFixed(1)}s)${detail ? " — " + detail : ""}`);
+}
+/** `warnOnly`: a failure is reported but does not fail the run (optional stage). */
+async function stage(name, fn, { warnOnly = false } = {}) {
   const t0 = Date.now();
   console.log(`\n──────── ${name} ────────`);
   try {
     const ok = await fn();
-    record(name, ok !== false, Date.now() - t0);
+    record(name, ok !== false, Date.now() - t0, "", warnOnly);
   } catch (e) {
-    record(name, false, Date.now() - t0, e?.message ?? String(e));
+    record(name, false, Date.now() - t0, e?.message ?? String(e), warnOnly);
   }
 }
 
@@ -225,6 +231,24 @@ async function socketSmoke(base) {
   return g.phase === "connected" && b.phase === "rejected";
 }
 
+/* ── Stage 0: database reachability ──
+ * The dev DB is a background `prisma dev` server, so it can die (or half-die —
+ * port still listening, queries failing with P1001) and every Prisma read then
+ * returns nothing. A listening socket proves nothing, so run a real query.
+ * Hard failure with --backend (stage 4 needs the DB); a warning otherwise,
+ * because stages 1-3 pass without any database. */
+await stage(
+  "0 · Database reachable",
+  async () => {
+    const r = await run(NODE, ["scripts/test-db-connect.mjs"], { quiet: true, timeout: 120000 });
+    const lines = r.out.split(/\r?\n/).filter((l) => /DATABASE_URL host|DB OK|DB FAIL|make sure/.test(l));
+    for (const l of lines) console.log("  " + l.trim());
+    if (r.code !== 0) console.log("\n  fix: npm run db:dev:restart   (local dev DB), then re-run");
+    return r.code === 0;
+  },
+  { warnOnly: !WANT_BACKEND }
+);
+
 /* ── Stage 1: typecheck ── */
 await stage("1 · Typecheck (backend)", async () => (await run(NODE, [TSC, "--noEmit", "-p", "tsconfig.json"])).code === 0);
 await stage("1 · Typecheck (frontend)", async () => (await run(NODE, [TSC, "--noEmit"], { cwd: FE })).code === 0);
@@ -235,6 +259,7 @@ for (const f of [
   "tests/test-disease-accuracy.ts",
   "tests/test-nutrition-kb.ts",
   "tests/test-nutrition-elements.ts",
+  "tests/test-body-map.ts",
   "tests/test-tours.ts",
   "scripts/eval-disease-accuracy.ts"
 ]) {
@@ -380,8 +405,9 @@ if (WANT_BACKEND) {
 /* ── Summary ── */
 console.log("\n========== SUMMARY ==========");
 for (const s of stages) {
-  console.log(`${s.ok ? "PASS" : "FAIL"}  ${s.name.padEnd(34)} ${(s.ms / 1000).toFixed(1)}s${s.detail ? "  (" + s.detail + ")" : ""}`);
+  console.log(`${label(s)}  ${s.name.padEnd(34)} ${(s.ms / 1000).toFixed(1)}s${s.detail ? "  (" + s.detail + ")" : ""}`);
 }
-const failed = stages.filter((s) => !s.ok);
-console.log(`\n${stages.length - failed.length}/${stages.length} stages passed`);
+const failed = stages.filter((s) => !s.ok && !s.warn);
+const warned = stages.filter((s) => s.warn);
+console.log(`\n${stages.filter((s) => s.ok).length}/${stages.length} stages passed${warned.length ? `, ${warned.length} warning(s)` : ""}`);
 process.exit(failed.length ? 1 : 0);

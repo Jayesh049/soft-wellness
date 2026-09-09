@@ -23,8 +23,8 @@ function MiniElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
       <div className="organ-el-vals">
         <span className="organ-el-measured">
           {el.measuredValue !== undefined
-            ? `Aapki value: ${el.measuredValue} ${el.measuredUnit ?? el.unit}`
-            : "Report me nahi mili"}
+            ? `Your value: ${el.measuredValue} ${el.measuredUnit ?? el.unit}`
+            : "Not found in this report"}
         </span>
         <span className="organ-el-normal">Normal: {el.normalText}</span>
       </div>
@@ -52,7 +52,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
         </div>
         <div>
           <h2 className="oh-step-title">{organ.organName}</h2>
-          <p className="oh-step-sub">Aapki report se is organ ka data</p>
+          <p className="oh-step-sub">Data for this organ from your report</p>
           <p className="oh-organ-summary">{organ.summary}</p>
           <span className={`organ-el-badge badge-${organ.overallStatus}`}>
             {organ.hasData ? STATUS_LABEL[organ.overallStatus] : "No data in report"}
@@ -72,11 +72,11 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
       })()}
 
       <div className="oh-extract-panel">
-        <h3 className="oh-panel-title">Report se nikala hua (extraction)</h3>
+        <h3 className="oh-panel-title">Extracted from this report</h3>
         {extracted.length === 0 ? (
           <p className="oh-empty-msg">
-            Is report me is organ ke liye koi lab value match nahi hui. Neeche saari responsible
-            cheezein reference range ke saath dikh rahi hain.
+            No lab values for this organ matched in the report. Below are all responsible
+            markers with their reference ranges.
           </p>
         ) : (
           <ul className="oh-extract-list">
@@ -95,7 +95,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
 
       {catalogForOrgan.length > 0 ? (
         <div className="oh-extract-panel">
-          <h3 className="oh-panel-title">PDF se saari tests — {organ.organName} ({catalogForOrgan.length})</h3>
+          <h3 className="oh-panel-title">All PDF tests — {organ.organName} ({catalogForOrgan.length})</h3>
           <ul className="oh-extract-list oh-catalog-mini">
             {catalogForOrgan.map((r) => (
               <li key={`${r.testName}-${r.valueRaw}`} className="oh-extract-item">
@@ -112,11 +112,11 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
 
       <div className="oh-all-elements-panel">
         <h3 className="oh-panel-title">
-          Is organ ke liye saari responsible cheezein ({organ.elements.length})
+          Responsible markers for this organ ({organ.elements.length})
         </h3>
         <p className="oh-step-sub" style={{ marginBottom: 12 }}>
-          Har element: aapki value (agar report me hai), normal range, aur healthy kyu hai — detail ke
-          liye neeche button dabayein.
+          Each element: your value (if present in the report), normal range, and why it matters —
+          use the button below for detail.
         </p>
         <div className="organ-el-list oh-mini-list">
           {organ.elements.map((el) => (
@@ -126,7 +126,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
       </div>
 
       <button type="button" className="btn btn-p oh-cta" onClick={onViewElements}>
-        Poori detail: kyu perfect hai + kaise theek karein →
+        Full detail: why it matters + how to improve →
       </button>
     </div>
   );

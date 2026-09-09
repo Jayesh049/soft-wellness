@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan tab, practice images &amp; breath animation (22 July 2026)</title>
+<style>
+  @page { margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 11.5px; }
+  h1 { font-size: 20px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 19px 0 8px; }
+  h3 { font-size: 12.5px; color: #3f6b4a; margin: 12px 0 5px; }
+  .sub { color: #6a7a70; font-size: 11.5px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0ee; border-color: #eccac4; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 9.5px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 9.5px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a8453a; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Plan tab · practice images · breath animation</h1>
+<p class="sub">22 July 2026 · Aapne kaha tha: “sources ke liye images honge na … images aur videos banao … 7/14/21 din ka plan … images section fix karo”.</p>
+
+<h2>1. Aapki request → kya banaya</h2>
+<table>
+  <tr><th>Aapne kaha</th><th>Kya kiya</th></tr>
+  <tr><td>“in sabko karne ke liye kahin toh images honge”</td><td><b>28 real photos</b> Wikimedia Commons se (sab free licence), + baaki ke liye <b>34 local SVG figures</b>. Koi card khaali nahi.</td></tr>
+  <tr><td>“videos … perfect way”</td><td><b>Animated breath pacer</b> (ring inhale par phailti hai, exhale par sikudti hai — practice ke apne count par) + har practice par <b>“demo dekho ↗”</b> link.</td></tr>
+  <tr><td>“7 / 14 / 21 din ka plan … kaun sa asana kitni der”</td><td>Naya <b>“7/14/21-Day Plan” tab</b> — din-ba-din schedule, subah/shaam blocks, har practice ki duration, progress checkbox.</td></tr>
+  <tr><td>“images section fix karo”</td><td>Neeche section 5 — teen jagah dekhi, do fix ki, ek pehle se theek thi (aur maine wo <b>banaya nahi, sach bataya</b>).</td></tr>
+</table>
+
+<h2>2. Sabse pehle — ek honest baat images/videos ke baare me</h2>
+<div class="box warn">
+Aapne poocha tha ki <b>AI se images/videos banao</b>. Main aapko saaf bata deta hoon:
+<ul>
+  <li><b>Main khud photorealistic image ya video generate nahi kar sakta</b> — is session me koi image-generation tool available nahi hai.</li>
+  <li>Aapke project me <b>Higgsfield MCP server</b> (AI image + video generation) configured toh hai, par wo <b>authorize nahi hai</b>. Jab tak aap use claude.ai connector settings se (ya interactive session me <code>/mcp</code> se) authorize nahi karte, main use nahi kar sakta.</li>
+</ul>
+Isliye aapne <b>“CC-licensed real photos download”</b> chuna, aur wahi kiya gaya. Yeh asal me behtar bhi hai: yoga pose me <i>sahi shakal</i> dikhni chahiye — galat generate hui pose koi nakal karega toh nuksaan hoga. Commons ki har photo ka <b>licence + photographer + permanent source page</b> hai, jo har card par credit kiya gaya hai.
+</div>
+
+<h2>3. Images — 28/34 photos mili</h2>
+<p>Script: <code>scripts/download-yoga-images.ts</code> → <code>frontend/public/yoga/</code> + <code>manifest.json</code> (licence, artist, source page).</p>
+<table>
+  <tr><th>Licence</th><th>Kitni</th><th>Licence</th><th>Kitni</th></tr>
+  <tr><td>CC BY 3.0</td><td>9</td><td>CC BY-SA 3.0</td><td>5</td></tr>
+  <tr><td>CC BY-SA 4.0</td><td>7</td><td>Public domain</td><td>3</td></tr>
+  <tr><td>CC BY 2.0 / 4.0</td><td>2</td><td>CC0 / CC BY-SA 2.0</td><td>2</td></tr>
+  <tr><td colspan="4"><b>Total 28 photos · 0 broken · sab free-reuse licence</b> (non-free licence wali photo script khud reject karti hai)</td></tr>
+</table>
+<p><b>6 practices par photo nahi hai</b> — Bhastrika, Anulom Vilom, Ujjayi, Sitali, Brahma Mudra, Abhyanga. Ye saans/technique practices hain jinki Commons par acchi free photo hai hi nahi. In par <b>local SVG figure + breath animation</b> dikhta hai — jo actually photo se zyada kaam ka hai, kyunki saans ki photo se kuch nahi seekha ja sakta.</p>
+
+<h3>Do asli bug jo download ke waqt mile (aur fix kiye)</h3>
+<div class="box bad">
+<b>Bug 1 — “no free-licence photo” jhoothi report ho rahi thi.</b><br>
+Pehle run me practice #18 se #34 tak <i>sab</i> fail hue. Lagta tha Commons par photo hi nahi hai. Sach: <b>Commons API rate-limit kar raha tha</b> — 900ms gap kam tha. Alag-alag chalane par wahi practices turant mil gayi.<br>
+<i>Fix:</i> gap 900ms → 2200ms, aur khaali result par <b>retry with backoff</b> (4s, 12s) — kyunki khaali jawab aksar throttle hota hai, photo ki asli kami nahi.
+</div>
+<div class="box bad">
+<b>Bug 2 — download failure ki wajah chhup rahi thi.</b><br>
+Mera code sirf <i>file size</i> check karta tha, HTTP status nahi. <code>upload.wikimedia.org</code> <b>HTTP 429</b> ke saath ek ~2 KB error page bhejta hai — wo size check me fail hota tha aur log me sirf “download failed” likha aata tha.<br>
+<i>Fix:</i> ab status code capture hota hai, log me <b>“rate-limited (429)”</b> saaf likha aata hai, aur 429 par <b>6× lamba backoff</b> lagta hai. Isi ke baad bache hue 5 (Sarvangasana, Makarasana, Yoga Nidra, Tratak, Nadi Shodhana) mil gaye.
+</div>
+<p><b>Ek aur chhota bug:</b> candidates <code>Object.values()</code> se aa rahe the, jo <i>page-id</i> ke order me deta hai — <i>search relevance</i> ke order me nahi. Ab search rank (<code>index</code>) se sort hota hai, toh tie hone par sabse relevant photo jeetti hai.</p>
+
+<h2>4. 7 / 14 / 21-day plan — logic kya hai</h2>
+<p>Do nayi files: <code>src/lifestyle/practiceRegistry.ts</code> (kya karna hai) aur <code>src/lifestyle/buildProtocol.ts</code> (kab karna hai).</p>
+
+<h3>Practices kahan se aayi</h3>
+<p>Aapke paas pehle se <code>src/ayurveda/diseaseYogaKnowledge.ts</code> tha — 1202 lines, har practice ka <code>name / purpose / howTo / duration / frequency</code>. Maine <b>naya content nahi likha</b>; usi se 34 unique practices nikaal kar unhe <b>organ-tag</b> kiya (11 organ panels ke saath), taaki flagged marker → organ → practice ka rasta ban jaye.</p>
+
+<h3>Progression rules</h3>
+<table>
+  <tr><th>Rule</th><th>Kyun</th></tr>
+  <tr><td>Week 1 <b>Foundation</b> — sirf beginner practices</td><td>Aadat banti hai, chot nahi lagti. Kapalabhati/Bhastrika/Sarvangasana jaise intermediate practices week 1 me aate hi nahi.</td></tr>
+  <tr><td>Week 2 <b>Build</b> — intermediate unlock + movement block</td><td>Load badhta hai. Test me verify: week 2 ka average time week 1 se zyada hai.</td></tr>
+  <tr><td>Week 3 <b>Consolidate</b> — poora sequence + Yoga Nidra</td><td>Yahi pattern aage chalana hai.</td></tr>
+  <tr><td>Har <b>7th din recovery</b> — sirf restorative + saans</td><td>Shastra aur modern training science dono yahi kehte hain.</td></tr>
+  <tr><td>Shavasana hamesha aakhir me</td><td>Session ko settle karne ke liye.</td></tr>
+</table>
+
+<h3>Safety filter — yeh sabse zaroori hai</h3>
+<div class="box">
+Agar <b>heart panel flagged</b> hai, toh jis practice ki <b>apni caution</b> me “high blood pressure / heart disease” likha hai, wo plan se <b>apne aap hat jaati hai</b> — aur UI par saaf likha aata hai <i>kaunsi</i> hati aur <i>kyun</i>.<br><br>
+Example: heart plan se <b>Kapalabhati aur Bhastrika dono hat jaate hain</b>. Liver plan me Kapalabhati rehta hai (koi takraav nahi) — par week 2 se, kyunki wo intermediate hai.
+</div>
+
+<h2>5. “Images section” — teeno jagah check ki</h2>
+<table>
+  <tr><th>Jagah</th><th>Haalat</th><th>Kya kiya</th></tr>
+  <tr><td>Lifestyle tab</td><td class="no">Bilkul images nahi thi — sirf text</td><td>Har organ par <b>named-practice strip</b> (photo/figure + naam + duration), Plan tab ki taraf ishara karta hua.</td></tr>
+  <tr><td><code>frontend/lib/food-images.ts</code></td><td class="no">Dead code — Pexels ke remote URLs, koi import nahi karta</td><td><b>Delete</b> (git me hai, wapas aa sakta hai).</td></tr>
+  <tr><td>Nutrition food icons</td><td class="ok">Theek hai — 30+ local SVG, sab resolve hote hain</td><td>Kuch nahi. Pehle hi Pexels se local SVG par shift ho chuka tha.</td></tr>
+  <tr><td>Disease detector samples</td><td class="ok">Theek hai — 60/60 files valid, manifest me koi missing nahi</td><td><b>Kuch nahi.</b> Maine check kiya aur ye sach bata raha hoon — bina zarurat ke chhedna nuksaan karta.</td></tr>
+</table>
+
+<h2>6. Verify — sab pass</h2>
+<table>
+  <tr><td><code>tests/test-protocol.ts</code> — registry + schedule + progression + safety + edge cases</td><td class="ok">✓ 52/52</td></tr>
+  <tr><td><code>frontend/tests/probe-plan-view.tsx</code> — SSR render (bina server/browser)</td><td class="ok">✓ 14/14</td></tr>
+  <tr><td><code>tests/test-lab-matching.ts</code> (purana) — koi regression nahi</td><td class="ok">✓ PASS</td></tr>
+  <tr><td>frontend typecheck</td><td class="ok">✓ clean</td></tr>
+  <tr><td>backend typecheck</td><td class="ok">✓ mere files clean</td></tr>
+  <tr><td>28 images — file valid + licence + manifest match</td><td class="ok">✓ 0 broken</td></tr>
+</table>
+<p><b>Ek pehle se maujood error:</b> <code>src/report/loadReportBaselines.ts(42)</code> — ye file maine chhui hi nahi, error pehle se tha. Chhupa nahi raha, bata raha hoon.</p>
+
+<h3>Tests ne 2 asli bug pakde (yahi to fayda hai tests ka)</h3>
+<ul>
+  <li><b>Bone organ ke liye ek bhi pranayama nahi tha</b> → us organ ke plan me saans ka koi kaam hi na aata. Fix: Nadi Shodhana ko saare 11 organs par, Bhramari ko bone+kidney par.</li>
+  <li><b>Week 1 me Kapalabhati ghus raha tha.</b> Beginner-gate maine sirf <i>asana</i> pool par lagaya tha — pranayama/exercise par nahi, aur evening block par bilkul nahi. Fix: gate teeno kinds par, dono blocks me.</li>
+</ul>
+
+<h2>7. Commands</h2>
+<span class="cmd">npm run assets:yoga-images            # Commons se photos (resume-able, jo hain unhe skip karta hai)</span>
+<span class="cmd">npm run assets:yoga-images -- --force --id shavasana   # ek practice dobara</span>
+<span class="cmd">npm run assets:yoga-images:list      # sirf list, download nahi</span>
+<span class="cmd">npm run test:protocol                # plan logic — 52 checks</span>
+<span class="cmd">npm run test:plan-ui                 # Plan tab SSR render — 14 checks</span>
+
+<h2>8. Files</h2>
+<table>
+  <tr><th>File</th><th>Kya</th></tr>
+  <tr><td><code>src/lifestyle/practiceRegistry.ts</code></td><td>NEW · 34 named practices, organ-tagged, breath patterns, cautions, sources</td></tr>
+  <tr><td><code>src/lifestyle/buildProtocol.ts</code></td><td>NEW · 7/14/21-day builder — progression, recovery days, safety filter</td></tr>
+  <tr><td><code>scripts/download-yoga-images.ts</code></td><td>NEW · Commons downloader, free-licence enforcement, 429 backoff</td></tr>
+  <tr><td><code>frontend/lib/pose-figure.tsx</code></td><td>NEW · 34 SVG pose figures (fallback — card kabhi khaali nahi)</td></tr>
+  <tr><td><code>frontend/.../BreathPacer.tsx</code></td><td>NEW · animated ring/stroke pacer, reduced-motion respect karta hai</td></tr>
+  <tr><td><code>frontend/.../PlanView.tsx</code></td><td>NEW · Plan tab</td></tr>
+  <tr><td><code>src/api/httpApi.ts</code></td><td><code>/api/lifestyle/protocol</code> + <code>/api/lifestyle/practices</code></td></tr>
+  <tr><td><code>frontend/.../LifestyleView.tsx</code></td><td>practice strip (images)</td></tr>
+  <tr><td><code>HealthJournalResults.tsx</code>, <code>shared.tsx</code>, <code>health-journal.css</code></td><td>naya tab + styles</td></tr>
+  <tr><td><code>frontend/lib/food-images.ts</code></td><td class="no">DELETED · dead Pexels code</td></tr>
+</table>
+
+<h2>9. Jo abhi bhi pending hai</h2>
+<div class="box warn">
+<b>Sanskrit / Vagbhata translations — abhi bhi 0.</b> Free-tier LLM ka daily quota khatam hai (429). Quota reset hone par ek baar <code>npm run db:extract-evidence</code> chala dena — jo translations ban chuki hain wo cache se aayengi.<br><br>
+<b>Agar aap AI-generated images/videos chahte ho:</b> Higgsfield MCP server authorize kar dijiye, phir bolna — main un 6 bache hue practices ke liye (aur jo bhi aap chaho) generate kar dunga.
+</div>
+
+<div class="box">
+<b>Honest note:</b> practices aur unka vivaran classical texts se hain, par <b>din-ba-din ka schedule aur duration ek structured training plan hai — shastra ka seedha quote nahi</b>. Classical texts practices ko din-wise list karte hi nahi. Yeh baat UI par bhi likhi hai, chhupayi nahi gayi. Educational support only.
+</div>
+
+<p class="sub" style="margin-top:16px">Generated by Claude Code · docs/implementation-log/</p>
+</body>
+</html>

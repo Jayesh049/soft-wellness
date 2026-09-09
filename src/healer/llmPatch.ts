@@ -136,7 +136,7 @@ async function callAnthropic(userPrompt: string): Promise<string> {
 async function callGroq(userPrompt: string): Promise<string> {
   const key = process.env.GROQ_API_KEY!.trim();
   const model =
-    process.env.HEALER_GROQ_MODEL?.trim() || "llama-3.1-70b-versatile";
+    process.env.HEALER_GROQ_MODEL?.trim() || "openai/gpt-oss-20b";
 
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -176,7 +176,7 @@ async function callGemini(userPrompt: string): Promise<string> {
   const model =
     process.env.HEALER_GEMINI_MODEL?.trim() ||
     process.env.GEMINI_GENERATE_MODEL?.trim() ||
-    "gemini-1.5-flash";
+    "gemini-3.6-flash";
 
   const m = model.includes("/") ? model.split("/").pop()! : model;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;

@@ -1,0 +1,9 @@
+# Transfer-learning stack for ml/scripts/train_imaging_transfer.py.
+# Install on top of requirements-imaging.txt:
+#   pip install -r ml/requirements-imaging.txt -r ml/requirements-imaging-torch.txt
+#
+# CPU wheels by default. For CUDA, install torch from the PyTorch index instead:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+-r requirements-imaging.txt
+torch>=2.4,<3
+torchvision>=0.19,<1

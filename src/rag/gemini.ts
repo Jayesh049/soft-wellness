@@ -110,7 +110,7 @@ export async function geminiSynthesizeRagAnswer(
     throw new Error("GEMINI_API_KEY is required for synthesis.");
   }
   const model =
-    process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-1.5-flash";
+    process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-3.6-flash";
   const ctx = passages
     .map((p, i) => `[${i + 1}] ${p.slice(0, 4_000)}`)
     .join("\n\n")

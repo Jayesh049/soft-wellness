@@ -45,17 +45,31 @@ npm install
 npm run db:migrate:deploy
 ```
 
-If that fails on a fresh dev DB, try once:
+To **copy all DEV data into production Neon** (full mirror), see **[docs/db-promote-neon.md](docs/db-promote-neon.md)**:
+
+```powershell
+npm run db:promote:neon:dry
+npm run db:promote:neon -- --confirm-promote
+```
+
+If `db:migrate:deploy` fails on a fresh dev DB, try once:
 
 ```powershell
 npm run db:migrate
 ```
 
-Optional: seed demo data / RAG bank:
+Optional: seed RAG bank (platform doctor test accounts via seed-platform-doctors):
 
 ```powershell
 npm run db:seed
 npm run db:train-bank
+npm run db:seed-platform-doctors
+```
+
+To remove legacy demo accounts (`patient@demo.com`, `doctor@demo.com`) if they exist:
+
+```powershell
+npm run db:purge-demo-users
 ```
 
 Optional: train **Ayurveda Yoga/Pranayama** corpus (used by `/api/ayurveda/yoga` and MCP tool `suggest_ayurveda_yoga`):
@@ -63,6 +77,22 @@ Optional: train **Ayurveda Yoga/Pranayama** corpus (used by `/api/ayurveda/yoga`
 ```powershell
 npm run db:train-ayurveda
 ```
+
+### Care Team hospitals (Google Places)
+
+1. Create a Maps/Places key: [Google Maps Platform Get Started](https://console.cloud.google.com/google/maps-apis/start) — enable **Places API** (and optional Street View Static). Free monthly caps: [pricing](https://developers.google.com/maps/billing-and-pricing/overview).
+2. Set `GOOGLE_MAPS_API_KEY=...` in root `.env`.
+3. Apply migrations, feed hubs, re-seed curated majors, train doctor RAG:
+
+```powershell
+npm run db:migrate:deploy
+npm run hospitals:google-feed
+npm run db:seed-hospitals
+npm run db:seed-doctors
+npm run db:train-doctors
+```
+
+Map basemap uses free OpenStreetMap tiles (no Google key). Places is for hospital search/photos and organ-tagged ranking.
 
 ### Build backend (optional for `npm run dev`)
 
@@ -91,6 +121,7 @@ You should see:
 **Verify:**
 
 - http://127.0.0.1:3333/api/health → JSON with `"ok": true`
+- http://127.0.0.1:3333/api/ready → JSON with `"ok": true` and `"db": "up"` (Postgres reachable)
 - http://127.0.0.1:3333/api/ayurveda/yoga?disease=diabetes → Ayurveda yoga/pranayama JSON (requires `npm run db:train-ayurveda`)
 
 **Database errors on login** (`Can't reach database server at db.prisma.io`):
@@ -265,6 +296,42 @@ Run `npm run build` in `frontend` before `npm start`, or use `npm run dev` inste
 ### `next` is not recognized
 
 Use `npm run build`, not bare `next build`.
+
+---
+
+## 6b. Playwright UI tests (frontend)
+
+Browser smoke/auth checks live under **`frontend/e2e/`** and use **`frontend/playwright.config.ts`**. They start `next` on port **3001** automatically (or reuse an already-running frontend).
+
+**One-time (browsers):**
+
+```powershell
+npm run playwright:install
+```
+
+**Run from repo root:**
+
+```powershell
+npm run test:playwright
+```
+
+Useful variants:
+
+| Command | What it does |
+|---------|----------------|
+| `npm run test:playwright` | Headless Chromium against `frontend` |
+| `npm run test:playwright:ui` | Playwright UI mode |
+| `cd frontend; npm run test:e2e:headed` | See the browser |
+| `cd frontend; npm run test:e2e:report` | Open last HTML report |
+
+Against an already-running UI:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:3001"
+npm run test:playwright
+```
+
+CI runs the same suite in `.github/workflows/ci.yml` (job **Playwright UI**). API/platform flow scripts remain `npm run test:e2e` / `test:platform-flows` (Node HTTP, not browsers).
 
 ---
 

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body Map pointers + spotlight fix (1 August 2026)</title>
+<style>
+  @page { margin: 15mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  h3 { font-size: 13px; color: #2f5233; margin: 13px 0 5px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0f0; border-color: #eccccc; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a3423c; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+  figure { margin: 10px 0 14px; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #d5e8e0; border-radius: 6px; display: block; }
+  figcaption { font-size: 10px; color: #6a7a70; margin-top: 4px; font-style: italic; }
+  .pair { display: flex; gap: 10px; }
+  .pair figure { flex: 1; margin: 10px 0; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Body Map ke pointers phir se toot gaye the — anchors, labels, spotlight, aur "No data" fix</h1>
+<p class="sub">1 August 2026 · <code>/report/results/bodymap</code> · sirf Body Map touch kiya — organPanels.ts, backend API aur baaki flows waise ke waise</p>
+
+<h2>1. Problem kya thi (screenshot se)</h2>
+<div class="box bad">
+<b>a)</b> Saare dots body ke upper torso me ek patli vertical line me chipke the. Arms, joints, muscles, pelvis par <b>ek bhi</b> marker nahi tha.<br>
+<b>b)</b> Right side ke 5 labels — <b>Immune / Stomach / Hormones / Pancreas / Kidneys</b> — ek doosre ke upar chhap rahe the, padhne layak nahi the.<br>
+<b>c)</b> Organ select karne par sirf ek halki si gold blur dikhti thi, wo bhi galat jagah. "Yeh part select hua hai" ka koi clear signal nahi tha.<br>
+<b>d)</b> 19 me se 8 systems hamesha <i>"No matching labs for this system yet"</i> dikhate the — chahe report me unke labs mojood ho.
+</div>
+
+<h2>2. Root cause — teen alag cheezein thi</h2>
+
+<h3>2a. Artwork badla, anchors nahi (asli wajah)</h3>
+<div class="box warn">
+<code>frontend/public/body-map/cinema/male-body.png</code> ko <b>aaj hi 19:46 par replace</b> kiya gaya tha.<br><br>
+Par <code>body-map-data.ts</code> ke <code>ax/ay</code> 28 July ko <b>doosri image</b> se nikale the — <code>body-map-master.png</code>, jo <b>sar se PAIRON tak</b> ki poori body hai (dekho <code>2026-07-28-body-map-markers.html</code>).<br><br>
+Nayi cinema image <b>sar se aadhi jaangh</b> tak ka crop hai, ~1.48× zoom par. Isliye har anchor systematically <b>upar aur andar</b> khisak gaya. Ye code ka bug nahi tha — <b>data stale</b> ho gaya tha.
+</div>
+
+<div class="pair">
+  <figure>
+    <img src="assets/male-body-anchors-before.png" alt="Old anchors on the new artwork">
+    <figcaption>PEHLE — purane anchors nayi artwork par. Sab upar-beech me guchcha, arms/pelvis khaali.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/male-body-anchors.png" alt="Re-derived anchors on the new artwork">
+    <figcaption>AB — nayi artwork par naap kar nikale anchors + har organ ka highlight region.</figcaption>
+  </figure>
+</div>
+
+<h3>2b. Labels ke liye koi collision handling hi nahi thi</h3>
+<div class="box">
+<code>BodyMapCinema.tsx</code> label ko sirf <code>top: ay/600</code> par rakh deta tha. Abdomen ke anchors (immune 320 · stomach 320 · hormones 338 · pancreas 346 · kidney 351) sirf ~31 unit ke andar hain — yaani 5 labels ~34px me. Overlap guaranteed tha.<br><br>
+<b>Doosra chhupa hua bug:</b> <code>.hj-cinema-callouts</code> ki height <code>min-height: 600px</code> thi, jabki body ~660px render hoti thi. Percentage alag base par lagti thi, isliye <b>bina overlap ke bhi</b> har label apne dot se vertically offset tha.
+</div>
+
+<h3>2c. 19 systems, par backend me sirf 11 panels</h3>
+<div class="box">
+<code>BODY_MAP_ORGANS</code> me 19 slugs hain, <code>src/report/organPanels.ts</code> me sirf 11 panel. Ye 8 kabhi match hi nahi kar sakte the:<br>
+<code>eyes · gallbladder · stomach · intestines · hormones · muscles · joints · skin</code><br><br>
+Aur <code>matchFactor()</code> sirf <b>usi organ</b> ke elements me dhoondhta tha. Stomach ka "Nutrient readiness" B12 / Iron / Ferritin maangta hai — wo report me hain hi, bas <b>Brain aur Immune</b> panel ke neeche pade hain. Isliye hamesha <code>—</code>.
+</div>
+
+<h2>3. Anchors kaise naape (andaaza nahi)</h2>
+<div class="box">
+Naya tool: <code>scripts/body-map/derive-anchors.py</code> (Python + Pillow — repo me sharp/jimp nahi hai).
+<span class="cmd">python scripts/body-map/derive-anchors.py --grid</span>
+<span class="cmd">python scripts/body-map/derive-anchors.py --crop 185,60,265,110</span>
+<span class="cmd">python scripts/body-map/derive-anchors.py --verify</span>
+<code>--grid</code> image par 400×600 ka labelled grid daalta hai; <code>--crop</code> kisi bhi box ko 3× zoom karta hai (eyes, thyroid, gallbladder jaise chhote organ ke liye); <code>--verify</code> current anchors + regions ko wapas image par plot karta hai taaki aankhon se check ho sake.
+</div>
+
+<table>
+  <tr><th>Organ</th><th>Purana (galat) ax, ay</th><th>Naya (naapa hua) ax, ay</th><th>Ab kis par hai</th></tr>
+  <tr><td>Brain</td><td class="no">199, 34</td><td class="ok">196, 58</td><td>cranium ke beech me (34 baalon se bhi upar tha)</td></tr>
+  <tr><td>Eyes</td><td class="no">190/211, 52</td><td class="ok">219/243, 82/81</td><td>dono aankhein (sar 3/4 ghooma hua hai)</td></tr>
+  <tr><td>Thyroid</td><td class="no">199, 102</td><td class="ok">211, 176</td><td>gale ke neeche wala hissa (102 to chehre par tha)</td></tr>
+  <tr><td>Lungs</td><td class="no">178/224, 154/157</td><td class="ok">158/236, 248/247</td><td>dono lung lobes</td></tr>
+  <tr><td>Heart</td><td class="no">206, 172</td><td class="ok">217, 275</td><td>cardiac silhouette, midline ke thoda daayein</td></tr>
+  <tr><td>Liver</td><td class="no">183, 209</td><td class="ok">165, 303</td><td>right upper quadrant (viewer ke left)</td></tr>
+  <tr><td>Stomach</td><td class="no">215, 212</td><td class="ok">223, 320</td><td>wahi bada J-shape sac</td></tr>
+  <tr><td>Kidneys</td><td class="no">229/171, 228/226</td><td class="ok">240/160, 351/349</td><td>dono flanks</td></tr>
+  <tr><td>Muscles</td><td class="no">172, 422 — intestines ke andar</td><td class="ok">82 / 313, 275</td><td>dono upper arms</td></tr>
+  <tr><td>Joints</td><td class="no">168, 390 — pet ke andar</td><td class="ok">90 / 308, 356</td><td>dono elbows (+ hips highlight me)</td></tr>
+  <tr><td>Bones</td><td class="no">224, 371</td><td class="ok">240, 458</td><td>iliac crest / pelvis</td></tr>
+</table>
+
+<div class="box warn">
+<b>Note:</b> nayi artwork mid-thigh par crop hai, isliye <code>joints</code>/<code>muscles</code>/<code>bone</code> ko <b>legs par nahi</b> — shoulder, elbow, arm aur pelvis par anchor kiya hai.
+</div>
+
+<h2 class="pagebreak">4. Kya-kya change kiya</h2>
+<table>
+  <tr><th>File</th><th>Change</th></tr>
+  <tr><td><code>frontend/lib/body-map-data.ts</code></td><td>Saare 19 anchors dobara nikale. Naya <code>regions[]</code> (har organ ke ek ya zyada highlight lobes). <code>glow</code> ab <code>regions</code> se derive hota hai — ek hi source of truth, aur purana <code>BodyMap2D.tsx</code> bhi typecheck hota rahe. Naya <code>layoutPins()</code>, <code>organAnchors()</code>, <code>regionMask()</code>. Lambe naam ke liye optional <code>short</code>.</td></tr>
+  <tr><td><code>.../journal/BodyMapCinema.tsx</code></td><td>Body ko <code>ResizeObserver</code> se naapta hai aur <code>--hj-body-h</code> publish karta hai. Label de-overlap + leader lines. Bilateral organs ke <b>dono</b> dots. Spotlight (dim + masked bright copy + gold rim).</td></tr>
+  <tr><td><code>frontend/lib/body-map-status.ts</code> <b>(naya)</b></td><td>Status/matching logic component se bahar nikaali — pure hai, isliye test ho sakti hai.</td></tr>
+  <tr><td><code>.../journal/BodyMapView.tsx</code></td><td>Poori report ka element pool banata hai; panel-less systems ke liye synthetic entry resolve karta hai.</td></tr>
+  <tr><td><code>frontend/styles/health-journal.css</code></td><td>Callout column ki height ab body se bandhi hai. Spotlight + leader styles. Label 2 line tak wrap. Contrast <code>.72 → .85</code>. Mobile grid, reduced-motion guard.</td></tr>
+  <tr><td><code>tests/test-body-map.ts</code> <b>(naya)</b></td><td>44 assertions — <code>verify:flow</code> ke stage 2 me add kiya.</td></tr>
+  <tr><td><code>scripts/body-map/*</code> <b>(naya)</b></td><td><code>derive-anchors.py</code>, <code>preview-layout.mjs</code>, <code>shoot.mjs</code> + harness.</td></tr>
+</table>
+
+<h3>Spotlight kaise banaya</h3>
+<div class="box">
+Ek hi artwork ki <b>do copies</b> stack ki hain:
+<ul>
+  <li>neeche wali — selected hone par <code>brightness(.4) saturate(.5)</code> se dim ho jaati hai;</li>
+  <li>upar wali — poori brightness par, par <code>mask-image</code> se sirf selected organ ke lobes dikhte hain. Har lobe ek <code>radial-gradient</code> hai, aur mask layers default <code>add</code> se union ho jaati hain — isliye lungs/kidneys/eyes jaise paired organs bina extra code ke dono side jalte hain.</li>
+</ul>
+Uske upar SVG <code>&lt;ellipse&gt;</code> ka gold rim + halka pulse. Pulse <code>prefers-reduced-motion</code> me band ho jaata hai.
+</div>
+
+<h3>Labels ka de-overlap</h3>
+<div class="box">
+<code>layoutPins(organs, minGap)</code> — order-preserving: pehle neeche push, phir bottom edge se wapas upar, aur agar column me bilkul jagah na ho to even stack. Label apni asli jagah se hat sakta hai, isliye har label se uske <b>sahi anchor</b> tak ek patli gold leader line jaati hai (dot se ~11px pehle ruk jaati hai taaki dot dhake nahi).<br><br>
+<code>minGap</code> fixed nahi hai — measured body height se nikalta hai:
+<span class="cmd">gapPx = min(26, bodyHeight / (11 + 0.5))</span>
+Phone par body ~283px hoti hai; 11 labels × 26px = 286px fit nahi hote, isliye gap apne aap ~24.6px ho jaata hai. Overflow ki jagah gap chhota hota hai.
+</div>
+
+<h3>"No data" wale 8 systems</h3>
+<div class="box">
+<code>matchFactor()</code> pehle organ ka apna panel dekhta hai (purana behaviour), phir <b>poori report</b> me girta hai. Fallback me <code>includes()</code> nahi, <b>word-boundary</b> match hai — warna Muscles ka <code>"ck"</code> keyword <i>"Pa<b>ck</b>ed Cell Volume"</i> se match kar jaata. <code>\b</code> bhi kaafi nahi tha kyunki wo <code>-</code> aur <code>(</code> ke paas fire nahi karta (<code>hs-CRP</code>, <code>Creatine Kinase (CK)</code>).<br><br>
+Backend bilkul nahi chheda — <code>organPanels.ts</code> me 8 naye panel add karne se Labs view aur API contracts bhi badalte, risk zyada tha.
+</div>
+
+<h2>5. Result</h2>
+<figure>
+  <img src="assets/live-desktop.png" alt="Body map after the fix, desktop">
+  <figcaption>Live page, 1500px. Saare 19 labels padhne layak, leader lines apne asli anchor par, liver spotlit. Legend ab <b>Optimal 6 / Monitor 5 / Needs care 7</b> — pehle 1 / 1 / 2 tha.</figcaption>
+</figure>
+
+<div class="pair">
+  <figure>
+    <img src="assets/live-kidneys.png" alt="Kidneys selected — both lobes lit">
+    <figcaption>Kidneys select karne par <b>dono</b> kidney jalte hain — multi-lobe mask ka asar.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/live-mobile.png" alt="Body map at 390px">
+    <figcaption>390px — 19 labels fit, "Digestive System" chhote naam par switch, koi horizontal overflow nahi.</figcaption>
+  </figure>
+</div>
+
+<h2>6. Verification</h2>
+<table>
+  <tr><th>Kya check kiya</th><th>Kaise</th><th>Result</th></tr>
+  <tr><td>Har dot sahi organ par hai</td><td><code>--verify</code> render ko aankhon se dekha, 19/19</td><td class="ok">PASS</td></tr>
+  <tr><td>Anchor apne hi region ke andar hai</td><td><code>tests/test-body-map.ts</code> — ellipse containment</td><td class="ok">PASS</td></tr>
+  <tr><td>Artwork ka aspect 400:600 hai</td><td>PNG IHDR header padha (agli baar artwork badle to yehi pakdega)</td><td class="ok">PASS</td></tr>
+  <tr><td>Label de-overlap (gap 14/22/30)</td><td>order preserve, min gap, canvas ke andar</td><td class="ok">PASS</td></tr>
+  <tr><td>Cross-report matching</td><td>Stomach → B12 (Brain panel se), CK ≠ Packed Cell Volume</td><td class="ok">PASS</td></tr>
+  <tr><td>Hero art maujood hai</td><td>19 slugs + 5 factor heroes disk par</td><td class="ok">PASS</td></tr>
+  <tr><td>390px par horizontal overflow</td><td><code>shoot.mjs --probe --width 390</code> → scrollWidth 390, 0 elements</td><td class="ok">PASS</td></tr>
+  <tr><td>Poora app</td><td><code>npm run verify:flow</code></td><td class="ok">11/12 (1 WARN = local DB band hai, pehle se)</td></tr>
+</table>
+
+<div class="box">
+Dobara chalane ke commands:
+<span class="cmd">python scripts/body-map/derive-anchors.py --verify</span>
+<span class="cmd">node --import tsx scripts/body-map/preview-layout.mjs 1180 stomach</span>
+<span class="cmd">node scripts/body-map/shoot.mjs --organ kidney</span>
+<span class="cmd">node scripts/body-map/shoot.mjs --probe --width 390</span>
+<span class="cmd">npm run verify:flow</span>
+</div>
+
+<div class="box warn">
+<b>Agli baar artwork badlo to:</b> <code>--grid</code> chalao aur anchors dobara naapo. Naya test out-of-bounds anchor pakad lega, par "body par hai magar galat organ par" wala case sirf <code>--verify</code> render se pakda jaayega.
+</div>
+
+<h2 class="pagebreak">7. Round 2 — dikhayi ja rahi information ka medical cross-check</h2>
+<p class="sub">Pointers theek hone ke baad ye check kiya ki jo <b>values, statuses aur ranges</b> dikh rahe hain wo sahi bhi hain ya nahi.</p>
+
+<div class="box bad">
+Sabse badi baat: <b>Body Map apna alag hi verdict laga raha tha.</b> Lab Results page <code>interpretRow()</code> use karta hai (trained ranges + sex/age variants + unit conversion + critical thresholds), par Body Map ka apna chhota sa <code>classify()</code> tha — sirf <code>value &lt; low || value &gt; high</code>. Ek hi value, do page par do alag jawab.
+</div>
+
+<table>
+  <tr><th>#</th><th>Kya galat tha</th><th>Asar (asli example)</th><th>Fix</th></tr>
+  <tr>
+    <td>1</td>
+    <td><b>Dono page alag verdict de rahe the.</b> Body Map ka apna <code>classify()</code>.</td>
+    <td>Same analyte, Lab Results par kuch aur, Body Map par kuch aur.</td>
+    <td class="ok">Body Map ab wahi <code>interpretRow()</code> use karta hai.</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><b>Sex-specific ranges ignore ho rahi thi.</b> <code>parsePatient()</code> report header se Sex/Age nikaal to raha tha, par Body Map tak pahunch hi nahi raha tha.</td>
+    <td>Female patient ki Hb generic 12-17 se judge ho rahi thi. Testosterone ki default range <b>male</b> ki hai — female ka 50 ng/dL "low" dikhta.</td>
+    <td class="ok">Ab <code>buildOrganReport(text, patient)</code>. Female report par Hb range <b>12-15 g/dL</b> aayi.</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><b>"Low" ko hamesha halka dikhaya ja raha tha.</b> <code>low → Monitor</code>, <code>high → Needs Care</code>. Backend me dono ki severity barabar (2) hai — frontend ulta keh raha tha.</td>
+    <td class="no">Haemoglobin <b>6.5 g/dL</b> (transfusion level) = "Monitor". Cholesterol <b>205</b> (bilkul borderline) = "Needs Care".</td>
+    <td class="ok">Severity ab <b>kitna door</b> hai usse aati hai, direction se nahi. Hb 6.5 → <b>Urgent</b>, cholesterol 205 → <b>Monitor</b>.</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><b>CBC counts ka unit convert nahi ho raha tha.</b> Trained KB 10³/µL me rakhta hai, report /µL me chhapti hai.</td>
+    <td class="no">WBC <b>8200 cells/µL</b> ko 4-10 (10³/µL) se compare karke "high". Platelets <b>240000 /µL</b> bhi "high". Dono bilkul normal hain. Ye bug <b>Lab Results page par bhi</b> tha.</td>
+    <td class="ok"><code>valueInKbUnit()</code> me count units (/µL ↔ 10³/µL ↔ million/µL).</td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td><b>Critical thresholds galat unit me compare ho rahe the.</b> Table /µL me, value convert hokar 10³/µL me.</td>
+    <td class="no">Normal 240 ×10³/µL platelets ne 20000 /µL wala "critical low" trigger kar diya.</td>
+    <td class="ok">Threshold ab jis unit me comparison ho raha hai usme rebase hota hai.</td>
+  </tr>
+  <tr>
+    <td>6</td>
+    <td><b>eGFR ka upper bound apne hi text ke khilaf tha</b> — <code>normalHigh: 120</code> par <code>normalText: "≥ 90"</code>.</td>
+    <td class="no">Healthy young adult ka eGFR <b>126</b> → "Needs Care".</td>
+    <td class="ok">Cap hataya. eGFR floor hai (KDIGO G1 ≥90), window nahi.</td>
+  </tr>
+  <tr>
+    <td>7</td>
+    <td><b>60 me se 12 factor rows kabhi bhar hi nahi sakte the</b> — aur heading kehti hai "factors below show what we track".</td>
+    <td class="no">Blood Pressure aur HRV lab test hi nahi hain. Cortisol, PSA, CK, amylase, lipase, PTH, zinc, vitamin A, gastrin, pepsinogen KB me hain hi nahi. Plus mera hi plural bug: "platelet" ≠ "Platelets".</td>
+    <td class="ok">Plural fix + 15 factors badle. Ab <b>0 / 61</b> dead. Troponin, BNP, Lp(a), C-peptide, DHEA-S — jo KB me pade the par use nahi ho rahe the — ab dikhte hain.</td>
+  </tr>
+  <tr>
+    <td>8</td>
+    <td><b>Wellness score.</b> low 0.55 / high 0.35 (wahi direction bias), phir percentage me se marker <i>count</i> minus.</td>
+    <td class="no">Isi wajah se <b>98/100</b> ke bagal me "Needs Care" chip dikh raha tha.</td>
+    <td class="ok">Severity-weighted. Coverage alag se — "from N markers".</td>
+  </tr>
+  <tr>
+    <td>9</td>
+    <td><b>Legend add nahi ho raha tha</b> — 19 systems, par sirf 3 bucket dikhte the.</td>
+    <td>User ko pata hi nahi chalta baaki kahan gaye.</td>
+    <td class="ok">"No data" add kiya, aur zarurat par "Urgent". Ab <b>1+5+2+10+1 = 19</b>.</td>
+  </tr>
+</table>
+
+<figure>
+  <img src="assets/accuracy-desktop.png" alt="Body map with graded severity">
+  <figcaption>Ab: legend poore 19 systems cover karta hai. Blood <b>Urgent</b> (critical Hb) — laal pin aur laal leader line. Pancreas/Reproductive borderline hone ki wajah se <b>Monitor</b>, "Needs Care" nahi.</figcaption>
+</figure>
+
+<div class="box warn">
+<b>Jo jaan-boojh kar nahi badla:</b>
+<ul>
+  <li>Trained KB me female <b>haematocrit</b> variant nahi hai (40-50 par fallback karta hai) — ye data gap hai, code ka issue nahi.</li>
+  <li>CRP kai systems (Immune, Joints, Gut, Skin, Lungs) me shared hai, isliye ek raised CRP se ye sab ek saath colour ho jaate hain. Factor definitions yahi kehti hain. Agar aap chahein to CRP sirf Immune ko drive kare — bata dijiye.</li>
+  <li><code>organPanels.ts</code> me naye analytes (cortisol, PSA, CK, PTH...) add nahi kiye — uske liye nutrition KB entries bhi chahiye (<code>test-nutrition-elements.ts</code> har element key maangta hai). Abhi factors ko KB ke maujooda markers par point kiya hai.</li>
+</ul>
+</div>
+
+<div class="box">
+Round 2 ke verification commands:
+<span class="cmd">node node_modules/tsx/dist/cli.mjs tests/test-body-map.ts</span>
+<span class="cmd">npm run verify:flow</span>
+<code>test-report-accuracy.ts</code> bhi pass hua — matlab <code>interpretLab.ts</code> ke changes se Lab Results page nahi toota.
+</div>
+
+</body>
+</html>

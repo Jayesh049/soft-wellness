@@ -28,10 +28,13 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
   min-height: 100vh;
+  max-width: 100%;
   overflow-x: hidden;
   font-family: var(--font-body);
   background: var(--c1);
@@ -40,6 +43,44 @@ body {
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   letter-spacing: -0.011em;
+}
+
+/* Keep page chrome from stretching wider than the viewport.
+   Intentional carousels (overflow-x: auto on their own) still work. */
+#__next,
+[data-nextjs-scroll-focus-boundary],
+.platform-root,
+.stunning-app,
+.stunning-shell,
+.auth-root,
+.hj-root {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.platform-root,
+.stunning-app,
+.stunning-shell {
+  overflow-x: hidden;
+}
+
+.platform-root .app-shell,
+.platform-root .app-main,
+.platform-root .app-content,
+.stunning-mn,
+.stunning-mn > main,
+.stunning-mn > .stunning-body,
+.stunning-body {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platform-root .app-content {
+  overflow-x: hidden;
+}
+
+.stunning-mn {
+  overflow-x: hidden;
 }
 
 a {

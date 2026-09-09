@@ -1,0 +1,8 @@
+# Optional: use pandas+pyarrow instead of polars as the parquet/CSV reader.
+#
+# Not needed — requirements-imaging.txt installs polars, which reads parquet everywhere.
+# pyarrow has no wheel for Python 3.14 on Windows and its source build needs cmake +
+# MSVC, so only install this on Python 3.11-3.13.
+-r requirements-imaging.txt
+pandas>=2.2,<3
+pyarrow>=18,<22

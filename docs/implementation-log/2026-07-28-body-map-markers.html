@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body Map markers fix + 2.5D depth view (28 July 2026)</title>
+<style>
+  @page { margin: 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0f0; border-color: #eccccc; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a3423c; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Body Map ke markers galat organ par lag rahe the — fix + 2.5D view</h1>
+<p class="sub">28 July 2026 · report analyzer → Body Map tab · sirf body map touch kiya, baaki koi flow change nahi</p>
+
+<h2>1. Problem kya thi</h2>
+<div class="box bad">
+Har organ card se ek line jaakar body image par ek dot banati hai. Wo dot <b>us organ par nahi</b> lag raha tha jiska naam card par likha hai.<br><br>
+Screenshot me <b>Heart</b> ka marker heart se kaafi <b>neeche</b> tha — liver/stomach ke beech me. Yehi haal liver, kidney, stomach, immune sab ka tha.
+</div>
+
+<h2>2. Root causes (3 nikle — sirf coordinates ka issue nahi tha)</h2>
+<table>
+  <tr><th>#</th><th>Kya mila</th><th>Asar</th></tr>
+  <tr>
+    <td>1</td>
+    <td><b>Anchors andaaze se likhe the, naape nahi the.</b> Zyada-tar organ default <code>ax: 200</code> (centre line) par pade the, chahe asli organ kahin bhi ho.</td>
+    <td>Heart ka dot right lung ke niche wale kinare par, liver ka dot colon par, kidney ka dot small intestine ke beech me.</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><b>CSS letterbox bug.</b> <code>.hj-bm-body-stack</code> me <code>aspect-ratio: 400/620</code> tha, par image 1024×1536 hai = <code>400/600</code>. <code>object-fit: contain</code> ke saath image box ke andar <b>vertically center</b> ho jaati thi.</td>
+    <td>Upar-neeche ~10 unit ka khaali gap. Markers container ke hisaab se lagte hain, isliye <b>har marker ~1.6% neeche</b> khisak jaata tha — sahi anchor bhi galat dikhta tha.</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><b>Paired organs ka ek hi marker.</b> Lungs, kidneys, eyes dono side hote hain par dot sirf ek tha.</td>
+    <td>Body map adhoora dikhta tha.</td>
+  </tr>
+</table>
+
+<h2>3. Anchors kaise nikale (andaaza nahi — measurement)</h2>
+<div class="box">
+<code>body-map-master.png</code> ko <b>colour-segment</b> kiya (Pillow + numpy): saturation/hue se har organ ka mask alag kiya, phir uska <b>centroid</b> aur bounding box nikala. Us pixel value ko 400×600 space me convert kiya —<br>
+<code>ax = x_px × 0.390625</code> &nbsp;·&nbsp; <code>ay = y_px × 0.390625</code>
+</div>
+<table>
+  <tr><th>Organ</th><th>Pehle marker yahan tha</th><th>Asli organ (naapa hua)</th></tr>
+  <tr><td>Heart</td><td class="no">x=584, y=495 — right lung ka kinara</td><td class="ok">x=526, y=439</td></tr>
+  <tr><td>Liver</td><td class="no">x=404, y=619 — colon, liver ke bahar</td><td class="ok">x=469, y=536</td></tr>
+  <tr><td>Kidneys</td><td class="no">x=512, y=706 — small intestine</td><td class="ok">x=438 aur x=586, y≈580</td></tr>
+  <tr><td>Stomach</td><td class="no">x=620, y=614 — descending colon</td><td class="ok">x=549, y=542</td></tr>
+  <tr><td>Immune</td><td class="no">x=422 — viewer-LEFT (liver side)</td><td class="ok">spleen viewer-RIGHT, x=583</td></tr>
+  <tr><td>Brain</td><td class="no">y=178 — thodi/jaw par</td><td class="ok">cranium, y≈87</td></tr>
+</table>
+
+<h2>4. Fix — kya badla (3 files)</h2>
+<ul>
+  <li><b><code>frontend/lib/body-map-data.ts</code></b> — sab <code>ax/ay</code> naape hue values se replace; paired organs ke liye naya <code>ax2/ay2</code>; har <code>glow</code> window dobara compute; <code>BODY_VIEW_W/H</code> export (400×600 ab ek hi jagah likha hai).</li>
+  <li><b><code>BodyMap2D.tsx</code></b> — dual markers render; line ka start point ab <b>live hotspot DOM rect</b> se naapa jaata hai (pehle <code>ax/ay</code> se dobara calculate hota tha, jo tilt/zoom par toot jaata); pointer par 2.5D tilt; <code>requestAnimationFrame</code> measure loop taaki 350ms transition ke dauraan bhi line dot se judi rahe.</li>
+  <li><b><code>styles/health-journal.css</code></b> — <code>aspect-ratio</code> 400/620 → <b>400/600</b> (letterbox bug ka asli fix), <code>perspective: 1200px</code>, markers par <code>translateZ</code> (parallax), aur <code>prefers-reduced-motion</code> guard.</li>
+</ul>
+<div class="box warn">
+<b>Side flip:</b> Stomach aur Immune (spleen) dono viewer ki <b>right</b> taraf hain, par unke card <b>left</b> column me the — line poori body cross karke jaati thi. Ab dono right column me hain.
+</div>
+
+<h2>5. 3D view — kya kiya aur kyun</h2>
+<div class="box">
+<b>CSS 2.5D chuna (koi nayi dependency nahi).</b> Pointer ke saath body halka tilt (±7°) hota hai, markers surface se upar float karte hain (<code>translateZ</code>), to parallax ka asli 3D-jaisa feel aata hai.<br><br>
+<b>Full WebGL 3D</b> (three.js + <code>@react-three/fiber</code> + anatomy <code>.glb</code>) abhi nahi liya — usme ~600KB+ bundle aur ek <b>licensed anatomical model</b> chahiye jisme har organ alag mesh ho. Wo aage ka step hai; tab coordinates ki zaroorat hi nahi padegi (click seedha mesh par raycast hoga).
+</div>
+
+<h2>6. Verify kaise kiya</h2>
+<ul>
+  <li>Naye anchors ko wapas body image par <b>draw karke</b> check kiya — 19 markers, sab apne organ par. <span class="ok">✔</span></li>
+  <li>Head/neck ke liye 2 round refinement (eyes pehle brow par, phir cheek par gaye — ab aankh par sahi; thyroid trachea par sahi).</li>
+  <li>TypeScript: source clean. Next build: <span class="ok">✔ compiled successfully</span>.</li>
+</ul>
+<span class="cmd">cd frontend; npm run build</span>
+<div class="box warn">
+Build me pehle ek error aaya tha — wo <code>.next/dev/types/routes.d.ts</code> ka <b>corrupt generated file</b> tha (line 86 par adhoora <code>tes&gt; = {</code>), kisi interrupted dev run se. <code>.next/dev</code> delete karke build clean pass ho gaya. Ye gitignored cache hai, code ka issue nahi tha.
+</div>
+
+<h2>7. Dhyaan dene ki baat</h2>
+<div class="box warn">
+<code>frontend/lib/body-map-data.ts</code>, <code>BodyMap2D.tsx</code> aur poora <code>frontend/public/body-map/</code> abhi tak <b>git me untracked</b> hain (kabhi commit nahi hue). Isliye <code>git diff</code> me ye dikhte nahi. Commit karte waqt <code>git add</code> karna zaroori hai.
+</div>
+
+</body>
+</html>

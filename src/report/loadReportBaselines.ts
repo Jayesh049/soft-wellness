@@ -18,10 +18,17 @@ export type ReportAccuracyBaselines = {
         precisionPct?: number | null;
         recallPct?: number | null;
       };
+      headerParse?: {
+        cases?: number;
+        sex?: { pct?: string };
+        age?: { pct?: string };
+      };
     };
   };
   gate?: {
-    holdout100PercentExtractionAndFlags?: Record<string, { extractionOk?: boolean; flagsOk?: boolean; mappingOk?: boolean }>;
+    enabled?: boolean;
+    pass?: boolean;
+    checks?: { name: string; measured: number; required: number; pass: boolean }[];
   };
 };
 
@@ -39,7 +46,7 @@ export function loadReportAccuracyBaselines(): ReportAccuracyBaselines | null {
 export function reportAccuracySummary(b: ReportAccuracyBaselines | null): string | null {
   if (!b?.metrics?.holdout?.domains) return null;
   const h = b.metrics.holdout;
-  const blood = h.domains.blood;
+  const blood = h.domains?.blood;
   const n = b.corpusMeta?.count;
   const date = b.generatedAt?.slice(0, 10);
   const extraction = blood?.extraction?.pct ?? "—";
@@ -51,4 +58,35 @@ export function reportAccuracySummary(b: ReportAccuracyBaselines | null): string
       ? ` Disease inference (separate): P ${diseaseP}% / R ${diseaseR}%.`
       : "";
   return `Labeled eval corpus${n ? ` (N=${n})` : ""}${date ? `, ${date}` : ""}: holdout extraction ${extraction}, flags ${flags}.${disease}`;
+}
+
+export type ReportAccuracyDomainRow = {
+  domain: string;
+  extractionPct: string;
+  flagsPct: string;
+  mappingPct: string | null;
+};
+
+/**
+ * Every measured holdout figure, so the UI can render what the harness actually
+ * produced instead of a number written into a component by hand.
+ */
+export function reportAccuracyDetail(b: ReportAccuracyBaselines | null): {
+  domains: ReportAccuracyDomainRow[];
+  headerSexPct: string | null;
+  gatePass: boolean | null;
+} | null {
+  const h = b?.metrics?.holdout;
+  if (!h?.domains) return null;
+  const domains: ReportAccuracyDomainRow[] = Object.entries(h.domains).map(([domain, d]) => ({
+    domain,
+    extractionPct: d?.extraction?.pct ?? "—",
+    flagsPct: d?.flagAccuracy?.pct ?? "—",
+    mappingPct: d?.elementRecognition?.pct ?? null
+  }));
+  return {
+    domains,
+    headerSexPct: h.headerParse?.sex?.pct ?? null,
+    gatePass: b?.gate?.pass ?? null
+  };
 }

@@ -33,6 +33,8 @@ model Question {
   createdAt  DateTime     @default(now())
   chunks     RagChunk[]
   answers    Answer[]
+
+  @@index([kind, slug])
 }
 
 /// Vector-indexed Wikipedia (or fallback) chunks for RAG. DB table legacy name `CorpusEntry`.
@@ -259,6 +261,8 @@ model PlatformUser {
   id               String   @id @default(cuid())
   email            String   @unique
   passwordHash     String
+  /** False when account was created via Google with a random hash (user has not chosen a password yet). */
+  passwordSet       Boolean  @default(true)
   role             UserRole
   name             String
   googleId         String?  @unique
@@ -288,6 +292,7 @@ model PlatformUser {
   journalEntries   JournalEntry[]
   journalNotes     JournalNote[]
   journalReminders JournalReminder[]
+  healthRecords    HealthRecord[]
 
   @@map("PlatformUser")
 }
@@ -305,6 +310,7 @@ model JournalEntry {
   markers    Json
   createdAt  DateTime     @default(now())
 
+  @@unique([userId, analyzedAt])
   @@index([userId, analyzedAt])
 }
 
@@ -382,8 +388,10 @@ model PlatformDoctor {
   bio           String?      @db.Text
   fee           Int          @default(500)
   status        DoctorStatus @default(ONLINE)
+  avatarUrl     String?
   createdAt     DateTime     @default(now())
   verifications DoctorVerification[]
+  availabilitySlots DoctorAvailability[]
 
   @@map("PlatformDoctor")
 }
@@ -416,6 +424,7 @@ model PlatformPatient {
   goals         String?      @db.Text
   notes         String?      @db.Text
   about         String?      @db.Text
+  stripeCustomerId String?
 
   @@map("PlatformPatient")
 }
@@ -557,6 +566,7 @@ model Consultation {
   invoices  PlatformInvoice[]
   startedAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
+  durationMin Int             @default(30)
 
   @@index([user1Id, user2Id])
 }
@@ -670,6 +680,18 @@ model RatingValidationRun {
   @@index([patientRatingId])
 }
 
+enum HospitalOwnership {
+  GOVT
+  PRIVATE
+}
+
+enum HospitalSource {
+  CURATED
+  OPEN_DATA
+  OSM
+  GOOGLE
+}
+
 /// Verified doctors for the care plan RAG system.
 /// Seeded via `npm run db:seed-doctors`, indexed via `npm run db:train-doctors`.
 model MedicalDoctor {
@@ -687,11 +709,95 @@ model MedicalDoctor {
   isActive          Boolean  @default(true)
   bio               String   @db.Text
   diseases          Json
+  organs            Json     @default("[]")
+  lat               Float?
+  lng               Float?
+  phone             String?
+  reception         String?
+  email             String?
   createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now()) @updatedAt
 
   @@index([specialty])
   @@index([rating])
+  @@index([state])
   @@map("MedicalDoctor")
+}
+
+/// Named hospitals for Care Team (govt + private), seeded by state.
+model CareHospital {
+  id          String             @id @default(cuid())
+  name        String
+  city        String
+  state       String
+  lat         Float
+  lng         Float
+  ownership   HospitalOwnership  @default(PRIVATE)
+  specialties String[]
+  organs      String[]
+  reception   String?
+  phone       String?
+  email       String?
+  source      HospitalSource     @default(CURATED)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @default(now()) @updatedAt
+
+  @@unique([name, city, state])
+  @@index([state])
+  @@index([ownership])
+  @@index([source])
+  @@map("CareHospital")
+}
+
+/// Educational tips for Willow Patient Chat “Tips for you” panel.
+model CareEducationTip {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  title     String
+  body      String       @db.Text
+  tag       String
+  icon      String
+  tone      String
+  topics    String[]
+  source    String?
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  uses      CareTipUse[]
+
+  @@index([active])
+  @@map("CareEducationTip")
+}
+
+/// Per-user tip “used today” (Learn more) for daily deck replacement.
+model CareTipUse {
+  id        String            @id @default(cuid())
+  userId    String
+  tipId     String
+  tip       CareEducationTip  @relation(fields: [tipId], references: [id], onDelete: Cascade)
+  dayKey    String
+  usedAt    DateTime          @default(now())
+
+  @@unique([userId, tipId, dayKey])
+  @@index([userId, dayKey])
+  @@map("CareTipUse")
+}
+
+/// One Soft Wellness board leaf arrangement per calendar day (shuffled from catalog).
+model DailyBoardLeaf {
+  id         String   @id @default(cuid())
+  /// Local calendar day YYYY-MM-DD
+  dayKey     String   @unique
+  /// Primary leaf shown above “Post a question”
+  primarySrc String
+  /// Full shuffled order of leaf assets for the day
+  leafOrder  String[]
+  hue        Int      @default(0)
+  rotation   Float    @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([dayKey])
+  @@map("DailyBoardLeaf")
 }
 
 // ── Lawful de-identified lab report corpus (NidaanKosha etc.) ─────────────────
@@ -739,4 +845,105 @@ model ReportCorpusRow {
   @@index([documentId])
   @@index([elementKey])
   @@map("ReportCorpusRow")
+}
+
+/// Bookable office hours for a doctor (minutes from midnight, local).
+model DoctorAvailability {
+  id        String         @id @default(cuid())
+  doctorId  String
+  doctor    PlatformDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday   Int
+  startMin  Int
+  endMin    Int
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([doctorId, weekday, startMin, endMin])
+  @@index([doctorId, weekday])
+  @@map("DoctorAvailability")
+}
+
+/// Patient-owned health record metadata (labs, imaging, Rx). Files stay optional.
+model HealthRecord {
+  id          String       @id @default(cuid())
+  userId      String
+  user        PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  type        String       @default("PDF")
+  sizeBytes   Int          @default(0)
+  storagePath String?
+  recordedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([userId, category])
+  @@map("HealthRecord")
+}
+
+/// Generation recipe for a clinic-desk prop (pen, plant, or leaf).
+model DeskPropPlan {
+  id         String          @id @default(cuid())
+  kind       String
+  slug       String          @unique
+  name       String
+  prompt     String          @db.Text
+  styleNotes String?         @db.Text
+  active     Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  assets     DeskPropAsset[]
+
+  @@index([kind, active])
+  @@map("DeskPropPlan")
+}
+
+/// One stored prop image (seed catalog or daily generated file).
+model DeskPropAsset {
+  id        String   @id @default(cuid())
+  planId    String
+  plan      DeskPropPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  kind      String
+  src       String
+  filePath  String?
+  dayKey    String?
+  source    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  dailyPenScenes       DailyDeskScene[] @relation("DailyPen")
+  dailyPlantScenes     DailyDeskScene[] @relation("DailyPlant")
+  dailyLeafScenes      DailyDeskScene[] @relation("DailyLeaf")
+  dailyNameplateScenes DailyDeskScene[] @relation("DailyNameplateLeaf")
+
+  @@index([kind, dayKey])
+  @@index([planId])
+  @@index([source])
+  @@map("DeskPropAsset")
+}
+
+/// One clinic-desk prop arrangement per local calendar day.
+model DailyDeskScene {
+  id               String        @id @default(cuid())
+  dayKey           String        @unique
+  penAssetId       String
+  penAsset         DeskPropAsset @relation("DailyPen", fields: [penAssetId], references: [id])
+  plantAssetId     String
+  plantAsset       DeskPropAsset @relation("DailyPlant", fields: [plantAssetId], references: [id])
+  leafAssetId      String
+  leafAsset        DeskPropAsset @relation("DailyLeaf", fields: [leafAssetId], references: [id])
+  nameplateLeafId  String
+  nameplateLeaf    DeskPropAsset @relation("DailyNameplateLeaf", fields: [nameplateLeafId], references: [id])
+  penSrc           String
+  plantSrc         String
+  leafSrc          String
+  nameplateLeafSrc String
+  leafOrder        String[]
+  generated        Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([dayKey])
+  @@map("DailyDeskScene")
 }

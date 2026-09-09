@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Body Anatomy Map</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    }
+    #stage {
+      position: absolute;
+      inset: 0;
+    }
+    #stage canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #overlay svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .callout {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 2;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      text-align: left;
+    }
+    .callout .card {
+      display: grid;
+      grid-template-columns: 28px 1fr 12px;
+      align-items: center;
+      gap: 8px;
+      min-width: 168px;
+      max-width: 200px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255, 252, 246, 0.98);
+      border: 1px solid rgba(74, 93, 78, 0.12);
+      box-shadow: 0 10px 28px rgba(45, 62, 51, 0.09);
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    }
+    .callout .ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(107, 142, 107, 0.14);
+      color: #3f6b4a;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .callout .txt { min-width: 0; }
+    .callout .card strong {
+      display: block;
+      color: #2d3e33;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .callout .card em {
+      display: block;
+      margin-top: 3px;
+      color: #7a877c;
+      font-size: 10.5px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .callout .chev {
+      color: #9aa39a;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .callout.t-high .card strong { color: #2d3e33; }
+    .callout.t-attention .card strong { color: #2d3e33; }
+    .callout.on .card {
+      border-color: #6b8e6b;
+      box-shadow: 0 0 0 2px rgba(107, 142, 107, 0.32), 0 12px 28px rgba(45, 62, 51, 0.12);
+      transform: translateY(-1px);
+    }
+    .callout.on .card strong { color: #3f6b4a; }
+    .callout.on .ico { background: rgba(107, 142, 107, 0.28); }
+    .callout.on .chev { color: #6b8e6b; }
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(244, 241, 234, 0.72);
+      color: #4a5d4e;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 5;
+    }
+    #loading.hide { display: none; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="overlay">
+    <svg id="lines"></svg>
+    <div id="callouts"></div>
+  </div>
+  <div id="loading">Loading anatomical body…</div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const params = new URLSearchParams(location.search);
+    const ORGAN_META = {
+      brain: { label: "Brain", sub: "Cognitive health", side: "left", icon: "🧠" },
+      thyroid: { label: "Thyroid", sub: "Metabolism & hormones", side: "right", icon: "🦋" },
+      lungs: { label: "Lungs", sub: "Respiratory health", side: "left", icon: "🌬️" },
+      heart: { label: "Heart", sub: "Cardiovascular health", side: "right", icon: "♡" },
+      liver: { label: "Liver", sub: "Detox & metabolism", side: "left", icon: "🌿" },
+      pancreas: { label: "Pancreas", sub: "Blood sugar balance", side: "right", icon: "💛" },
+      stomach: { label: "Stomach", sub: "Digestion", side: "left", icon: "🟠" },
+      kidney: { label: "Kidneys", sub: "Filtration & balance", side: "right", icon: "💧" },
+      intestines: { label: "Digestive System", sub: "Gut health", side: "left", icon: "🧬" },
+      reproductive: { label: "Reproductive", sub: "Hormones & fertility", side: "right", icon: "✨" },
+      bone: { label: "Bones", sub: "Structure & density", side: "right", icon: "🦴" },
+      immune: { label: "Immune", sub: "Defense & recovery", side: "left", icon: "🛡️" },
+      blood: { label: "Blood", sub: "Oxygen & nutrients", side: "right", icon: "🩸" }
+    };
+
+    const statusMap = {};
+    (params.get("status") || "").split(",").filter(Boolean).forEach((pair) => {
+      const [slug, tone] = pair.split(":");
+      if (slug && tone) statusMap[slug.trim()] = tone.trim();
+    });
+
+    let selected = params.get("select") || null;
+    const groups = {}; // slug -> { meshes: [], center: Vector3 }
+
+    const stage = document.getElementById("stage");
+    const loading = document.getElementById("loading");
+    const calloutsEl = document.getElementById("callouts");
+    const linesEl = document.getElementById("lines");
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, stage.clientWidth / stage.clientHeight, 0.01, 200);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 0.8;
+    controls.maxDistance = 4.5;
+    controls.target.set(0, 0.05, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const key = new THREE.DirectionalLight(0xfff5ea, 1.25);
+    key.position.set(2.2, 3.4, 4.2);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.7);
+    fill.position.set(-2.5, 0.5, -1.5);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffe8d6, 0.45);
+    rim.position.set(0, -1.5, -3);
+    scene.add(rim);
+
+    function toneOf(slug) {
+      return statusMap[slug] || "nodata";
+    }
+
+    function tintFor(tone) {
+      if (tone === "high") return new THREE.Color("#c45b4c");
+      if (tone === "attention") return new THREE.Color("#d97706");
+      if (tone === "good") return new THREE.Color("#4a8f6b");
+      return null;
+    }
+
+    function isMuscleMaterial(name) {
+      return (name || "").toLowerCase().includes("muscle");
+    }
+
+    function isShellMaterial(name) {
+      const n = (name || "").toLowerCase();
+      return (
+        n.includes("default") ||
+        n.includes("peritoneum") ||
+        n.includes("mucosa") ||
+        n.includes("ligament") ||
+        n.includes("suture") ||
+        n.includes("cartilage")
+      );
+    }
+
+    function isBoneMaterial(name) {
+      const n = (name || "").toLowerCase();
+      return n.includes("bone") || n.includes("teeth");
+    }
+
+    /** Vibrant anatomy colors — not charcoal/ghost grey. */
+    const ORGAN_COLOR = {
+      brain: "#f2a6c1",
+      thyroid: "#e8b4a0",
+      lungs: "#f0a0b8",
+      heart: "#e23d4a",
+      liver: "#b86b3c",
+      pancreas: "#e8c07a",
+      stomach: "#e89b7a",
+      kidney: "#c45c6a",
+      intestines: "#e8907a",
+      reproductive: "#d98bb0",
+      bone: "#f0ebe3",
+      immune: "#c9a0d8",
+      blood: "#d64545"
+    };
+
+    function classifyMesh(mesh, rel) {
+      const mat = ((mesh.material && mesh.material.name) || "").toLowerCase();
+      if (mat.includes("lung") || mat.includes("bronchi")) return "lungs";
+      if (mat.includes("intestine")) return "intestines";
+      if (mat.includes("gland")) return rel.y > 0.72 ? "thyroid" : "immune";
+      if (mat.includes("ductus")) return "pancreas";
+      // Explicit keywords so these resolve independently of body framing: the
+      // positional rules below assume a torso-only model (splanchnology.glb),
+      // and mis-assign kidneys/reproductive on a full-body model with legs.
+      if (mat.includes("kidney") || mat.includes("renal")) return "kidney";
+      if (mat.includes("reproduct") || mat.includes("gonad")) return "reproductive";
+      if (mat.includes("blood") || mat.includes("vessel") || mat.includes("aorta")) return "blood";
+      if (mat.includes("brain") || mat.includes("cerebr")) return "brain";
+      if (mat.includes("heart") || mat.includes("cardiac")) return "heart";
+      if (mat.includes("liver") || mat.includes("hepatic")) return "liver";
+      if (mat.includes("stomach") || mat.includes("gastric")) return "stomach";
+      if (isBoneMaterial(mat)) return "bone";
+      if (isMuscleMaterial(mat) || isShellMaterial(mat)) return null;
+
+      // Organ / remaining solid tissue — classify by relative body position
+      if (rel.y > 0.86) return "brain";
+      if (rel.y > 0.62 && rel.y < 0.82 && rel.x > 0.42 && rel.x < 0.62) return "heart";
+      if (rel.y > 0.52 && rel.y < 0.78 && rel.x < 0.42) return "liver";
+      if (rel.y > 0.48 && rel.y < 0.72 && rel.x > 0.58) return "stomach";
+      if (rel.y > 0.34 && rel.y < 0.55 && (rel.x < 0.38 || rel.x > 0.62)) return "kidney";
+      if (rel.y > 0.28 && rel.y < 0.5 && rel.x > 0.35 && rel.x < 0.65) return "intestines";
+      if (rel.y < 0.28) return "reproductive";
+      if (mat.includes("organ")) return "blood";
+      return null;
+    }
+
+    function ensureMaterial(mesh) {
+      if (mesh.userData._styledMat) {
+        mesh.material = mesh.userData._styledMat;
+        return mesh.material;
+      }
+      const mat = mesh.material.clone();
+      mesh.userData._baseColor = mat.color ? mat.color.clone() : new THREE.Color("#888888");
+      mesh.userData._styledMat = mat;
+      mesh.material = mat;
+      return mat;
+    }
+
+    function styleMesh(mesh, slug) {
+      const matName = (mesh.material && (mesh.userData._matName || mesh.material.name)) || "";
+      if (!mesh.userData._matName) mesh.userData._matName = matName;
+      const mat = ensureMaterial(mesh);
+      mat.side = THREE.DoubleSide;
+      mat.metalness = 0.08;
+      mat.emissive = new THREE.Color(0x000000);
+      mat.emissiveIntensity = 0;
+
+      // Muscles — warm flesh body volume
+      if (isMuscleMaterial(matName)) {
+        mat.transparent = true;
+        mat.opacity = 0.5;
+        mat.depthWrite = false;
+        mat.color.set("#d9897a");
+        mat.roughness = 0.68;
+        mat.renderOrder = 2;
+        return;
+      }
+
+      // Soft membranes
+      if (isShellMaterial(matName)) {
+        mat.transparent = true;
+        mat.opacity = 0.08;
+        mat.depthWrite = false;
+        mat.color.set("#f2e8e0");
+        mat.roughness = 0.92;
+        mat.renderOrder = 1;
+        return;
+      }
+
+      // Bones — ivory under outer body
+      if (isBoneMaterial(matName)) {
+        mat.transparent = true;
+        mat.opacity = 0.22;
+        mat.depthWrite = false;
+        mat.color.set("#f5f0e8");
+        mat.roughness = 0.5;
+        mat.renderOrder = 0;
+      } else if (slug && ORGAN_COLOR[slug]) {
+        // Colorful solid organs
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+        mat.color.set(ORGAN_COLOR[slug]);
+        mat.roughness = 0.45;
+        mat.metalness = 0.12;
+        mat.renderOrder = 3;
+      }
+
+      const tint = tintFor(toneOf(slug));
+      if (tint && slug && slug !== "bone" && selected !== slug) {
+        mat.emissive = tint;
+        mat.emissiveIntensity = toneOf(slug) === "high" ? 0.28 : 0.16;
+      }
+
+      // Selected organ — solid sage highlight ON the body map (vitalyze look)
+      if (slug && selected === slug) {
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+        mat.color.set("#5f8f68");
+        mat.emissive = new THREE.Color("#2f6b45");
+        mat.emissiveIntensity = 0.72;
+        mat.roughness = 0.35;
+        mat.metalness = 0.05;
+        mat.renderOrder = 6;
+        mesh.scale.setScalar(1.04);
+      } else {
+        if (mesh.scale.x !== 1) mesh.scale.setScalar(1);
+        if (slug && selected && ORGAN_COLOR[slug] && !isMuscleMaterial(matName) && !isShellMaterial(matName) && !isBoneMaterial(matName)) {
+          // Dim non-selected organs so the clicked one reads clearly
+          mat.opacity = Math.min(mat.opacity ?? 1, 0.42);
+          mat.transparent = true;
+          mat.depthWrite = false;
+        }
+      }
+    }
+
+    /** Outer translucent body (first image) — sits outside skeleton. */
+    function addOuterBody(size) {
+      const body = new THREE.Group();
+      body.name = "outer-body";
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color("#d5d8dc"),
+        roughness: 0.72,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.38,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const headR = size.y * 0.075;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 32, 24), mat);
+      head.position.y = size.y * 0.42;
+      head.scale.set(1, 1.15, 0.95);
+      body.add(head);
+
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(headR * 0.35, headR * 0.42, size.y * 0.05, 16),
+        mat
+      );
+      neck.position.y = size.y * 0.34;
+      body.add(neck);
+
+      const torso = new THREE.Mesh(
+        new THREE.CapsuleGeometry(size.x * 0.22, size.y * 0.28, 8, 16),
+        mat
+      );
+      torso.position.y = size.y * 0.08;
+      torso.scale.set(1.08, 1, 0.74);
+      body.add(torso);
+
+      const shoulderY = size.y * 0.22;
+      [-1, 1].forEach((side) => {
+        const upper = new THREE.Mesh(
+          new THREE.CapsuleGeometry(size.x * 0.055, size.y * 0.18, 6, 12),
+          mat
+        );
+        upper.position.set(side * size.x * 0.28, shoulderY - size.y * 0.06, 0);
+        upper.rotation.z = side * 0.18;
+        body.add(upper);
+
+        const lower = new THREE.Mesh(
+          new THREE.CapsuleGeometry(size.x * 0.045, size.y * 0.16, 6, 12),
+          mat
+        );
+        lower.position.set(side * size.x * 0.34, -size.y * 0.02, 0);
+        lower.rotation.z = side * 0.08;
+        body.add(lower);
+      });
+
+      [-1, 1].forEach((side) => {
+        const thigh = new THREE.Mesh(
+          new THREE.CapsuleGeometry(size.x * 0.07, size.y * 0.2, 6, 12),
+          mat
+        );
+        thigh.position.set(side * size.x * 0.1, -size.y * 0.22, 0);
+        body.add(thigh);
+
+        const calf = new THREE.Mesh(
+          new THREE.CapsuleGeometry(size.x * 0.055, size.y * 0.2, 6, 12),
+          mat
+        );
+        calf.position.set(side * size.x * 0.1, -size.y * 0.42, 0);
+        body.add(calf);
+      });
+
+      body.traverse((o) => {
+        if (o.isMesh) {
+          o.renderOrder = 5;
+          o.raycast = () => {};
+        }
+      });
+      body.scale.setScalar(1.1);
+      scene.add(body);
+      return body;
+    }
+
+    let calloutDirty = true;
+    function markCalloutsDirty() {
+      calloutDirty = true;
+    }
+    controls.addEventListener("change", markCalloutsDirty);
+
+    function rebuildCallouts() {
+      if (!calloutDirty) return;
+      calloutDirty = false;
+      calloutsEl.innerHTML = "";
+      linesEl.innerHTML = "";
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const MIN_GAP = 58;
+      const placed = { left: [], right: [] };
+
+      const items = Object.keys(groups)
+        .map((slug) => {
+          const meta = ORGAN_META[slug];
+          if (!meta) return null;
+          const g = groups[slug];
+          const v = g.center.clone().project(camera);
+          if (v.z > 1) return null;
+          const x = (v.x * 0.5 + 0.5) * w;
+          const y = (-v.y * 0.5 + 0.5) * h;
+          return { slug, meta, x, y };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.y - b.y);
+
+      items.forEach((item) => {
+        const { slug, meta, x, y } = item;
+        const side = meta.side;
+        const offsetX = side === "left" ? -Math.min(168, w * 0.28) : Math.min(168, w * 0.28);
+        let lx = Math.min(w - 80, Math.max(80, x + offsetX));
+        let ly = Math.min(h - 36, Math.max(36, y));
+
+        // Keep callouts on the same side from stacking on top of each other
+        const lane = placed[side];
+        for (let guard = 0; guard < 12; guard += 1) {
+          const clash = lane.some((p) => Math.abs(p - ly) < MIN_GAP);
+          if (!clash) break;
+          ly += MIN_GAP;
+          if (ly > h - 36) ly = Math.max(36, ly - MIN_GAP * 2);
+        }
+        lane.push(ly);
+
+        const tone = toneOf(slug);
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = `callout t-${tone}${selected === slug ? " on" : ""}`;
+        el.style.left = `${lx}px`;
+        el.style.top = `${ly}px`;
+        el.innerHTML = `<span class="card"><span class="ico" aria-hidden="true">${meta.icon || "•"}</span><span class="txt"><strong>${meta.label}</strong><em>${meta.sub}</em></span><span class="chev" aria-hidden="true">›</span></span>`;
+        el.addEventListener("click", () => selectOrgan(slug, true));
+        calloutsEl.appendChild(el);
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(x));
+        line.setAttribute("y1", String(y));
+        line.setAttribute("x2", String(lx));
+        line.setAttribute("y2", String(ly));
+        const selectedLine = selected === slug;
+        line.setAttribute(
+          "stroke",
+          selectedLine
+            ? "#6b8e6b"
+            : tone === "high"
+              ? "#b35a4d"
+              : tone === "attention"
+                ? "#d97706"
+                : "rgba(74,93,78,0.28)"
+        );
+        line.setAttribute("stroke-width", selectedLine ? "2" : "1.25");
+        linesEl.appendChild(line);
+
+        const pin = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pin.setAttribute("cx", String(x));
+        pin.setAttribute("cy", String(y));
+        pin.setAttribute("r", selectedLine ? "5.5" : "4");
+        pin.setAttribute(
+          "fill",
+          selectedLine ? "#6b8e6b" : tone === "high" ? "#b35a4d" : tone === "attention" ? "#d97706" : "#fff"
+        );
+        pin.setAttribute(
+          "stroke",
+          selectedLine ? "#6b8e6b" : tone === "high" ? "#b35a4d" : tone === "attention" ? "#d97706" : "#4a5d4e"
+        );
+        pin.setAttribute("stroke-width", "2");
+        linesEl.appendChild(pin);
+      });
+    }
+
+    function selectOrgan(slug, notify) {
+      selected = slug || null;
+      Object.keys(groups).forEach((s) => {
+        groups[s].meshes.forEach((m) => styleMesh(m, s));
+      });
+      calloutDirty = true;
+      rebuildCallouts();
+      if (notify && selected) {
+        parent.postMessage({ type: "organ-click", slug: selected }, "*");
+      }
+    }
+
+    function clearSelection() {
+      selectOrgan(null, false);
+    }
+
+    function applyStatuses(next) {
+      Object.assign(statusMap, next || {});
+      Object.keys(groups).forEach((s) => {
+        groups[s].meshes.forEach((m) => styleMesh(m, s));
+      });
+      calloutDirty = true;
+      rebuildCallouts();
+    }
+
+    const loader = new GLTFLoader();
+    loader.load(
+      "./splanchnology.glb",
+      (gltf) => {
+        const model = gltf.scene;
+        scene.add(model);
+
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.sub(center);
+
+        // Outer translucent body silhouette (outside skeleton) — first-image look
+        const sizeForBody = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+        addOuterBody(sizeForBody);
+
+        const box2 = new THREE.Box3().setFromObject(model);
+        const min = box2.min;
+        const max = box2.max;
+        const span = max.clone().sub(min);
+
+        model.traverse((obj) => {
+          if (!obj.isMesh) return;
+          const bb = new THREE.Box3().setFromObject(obj);
+          const c = bb.getCenter(new THREE.Vector3());
+          const rel = {
+            x: span.x ? (c.x - min.x) / span.x : 0.5,
+            y: span.y ? (c.y - min.y) / span.y : 0.5,
+            z: span.z ? (c.z - min.z) / span.z : 0.5
+          };
+          const slug = classifyMesh(obj, rel);
+          styleMesh(obj, slug);
+          if (!slug || !ORGAN_META[slug]) return;
+          if (!groups[slug]) groups[slug] = { meshes: [], center: new THREE.Vector3() };
+          groups[slug].meshes.push(obj);
+        });
+
+        Object.keys(groups).forEach((slug) => {
+          const g = groups[slug];
+          const union = new THREE.Box3();
+          g.meshes.forEach((m) => union.expandByObject(m));
+          union.getCenter(g.center);
+        });
+
+        const md = Math.max(size.x, size.y, size.z);
+        camera.position.set(0.15 * md, 0.08 * md, 1.55 * md);
+        controls.target.set(0, 0.02 * md, 0);
+        controls.update();
+        camera.near = md / 200;
+        camera.far = md * 40;
+        camera.updateProjectionMatrix();
+
+        if (selected && groups[selected]) selectOrgan(selected, false);
+        else {
+          calloutDirty = true;
+          rebuildCallouts();
+        }
+
+        loading.classList.add("hide");
+        parent.postMessage({ type: "body-ready", organs: Object.keys(groups) }, "*");
+      },
+      undefined,
+      (err) => {
+        loading.textContent = "Could not load anatomical model.";
+        console.error(err);
+      }
+    );
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    renderer.domElement.addEventListener("pointerdown", (ev) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const meshes = Object.values(groups).flatMap((g) => g.meshes);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (!hits.length) return;
+      const hit = hits[0].object;
+      const slug = Object.keys(groups).find((s) => groups[s].meshes.includes(hit));
+      if (slug) selectOrgan(slug, true);
+    });
+
+    window.addEventListener("message", (ev) => {
+      const data = ev.data || {};
+      if (data.type === "set-status") applyStatuses(data.status || {});
+      if (data.type === "select-organ") {
+        if (data.slug) selectOrgan(data.slug, false);
+        else clearSelection();
+      }
+      if (data.type === "clear-organ") clearSelection();
+      if (data.type === "set-zoom" && typeof data.zoom === "number") {
+        camera.zoom = Math.max(0.7, Math.min(1.6, data.zoom / 100));
+        camera.updateProjectionMatrix();
+        calloutDirty = true;
+      }
+    });
+
+    function onResize() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      camera.aspect = w / Math.max(h, 1);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      calloutDirty = true;
+      rebuildCallouts();
+    }
+    window.addEventListener("resize", onResize);
+
+    function loop() {
+      requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+      if (calloutDirty) rebuildCallouts();
+    }
+    loop();
+  </script>
+</body>
+</html>

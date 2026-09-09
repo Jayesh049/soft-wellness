@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="anjaneyasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="36" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="44" cy="20" rx="7" ry="8" fill="#5b7052"/>
+    <path d="M38 28c0 0 2 4 7 4s7-4 7-4v24c0 2-3 4-7 4s-7-2-7-4V28z" fill="#5b7052"/>
+    <path d="M38 34c-2-4-5-12-7-18 2-1 5 1 8 7 2 4 2 8-1 11z" fill="#5b7052"/>
+    <path d="M52 34c2-4 5-12 7-18-2-1-5 1-8 7-2 4-2 8 1 11z" fill="#5b7052"/>
+    <path d="M45 54c8 4 18 16 22 30 1 4-1 8-5 8h-3c-2 0-3-2-4-4L48 68z" fill="#5b7052"/>
+    <path d="M42 56c-4 8-8 20-8 36h8c0-12 2-22 6-30z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="495.2" y1="62.4" x2="320.0" y2="178.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="178.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="178.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="62.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Arms lift, chest opens</tspan></text>
+    <line x1="144.8" y1="218.4" x2="316.0" y2="278.8"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="278.8" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="278.8" r="2" fill="#5b7052"/>
+    <text x="140.8" y="218.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Hips sink forward</tspan><tspan x="140.8" dy="1.15em">gently</tspan></text>
+    <line x1="495.2" y1="260.0" x2="352.0" y2="358.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="352.0" cy="358.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="352.0" cy="358.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="260.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Front knee over the</tspan><tspan x="499.2" dy="1.15em">ankle</tspan></text>
+    <line x1="144.8" y1="395.2" x2="304.0" y2="415.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="304.0" cy="415.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="304.0" cy="415.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="395.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Back knee soft on the</tspan><tspan x="140.8" dy="1.15em">mat</tspan></text>
+    <line x1="144.8" y1="291.2" x2="312.0" y2="286.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="312.0" cy="286.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="312.0" cy="286.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="291.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Tailbone lengthens</tspan><tspan x="140.8" dy="1.15em">down</tspan></text>
+    <line x1="495.2" y1="156.0" x2="316.0" y2="149.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="149.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="149.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="156.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Gaze soft, breath</tspan><tspan x="499.2" dy="1.15em">steady</tspan></text>
+</svg>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="paschimottanasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="36" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="38" cy="48" rx="7" ry="7" fill="#5b7052"/>
+    <path d="M34 54c4 6 10 10 18 12 2 0 4 8 4 14H28c0-8 2-16 6-26z" fill="#5b7052"/>
+    <path d="M42 78h40c2 0 4 2 4 4s-2 4-4 4H38c-2 0-2-2-2-4 0-2 2-4 6-4z" fill="#5b7052"/>
+    <path d="M44 56c10 4 22 10 30 20 2 2 0 6-2 4-8-8-18-14-28-18z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="124.8" x2="304.0" y2="264.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="304.0" cy="264.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="304.0" cy="264.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="124.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Spine long, fold from</tspan><tspan x="140.8" dy="1.15em">hips</tspan></text>
+    <line x1="495.2" y1="104.0" x2="300.0" y2="250.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="300.0" cy="250.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="300.0" cy="250.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="104.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Crown soft toward</tspan><tspan x="499.2" dy="1.15em">shins</tspan></text>
+    <line x1="144.8" y1="260.0" x2="316.0" y2="286.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="286.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="286.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="260.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Shoulders relax away</tspan><tspan x="140.8" dy="1.15em">from ears</tspan></text>
+    <line x1="495.2" y1="260.0" x2="364.0" y2="336.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="364.0" cy="336.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="364.0" cy="336.4" r="2" fill="#5b7052"/>
+    <text x="499.2" y="260.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Reach toward feet, not</tspan><tspan x="499.2" dy="1.15em">force</tspan></text>
+    <line x1="495.2" y1="426.4" x2="368.0" y2="394.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="368.0" cy="394.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="368.0" cy="394.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="426.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Legs active, toes flex</tspan><tspan x="499.2" dy="1.15em">up</tspan></text>
+    <line x1="144.8" y1="426.4" x2="292.0" y2="372.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="292.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="292.0" cy="372.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="426.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Sit bones root evenly</tspan></text>
+</svg>

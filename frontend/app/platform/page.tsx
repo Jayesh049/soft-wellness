@@ -1,13 +1,4 @@
-"use client";
-
-import { RequireAuth } from "../../components/auth/AuthGate";
-import PlatformApp from "../../components/platform/PlatformApp";
-
-/** Full-screen doctor/patient UI (native React) after authentication. */
+/** Content is rendered by PlatformApp in the parent layout. */
 export default function PlatformPage() {
-  return (
-    <RequireAuth>
-      <PlatformApp />
-    </RequireAuth>
-  );
+  return null;
 }

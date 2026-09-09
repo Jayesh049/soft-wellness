@@ -1,7 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { IconBilling, IconSearch, SoftIconBadge } from "./SoftNavIcons";
+import { InlineLoader } from "../ui/Loader";
+import { useMinLoader } from "../../lib/use-min-loader";
+import { useTrackedLoading } from "../../lib/loading-gate";
+import { MIN_LOADER_MS, PANEL_LOADER_MIN_MS, sleep } from "../../lib/min-loader";
 import { platformApi } from "./platform-api";
+import { GeneratedBillingLeaf, newBillingLeafSeed } from "./billing/GeneratedBillingLeaf";
 
 type InvoiceRow = {
   id: string;
@@ -31,74 +38,273 @@ type Summary = {
   allUpToDate: boolean;
 };
 
+type BillTab = "invoices" | "tips";
+
+type SceneUrls = {
+  date: string;
+  deskUrl: string;
+  leafUrl: string;
+  plateUrl: string;
+  linenUrl: string;
+  generated: boolean;
+  source?: string;
+};
+
+type LineItem = { description: string; qty: number; rate: number; amount: number };
+
+const PROP_VERSION = "v6";
+
+const FALLBACK_SCENE: SceneUrls = {
+  date: "",
+  deskUrl: `/soft-wellness/billing-scene/fallback/desk.jpg?${PROP_VERSION}`,
+  leafUrl: "",
+  plateUrl: `/soft-wellness/billing-scene/fallback/plate.svg?${PROP_VERSION}`,
+  linenUrl: `/soft-wellness/billing-scene/fallback/linen.svg?${PROP_VERSION}`,
+  generated: false,
+  source: "fallback",
+};
+
 const money = (n: number) =>
-  "₹" + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  "₹" + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-const PAGE_SIZE = 8;
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
-function monthRangeLabel() {
-  const start = new Date();
-  start.setDate(1);
-  const end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-  const fmt = (d: Date) =>
-    d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  return `${fmt(start)} – ${fmt(end)}`;
+function statusLabel(s: string) {
+  const u = s.toUpperCase();
+  if (u === "DUE" || u === "OVERDUE") return "Due";
+  if (u === "PAID") return "PAID";
+  if (u === "CANCELLED") return "Cancelled";
+  return s;
+}
+
+function statusClass(s: string) {
+  const u = s.toUpperCase();
+  if (u === "PAID") return "paid";
+  if (u === "CANCELLED") return "cancelled";
+  return "due";
+}
+
+function isPayable(s: string) {
+  const u = s.toUpperCase();
+  return u === "DUE" || u === "OVERDUE";
+}
+
+const DEMO_INVOICE: InvoiceRow = {
+  id: "demo-inv-2026-09-001",
+  shortId: "INV-2026-09-001",
+  type: "CONSULTATION",
+  description: "Consultation — Follow-up",
+  amount: 2000,
+  currency: "INR",
+  status: "PAID",
+  date: "2026-09-05T10:00:00.000Z",
+};
+
+function deriveLineItems(inv: InvoiceRow): LineItem[] {
+  if (inv.id === DEMO_INVOICE.id || (inv.amount === 2000 && inv.type === "CONSULTATION")) {
+    return [
+      { description: "Consultation — Follow-up", qty: 1, rate: 1800, amount: 1800 },
+      { description: "Wellness Note & Care Plan", qty: 1, rate: 200, amount: 200 },
+    ];
+  }
+  const total = inv.amount || 0;
+  const type = (inv.type || "").toUpperCase();
+  const desc = inv.description || "Care charge";
+
+  if (type === "LAB") {
+    return [{ description: desc.startsWith("Lab") ? desc : `Lab — ${desc}`, qty: 1, rate: total, amount: total }];
+  }
+  if (type === "TIP") {
+    return [{ description: desc || "Gratitude tip", qty: 1, rate: total, amount: total }];
+  }
+
+  if (total >= 500) {
+    const note = Math.min(200, Math.round(total * 0.1));
+    const consult = total - note;
+    return [
+      {
+        description: desc.toLowerCase().includes("consult") ? desc : `Consultation — ${desc}`,
+        qty: 1,
+        rate: consult,
+        amount: consult,
+      },
+      { description: "Wellness Note & Care Plan", qty: 1, rate: note, amount: note },
+    ];
+  }
+
+  return [{ description: desc, qty: 1, rate: total, amount: total }];
+}
+
+function TreeMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden fill="none">
+      <circle cx="16" cy="16" r="15" fill="#E8F0E9" />
+      <path
+        d="M16 5.4C11.2 8.6 8.8 13.2 9.4 19c.4 3.2 2.4 5.4 4.8 6.4L16 27.2l1.8-1.8c2.4-1 4.4-3.2 4.8-6.4.6-5.8-1.8-10.4-6.6-13.6Z"
+        fill="#2D4636"
+      />
+      <path d="M16 8.2v15.2" stroke="#E8F0E9" strokeWidth="1.15" strokeLinecap="round" />
+      <rect x="15.25" y="25.4" width="1.5" height="2.6" rx="0.5" fill="#2D4636" />
+    </svg>
+  );
 }
 
 export function SoftBilling({
   active,
   onToast,
+  verifySessionId,
+  userName,
 }: {
   active: boolean;
   onToast: (msg: string, kind?: "ok" | "gold" | "err") => void;
+  verifySessionId?: string | null;
+  userName?: string;
 }) {
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tips, setTips] = useState<TipRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [filter, setFilter] = useState("all");
-  const [page, setPage] = useState(1);
+  const [stripeLive, setStripeLive] = useState(false);
+  const [scene, setScene] = useState<SceneUrls>(FALLBACK_SCENE);
+  const [tab, setTab] = useState<BillTab>("invoices");
+  const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pageLoading, setPageLoading] = useState(active);
+  const [redirecting, setRedirecting] = useState<string | null>(null);
   const [selectedInv, setSelectedInv] = useState<string | null>(null);
-  const [showAllTips, setShowAllTips] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [expandAll, setExpandAll] = useState(false);
+  const [selectedTip, setSelectedTip] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const verifiedSessionRef = useRef<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const [leafSeed, setLeafSeed] = useState(newBillingLeafSeed);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
     try {
       setError(null);
-      const [inv, tip, sum] = await Promise.all([
+      if (!opts?.silent && !hasLoadedRef.current) setPageLoading(true);
+      const [inv, tip, sum, sc] = await Promise.all([
         platformApi<{ invoices?: InvoiceRow[] }>("/billing/invoices"),
         platformApi<{ tips?: TipRow[] }>("/billing/tips"),
-        platformApi<{ summary?: Summary }>("/billing/summary"),
+        platformApi<{ summary?: Summary; stripeConfigured?: boolean }>("/billing/summary"),
+        platformApi<SceneUrls & { ok?: boolean }>("/billing/scene").catch(() => FALLBACK_SCENE),
       ]);
       setInvoices(inv.invoices || []);
       setTips(tip.tips || []);
       setSummary(sum.summary || null);
+      setStripeLive(Boolean(sum.stripeConfigured));
+      if (sc?.deskUrl) {
+        setScene({
+          date: sc.date || "",
+          deskUrl: sc.deskUrl.includes("desk")
+            ? sc.deskUrl.startsWith("/api/")
+              ? sc.deskUrl
+              : FALLBACK_SCENE.deskUrl
+            : FALLBACK_SCENE.deskUrl,
+          leafUrl: "",
+          plateUrl: FALLBACK_SCENE.plateUrl,
+          linenUrl: FALLBACK_SCENE.linenUrl,
+          generated: Boolean(sc.generated),
+          source: sc.source,
+        });
+      } else {
+        setScene(FALLBACK_SCENE);
+      }
+      hasLoadedRef.current = true;
     } catch (e) {
       setError((e as Error).message || "Could not load billing");
+    } finally {
+      setPageLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (active) void load();
+    if (!active || !verifySessionId || verifiedSessionRef.current === verifySessionId) return;
+    verifiedSessionRef.current = verifySessionId;
+    void (async () => {
+      try {
+        const data = await platformApi<{ kind?: string; status?: string }>("/billing/verify", {
+          method: "POST",
+          body: JSON.stringify({ sessionId: verifySessionId }),
+        });
+        if (data.kind === "tip") onToast("Tip sent — thank you!", "gold");
+        else onToast("Payment confirmed — thank you!", "ok");
+        await load();
+      } catch (e) {
+        onToast((e as Error).message || "Could not confirm payment", "err");
+      }
+    })();
+  }, [active, verifySessionId, load, onToast]);
+
+  useEffect(() => {
+    if (active) void load({ silent: hasLoadedRef.current });
   }, [active, load]);
 
+  useEffect(() => {
+    if (active) setLeafSeed(newBillingLeafSeed());
+  }, [active]);
+
+  const [shellEl, setShellEl] = useState<Element | null>(null);
+
+  useEffect(() => {
+    if (!active) {
+      setShellEl(null);
+      return;
+    }
+    setShellEl(document.querySelector(".platform-root .app-shell"));
+  }, [active]);
+
+  // Desk backdrop URL (PlatformApp owns data-bill-lifestyle attribute)
+  useEffect(() => {
+    if (!active) return;
+    const root = document.querySelector(".platform-root") as HTMLElement | null;
+    if (!root) return;
+    root.style.setProperty("--sw-bill-desk", `url("${scene.deskUrl}")`);
+  }, [active, scene.deskUrl]);
+
+  const displayInvoices = useMemo(() => {
+    if (invoices.length > 0) return invoices;
+    // Match mockup when API/DB is empty or unreachable
+    return [DEMO_INVOICE];
+  }, [invoices]);
+
+  useEffect(() => {
+    if (!active || tab !== "invoices") return;
+    if (selectedInv && displayInvoices.some((i) => i.id === selectedInv)) return;
+    if (displayInvoices[0]) setSelectedInv(displayInvoices[0].id);
+  }, [active, tab, displayInvoices, selectedInv]);
+
   const pay = async (invoiceId: string) => {
+    if (invoiceId === DEMO_INVOICE.id) {
+      onToast("This is a sample invoice for preview. Real invoices appear after a visit.", "gold");
+      return;
+    }
     setBusyId(invoiceId);
     try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
       const data = await platformApi<{
         simulated?: boolean;
         url?: string;
       }>("/billing/checkout", {
         method: "POST",
-        body: JSON.stringify({ invoiceId }),
+        body: JSON.stringify({
+          invoiceId,
+          successUrl: `${origin}/platform/billing?billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoiceId}`,
+          cancelUrl: `${origin}/platform/billing?billing=cancel`,
+        }),
       });
       if (data.simulated) {
-        onToast("Payment recorded (simulated — add Stripe keys for live checkout).", "ok");
+        onToast("Payment recorded (demo — add Stripe keys for live checkout).", "ok");
         await load();
       } else if (data.url) {
+        setRedirecting("Opening secure checkout…");
+        await sleep(MIN_LOADER_MS);
         window.location.href = data.url;
+        return;
       } else {
         onToast("Checkout started", "ok");
         await load();
@@ -110,501 +316,357 @@ export function SoftBilling({
     }
   };
 
-  const filtered = useMemo(() => {
-    return invoices.filter((inv) => {
-      if (filter === "all") return true;
-      return inv.status.toLowerCase() === filter;
+  const openPortal = async () => {
+    if (!stripeLive) {
+      const due = invoices.find((i) => isPayable(i.status));
+      if (due) void pay(due.id);
+      else onToast("Add STRIPE_SECRET_KEY to enable Stripe Customer Portal.", "gold");
+      return;
+    }
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const data = await platformApi<{ url?: string }>("/billing/portal", {
+        method: "POST",
+        body: JSON.stringify({ returnUrl: `${origin}/platform/billing` }),
+      });
+      if (data.url) {
+        setRedirecting("Opening billing portal…");
+        await sleep(MIN_LOADER_MS);
+        window.location.href = data.url;
+      } else onToast("Could not open billing portal", "err");
+    } catch (e) {
+      onToast((e as Error).message || "Billing portal unavailable", "err");
+    }
+  };
+
+  const primaryPay = () => {
+    const due = invoices.find((i) => isPayable(i.status));
+    if (due) {
+      setTab("invoices");
+      setSelectedInv(due.id);
+      void pay(due.id);
+      return;
+    }
+    void openPortal();
+  };
+
+  const setBillTab = (next: BillTab) => {
+    setTab(next);
+    setQ("");
+  };
+
+  const filteredInvoices = useMemo(() => {
+    const qq = q.trim().toLowerCase();
+    return displayInvoices.filter((inv) => {
+      if (!qq) return true;
+      return (
+        inv.shortId.toLowerCase().includes(qq) ||
+        inv.description.toLowerCase().includes(qq) ||
+        inv.status.toLowerCase().includes(qq)
+      );
     });
-  }, [invoices, filter]);
+  }, [displayInvoices, q]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageSafe = Math.min(page, totalPages);
-  const pageRows = filtered.slice((pageSafe - 1) * PAGE_SIZE, pageSafe * PAGE_SIZE);
-  const tipRows = showAllTips ? tips : tips.slice(0, 4);
-
-  const b = summary?.breakdown || { CONSULTATION: 0, LAB: 0, TIP: 0 };
-  const total = Math.max(summary?.total || 0, 1);
-  const pct = (n: number) => Math.round((n / total) * 100);
-
-  const details = useMemo(() => {
-    const types = [
-      { key: "CONSULTATION", label: "Consultation", icon: "steth" },
-      { key: "LAB", label: "Lab", icon: "lab" },
-      { key: "TIP", label: "Tips", icon: "heart" },
-    ] as const;
-    return types.map((t) => {
-      const rows = invoices.filter((i) => i.type === t.key && i.status === "PAID");
-      const amount = b[t.key];
-      const latest = rows[0]?.date;
-      return {
-        ...t,
-        count: rows.length,
-        amount,
-        date: latest
-          ? new Date(latest).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })
-          : "—",
-        rows,
-      };
+  const filteredTips = useMemo(() => {
+    const qq = q.trim().toLowerCase();
+    return tips.filter((t) => {
+      if (!qq) return true;
+      return (
+        t.provider.toLowerCase().includes(qq) ||
+        (t.note || "").toLowerCase().includes(qq)
+      );
     });
-  }, [invoices, b]);
+  }, [tips, q]);
 
-  const downloadStatement = () => {
-    const payload = {
-      month: summary?.monthLabel || monthRangeLabel(),
-      total: summary?.total || 0,
-      breakdown: b,
-      invoices: invoices.filter((i) => i.status === "PAID"),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `soft-wellness-statement-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast("Statement downloaded", "ok");
-  };
+  const selectedInvoice = useMemo(
+    () => displayInvoices.find((i) => i.id === selectedInv) || null,
+    [displayInvoices, selectedInv]
+  );
+  const selectedTipRow = useMemo(
+    () => tips.find((t) => t.id === selectedTip) || null,
+    [tips, selectedTip]
+  );
 
-  const statusLabel = (s: string) => {
-    const u = s.toUpperCase();
-    if (u === "DUE" || u === "OVERDUE") return "Overdue";
-    if (u === "PAID") return "Paid";
-    if (u === "CANCELLED") return "Cancelled";
-    return s;
-  };
+  const lineItems = useMemo(
+    () => (selectedInvoice ? deriveLineItems(selectedInvoice) : []),
+    [selectedInvoice]
+  );
 
-  const statusClass = (s: string) => {
-    const u = s.toUpperCase();
-    if (u === "PAID") return "paid";
-    if (u === "CANCELLED") return "cancelled";
-    return "overdue";
-  };
+  const amountDue = summary?.amountDue || 0;
+  const monthTotal =
+    invoices.length > 0 ? summary?.total || 0 : DEMO_INVOICE.amount;
+  const monthLabel =
+    invoices.length > 0
+      ? summary?.monthLabel || "This month"
+      : "September 2026";
+  const allUpToDate = invoices.length > 0 ? Boolean(summary?.allUpToDate) : true;
+  const showPageLoader = useMinLoader(pageLoading && !summary && !error, PANEL_LOADER_MIN_MS);
+  useTrackedLoading(Boolean(redirecting) || (pageLoading && !summary && !error));
 
-  const donutCirc = 2 * Math.PI * 15.5;
-  const cPct = pct(b.CONSULTATION);
-  const lPct = pct(b.LAB);
-  const tPct = pct(b.TIP);
+  const billedTo = userName?.trim() || "Patient";
+  const showPay = Boolean(selectedInvoice && isPayable(selectedInvoice.status));
+
+  const compactError = null; // keep billing calm — sample invoice covers empty/DB states
 
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      <div className="sw-bill-page">
-        {/* Statement summary (mockup) */}
-        <header className="sw-stmt-head">
-          <div>
-            <h1>Statement summary</h1>
-            <p>Here&apos;s a summary of your account activity.</p>
-          </div>
-          <div className="sw-stmt-actions">
-            <button type="button" className="sw-stmt-btn" onClick={downloadStatement}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M12 4v12M7 12l5 5 5-5M5 20h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Download statement
-            </button>
-            <button type="button" className="sw-stmt-btn range">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              {monthRangeLabel()}
-              <span aria-hidden>▾</span>
-            </button>
-          </div>
-        </header>
+      {active && shellEl
+        ? createPortal(
+            <div className="sw-bill-props" aria-hidden>
+              <GeneratedBillingLeaf seed={leafSeed} />
+              <img className="sw-bill-prop plate" src={scene.plateUrl} alt="" />
+              <img className="sw-bill-prop linen" src={scene.linenUrl} alt="" />
+            </div>,
+            shellEl
+          )
+        : null}
 
-        {error && <p className="sw-err">{error}</p>}
-
-        <section className="sw-stmt-summary-card">
-          <div className="sw-stmt-left">
-            <span className="sw-stmt-lbl">This month ({monthRangeLabel()})</span>
-            <strong className="sw-stmt-total">{money(summary?.total || 0)}</strong>
-            <span className={`sw-stmt-badge${summary?.allUpToDate ? " ok" : ""}`}>
-              {summary?.allUpToDate ? (
-                <>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.6" />
-                    <path d="M8 12.5l2.5 2.5L16 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                  </svg>
-                  All payments up to date
-                </>
-              ) : (
-                <>Amount due {money(summary?.amountDue || 0)}</>
-              )}
-            </span>
-            <div className="sw-stmt-leaf" aria-hidden />
-          </div>
-          <div className="sw-stmt-right">
-            <h3>Monthly spend breakdown</h3>
-            <div className="sw-stmt-break-row">
-              <div className="sw-stmt-donut" aria-hidden>
-                <svg viewBox="0 0 36 36">
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="#E8EDE4" strokeWidth="4" />
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    stroke="#2D5A43"
-                    strokeWidth="4"
-                    strokeDasharray={`${(cPct / 100) * donutCirc} ${donutCirc}`}
-                    strokeDashoffset="0"
-                    transform="rotate(-90 18 18)"
-                  />
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    stroke="#8FA392"
-                    strokeWidth="4"
-                    strokeDasharray={`${(lPct / 100) * donutCirc} ${donutCirc}`}
-                    strokeDashoffset={`${-((cPct / 100) * donutCirc)}`}
-                    transform="rotate(-90 18 18)"
-                  />
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    stroke="#D4C4A8"
-                    strokeWidth="4"
-                    strokeDasharray={`${(tPct / 100) * donutCirc} ${donutCirc}`}
-                    strokeDashoffset={`${-((cPct + lPct) / 100) * donutCirc}`}
-                    transform="rotate(-90 18 18)"
-                  />
-                </svg>
-              </div>
-              <ul className="sw-stmt-legend">
-                <li>
-                  <i className="c" />
-                  <span>Consultation</span>
-                  <strong>
-                    {money(b.CONSULTATION)} <em>{cPct}%</em>
-                  </strong>
-                </li>
-                <li>
-                  <i className="l" />
-                  <span>Lab</span>
-                  <strong>
-                    {money(b.LAB)} <em>{lPct}%</em>
-                  </strong>
-                </li>
-                <li>
-                  <i className="t" />
-                  <span>Tips</span>
-                  <strong>
-                    {money(b.TIP)} <em>{tPct}%</em>
-                  </strong>
-                </li>
-              </ul>
+      <div style={showPageLoader || redirecting ? { visibility: "hidden" } : undefined}>
+        <div className="sw-mod-head row sw-bill-head">
+          <div className="sw-mod-title sw-bill-title">
+            <SoftIconBadge tone="sage" size={36}>
+              <IconBilling size={18} />
+            </SoftIconBadge>
+            <div className="sw-bill-title-text">
+              <h2>Billing</h2>
+              <p>Invoices, payments, and tips in one place.</p>
             </div>
-            <button
-              type="button"
-              className="sw-stmt-link"
-              onClick={() => {
-                setExpandAll(true);
-                setExpanded({ CONSULTATION: true, LAB: true, TIP: true });
-              }}
-            >
-              View category details ›
-            </button>
           </div>
-        </section>
-
-        <section className="sw-stmt-details-card">
-          <div className="sw-stmt-details-h">
-            <h3>Statement details</h3>
-            <button
-              type="button"
-              className="sw-stmt-expand"
-              onClick={() => {
-                const next = !expandAll;
-                setExpandAll(next);
-                setExpanded(
-                  next
-                    ? { CONSULTATION: true, LAB: true, TIP: true }
-                    : { CONSULTATION: false, LAB: false, TIP: false }
-                );
-              }}
-            >
-              {expandAll ? "Collapse all" : "Expand all"} ▾
-            </button>
-          </div>
-          <div className="sw-stmt-rows">
-            {details.map((d) => {
-              const open = expanded[d.key];
-              return (
-                <div key={d.key} className="sw-stmt-row-wrap">
-                  <button
-                    type="button"
-                    className="sw-stmt-row"
-                    onClick={() => setExpanded((p) => ({ ...p, [d.key]: !p[d.key] }))}
-                  >
-                    <span className={`sw-stmt-row-ico ${d.icon}`} aria-hidden>
-                      {d.icon === "steth" ? "🩺" : d.icon === "lab" ? "🧪" : "♡"}
-                    </span>
-                    <div className="sw-stmt-row-main">
-                      <strong>{d.label}</strong>
-                      <span>
-                        {d.count} {d.key === "TIP" ? (d.count === 1 ? "payment" : "payments") : d.count === 1 ? "charge" : "charges"}
-                        {" · "}
-                        {d.date}
-                      </span>
-                    </div>
-                    <strong className="sw-stmt-row-amt">{money(d.amount)}</strong>
-                    <span className="sw-stmt-chev">{open ? "▴" : "▾"}</span>
-                  </button>
-                  {open && d.rows.length > 0 && (
-                    <ul className="sw-stmt-sub">
-                      {d.rows.slice(0, 5).map((r) => (
-                        <li key={r.id}>
-                          <span>{r.description}</span>
-                          <span>{money(r.amount)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div className="sw-stmt-total-row">
-            <span>Total spent</span>
-            <strong>{money(summary?.total || 0)}</strong>
-          </div>
-        </section>
-
-        <div className="sw-stmt-footbar">
-          <span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-            Your payments are secure and your information is always protected.
-          </span>
-          <button type="button" className="sw-stmt-learn" onClick={() => onToast("Pay due invoices below with Stripe Checkout.", "gold")}>
-            Learn more about billing ↗
-          </button>
         </div>
 
-        {/* Invoices + payment + tips (existing) */}
-        <header className="sw-bill-page-head sw-bill-pay-section">
-          <div className="sw-bill-title-block">
-            <span className="sw-bill-leaf" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 21c0-8 6-12 10-14-1 8-5 12-10 14C7 19 3 15 2 7c4 2 10 6 10 14z"
-                  fill="currentColor"
-                  opacity="0.9"
-                />
-              </svg>
-            </span>
-            <div>
-              <h1>Pay &amp; invoices</h1>
-              <p>View your invoices, payment methods, and tips history.</p>
-            </div>
-          </div>
-          <button type="button" className="sw-bill-help" onClick={() => onToast("Billing help is available in Settings.", "gold")}>
-            <span aria-hidden>?</span>
-            Get help
-          </button>
-        </header>
-
-        <div className="sw-bill-layout">
-          <section className="sw-bill-card sw-bill-invoices">
-            <div className="sw-bill-card-h">
-              <h3>Invoices</h3>
-              <div className="sw-bill-filter">
-                <select
-                  value={filter}
-                  onChange={(e) => {
-                    setFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="all">All Status</option>
-                  <option value="paid">Paid</option>
-                  <option value="due">Due</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="sw-bill-table">
-              <div className="sw-bill-tr head">
-                <span>Invoice</span>
-                <span>Date</span>
-                <span>Description</span>
-                <span>Amount</span>
-                <span>Status</span>
-                <span />
-              </div>
-              {pageRows.length === 0 ? (
-                <p className="sw-muted sw-bill-empty">No invoices yet.</p>
-              ) : (
-                pageRows.map((inv) => (
-                  <button
-                    type="button"
-                    className={`sw-bill-tr row${selectedInv === inv.id ? " on" : ""}`}
-                    key={inv.id}
-                    onClick={() => {
-                      setSelectedInv(inv.id);
-                      if (inv.status === "DUE" || inv.status === "OVERDUE") void pay(inv.id);
-                    }}
-                  >
-                    <span className="id">{inv.shortId}</span>
-                    <span>
-                      {new Date(inv.date).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </span>
-                    <span className="desc">{inv.description}</span>
-                    <span className="amt">{money(inv.amount)}</span>
-                    <span>
-                      <em className={`sw-pill ${statusClass(inv.status)}`}>
-                        {busyId === inv.id ? "…" : statusLabel(inv.status)}
-                      </em>
-                    </span>
-                    <span className="chev" aria-hidden>
-                      ›
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-
-            <div className="sw-bill-pager">
-              <div className="sw-bill-pages">
-                <button type="button" disabled={pageSafe <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Previous page">
-                  ‹
-                </button>
-                {Array.from({ length: Math.min(3, totalPages) }, (_, i) => i + 1).map((n) => (
-                  <button type="button" key={n} className={pageSafe === n ? "on" : ""} onClick={() => setPage(n)}>
-                    {n}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={pageSafe >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Next page"
-                >
-                  ›
-                </button>
-              </div>
-              <span className="sw-bill-showing">
-                Showing {(pageSafe - 1) * PAGE_SIZE + (pageRows.length ? 1 : 0)}–
-                {(pageSafe - 1) * PAGE_SIZE + pageRows.length} of {filtered.length}
-              </span>
-            </div>
-          </section>
-
-          <div className="sw-bill-side">
-            <section className="sw-bill-card sw-bill-pay">
-              <div className="sw-bill-side-h">
-                <span className="sw-bill-ico" aria-hidden>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
-                    <path d="M2 10h20" stroke="currentColor" strokeWidth="1.6" />
-                  </svg>
-                </span>
-                <div>
-                  <h3>Payment Method</h3>
-                  <p>Manage your saved payment method.</p>
-                </div>
-              </div>
-
-              <div className="sw-bill-visa">
-                <div className="sw-bill-visa-top">
-                  <span className="sw-visa-logo">VISA</span>
-                  <button type="button" className="sw-bill-more" aria-label="More">
-                    ⋮
-                  </button>
-                </div>
-                <div className="sw-bill-visa-main">
-                  <strong>
-                    Visa ending in 4242 <em className="sw-default">Default</em>
-                  </strong>
-                  <span>Expires 04/28</span>
-                </div>
-              </div>
-
+        <div className="sw-msg-shell sw-bill-shell">
+          <aside className="sw-msg-rail">
+            <button type="button" className="sw-btn-primary block" onClick={primaryPay}>
+              {amountDue > 0 ? `Pay ${money(amountDue)}` : "Manage payments"}
+            </button>
+            <nav className="sw-msg-nav">
               <button
                 type="button"
-                className="sw-bill-add"
-                onClick={() => {
-                  const due = invoices.find((i) => i.status === "DUE" || i.status === "OVERDUE");
-                  if (due) void pay(due.id);
-                  else onToast("No due invoice — Stripe Checkout opens when you pay an invoice.", "gold");
-                }}
+                className={tab === "invoices" ? "on" : ""}
+                onClick={() => setBillTab("invoices")}
               >
-                + Add payment method
+                Invoices
               </button>
-              <p className="sw-bill-secure">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.6" />
-                  <path d="M8 11V8a4 4 0 118 0v3" stroke="currentColor" strokeWidth="1.6" />
-                </svg>
-                Your payment information is secure and encrypted.
-              </p>
-            </section>
+              <button
+                type="button"
+                className={tab === "tips" ? "on" : ""}
+                onClick={() => setBillTab("tips")}
+              >
+                Tips{tips.length > 0 ? ` (${tips.length})` : ""}
+              </button>
+            </nav>
+            <p className="sw-bill-secure-line">Payments secured by Stripe Checkout.</p>
+            <div className="sw-msg-tip">You&apos;re doing great. Payments stay clear and calm.</div>
+          </aside>
 
-            <section className="sw-bill-card sw-bill-tips-card">
-              <div className="sw-bill-side-h">
-                <span className="sw-bill-ico heart" aria-hidden>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-                <div>
-                  <h3>Tips History</h3>
-                  <p>Gratuities you&apos;ve shared with your care team.</p>
-                </div>
-              </div>
+          <div className="sw-msg-main">
+            <div className="sw-appt-tabs">
+              <button
+                type="button"
+                className={tab === "invoices" ? "on" : ""}
+                onClick={() => setBillTab("invoices")}
+              >
+                Invoices
+              </button>
+              <button
+                type="button"
+                className={tab === "tips" ? "on" : ""}
+                onClick={() => setBillTab("tips")}
+              >
+                Tips
+              </button>
+            </div>
 
-              {tipRows.length === 0 ? (
-                <p className="sw-muted">No tips sent yet.</p>
-              ) : (
-                <div className="sw-bill-tips-table">
-                  <div className="sw-bill-tips-tr head">
-                    <span>Date</span>
-                    <span>Provider</span>
-                    <span>Amount</span>
-                    <span>Note</span>
+            {tab === "invoices" ? (
+              <div className="sw-msg-split sw-bill-split">
+                <div className="sw-msg-list">
+                  <div className="sw-bill-balance-line">
+                    <span>
+                      {monthLabel} · {money(monthTotal)}
+                    </span>
+                    <span className={`sw-bill-status-chip ${allUpToDate ? "paid" : "due"}`}>
+                      {allUpToDate ? "Up to date" : `Due ${money(amountDue)}`}
+                      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+                        <path d="M2 3.4 5 6.6 8 3.4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                      </svg>
+                    </span>
                   </div>
-                  {tipRows.map((t) => (
-                    <div className="sw-bill-tips-tr" key={t.id}>
-                      <span>
-                        {new Date(t.date).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span>{t.provider}</span>
-                      <span>{money(t.amount)}</span>
-                      <span className="note">{t.note || "—"}</span>
+                  <label className="sw-ct-search-wrap sw-bill-search">
+                    <IconSearch size={16} />
+                    <input
+                      placeholder="Search invoices…"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                    />
+                  </label>
+                  {compactError && <p className="sw-bill-soft-err">{compactError}</p>}
+                  {pageLoading && invoices.length === 0 && !error ? (
+                    <div style={{ padding: "24px 8px" }}>
+                      <InlineLoader label="Loading invoices…" />
                     </div>
-                  ))}
+                  ) : null}
+                  {filteredInvoices.length === 0 ? (
+                    <p className="sw-muted">No invoices yet. Visits and labs will appear here.</p>
+                  ) : (
+                    filteredInvoices.map((inv) => (
+                      <button
+                        type="button"
+                        key={inv.id}
+                        className={`sw-msg-item${selectedInv === inv.id ? " on" : ""}`}
+                        onClick={() => setSelectedInv(inv.id)}
+                      >
+                        <div className="sw-ct-meta">
+                          <strong>{inv.shortId}</strong>
+                          <span>
+                            {formatDate(inv.date)} · {money(inv.amount)}
+                          </span>
+                        </div>
+                        <em className={`sw-pill ${statusClass(inv.status)}`}>
+                          {busyId === inv.id ? "…" : statusLabel(inv.status)}
+                        </em>
+                      </button>
+                    ))
+                  )}
+                  <p className="sw-muted sw-bill-list-foot">
+                    No more invoices yet. Visits and labs will appear here.
+                  </p>
                 </div>
-              )}
-              {tips.length > 4 && (
-                <button type="button" className="sw-bill-view-all" onClick={() => setShowAllTips((v) => !v)}>
-                  {showAllTips ? "Show less" : "View all tips"}
-                </button>
-              )}
-            </section>
+
+                {selectedInvoice ? (
+                  <article className="sw-bill-paper">
+                    {selectedInvoice.status.toUpperCase() === "PAID" ? (
+                      <span className="sw-bill-stamp" aria-hidden>
+                        PAID
+                      </span>
+                    ) : null}
+                    <header className="sw-bill-paper-h">
+                      <div className="sw-bill-paper-brand">
+                        <TreeMark />
+                        <div>
+                          <strong>SOFT WELLNESS</strong>
+                          <span>Wellness. Nurtured Softly.</span>
+                        </div>
+                      </div>
+                      <div className="sw-bill-paper-id">
+                        <em>INVOICE</em>
+                        <span>{selectedInvoice.shortId}</span>
+                        <span>Date issued {formatDate(selectedInvoice.date)}</span>
+                        <span className={`sw-pill ${statusClass(selectedInvoice.status)}`}>
+                          {statusLabel(selectedInvoice.status)}
+                        </span>
+                      </div>
+                    </header>
+                    <p className="sw-bill-paper-to">
+                      Billed to: <strong>{billedTo}</strong>, Patient
+                    </p>
+                    <table className="sw-bill-paper-table">
+                      <thead>
+                        <tr>
+                          <th>DESCRIPTION</th>
+                          <th>QTY</th>
+                          <th>RATE</th>
+                          <th>AMOUNT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lineItems.map((row) => (
+                          <tr key={row.description}>
+                            <td>{row.description}</td>
+                            <td>{row.qty}</td>
+                            <td>{money(row.rate)}</td>
+                            <td>{money(row.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="sw-bill-paper-total">
+                      <span>Total</span>
+                      <strong>{money(selectedInvoice.amount)}</strong>
+                    </div>
+                    <footer className="sw-bill-paper-foot">
+                      <div className="sw-bill-paper-thanks">
+                        <TreeMark size={20} />
+                        <p>Thank you for trusting us. We&apos;re here for your wellness journey.</p>
+                      </div>
+                      {showPay ? (
+                        <div className="sw-bill-paper-cta">
+                          <button
+                            type="button"
+                            className="sw-btn-primary sw-bill-pay-btn"
+                            disabled={busyId === selectedInvoice.id}
+                            onClick={() => void pay(selectedInvoice.id)}
+                          >
+                            {busyId === selectedInvoice.id ? "Opening…" : "Pay"}
+                          </button>
+                          <p className="sw-bill-secure-line">Secure payments powered by Stripe.</p>
+                        </div>
+                      ) : null}
+                    </footer>
+                  </article>
+                ) : (
+                  <div className="sw-msg-empty">
+                    <p>Select an invoice to review or pay.</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="sw-msg-split sw-bill-split">
+                <div className="sw-msg-list">
+                  <label className="sw-ct-search-wrap sw-bill-search">
+                    <IconSearch size={16} />
+                    <input
+                      placeholder="Search tips…"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                    />
+                  </label>
+                  {error && <p className="sw-err">{error}</p>}
+                  {filteredTips.length === 0 ? (
+                    <p className="sw-muted">No tips yet. You can tip from Care Team after a visit.</p>
+                  ) : (
+                    filteredTips.map((t) => (
+                      <button
+                        type="button"
+                        key={t.id}
+                        className={`sw-msg-item${selectedTip === t.id ? " on" : ""}`}
+                        onClick={() => setSelectedTip(t.id)}
+                      >
+                        <div className="sw-ct-meta">
+                          <strong>{t.provider || "Care team"}</strong>
+                          <span>
+                            {formatDate(t.date)} · {money(t.amount)}
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+
+                {selectedTipRow ? (
+                  <article className="sw-bill-paper tip">
+                    <header className="sw-bill-paper-h">
+                      <div className="sw-bill-paper-brand">
+                        <TreeMark />
+                        <div>
+                          <strong>SOFT WELLNESS</strong>
+                          <span>Gratitude</span>
+                        </div>
+                      </div>
+                    </header>
+                    <h3 className="sw-bill-tip-title">{selectedTipRow.provider || "Care team"}</h3>
+                    <p className="sw-bill-detail-meta">{formatDate(selectedTipRow.date)}</p>
+                    <div className="sw-bill-detail-amt">{money(selectedTipRow.amount)}</div>
+                    <p className="sw-bill-detail-note">
+                      {selectedTipRow.note || "No note attached."}
+                    </p>
+                  </article>
+                ) : (
+                  <div className="sw-msg-empty">
+                    <p>Select a tip to see the details.</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

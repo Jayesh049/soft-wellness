@@ -8,8 +8,20 @@ dist
 *.md
 !README.md
 media
-frontend
-ml
 Thumbs.db
 .DS_Store
 npm-debug.log*
+
+# Frontend: the source is needed by Dockerfile.frontend, but never its build output.
+frontend/node_modules
+frontend/.next
+frontend/out
+
+# ml/: scripts and trained artifacts must ship (imagingSklearn.ts spawns them),
+# but datasets, caches and virtualenvs must not.
+ml/**/__pycache__
+ml/.venv
+ml/venv
+data/imaging
+data/imaging-test
+data/report-corpus/corpus.json

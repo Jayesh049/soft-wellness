@@ -245,7 +245,9 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["egfr", "gfr", "estimated gfr", "glomerular filtration"],
         unit: "mL/min",
         normalLow: 90,
-        normalHigh: 120,
+        // No upper bound: eGFR is "higher is better" and the reference is a
+        // floor (KDIGO stages G1 ≥90). A cap of 120 contradicted normalText and
+        // flagged healthy young adults filtering at 125 as "high".
         normalText: "≥ 90 mL/min/1.73m²",
         whyNormalMatters:
           "eGFR estimates how fast the kidneys filter blood. A high value means strong filtering capacity.",
@@ -257,15 +259,27 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "urea",
-        name: "Urea (BUN)",
-        aliases: ["urea nitrogen", "blood urea nitrogen", "bun", "urea", "blood urea"],
+        name: "Urea",
+        aliases: ["urea", "blood urea", "serum urea"],
         unit: "mg/dL",
-        normalLow: 7,
-        normalHigh: 20,
-        normalText: "7-20 mg/dL",
+        normalLow: 19.26,
+        normalHigh: 49.22,
+        normalText: "19.26-49.22 mg/dL",
         whyNormalMatters:
           "Urea is protein waste. A normal level means the kidneys are removing it and you're well hydrated.",
         fixes: ["Stay hydrated", "Balance protein intake", "Avoid dehydration during exercise"]
+      },
+      {
+        key: "bun",
+        name: "Blood Urea Nitrogen (BUN)",
+        aliases: ["bun", "blood urea nitrogen", "urea nitrogen"],
+        unit: "mg/dL",
+        normalLow: 9.0,
+        normalHigh: 23.0,
+        normalText: "9.0-23.0 mg/dL",
+        whyNormalMatters:
+          "BUN is the nitrogen portion of urea. Labs often print BUN separately from urea (≈ 2.14× conversion).",
+        fixes: ["Stay hydrated", "Balance protein intake", "Correlate with creatinine and eGFR"]
       },
       {
         key: "uric-acid",
@@ -650,7 +664,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "total leukocyte count",
           "white blood cell",
           "leukocyte",
-          "wbc"
+          "leucocyte",
+          "wbc",
+          "wbc count",
+          // Indian lab reports abbreviate the total leucocyte count as TLC.
+          "tlc"
         ],
         unit: "cells/µL",
         normalLow: 4000,
@@ -743,8 +761,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["neutrophil", "neutrophils", "neutrophil %", "poly", "pmn", "segs"],
         unit: "%",
         normalLow: 40,
-        normalHigh: 70,
-        normalText: "40-70 %",
+        normalHigh: 80,
+        normalText: "40-80 %",
         whyNormalMatters:
           "Neutrophils are the first responders to bacterial infection. A normal percentage means your bacterial defence is balanced.",
         fixes: ["High: usually indicates bacterial infection — see a doctor", "Low (neutropenia): can indicate viral illness, medications, or bone marrow issue", "Avoid immunosuppressants unless prescribed"]
@@ -767,8 +785,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["monocyte", "monocytes", "monocyte %"],
         unit: "%",
         normalLow: 2,
-        normalHigh: 8,
-        normalText: "2-8 %",
+        normalHigh: 10,
+        normalText: "2-10 %",
         whyNormalMatters:
           "Monocytes clean up cellular debris and coordinate immune responses. Normal levels indicate balanced innate immunity.",
         fixes: ["Elevated monocytes can signal chronic infection or inflammation", "Anti-inflammatory diet (omega-3, turmeric)", "Investigate TB or autoimmune conditions if persistently elevated"]
@@ -779,8 +797,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["eosinophil", "eosinophils", "eosinophil %", "eos %"],
         unit: "%",
         normalLow: 1,
-        normalHigh: 4,
-        normalText: "1-4 %",
+        normalHigh: 6,
+        normalText: "1-6 %",
         whyNormalMatters:
           "Eosinophils fight parasites and mediate allergic responses. A normal level means no significant allergy or parasitic infection.",
         fixes: ["High eosinophils: check for allergies, asthma, or parasites", "Deworm if parasitic infection suspected", "Antihistamines for allergic causes per doctor guidance"]
@@ -791,11 +809,66 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["basophil", "basophils", "basophil %", "baso %"],
         unit: "%",
         normalLow: 0,
-        normalHigh: 1,
-        normalText: "0-1 %",
+        normalHigh: 2,
+        normalText: "0-2 %",
         whyNormalMatters:
           "Basophils release histamine during allergic reactions. A very low count is normal; elevated levels are rare and significant.",
         fixes: ["Elevated basophils: rare — requires haematologist evaluation for myeloproliferative disorders", "Normal levels require no specific action", "Monitor in context of full WBC differential"]
+      },
+      {
+        key: "absolute-neutrophils",
+        name: "Absolute Neutrophil Count",
+        aliases: ["absolute neutrophil count", "absolute neutrophil", "anc"],
+        unit: "10^3/µL",
+        normalLow: 2,
+        normalHigh: 7,
+        normalText: "2-7 10^3/µL",
+        whyNormalMatters: "Absolute neutrophil count (ANC) is the infection-fighting white-cell count used clinically.",
+        fixes: ["Low ANC: infection risk — seek care if febrile", "High ANC: often bacterial infection or stress response"]
+      },
+      {
+        key: "absolute-lymphocytes",
+        name: "Absolute Lymphocyte Count",
+        aliases: ["absolute lymphocyte count", "absolute lymphocyte", "alc"],
+        unit: "10^3/µL",
+        normalLow: 1,
+        normalHigh: 3,
+        normalText: "1-3 10^3/µL",
+        whyNormalMatters: "Absolute lymphocyte count reflects viral/immune status beyond the percentage alone.",
+        fixes: ["Interpret with the differential % and clinical context"]
+      },
+      {
+        key: "absolute-monocytes",
+        name: "Absolute Monocyte Count",
+        aliases: ["absolute monocyte count", "absolute monocyte", "amc"],
+        unit: "10^3/µL",
+        normalLow: 0.2,
+        normalHigh: 1,
+        normalText: "0.2-1 10^3/µL",
+        whyNormalMatters: "Absolute monocyte count complements the monocyte percentage.",
+        fixes: ["Persistently high values warrant investigation for chronic inflammation"]
+      },
+      {
+        key: "absolute-eosinophils",
+        name: "Absolute Eosinophil Count",
+        aliases: ["absolute eosinophil count", "absolute eosinophil", "aec"],
+        unit: "10^3/µL",
+        normalLow: 0.02,
+        normalHigh: 0.5,
+        normalText: "0.02-0.5 10^3/µL",
+        whyNormalMatters: "Absolute eosinophil count is used for allergy/parasite workups.",
+        fixes: ["High AEC: check allergies, asthma, or parasites"]
+      },
+      {
+        key: "absolute-basophils",
+        name: "Absolute Basophil Count",
+        aliases: ["absolute basophil count", "absolute basophil", "abc"],
+        unit: "10^3/µL",
+        normalLow: 0.02,
+        normalHigh: 0.1,
+        normalText: "0.02-0.1 10^3/µL",
+        whyNormalMatters: "Absolute basophil count is rarely abnormal; elevated values need specialist review.",
+        fixes: ["Elevated ABC: haematology evaluation if persistent"]
       },
       {
         key: "pt-inr",
@@ -931,8 +1004,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         name: "C-Reactive Protein (CRP)",
         aliases: ["crp", "c reactive protein", "c-reactive protein", "hs-crp", "high sensitivity crp"],
         unit: "mg/L",
-        normalHigh: 10,
-        normalText: "< 10 mg/L (high-sensitivity: < 3 mg/L)",
+        normalHigh: 3.3,
+        normalText: "0-3.3 mg/L",
         whyNormalMatters:
           "CRP rises within hours of infection or inflammation. A normal level means no significant active inflammation.",
         fixes: ["Elevated CRP: identify source of inflammation or infection", "Anti-inflammatory diet (omega-3, turmeric, berries)", "Treat any underlying infection with antibiotics as directed"]
@@ -942,12 +1015,12 @@ export const ORGAN_PANELS: OrganPanel[] = [
         name: "ESR (Erythrocyte Sedimentation Rate)",
         aliases: ["esr", "erythrocyte sedimentation rate", "sed rate", "sedimentation rate"],
         unit: "mm/hr",
-        normalHigh: 20,
-        normalText: "M < 15 mm/hr, F < 20 mm/hr",
-        // Sex-specific (Westergren).
+        normalHigh: 10,
+        normalText: "0-10 mm/hr",
+        // Sex-specific (Westergren) — Tata Men Health print uses 0–10 for adult males.
         variants: [
-          { sex: "M", high: 15, text: "< 15 mm/hr (male)" },
-          { sex: "F", high: 20, text: "< 20 mm/hr (female)" }
+          { sex: "M", high: 10, text: "0-10 mm/hr (male, lab print)" },
+          { sex: "F", high: 20, text: "< 20 mm/hr (female, Westergren)" }
         ],
         whyNormalMatters:
           "ESR rises when proteins coat red cells causing them to clump. A normal ESR means no significant systemic inflammation.",
@@ -961,17 +1034,50 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 0.25,
         normalText: "< 0.25 ng/mL",
         whyNormalMatters:
-          "Procalcitonin rises specifically in bacterial sepsis. A normal level argues against serious bacterial infection.",
+          "Procalcitonin rises specifically in bacterial sepsis. A normal level means no significant bacterial infection.",
         fixes: ["Elevated PCT > 0.5: likely bacterial infection — antibiotic treatment needed urgently", "PCT-guided therapy helps determine antibiotic duration", "ICU monitoring required if PCT > 10 ng/mL (sepsis)"]
+      },
+      {
+        key: "iron-serum",
+        name: "Iron, Serum",
+        aliases: ["iron serum", "serum iron", "iron, serum", "iron"],
+        unit: "µg/dL",
+        normalLow: 65,
+        normalHigh: 175,
+        normalText: "65-175 µg/dL",
+        whyNormalMatters: "Serum iron reflects circulating iron available for red-cell production.",
+        fixes: ["Low: iron-rich diet and investigate blood loss", "High: check ferritin and transferrin saturation"]
+      },
+      {
+        key: "uibc",
+        name: "Unsaturated Iron Binding Capacity",
+        aliases: ["uibc", "unsaturated iron binding capacity", "unsaturated iron binding", "unsaturated iron"],
+        unit: "µg/dL",
+        normalLow: 120,
+        normalHigh: 470,
+        normalText: "120-470 µg/dL",
+        whyNormalMatters: "UIBC is the reserve capacity of transferrin to bind more iron.",
+        fixes: ["High UIBC often accompanies iron deficiency", "Interpret with serum iron, TIBC and ferritin"]
+      },
+      {
+        key: "tibc",
+        name: "Total Iron Binding Capacity",
+        aliases: ["tibc", "total iron binding capacity", "total iron binding"],
+        unit: "µg/dL",
+        normalLow: 250,
+        normalHigh: 460,
+        normalText: "250-460 µg/dL",
+        whyNormalMatters: "TIBC estimates circulating transferrin. High TIBC often means iron deficiency.",
+        fixes: ["Correlate with ferritin and transferrin saturation"]
       },
       {
         key: "ferritin",
         name: "Ferritin",
         aliases: ["ferritin", "serum ferritin"],
         unit: "ng/mL",
-        normalLow: 12,
-        normalHigh: 300,
-        normalText: "12-300 ng/mL",
+        normalLow: 30,
+        normalHigh: 400,
+        normalText: "30-400 ng/mL",
         // Sex-specific (Mayo Clinic).
         variants: [
           { sex: "M", low: 24, high: 336, text: "24-336 ng/mL (male)" },
@@ -1005,11 +1111,10 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "folate",
         name: "Folate (Folic Acid)",
-        aliases: ["folate", "folic acid", "serum folate", "vitamin b9", "folic"],
+        aliases: ["folate", "folic acid", "serum folate", "vitamin b9", "folic", "vitamin b9 (folic acid)"],
         unit: "ng/mL",
-        normalLow: 2.7,
-        normalHigh: 17,
-        normalText: "2.7-17 ng/mL",
+        normalLow: 5.38,
+        normalText: "≥ 5.38 ng/mL (deficient <3.38; indeterminate 3.38–5.38)",
         whyNormalMatters:
           "Folate is essential for DNA synthesis and neural tube development. Deficiency causes megaloblastic anaemia and birth defects.",
         fixes: ["Low folate: folic acid 5 mg/day (prescription) or 400 mcg/day preventive", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy — start 3 months before conception"]
@@ -1030,8 +1135,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         aliases: ["semen volume", "ejaculate volume", "volume (semen)", "seminal volume"],
         unit: "mL",
         normalLow: 1.4,
-        normalHigh: 6,
-        normalText: "1.4-6 mL",
+        normalHigh: 5.5,
+        normalText: "1.4-5.5 mL",
         whyNormalMatters:
           "Volume reflects the seminal vesicle and prostate secretions that nourish and carry sperm. Too little can mean blockage or retrograde ejaculation.",
         fixes: ["Stay well hydrated", "2-5 days of abstinence before the test for an accurate reading", "See a urologist/andrologist if persistently low"]
@@ -1217,14 +1322,14 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "testosterone",
         name: "Testosterone (Total)",
-        aliases: ["testosterone", "total testosterone", "serum testosterone"],
+        aliases: ["testosterone", "total testosterone", "serum testosterone", "testosterone, total", "testosterone total"],
         unit: "ng/dL",
-        normalLow: 15,
-        normalHigh: 70,
-        normalText: "Female 15-70 ng/dL; adult male 280-1100 ng/dL",
+        normalLow: 240.24,
+        normalHigh: 870.68,
+        normalText: "Male 240.24-870.68 ng/dL; female 17.02-98.78 ng/dL",
         variants: [
-          { sex: "F", low: 15, high: 70, text: "15-70 ng/dL (female)" },
-          { sex: "M", low: 280, high: 1100, text: "280-1100 ng/dL (adult male)" }
+          { sex: "M", low: 240.24, high: 870.68, text: "240.24-870.68 ng/dL (adult male)" },
+          { sex: "F", low: 17.02, high: 98.78, text: "17.02-98.78 ng/dL (adult female)" }
         ],
         whyNormalMatters:
           "In women, high testosterone drives PCOS symptoms (irregular cycles, acne, excess hair). In men, low testosterone impairs sperm production and libido.",
@@ -1263,7 +1368,9 @@ export function indexElementsByAlias(): Map<string, IndexedElement> {
         organName: panel.organName
       };
       for (const alias of el.aliases) {
-        map.set(alias.toLowerCase().replace(/\s+/g, " ").trim(), indexed);
+        // Must mirror normalizeToken() in matchLabRowToElement.ts: also turn
+        // `/` and `-` into spaces so hyphenated names/aliases match.
+        map.set(alias.toLowerCase().replace(/[/\-]+/g, " ").replace(/\s+/g, " ").trim(), indexed);
       }
     }
   }

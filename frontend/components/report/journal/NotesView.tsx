@@ -10,6 +10,7 @@ import {
   type JournalNote
 } from "../../../lib/journal-store";
 import { formatCardDate } from "./shared";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 export function NotesView({ markers }: { markers: Array<{ key: string; name: string }> }) {
   const [notes, setNotes] = useState<JournalNote[] | null>(null);
@@ -77,7 +78,7 @@ export function NotesView({ markers }: { markers: Array<{ key: string; name: str
       </div>
 
       {notes === null ? (
-        <p className="hj-empty">Opening notes…</p>
+        <HjModuleLoader label="Opening notes…" />
       ) : notes.length === 0 ? (
         <p className="hj-empty">No notes yet — your first thought goes here.</p>
       ) : (

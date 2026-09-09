@@ -428,33 +428,36 @@ export async function calculateImagingRisk(
     imageMimeType?: string;
   }
 ): Promise<RiskResult> {
-  // Try Flask ML sidecar first
-  const mlUrl = process.env.DISEASE_ML_URL;
-  if (mlUrl && input.imageBase64) {
+  const imagingUrl = (process.env.IMAGING_ML_URL || "").trim().replace(/\/$/, "");
+  if (imagingUrl && input.imageBase64) {
     try {
-      const res = await fetch(`${mlUrl}/predict`, {
+      const secret = process.env.IMAGING_ML_SECRET || process.env.DISEASE_ML_SECRET || "";
+      const res = await fetch(`${imagingUrl}/v1/imaging/${encodeURIComponent(slug)}/predict`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, imageBase64: input.imageBase64 }),
-        signal: AbortSignal.timeout(8000),
+        headers: {
+          "Content-Type": "application/json",
+          ...(secret ? { "X-Disease-ML-Secret": secret } : {}),
+        },
+        body: JSON.stringify({ imageBase64: input.imageBase64 }),
+        signal: AbortSignal.timeout(12_000),
       });
       if (res.ok) {
         const data = (await res.json()) as {
-          score?: number;
-          classification?: string;
-          confidence?: number;
+          positiveProbability?: number;
+          predictedClass?: number;
+          mode?: string;
         };
-        const score = data.score ?? 0.5;
+        const score = data.positiveProbability ?? 0.5;
         return {
-          classification: data.classification ?? (score >= 0.5 ? positiveLabel : negativeLabel),
-          confidence: data.confidence ?? Math.abs(score - 0.5) * 2,
+          classification: score >= 0.5 ? positiveLabel : negativeLabel,
+          confidence: Math.abs(score - 0.5) * 2,
           riskLevel: bandToRiskLevel(score),
           isStub: false,
           signals: [
-            { label: "ML model score", value: Number(score.toFixed(3)) },
-            { label: "Source", value: "Flask ML sidecar" },
+            { label: "Imaging model score", value: Number(score.toFixed(3)) },
+            { label: "Source", value: data.mode ?? "imaging-ml" },
           ],
-          rationale: `Prediction from the Flask ML sidecar at ${mlUrl}.`,
+          rationale: `Prediction from the imaging sidecar at ${imagingUrl} (${data.mode ?? "unknown"}). Educational triage only.`,
         };
       }
     } catch {
@@ -495,7 +498,7 @@ export async function calculateImagingRisk(
     rationale:
       `⚠ SYNTHETIC STUB. No real ${slug} classification model is loaded. ` +
       `Score is derived from basic image statistics (brightness/contrast). ` +
-      `Set DISEASE_ML_URL to enable real ML predictions. ` +
+      `Set IMAGING_ML_URL to enable real imaging predictions. ` +
       `Do NOT use for any clinical decision.`,
   };
 }

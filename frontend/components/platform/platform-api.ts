@@ -18,7 +18,31 @@ export async function platformApi<T = unknown>(
     ...((opts.headers as Record<string, string>) || {}),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_PREFIX}${path}`, { ...opts, headers });
+  const timeoutMs = Number(process.env.NEXT_PUBLIC_PLATFORM_API_TIMEOUT_MS || 25000);
+  const ctrl = !opts.signal && timeoutMs > 0 ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let res: Response;
+  try {
+    res = await fetch(`${API_PREFIX}${path}`, {
+      ...opts,
+      headers,
+      signal: opts.signal ?? ctrl?.signal,
+    });
+  } catch (e) {
+    if (ctrl?.signal.aborted) {
+      throw new Error("Request timed out. Check that the backend and database are running.");
+    }
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (res.status === 401 && typeof window !== "undefined") {
+    const { clearPlatformAuth } = await import("../../lib/platform-client");
+    clearPlatformAuth();
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.assign(`/login?next=${next}`);
+    throw new Error("Session expired. Please sign in again.");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(
@@ -114,6 +138,7 @@ export type DoctorCard = {
   consults: string | number;
   status?: string;
   verified?: boolean;
+  avatarUrl?: string | null;
 };
 
 export type PatientCard = {
@@ -166,6 +191,7 @@ export type ProfileData = {
   experience?: number;
   bio?: string;
   fee?: number;
+  avatarUrl?: string | null;
 };
 
 export type ProfileStats = {

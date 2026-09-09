@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appointments UI — Pick Your Design</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #f4f7f5;
+      color: #2f4a44;
+      padding: 32px 24px 64px;
+    }
+    header {
+      max-width: 1100px;
+      margin: 0 auto 32px;
+      text-align: center;
+    }
+    h1 {
+      font-family: Georgia, serif;
+      font-size: 2rem;
+      color: #2d5a43;
+      margin-bottom: 8px;
+    }
+    header p { color: #6b8580; font-size: 15px; }
+    .grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .option {
+      background: #fff;
+      border: 1px solid rgba(74,124,114,0.15);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .option-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: #e8f0e9;
+      border-bottom: 1px solid rgba(74,124,114,0.1);
+    }
+    .option-head h2 {
+      font-size: 1.1rem;
+      color: #2d5a43;
+    }
+    .badge {
+      background: #2d5a43;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    .option img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .option-desc {
+      padding: 14px 20px;
+      font-size: 14px;
+      color: #5a736c;
+      border-top: 1px solid rgba(74,124,114,0.08);
+    }
+    footer {
+      max-width: 1100px;
+      margin: 40px auto 0;
+      text-align: center;
+      padding: 20px;
+      background: #e8f0e9;
+      border-radius: 12px;
+      font-size: 15px;
+      color: #2d5a43;
+    }
+    footer strong { color: #2d5a43; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Appointments UI — 5 Design Options</h1>
+    <p>SOFT WELLNESS · Pick one and reply in chat: <strong>Option 1</strong>, <strong>2</strong>, <strong>3</strong>, <strong>4</strong>, or <strong>5</strong></p>
+  </header>
+
+  <div class="grid">
+    <article class="option">
+      <div class="option-head">
+        <h2>Option 1 — Hero Next Visit</h2>
+        <span class="badge">Option 1</span>
+      </div>
+      <img src="/ui-previews/option-1-hero-next-visit.png" alt="Option 1 Hero Next Visit UI mockup" />
+      <p class="option-desc">Agla appointment bada hero card mein — countdown, Join &amp; Reschedule buttons.</p>
+    </article>
+
+    <article class="option">
+      <div class="option-head">
+        <h2>Option 2 — Calendar + Agenda Split</h2>
+        <span class="badge">Option 2</span>
+      </div>
+      <img src="/ui-previews/option-2-calendar-split.png" alt="Option 2 Calendar Split UI mockup" />
+      <p class="option-desc">Left pe calendar, right pe selected date ki appointments list.</p>
+    </article>
+
+    <article class="option">
+      <div class="option-head">
+        <h2>Option 3 — Vertical Timeline</h2>
+        <span class="badge">Option 3</span>
+      </div>
+      <img src="/ui-previews/option-3-vertical-timeline.png" alt="Option 3 Vertical Timeline UI mockup" />
+      <p class="option-desc">Chronological timeline — wellness journey feel.</p>
+    </article>
+
+    <article class="option">
+      <div class="option-head">
+        <h2>Option 4 — Stats + Table</h2>
+        <span class="badge">Option 4</span>
+      </div>
+      <img src="/ui-previews/option-4-stats-table.png" alt="Option 4 Stats Table UI mockup" />
+      <p class="option-desc">Top pe stats pills, neeche professional data table.</p>
+    </article>
+
+    <article class="option">
+      <div class="option-head">
+        <h2>Option 5 — Card Grid</h2>
+        <span class="badge">Option 5</span>
+      </div>
+      <img src="/ui-previews/option-5-card-grid.png" alt="Option 5 Card Grid UI mockup" />
+      <p class="option-desc">2-column visual cards — current design ka polished version.</p>
+    </article>
+  </div>
+
+  <footer>
+    Approve karne ke liye chat mein likho: <strong>Option 3 approve</strong> (ya jo number pasand ho)
+  </footer>
+</body>
+</html>

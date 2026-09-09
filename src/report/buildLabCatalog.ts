@@ -1,6 +1,6 @@
 import { indexElementsByAlias } from "./organPanels.js";
 import { parseLabTableRows } from "./parseLabTableRows.js";
-import { matchRowToElement } from "./matchLabRowToElement.js";
+import { scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
 
 export type LabCatalogRow = {
@@ -41,13 +41,21 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
   const seen = new Set<string>();
   const out: LabCatalogRow[] = [];
 
+  type ScoredRow = LabCatalogRow & { _score: number };
+  const passthrough: LabCatalogRow[] = []; // rows that matched no element
+  // Keep the best-scoring row per elementKey (document order breaks ties), so a
+  // biomarker listed twice (summary + detailed panel) never surfaces a
+  // mis-attached derived value.
+  const bestByKey = new Map<string, ScoredRow>();
+
   for (const row of rows) {
     const key = `${row.testName.toLowerCase()}|${row.valueRaw}|${row.unit ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const el = matchRowToElement(row.testName, index, row.unit, lexicon, semenContext);
-    out.push({
+    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semenContext);
+    const el = match?.element;
+    const catalogRow: LabCatalogRow = {
       testName: row.testName,
       value: row.value,
       valueRaw: row.valueRaw,
@@ -60,8 +68,36 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
       refHigh: row.refHigh,
       refText: row.refText,
       printedFlag: row.printedFlag
-    });
+    };
+    if (!el) {
+      passthrough.push(catalogRow);
+      continue;
+    }
+    const prev = bestByKey.get(el.key);
+    let score = match!.score;
+    // Prefer a row whose unit family matches the organ-panel unit (ng/dL vs %).
+    if (row.unit && el.unit) {
+      const ru = row.unit.toLowerCase();
+      const eu = el.unit.toLowerCase();
+      if (ru.includes("%") === eu.includes("%")) score += 50;
+      if (/ng\/?\s*d?l/.test(ru) && /ng\/?\s*d?l/.test(eu)) score += 40;
+    }
+    // Prefer rows that actually look like the biomarker name (not prose).
+    if (new RegExp(`\\b${el.key.replace(/-/g, "[- ]?")}\\b`, "i").test(row.testName) ||
+        el.aliases.some((a) => a.length > 3 && row.testName.toLowerCase().includes(a))) {
+      score += 20;
+    }
+    if (!prev || score > prev._score) {
+      bestByKey.set(el.key, { ...catalogRow, _score: score });
+    }
   }
+
+  for (const r of bestByKey.values()) {
+    const { _score, ...clean } = r;
+    void _score;
+    out.push(clean);
+  }
+  out.push(...passthrough);
 
   return out.sort((a, b) => a.testName.localeCompare(b.testName));
 }

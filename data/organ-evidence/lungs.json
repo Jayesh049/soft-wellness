@@ -1,7 +1,7 @@
 {
   "organ": "lungs",
   "label": "Lungs & breathing (shvasa)",
-  "generatedAt": "2026-07-21T04:27:50.206Z",
+  "generatedAt": "2026-07-21T20:08:45.912Z",
   "food": [
     {
       "sourceId": "hindu_system_medicine_wise_1845",
@@ -62,54 +62,90 @@
       "lineEnd": 15101,
       "localPath": "data/ayurveda-books/sushruta_samhita_vol3_bhishagratna_1916.txt",
       "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "plot axis auriculatus i hlyricpi sapirfa, Siphonanthus i?:dica f dry ginger, and the fruit of Piper longuvi , alleviates cough, asthma, and is useful in all sorts of respiratory troubles. Juice of ginger mixed with honey similarly relieves cough and asthma. The decoction of the DasJiamtilpnd the fruit of Piper longuw reduced to powder, alleviates bronchitis due to excited Kafa, asthma, fever, and pains in the sides. ",
-      "score": 0.5479797686665208,
-      "chunkIndex": 404,
-      "lineStart": 15536,
-      "lineEnd": 15565,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "Sfilavajrini-vati, Pippali-ghrita , and Stt lagajendradaila, are some of the medicines recommended in cases of sit la. The oil called Sreevilwa-taila, mentioned in the chapter on the diseases of the Grahani is efficacious in all varieties of sula. <SL As long as the disease exists in an acute form, rice should be avoided. Milk and barley, or milk Diet and Forbidden . , , Practices. and sago » at day time » and milK a",
-      "score": 0.540092574434901,
-      "chunkIndex": 524,
-      "lineStart": 19283,
-      "lineEnd": 19299,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "The sMa which manifest itself in an indefinite form after or during digestion of food is called Anna- drava sill a* This sill a is never allayed by proper regimen. It is only when the food in the stomach is thrown out that some relief is felt. Annadrava Sftla. at the slightest indica- Treatment. Treatment should be commenced, tion of development of s/da, and attempt should be made to root it out before it attains a c",
-      "score": 0.5396458340199748,
-      "chunkIndex": 517,
-      "lineStart": 19033,
-      "lineEnd": 19059,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
     }
   ],
   "yoga": [
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "(2) Place the hands one on each side of the body, as high up under the armpits as convenient, the thumbs reaching toward the back, the palms on the side of the chest and fingers to the front over the breast. (3) Inhale a Complete Breath. (4) Retain the air for a short time. (5) Then gently squeeze the sides, at the same time slowly exhaling. (6) Practice the Cleansing Breath. Use moderation in this exercise and do no",
+      "score": 0.7101515280712105,
+      "chunkIndex": 225,
+      "lineStart": 4537,
+      "lineEnd": 4584,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "This form of breathing is known to the Western world as Cavicular Breathing, or Collarbone Breath- ing. One breathing in this way elevates the ribs and raises the collarbone and shoulders, at the same time 106 HATHA YOGA. drawing in the abdomen and pushing its contents up against the diaphragm, which in turn is raised. The upper part of the chest and lungs, which is the smallest, is used, and consequently but a minim",
+      "score": 0.6969251011502908,
+      "chunkIndex": 193,
+      "lineStart": 3804,
+      "lineEnd": 3831,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "science_of_breath_ramacharaka_1905",
+      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "quote": "(2) Place the hands one on each side of the body, as high up under the armpits as convenient, the thumbs reaching toward the back, the palms on the side of the chest and the fingers to the front over the breast. (3) Inhale a Complete Breath. (4) Retain the air for a short time. (5) Then gently squeeze the sides, at the same time slowly exhaling. (6) Practice the cleansing breath. Use moderation in this exercise and d",
+      "score": 0.6789921250550243,
+      "chunkIndex": 90,
+      "lineStart": 2037,
+      "lineEnd": 2081,
+      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "This exercise is very bracing and stimulating to the whole body, and is a well-known Yogi practice. Many of the air cells of the lungs become inactive by reason of incomplete breathing, and often become almost atrophied. One who has practiced imperfect breathing for years will find it not so easy to stimulate all these ill-used air cells into activity all at once by the Com- plete Breath, but this exercise will do mu",
+      "score": 0.6587053631423004,
+      "chunkIndex": 224,
+      "lineStart": 4509,
+      "lineEnd": 4535,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "(i) Extend the arms straight out from the shoul- der, sideways, with opened hands; (2) With the arms so extended, swing the hands around in circles, (not too wide) keeping the arms back as far as possible, and not allowing the hands to pass in front of the line of the breast while making the circles. Continue making the circles until say twelve are made. It improves this exercise to inhale a full breath (according to",
+      "score": 0.6537797658187217,
+      "chunkIndex": 365,
+      "lineStart": 7236,
+      "lineEnd": 7249,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "kind": "yoga"
+    },
     {
       "sourceId": "raja_yoga_vivekananda_1896",
       "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
       "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
       "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
-      "score": 0.6570873995258029,
+      "score": 0.63790186034995,
       "chunkIndex": 242,
       "lineStart": 8012,
       "lineEnd": 8055,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+      "score": 0.631932789507408,
+      "chunkIndex": 81,
+      "lineStart": 2541,
+      "lineEnd": 2569,
       "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
       "kind": "yoga"
     },
@@ -118,7 +154,7 @@
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
       "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
-      "score": 0.6476368160533309,
+      "score": 0.6284627247523509,
       "chunkIndex": 410,
       "lineStart": 10770,
       "lineEnd": 10785,
@@ -129,20 +165,8 @@
       "sourceId": "serpent_power_avalon_1919",
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
-      "quote": "The hearing of the NMa sounds is included under Pratyahara, and under Dharana the rousing of Kundali, As Japa, or recitation of Mantra, is the chief element in Mantrayoga, and Pranayama in the ordinary Hathayoga, so Dharana is, with the last as a preliminary, the most impoi’tant part of Layayoga. It is to be observed, how- ever, that Pranayama is only a preliminary method to secure mastery of the breath. It is the lo",
-      "score": 0.6167755120705443,
-      "chunkIndex": 427,
-      "lineStart": 11225,
-      "lineEnd": 11248,
-      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "serpent_power_avalon_1919",
-      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
-      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
       "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
-      "score": 0.6160187198810261,
+      "score": 0.627448664487831,
       "chunkIndex": 408,
       "lineStart": 10722,
       "lineEnd": 10745,
@@ -150,28 +174,156 @@
       "kind": "yoga"
     },
     {
-      "sourceId": "hatha_yoga_ramacharaka_1904",
-      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
-      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "quote": "possible, with shoulders slightly thrown back and hands resting easily on the lap. In this position the weight of the body is largely supported by the ribs and the position may be easily maintained. The Yogi has found that one cannot get the best effect of rhythmic breathing with the chest drawn in and the abdomen protruding. (2) Inhale slowly a Complete Breath, counting six pulse units. (3) Retain, counting three pu",
-      "score": 0.6098290651916741,
-      "chunkIndex": 302,
-      "lineStart": 5998,
-      "lineEnd": 6028,
-      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "science_of_breath_ramacharaka_1905",
-      "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
-      "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
-      "quote": "Yoga is divided into several branches, ranging from that which teaches the control of the body, to that which teaches the attainment of the highest spiritual develop- ment In the work we will not go into the higher phases of the subject, except when the “Science of Breath” touches upon the same. The “Science of Breath” touches Yoga at many points, and although chiefly concerned with the development and control of the",
-      "score": 0.6076518860761874,
-      "chunkIndex": 4,
-      "lineStart": 214,
-      "lineEnd": 223,
-      "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+      "score": 0.6097333446164103,
+      "chunkIndex": 33,
+      "lineStart": 1066,
+      "lineEnd": 1095,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
       "kind": "yoga"
     }
-  ]
+  ],
+  "practices": {
+    "asana": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "(2) Place the hands one on each side of the body, as high up under the armpits as convenient, the thumbs reaching toward the back, the palms on the side of the chest and fingers to the front over the breast. (3) Inhale a Complete Breath. (4) Retain the air for a short time. (5) Then gently squeeze the sides, at the same time slowly exhaling. (6) Practice the Cleansing Breath. Use moderation in this exercise and do no",
+        "score": 0.7101515280712105,
+        "chunkIndex": 225,
+        "lineStart": 4537,
+        "lineEnd": 4584,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "This form of breathing is known to the Western world as Cavicular Breathing, or Collarbone Breath- ing. One breathing in this way elevates the ribs and raises the collarbone and shoulders, at the same time 106 HATHA YOGA. drawing in the abdomen and pushing its contents up against the diaphragm, which in turn is raised. The upper part of the chest and lungs, which is the smallest, is used, and consequently but a minim",
+        "score": 0.6969251011502908,
+        "chunkIndex": 193,
+        "lineStart": 3804,
+        "lineEnd": 3831,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "science_of_breath_ramacharaka_1905",
+        "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+        "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "quote": "(2) Place the hands one on each side of the body, as high up under the armpits as convenient, the thumbs reaching toward the back, the palms on the side of the chest and the fingers to the front over the breast. (3) Inhale a Complete Breath. (4) Retain the air for a short time. (5) Then gently squeeze the sides, at the same time slowly exhaling. (6) Practice the cleansing breath. Use moderation in this exercise and d",
+        "score": 0.6789921250550243,
+        "chunkIndex": 90,
+        "lineStart": 2037,
+        "lineEnd": 2081,
+        "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "This exercise is very bracing and stimulating to the whole body, and is a well-known Yogi practice. Many of the air cells of the lungs become inactive by reason of incomplete breathing, and often become almost atrophied. One who has practiced imperfect breathing for years will find it not so easy to stimulate all these ill-used air cells into activity all at once by the Com- plete Breath, but this exercise will do mu",
+        "score": 0.6587053631423004,
+        "chunkIndex": 224,
+        "lineStart": 4509,
+        "lineEnd": 4535,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "(i) Extend the arms straight out from the shoul- der, sideways, with opened hands; (2) With the arms so extended, swing the hands around in circles, (not too wide) keeping the arms back as far as possible, and not allowing the hands to pass in front of the line of the breast while making the circles. Continue making the circles until say twelve are made. It improves this exercise to inhale a full breath (according to",
+        "score": 0.6537797658187217,
+        "chunkIndex": 365,
+        "lineStart": 7236,
+        "lineEnd": 7249,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ],
+    "pranayama": [
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
+        "score": 0.63790186034995,
+        "chunkIndex": 242,
+        "lineStart": 8012,
+        "lineEnd": 8055,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+        "score": 0.631932789507408,
+        "chunkIndex": 81,
+        "lineStart": 2541,
+        "lineEnd": 2569,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+        "score": 0.6284627247523509,
+        "chunkIndex": 410,
+        "lineStart": 10770,
+        "lineEnd": 10785,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+        "score": 0.627448664487831,
+        "chunkIndex": 408,
+        "lineStart": 10722,
+        "lineEnd": 10745,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+        "score": 0.6097333446164103,
+        "chunkIndex": 33,
+        "lineStart": 1066,
+        "lineEnd": 1095,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      }
+    ],
+    "exercise": [
+      {
+        "sourceId": "science_of_breath_ramacharaka_1905",
+        "sourceTitle": "The Hindu-Yogi Science of Breath (Ramacharaka, 1905)",
+        "url": "local:data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "quote": "In the practice of the Complete Breath, during inhala- tion, the diaphragm contracts and exerts a gentle pressnre SCIENCE Op B RE ATE. ‘6\\i upon the lirer, stomach and other organs, which in con* nection with the rhythm of the lungs acts as a gentle mas- sage of these organs and stimulates their actions, and encourages normal functioning. Each inhalation aids in this internal exercise, and assists in causing a normal",
+        "score": 0.5531169526610263,
+        "chunkIndex": 77,
+        "lineStart": 1719,
+        "lineEnd": 1735,
+        "localPath": "data/ayurveda-books/science_of_breath_ramacharaka_1905.txt",
+        "kind": "yoga"
+      }
+    ]
+  }
 }

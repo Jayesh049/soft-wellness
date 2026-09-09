@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body Map — male aur female ke alag mappings (2 August 2026)</title>
+<style>
+  @page { margin: 15mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  h3 { font-size: 13px; color: #2f5233; margin: 13px 0 5px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0f0; border-color: #eccccc; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a3423c; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+  figure { margin: 10px 0 14px; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #d5e8e0; border-radius: 6px; display: block; }
+  figcaption { font-size: 10px; color: #6a7a70; margin-top: 4px; font-style: italic; }
+  .pair { display: flex; gap: 10px; }
+  .pair figure { flex: 1; margin: 10px 0; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Body Map — male aur female ke mappings alag kiye</h1>
+<p class="sub">2 August 2026 · <code>/report/results/bodymap</code> · Body Map data + cinema component + anchor tooling. <code>organPanels.ts</code>, <code>buildOrganReport.ts</code>, backend API aur baaki flows chhue nahi gaye.</p>
+
+<h2>1. Problem kya thi</h2>
+<div class="box bad">
+Markers, spotlight aur labels — teeno artwork se match nahi kar rahe the. Sabse bura female par: <b>liver ka dot jaangh me</b>, <b>reproductive ghutno par</b>, aur <b>muscles poori tarah body ke bahar</b> kaali jagah me.
+</div>
+
+<h3>Asli wajah: artwork phir badla, anchors nahi</h3>
+<p>
+Cinema view ab <code>cinemaLayerSrc(gender, layer)</code> render karta hai
+(<code>BodyMapCinema.tsx:154</code>) — yaani <code>public/body-map/ui/</code> ke <b>chhe layer plates</b>.
+Wo <code>cinema/male-body.png</code> ab render hi nahi hota, jispar 1 August ko saare anchors nikale gaye the.
+</p>
+<p>Maine chhe plates ka drawn-figure bounding box naapa (<code>--bbox</code>):</p>
+
+<table>
+<tr><th>plate</th><th>x span (px)</th><th>y span (px)</th><th>figure</th></tr>
+<tr><td><code>male-layer-organs</code></td><td>36 – 980</td><td>36 – 1532</td><td>sar se <b>mid-thigh crop</b>, poori width bharta hai</td></tr>
+<tr><td><code>male-layer-urinary</code></td><td>36 – 980</td><td>36 – 1532</td><td>bilkul same framing</td></tr>
+<tr><td><code>male-layer-reproductive</code></td><td>32 – 984</td><td>36 – 1532</td><td>bilkul same framing</td></tr>
+<tr><td><code>female-layer-organs</code></td><td>228 – 784</td><td>20 – 1480</td><td><b>sar se pair tak</b>, patla aur beech me</td></tr>
+<tr><td><code>female-layer-urinary</code></td><td>220 – 788</td><td>24 – 1480</td><td>same framing</td></tr>
+<tr><td><code>female-layer-reproductive</code></td><td>216 – 788</td><td>24 – 1480</td><td>same framing</td></tr>
+</table>
+
+<div class="box warn">
+<b>Key baat:</b> har gender ke teeno plates aapas me <b>pixel-perfect registered</b> hain — par male aur female <b>do bilkul alag coordinate space</b> hain. Male thigh-crop hai jo poori frame width bharta hai; female full-body hai jo sirf beech ke ~55% me hai.<br><br>
+<code>organsForGender()</code> dono ko <b>ek hi</b> <code>ax/ay/regions</code> de raha tha. Isliye female par sab kuch ~1.7× neeche aur bahut zyada chauda tha.
+</div>
+
+<h3>Do aur bugs (aapke kehne par isi pass me fix kiye)</h3>
+<div class="box bad">
+<b>a) Labels bure tarah overlap.</b> <code>MIN_PIN_PX = 30</code> tab set hua tha jab callout ek line ke pin the. Ab wo teen-line cards hain (~55px), to 30px ka "gap" overlap guarantee karta tha. Upar se <code>CINEMA_DEFAULT_EXPANDED</code> 4–5 systems khol deta tha → ek column me ~35 rows.<br>
+<b>b) Torso par bekaar dots.</b> ~15 part pins aise cheezon par the jo kisi plate par draw hi nahi hain.
+</div>
+
+<h2>2. Fix — content alag, geometry per-gender</h2>
+<p>
+<code>body-map-data.ts</code> ko do hisso me toda. Jo cheez figure par depend nahi karti
+(label, sub, side, overview, keywords, factors, part ke naam) wo <b>ek hi</b> jagah rahi —
+<code>ORGAN_CONTENT</code>. Sirf coordinates do tables me gaye:
+</p>
+<span class="cmd">const MALE_GEOMETRY:   Record&lt;Exclude&lt;BodyMapSlug,"breasts"&gt;, OrganGeometry&gt; = { ... }</span>
+<span class="cmd">const FEMALE_GEOMETRY: Record&lt;BodyMapSlug, OrganGeometry&gt;                    = { ... }</span>
+<p>
+<code>organsForGender(gender)</code> dono ko merge karta hai aur <code>glow</code> dobara derive karta hai.
+Copy-paste nahi hua — prose ek hi jagah hai, sirf numbers do baar.
+<code>Record&lt;BodyMapSlug, …&gt;</code> hone ki wajah se koi organ chhoot jaye to <b>TypeScript hi rok dega</b>.
+</p>
+
+<h3>Har organ us plate par derive hua jispar wo actually dikhta hai</h3>
+<table>
+<tr><th>organs</th><th>plate</th></tr>
+<tr><td>kidney + left/right/bladder/ureters/adrenals</td><td><code>{gender}-layer-urinary</code></td></tr>
+<tr><td>reproductive + uske parts, breasts</td><td><code>{gender}-layer-reproductive</code></td></tr>
+<tr><td>baaki sab</td><td><code>{gender}-layer-organs</code></td></tr>
+</table>
+<p>
+Ye isliye safe hai kyunki har gender ke teeno plates registered hain — aur
+<code>cinemaLayerForSelection()</code> already selection par plate switch kar deta hai
+(kidney → urinary, reproductive → reproductive).
+</p>
+
+<h3>Jo parts artwork me draw nahi hain</h3>
+<p>Aapne kaha tha "body dot rakho, sahi jagah par" — to wahi kiya, anatomically sahi jagah par, aur data file me wajah likh di:</p>
+<ul>
+<li><b>Thymus</b> → upper sternum ke peeche · <b>Lymph nodes</b> → axillary chain · <b>Pituitary</b> → skull base, midline</li>
+<li><b>Adrenals / cortisol axis</b> → har kidney ke superior pole par (urinary plate se padha)</li>
+<li><b>RBC / WBC / Platelets / Plasma</b> → inki koi anatomical jagah hoti hi nahi. Heart ke upar great vessels ke aas-paas faila diye — wahi ek jagah hai jahan artwork circulation draw karta hai — aur itna door ki chaaro dot kabhi ek doosre par na chadhein.</li>
+<li><b>Male penis / testes / scrotum</b> → plan me pelvic floor par fake karne wale the, par kaam ke beech <code>male-layer-reproductive.png</code> 11:20 par update ho gaya aur ab ye teeno <b>actually draw hain</b>. To inhe asli art par anchor kiya, fake jagah par nahi.</li>
+<li><b>Male knees</b> → crop mid-thigh par khatam hota hai, to sabse neeche wali thigh par anchor kiye. Female par asli ghutne visible hain, wahi use kiye.</li>
+</ul>
+
+<div class="pagebreak"></div>
+<h2>3. Anchor tooling — ab gender aur plate dono leta hai</h2>
+<p><code>scripts/body-map/derive-anchors.py</code> pehle <code>cinema/male-body.png</code> par hardcoded tha. Ab:</p>
+<span class="cmd">python scripts/body-map/derive-anchors.py --gender female --plate organs --grid</span>
+<span class="cmd">python scripts/body-map/derive-anchors.py --gender female --plate urinary --verify</span>
+<span class="cmd">python scripts/body-map/derive-anchors.py --gender male --bbox</span>
+<ul>
+<li><code>--gender</code> + <code>--plate</code> — chheo plates me se koi bhi</li>
+<li><code>--bbox</code> — drawn figure ka bounding box, wahi jisse upar wali table bani</li>
+<li><code>--verify</code> ab <b>parts bhi</b> draw karta hai, alag rang me (neela = part, sona = organ)</li>
+<li>Purana regex parser 19 me se sirf 11 organ pakad raha tha — single-line entries chhoot jaate the. Ab brace-matching parser hai, 19/20 + 32/36 parts sahi padhta hai.</li>
+</ul>
+
+<figure>
+  <img src="assets/female-organs-anchors.png" alt="Female organs plate with every anchor and region drawn">
+  <figcaption>Female organs plate, <code>--verify</code> ke baad. Sona = organ anchor, neela = part, hara = spotlight region. Brain, thyroid, lungs, liver, gallbladder (chhota hara dot), stomach, spleen, pancreas, intestines, ghutne — sab apni jagah par.</figcaption>
+</figure>
+
+<h2>4. Labels ka overlap — asli wajah ek hi pitch thi</h2>
+<div class="box bad">
+Purana <code>layoutPins()</code> maanta tha ki har row ki height <b>same</b> hai. Par system card teen line ka hai (~55px) aur part card ek line ka (~28px). Ek hi pitch se ya to lambe cards overlap karte hain, ya chhote cards jagah barbaad karte hain.
+</div>
+<p>Teen cheezein badli:</p>
+<ol>
+<li><b>Card ki asli height naapi jaati hai</b> — <code>measure()</code> ab sabse lambe system card aur sabse lambe part card dono ko <code>getBoundingClientRect()</code> se padhta hai. Koi hardcoded number nahi, isliye har breakpoint par sahi.</li>
+<li><b>Naya <code>layoutRows()</code></b> — pixel me, variable height ke saath order-preserving de-overlap. Aur agar rows sach me fit nahi hote, to <b>column body se lamba ho jaata hai</b> — leader lines ka kaam hi yahi hai ki label apni row se hate to bhi sahi organ par point kare.</li>
+<li><b>Parts default me collapsed</b> (<code>CINEMA_DEFAULT_EXPANDED = []</code>), aur part card ki doosri line ("Part") hata di — wo baat chhota card aur dashed dot already keh dete hain.</li>
+</ol>
+<p>Saath me columns rebalance kiye (pehle 7 left / 12 right tha, ab 9–10 / 10) aur part hotspot 16px se 11px dashed kar diya, taaki female pelvis jaisi tang jagah me bhi dots alag-alag click ho sakein.</p>
+
+<div class="pair">
+  <figure>
+    <img src="assets/map-male-crop.png" alt="Male body map after the fix">
+    <figcaption>Male — 9 left / 10 right, koi overlap nahi, liver spotlight liver par.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/map-female-crop.png" alt="Female body map after the fix">
+    <figcaption>Female — 10 / 10, saare dots figure par, liver spotlight liver par.</figcaption>
+  </figure>
+</div>
+
+<figure>
+  <img src="assets/map-expanded2-crop.png" alt="Female map with the kidney system expanded">
+  <figcaption>Sabse mushkil case: Kidneys expanded → right column me 15 rows. Har card poora padha ja sakta hai; column figure se neeche tak badh jaata hai. Layer bhi khud <b>URINARY</b> par switch hua aur dono kidney apni asli jagah par jal rahe hain.</figcaption>
+</figure>
+
+<h2>5. Test — agli baar artwork badla to test fail hoga</h2>
+<p><code>tests/test-body-map.ts</code> pehle sirf male dekhta tha aur sirf us ek image ko jo ab render hi nahi hoti. Ab:</p>
+<ul>
+<li><b>Dono genders</b> par saare checks — <code>organsForGender("male" | "female")</code></li>
+<li><b>Chheo layer plates</b> exist karte hain aur 2:3 hain</li>
+<li><b>Silhouette box assertion</b> — har anchor (organ <i>aur</i> part) us gender ke drawn figure ke andar hona chahiye: male <code>x 12–385, y 14–599</code>, female <code>x 84–310, y 7–579</code>. <b>Yehi wo check hai jo is baar bug pakadta.</b></li>
+<li>Koi bhi system female par male ke coordinates reuse na kare</li>
+<li>Har <code>expandParts</code> id ke paas us figure ki geometry ho — warna part chup-chaap gayab ho jaata</li>
+<li>Sibling parts kam se kam 13 units door hon (dot ki apni width)</li>
+<li><code>layoutRows()</code> ke apne tests: overlap nahi, order preserved, aur jo rows already fit hote hain wo hilte nahi</li>
+</ul>
+<p>Pehle <b>807 checks</b> ke saath green, phir layout tests ke saath. <code>manifest.json</code> me <code>"aspect": "16:9"</code> galat tha — plates 2:3 hain — wo bhi theek kiya.</p>
+
+<h2>6. Verification</h2>
+<span class="cmd">python scripts/body-map/derive-anchors.py --gender {male,female} --plate {organs,urinary,reproductive} --verify</span>
+<span class="cmd">npx tsx tests/test-body-map.ts        →  all body map checks passed</span>
+<span class="cmd">npm run verify:flow                   →  11/12 stages passed, 1 warning</span>
+<span class="cmd">node scripts/body-map/shoot.mjs --organ kidney --sex F   (naya --sex flag)</span>
+<p>
+Ek hi warning hai — <b>Database reachable</b> — wo Neon ka quota block hai, is kaam se koi lena-dena nahi.
+390px par horizontal overflow zero hai (<code>--probe --width 390</code>).
+</p>
+
+<h2>7. Files</h2>
+<table>
+<tr><th>file</th><th>kya badla</th></tr>
+<tr><td><code>frontend/lib/body-map-data.ts</code></td><td>content vs <code>MALE_GEOMETRY</code>/<code>FEMALE_GEOMETRY</code> split; dono figures ke saare anchors, regions aur part coords naye sire se derive; naya <code>layoutRows()</code>; <code>CINEMA_DEFAULT_EXPANDED = []</code></td></tr>
+<tr><td><code>frontend/components/report/journal/BodyMapCinema.tsx</code></td><td>card height measure hoti hai; pixel-space variable-height layout; column body se lamba ho sakta hai; breasts ka auto-expand hataya</td></tr>
+<tr><td><code>frontend/styles/health-journal.css</code></td><td>part hotspot chhota + dashed; nested card ek line ka; column <code>align-self: start</code></td></tr>
+<tr><td><code>scripts/body-map/derive-anchors.py</code></td><td><code>--gender</code>, <code>--plate</code>, <code>--bbox</code>; brace-matching parser; parts render hote hain</td></tr>
+<tr><td><code>scripts/body-map/shoot.mjs</code> + <code>harness/seed.html</code></td><td><code>--sex M|F</code> — female figure ka screenshot lene ka koi tareeka tha hi nahi</td></tr>
+<tr><td><code>tests/test-body-map.ts</code></td><td>dono genders, chheo plates, silhouette boxes, part coverage, <code>layoutRows</code></td></tr>
+<tr><td><code>frontend/public/body-map/manifest.json</code></td><td><code>aspect</code> → <code>2:3</code></td></tr>
+</table>
+
+<h2>8. Dhyaan dene wali baat</h2>
+<div class="box warn">
+Kaam ke beech me <code>male-layer-reproductive.png</code> <b>11:20 par badla</b> (aapki taraf se). Maine jo shipped tha usi par derive kiya — aur naya version behtar tha, kyunki usme penis/testes/scrotum actually draw hain.<br><br>
+<b>Aage ke liye:</b> agar koi bhi plate dobara badle, to us gender ke liye <code>--grid</code> se anchors dobara nikalne padenge. Naya silhouette-box test framing badalne par <b>zor se fail</b> karega — par wo ye nahi pakad sakta ki "body par to hai, magar galat organ par". Uske liye <code>--verify</code> render dekhna hi padega.
+</div>
+
+</body>
+</html>

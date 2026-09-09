@@ -3,8 +3,20 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api-base";
 
+type DomainRow = {
+  domain: string;
+  extractionPct: string;
+  flagsPct: string;
+  mappingPct: string | null;
+};
+
 type BaselinesResponse = {
   summary?: string;
+  detail?: {
+    domains?: DomainRow[];
+    headerSexPct?: string | null;
+    gatePass?: boolean | null;
+  };
   baselines?: {
     generatedAt?: string;
     corpusMeta?: { count?: number; holdoutFrac?: number };

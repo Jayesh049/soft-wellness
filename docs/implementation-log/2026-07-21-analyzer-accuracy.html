@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report analyzer accuracy fix (21 July 2026)</title>
+<style>
+  @page { margin: 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 22px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 16px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 22px 0 8px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .ok { color: #2f6b4f; font-weight: bold; } .bad { color: #b23f3b; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Report analyzer accuracy — sahi value ↔ marker ↔ range</h1>
+<p class="sub">21 July 2026 · Normal markers galti se "Low/High" dikh rahe the — root cause fix + Normal ka alag section.</p>
+
+<h2>1. Bug — jo normal tha wo galat dikh raha tha</h2>
+<table>
+  <tr><th>UI me dikh raha tha (galat)</th><th>Asli (sahi)</th></tr>
+  <tr><td class="bad">Total Bilirubin = 0.23, range 0.3–1.2, <b>Low</b></td><td class="ok">0.23 to <b>Direct</b> Bilirubin hai; real Total = 0.86 = Normal</td></tr>
+  <tr><td class="bad">ALT (SGPT) = "1.1 Ratio", 10–49, <b>Low</b></td><td class="ok">1.10 to <b>SGOT/SGPT ratio</b> hai; real ALT = 21 U/L = Normal</td></tr>
+  <tr><td class="ok">Albumin 4.84 (3.2–4.8) High</td><td class="ok">Sahi tha ✓</td></tr>
+</table>
+
+<h2>2. Root cause (parser)</h2>
+<ul>
+  <li><b>Alias substring bug:</b> alias "sgpt" (element ALT) "SGOT/SGPT" ke andar match ho jaata tha → ratio value ALT se chipak jaata tha.</li>
+  <li><b>Hyphen not normalized:</b> bare alias "bilirubin" "Bilirubin-Direct"/"-Indirect" sabse match → teeno Total par collapse.</li>
+  <li><b>Unit-aware nahi:</b> "Ratio" value U/L marker ke liye reject nahi hoti thi.</li>
+  <li><b>Dedup nahi:</b> ek element ke 2 rows dono UI me aate the; galat "Low" pehle sort hota tha.</li>
+  <li><b>Trained lexicon me galat mappings baked the:</b> <code>bilirubin-direct→bilirubin</code>, <code>sgot/sgpt→alt</code> (score 1000 se override).</li>
+</ul>
+
+<h2>3. Fix (general — sirf 2 markers ka hack nahi)</h2>
+<ul>
+  <li><b>normalizeToken</b> — name + alias index dono me <code>/</code> aur <code>-</code> ko space (Bilirubin-Direct → "bilirubin direct" → sahi element).</li>
+  <li><b>Ratio-reject</b> — "Ratio" unit / "A/B" naam wale derived values kisi concentration marker se nahi judege (SGOT/SGPT, A/G, BUN/Creatinine drop).</li>
+  <li><b>Element-level dedup</b> — ek elementKey par ek hi row (highest-score / unit-match), tie par document-order.</li>
+  <li><b>Lexicon guard + correction</b> — ratio-guard lexicon par bhi; galat JSON entries theek ki (bilirubin direct/indirect → sahi, sgot/sgpt entries hataye).</li>
+</ul>
+
+<h2>4. Normal ka alag section</h2>
+<div class="box">
+Nutrition tab me ab <b>disturbed markers sirf genuinely abnormal</b> dikhते hain. Neeche ek alag collapsible <b>"✓ Normal markers — no action needed (N)"</b> section — har normal marker: naam · value · report range · Normal. Bilkul alag, mix nahi.
+</div>
+
+<h2>5. Verify (bina server) — sab pass</h2>
+<table>
+  <tr><td>SGOT/SGPT (Ratio) → koi element nahi (dropped)</td><td class="ok">✓</td></tr>
+  <tr><td>ALT (SGPT) 21 → alt Normal (1.1 ratio nahi)</td><td class="ok">✓</td></tr>
+  <tr><td>Total Bilirubin 0.86 → Normal; Direct 0.23 → apna element</td><td class="ok">✓</td></tr>
+  <tr><td>Albumin 4.84 → High (sahi)</td><td class="ok">✓</td></tr>
+  <tr><td>Koi duplicate elementKey nahi</td><td class="ok">✓</td></tr>
+  <tr><td>Normal section separation (SSR probe)</td><td class="ok">✓</td></tr>
+  <tr><td>lab-matching (18), nutrition, reference-range tests + tsc</td><td class="ok">✓ pass/clean</td></tr>
+</table>
+
+<h2>6. Files</h2>
+<ul>
+  <li><code>src/report/matchLabRowToElement.ts</code> — normalizeToken, ratio-reject, lexicon guard</li>
+  <li><code>src/report/organPanels.ts</code> — alias index same normalization</li>
+  <li><code>src/report/buildLabCatalog.ts</code> — element-level dedup</li>
+  <li><code>data/report/report-lexicon.json</code> — galat entries corrected</li>
+  <li><code>frontend/.../NutritionView.tsx</code> + <code>HealthJournalResults.tsx</code> — Normal section</li>
+  <li><code>tests/test-lab-matching.ts</code> (new) — accuracy asserts</li>
+</ul>
+
+<p class="sub" style="margin-top:18px">Generated by Claude Code · docs/implementation-log/</p>
+</body>
+</html>

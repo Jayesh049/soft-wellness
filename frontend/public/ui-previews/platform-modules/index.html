@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soft Wellness — Platform UI options (pick 1–5)</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --ink: #24352d;
+      --muted: #6a7a70;
+      --card: #fff;
+      --line: #d8e2da;
+      --forest: #3c5948;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 28px 20px 64px;
+      line-height: 1.45;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; font-weight: 650; }
+    .lead { margin: 0 0 28px; color: var(--muted); max-width: 62ch; }
+    .grid {
+      display: grid;
+      gap: 28px;
+      max-width: 1200px;
+    }
+    figure {
+      margin: 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(36, 53, 45, 0.06);
+    }
+    figcaption {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    figcaption strong {
+      display: block;
+      font-size: 16px;
+      color: var(--forest);
+      margin-bottom: 4px;
+    }
+    figcaption span { color: var(--muted); font-size: 13px; }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #e8ebe6;
+    }
+    a.open {
+      color: var(--forest);
+      font-weight: 600;
+      text-decoration: none;
+      margin-left: 8px;
+    }
+    a.open:hover { text-decoration: underline; }
+    .note {
+      margin-top: 32px;
+      padding: 16px 18px;
+      background: #fff8e8;
+      border: 1px solid #e8dcc0;
+      border-radius: 12px;
+      max-width: 720px;
+      font-size: 14px;
+    }
+    .note strong { color: #7a5c20; }
+  </style>
+</head>
+<body>
+  <h1>Soft Wellness — pick UI style 1–5 per section</h1>
+  <p class="lead">
+    Each image shows 5 layout options (numbered 1–5 left to right).
+    Reply with your picks, e.g. <em>Reminders 2, Appointments 1, Health Records 2, Care Team 1, Billing 1, Dashboard 3</em>.
+  </p>
+
+  <div class="grid">
+    <figure id="reminders">
+      <figcaption>
+        <strong>Reminders — options 1 to 5</strong>
+        <span>
+          1 Inbox Studio · 2 Today Stack · 3 Calendar Tiles · 4 Focus Card · 5 Kanban Care
+          <a class="open" href="./reminders-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./reminders-ui-options.png" alt="Reminders UI options 1 through 5" />
+    </figure>
+
+    <figure id="appointments">
+      <figcaption>
+        <strong>Appointments — options 1 to 5</strong>
+        <span>
+          1 Timeline Leaf · 2 Calendar Split · 3 Next Visit Hero · 4 Tabbed Hub · 5 Card Carousel
+          <a class="open" href="./appointments-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./appointments-ui-options.png" alt="Appointments UI options 1 through 5" />
+    </figure>
+
+    <figure id="records">
+      <figcaption>
+        <strong>Health Records — options 1 to 5</strong>
+        <span>
+          1 Single Hub · 2 File Grid · 3 Folder Tree · 4 Upload First · 5 Journey Timeline
+          <a class="open" href="./health-records-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./health-records-ui-options.png" alt="Health Records UI options 1 through 5" />
+    </figure>
+
+    <figure id="careteam">
+      <figcaption>
+        <strong>Care Team — options 1 to 5</strong>
+        <span>
+          1 Split Profile · 2 Card Grid · 3 Compact List · 4 Featured Doctor · 5 Map + List
+          <a class="open" href="./care-team-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./care-team-ui-options.png" alt="Care Team UI options 1 through 5" />
+    </figure>
+
+    <figure id="billing">
+      <figcaption>
+        <strong>Billing — options 1 to 5</strong>
+        <span>
+          1 Statement Studio · 2 Invoice List · 3 Stats Dashboard · 4 Receipt Cards · 5 Ledger
+          <a class="open" href="./billing-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./billing-ui-options.png" alt="Billing UI options 1 through 5" />
+    </figure>
+
+    <figure id="dashboard">
+      <figcaption>
+        <strong>Dashboard — options 1 to 5</strong>
+        <span>
+          1 Soft Home · 2 Hero Visit · 3 Widget Grid · 4 Activity Feed · 5 Calm Focus
+          <a class="open" href="./dashboard-ui-options.png" target="_blank">Open PNG</a>
+        </span>
+      </figcaption>
+      <img src="./dashboard-ui-options.png" alt="Dashboard UI options 1 through 5" />
+    </figure>
+  </div>
+
+  <div class="note">
+    <strong>How to reply:</strong> Tell me your number for each section and I will implement that UI.
+  </div>
+</body>
+</html>

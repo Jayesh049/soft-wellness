@@ -3,10 +3,11 @@
 /**
  * Reference-ranges library — the trained "correct measurement" for every lab
  * element, its graded bands, and the source it was trained from. This is the
- * cross-check surface: "yeh range kaha se aaya".
+ * cross-check surface: where each range comes from.
  */
 import { useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 type Band = { min?: number; max?: number; label: string; status: string };
 type Source = { org: string; guideline?: string; year?: number; url?: string };
@@ -67,9 +68,9 @@ export function ReferenceRangesView() {
   return (
     <section className="hj-view">
       <p className="hj-view-lead">
-        Har element ki <strong>correct measurement</strong> (reference range), uske graded bands, aur{" "}
-        <strong>kaha se reference liya</strong> — sab yahan cross-check karo. Report analyze karte waqt yahi
-        trained ranges verdict decide karte hain.
+        Every element’s <strong>correct measurement</strong> (reference range), its graded bands, and{" "}
+        <strong>where the reference came from</strong> — cross-check it all here. These trained ranges
+        drive the verdict when a report is analyzed.
       </p>
 
       <input
@@ -81,9 +82,9 @@ export function ReferenceRangesView() {
       />
 
       {elements === null ? (
-        <p className="hj-empty">Loading reference library…</p>
+        <HjModuleLoader label="Loading reference library…" />
       ) : elements.length === 0 ? (
-        <p className="hj-empty">Backend chalu hone par library dikhegi.</p>
+        <p className="hj-empty">The library needs the backend running to appear.</p>
       ) : (
         <>
           <div className="hj-res-progress">

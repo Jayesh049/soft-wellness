@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="shavasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="40" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="18" cy="70" rx="7" ry="7" fill="#5b7052"/>
+    <path d="M24 70h52c2 0 4 2 4 5s-2 5-4 5H24c-2 0-4-2-4-5s2-5 4-5z" fill="#5b7052"/>
+    <path d="M30 80v8h8v-8M62 80v8h8v-8" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="260.0" x2="260.0" y2="329.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="260.0" cy="329.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="260.0" cy="329.2" r="2" fill="#5b7052"/>
+    <text x="140.8" y="260.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Head heavy, neck long</tspan></text>
+    <line x1="495.2" y1="228.8" x2="364.0" y2="329.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="364.0" cy="329.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="364.0" cy="329.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="228.8" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Arms rest away from</tspan><tspan x="499.2" dy="1.15em">the body</tspan></text>
+    <line x1="495.2" y1="312.0" x2="368.0" y2="358.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="368.0" cy="358.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="368.0" cy="358.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="312.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Palms soft, fingers</tspan><tspan x="499.2" dy="1.15em">curl</tspan></text>
+    <line x1="144.8" y1="395.2" x2="320.0" y2="372.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="372.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="395.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Legs heavy, feet fall</tspan><tspan x="140.8" dy="1.15em">open</tspan></text>
+    <line x1="144.8" y1="176.8" x2="264.0" y2="322.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="264.0" cy="322.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="264.0" cy="322.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="176.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Jaw and brow release</tspan></text>
+    <line x1="495.2" y1="426.4" x2="320.0" y2="343.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="343.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="343.6" r="2" fill="#5b7052"/>
+    <text x="499.2" y="426.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Breath soft and</tspan><tspan x="499.2" dy="1.15em">natural</tspan></text>
+</svg>

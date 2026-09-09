@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { listEntries, isJournalSynced, type JournalEntry } from "../../../lib/journal-store";
 import { formatCardDate } from "./shared";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 export function JournalView({ currentAnalyzedAt }: { currentAnalyzedAt: number }) {
   const [entries, setEntries] = useState<JournalEntry[] | null>(null);
@@ -28,7 +29,7 @@ export function JournalView({ currentAnalyzedAt }: { currentAnalyzedAt: number }
       </p>
 
       {entries === null ? (
-        <p className="hj-empty">Opening your journal…</p>
+        <HjModuleLoader label="Opening your journal…" />
       ) : entries.length === 0 ? (
         <p className="hj-empty">No saved reports yet — this one will appear after it saves.</p>
       ) : (

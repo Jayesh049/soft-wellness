@@ -94,39 +94,38 @@ function predictionFromScore(
 }
 
 async function callFlaskSidecar(imageBase64: string): Promise<Prediction | null> {
-  const baseUrl = process.env.DISEASE_ML_URL?.trim().replace(/\/$/, "");
+  const baseUrl = (process.env.IMAGING_ML_URL || "").trim().replace(/\/$/, "");
   if (!baseUrl) return null;
 
   try {
-    const res = await fetch(`${baseUrl}/v1/diseases/pneumonia/predict`, {
+    const secret = process.env.IMAGING_ML_SECRET || process.env.DISEASE_ML_SECRET || "";
+    const res = await fetch(`${baseUrl}/v1/imaging/pneumonia/predict`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(secret ? { "X-Disease-ML-Secret": secret } : {}),
+      },
       body: JSON.stringify({ imageBase64 }),
-      signal: AbortSignal.timeout(8_000)
+      signal: AbortSignal.timeout(12_000)
     });
     if (!res.ok) return null;
 
     const data = (await res.json()) as {
-      score?: number;
-      classification?: string;
-      confidence?: number;
-      rationale?: string;
+      positiveProbability?: number;
+      predictedClass?: number;
+      mode?: string;
     };
 
-    const score = data.score ?? 0.5;
-    const positive =
-      data.classification?.toLowerCase().includes("pneumonia") ?? score >= 0.5;
-
-    return predictionFromScore(positive ? score : 1 - score, {
-      provider: "flask_sidecar",
+    const score = data.positiveProbability ?? 0.5;
+    return predictionFromScore(score, {
+      provider: "imaging_ml",
       isStub: false,
       rationale:
-        data.rationale ??
-        `Flask sidecar prediction (DISEASE_ML_URL). Score: ${score.toFixed(3)}.`,
-      extraSignals: [{ label: "Flask sidecar", value: baseUrl }]
+        `Imaging sidecar prediction (IMAGING_ML_URL, ${data.mode ?? "unknown"}). Score: ${score.toFixed(3)}.`,
+      extraSignals: [{ label: "Imaging sidecar", value: baseUrl }]
     });
   } catch (e) {
-    console.error("[pneumoniaHF] Flask sidecar failed:", e);
+    console.error("[pneumoniaHF] imaging sidecar failed:", e);
     return null;
   }
 }

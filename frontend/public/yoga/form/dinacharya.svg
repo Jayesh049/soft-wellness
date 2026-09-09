@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="dinacharya form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <circle cx="50" cy="60" r="36" fill="none" stroke="#5b7052" stroke-width="6" opacity="0.35"/>
+    <circle cx="50" cy="60" r="36" fill="none" stroke="#5b7052" stroke-width="6" stroke-dasharray="40 180" stroke-linecap="round" transform="rotate(-90 50 60)"/>
+    <ellipse cx="50" cy="48" rx="6" ry="7" fill="#5b7052"/>
+    <path d="M44 55c0 0 2 3 6 3s6-3 6-3v16c0 1-2 3-6 3s-6-2-6-3V55z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="104.0" x2="320.0" y2="235.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="235.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="235.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="104.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Rise with a steady</tspan><tspan x="140.8" dy="1.15em">morning rhythm</tspan></text>
+    <line x1="495.2" y1="156.0" x2="330.0" y2="257.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="330.0" cy="257.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="330.0" cy="257.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="156.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Tongue scrape, rinse,</tspan><tspan x="499.2" dy="1.15em">hydrate</tspan></text>
+    <line x1="144.8" y1="260.0" x2="320.0" y2="293.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="293.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="293.2" r="2" fill="#5b7052"/>
+    <text x="140.8" y="260.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Move the body before</tspan><tspan x="140.8" dy="1.15em">screens</tspan></text>
+    <line x1="495.2" y1="301.6" x2="330.0" y2="307.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="330.0" cy="307.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="330.0" cy="307.6" r="2" fill="#5b7052"/>
+    <text x="499.2" y="301.6" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Eat at regular times</tspan></text>
+    <line x1="144.8" y1="395.2" x2="316.0" y2="343.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="343.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="343.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="395.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Wind down before late</tspan><tspan x="140.8" dy="1.15em">night</tspan></text>
+    <line x1="495.2" y1="426.4" x2="330.0" y2="379.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="330.0" cy="379.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="330.0" cy="379.6" r="2" fill="#5b7052"/>
+    <text x="499.2" y="426.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Sleep on a consistent</tspan><tspan x="499.2" dy="1.15em">schedule</tspan></text>
+</svg>

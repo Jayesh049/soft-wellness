@@ -9,12 +9,30 @@
 //
 // Run: node scripts/report-corpus/generate.mjs [count]
 // Env: REPORT_CORPUS_HOLDOUT_FRAC=0.2 (default) — last fraction of each domain is holdout.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(root, "data", "report-corpus");
+
+// Reference intervals come from the analyzer's own KB (exported by
+// scripts/export-reference-bands.ts). Duplicating them here is what previously
+// made correct analyzer output score as wrong.
+const BANDS_PATH = join(root, "data", "reference-ranges", "kb-bands.json");
+if (!existsSync(BANDS_PATH)) {
+  console.error(`Missing ${BANDS_PATH}. Run: npm run report:export-bands`);
+  process.exit(1);
+}
+const KB = JSON.parse(readFileSync(BANDS_PATH, "utf8")).ranges;
+
+/** Normal interval for a key, per sex. `null` on a side = open bound. */
+function kbInterval(key, sex) {
+  const e = KB[key];
+  if (!e) throw new Error(`No KB reference interval for "${key}" — add it to referenceRanges.ts`);
+  const iv = (sex && e.normalBySex?.[sex]) || e.normal;
+  return { low: iv.low, high: iv.high };
+}
 const COUNT = Number(process.argv[2] || 1000);
 const HOLDOUT_FRAC = Math.min(0.5, Math.max(0.05, Number(process.env.REPORT_CORPUS_HOLDOUT_FRAC || 0.2)));
 
@@ -24,56 +42,76 @@ const rnd = () => ((_s = (_s * 1664525 + 1013904223) >>> 0) / 4294967296);
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
 const round = (n, d = 1) => Number(n.toFixed(d));
 
-// Test catalog: organPanels keys + display aliases + unit + reference range.
-// disease* links only when the VALUE crosses clinical disease thresholds (not mere lab H/L).
+// Test catalog: organPanels keys + display aliases + unit. The reference interval
+// is NOT stored here — it is read from the analyzer KB by `key`. Only the clinical
+// DISEASE thresholds live here, because "above the lab's upper limit" and
+// "meets the diagnostic criterion for a disease" are different questions.
 const TESTS = [
-  { key: "hemoglobin", names: ["Hemoglobin", "Haemoglobin (Hb)", "HGB"], unit: "g/dL", range: { M: [13, 17], F: [12, 15] } },
-  { key: "wbc", names: ["Total Leukocyte Count (WBC)", "WBC Count", "TLC"], unit: "10^3/µL", range: [4, 11] },
-  { key: "platelets", names: ["Platelet Count", "Platelets (PLT)"], unit: "10^3/µL", range: [150, 410] },
-  { key: "fasting-glucose", names: ["Glucose Fasting", "Fasting Blood Sugar (FBS)"], unit: "mg/dL", range: [70, 100], diseaseHighAt: 126, disease: "diabetes" },
-  { key: "hba1c", names: ["HbA1c", "Glycated Hemoglobin (HbA1c)"], unit: "%", range: [4, 5.6], diseaseHighAt: 6.5, disease: "diabetes" },
-  { key: "total-cholesterol", names: ["Total Cholesterol", "Cholesterol, Total"], unit: "mg/dL", range: [125, 200], diseaseHighAt: 240, disease: "heart-disease" },
-  { key: "ldl", names: ["LDL Cholesterol", "LDL-C"], unit: "mg/dL", range: [0, 100], diseaseHighAt: 160, disease: "heart-disease" },
-  { key: "hdl", names: ["HDL Cholesterol", "HDL-C"], unit: "mg/dL", range: { M: [40, 60], F: [50, 60] }, diseaseLowSex: true, disease: "heart-disease" },
-  { key: "triglycerides", names: ["Triglycerides", "TG"], unit: "mg/dL", range: [0, 150], diseaseHighAt: 200, disease: "heart-disease" },
-  { key: "creatinine", names: ["Creatinine", "Serum Creatinine"], unit: "mg/dL", range: { M: [0.7, 1.3], F: [0.6, 1.1] }, diseaseHighSex: { M: 1.35, F: 1.04 }, disease: "kidney-disease" },
-  { key: "urea", names: ["Blood Urea", "Urea"], unit: "mg/dL", range: [15, 40] },
-  { key: "alt", names: ["ALT (SGPT)", "SGPT"], unit: "U/L", range: [7, 56], diseaseHighAt: 56, disease: "liver-disease", diseaseExclusive: true },
-  { key: "ast", names: ["AST (SGOT)", "SGOT"], unit: "U/L", range: [10, 40], diseaseHighAt: 48, disease: "liver-disease" },
-  { key: "bilirubin", names: ["Total Bilirubin", "Bilirubin, Total"], unit: "mg/dL", range: [0.1, 1.2], diseaseHighAt: 1.2, disease: "liver-disease", diseaseExclusive: true },
-  { key: "tsh", names: ["TSH", "Thyroid Stimulating Hormone"], unit: "mIU/L", range: [0.4, 4.0] },
-  { key: "ferritin", names: ["Ferritin", "Serum Ferritin"], unit: "ng/mL", range: { M: [30, 400], F: [15, 150] } },
-  { key: "vitamin-d", names: ["Vitamin D (25-OH)", "25-Hydroxy Vitamin D"], unit: "ng/mL", range: [30, 100] },
-  { key: "vitamin-b12", names: ["Vitamin B12", "Cobalamin (B12)"], unit: "pg/mL", range: [200, 900] }
+  { key: "hemoglobin", names: ["Hemoglobin", "Haemoglobin (Hb)", "HGB"], unit: "g/dL" },
+  { key: "wbc", names: ["Total Leukocyte Count (WBC)", "WBC Count", "TLC"], unit: "10^3/µL" },
+  { key: "platelets", names: ["Platelet Count", "Platelets (PLT)"], unit: "10^3/µL" },
+  { key: "fasting-glucose", names: ["Glucose Fasting", "Fasting Blood Sugar (FBS)"], unit: "mg/dL", diseaseHighAt: 126, disease: "diabetes" },
+  { key: "hba1c", names: ["HbA1c", "Glycated Hemoglobin (HbA1c)"], unit: "%", diseaseHighAt: 6.5, disease: "diabetes" },
+  { key: "total-cholesterol", names: ["Total Cholesterol", "Cholesterol, Total"], unit: "mg/dL", diseaseHighAt: 240, disease: "heart-disease" },
+  { key: "ldl", names: ["LDL Cholesterol", "LDL-C"], unit: "mg/dL", diseaseHighAt: 160, disease: "heart-disease" },
+  { key: "hdl", names: ["HDL Cholesterol", "HDL-C"], unit: "mg/dL", diseaseLowSex: true, disease: "heart-disease" },
+  { key: "triglycerides", names: ["Triglycerides", "TG"], unit: "mg/dL", diseaseHighAt: 200, disease: "heart-disease" },
+  { key: "creatinine", names: ["Creatinine", "Serum Creatinine"], unit: "mg/dL", diseaseHighSex: { M: 1.35, F: 1.04 }, disease: "kidney-disease" },
+  { key: "urea", names: ["Blood Urea", "Urea"], unit: "mg/dL" },
+  { key: "alt", names: ["ALT (SGPT)", "SGPT"], unit: "U/L", diseaseHighAt: 56, disease: "liver-disease", diseaseExclusive: true },
+  { key: "ast", names: ["AST (SGOT)", "SGOT"], unit: "U/L", diseaseHighAt: 48, disease: "liver-disease" },
+  { key: "bilirubin", names: ["Total Bilirubin", "Bilirubin, Total"], unit: "mg/dL", diseaseHighAt: 1.2, disease: "liver-disease", diseaseExclusive: true },
+  { key: "tsh", names: ["TSH", "Thyroid Stimulating Hormone"], unit: "mIU/L" },
+  { key: "ferritin", names: ["Ferritin", "Serum Ferritin"], unit: "ng/mL" },
+  { key: "vitamin-d", names: ["Vitamin D (25-OH)", "25-Hydroxy Vitamin D"], unit: "ng/mL" },
+  { key: "vitamin-b12", names: ["Vitamin B12", "Cobalamin (B12)"], unit: "pg/mL" }
 ];
 
 function rangeFor(t, sex) {
-  return Array.isArray(t.range) ? t.range : t.range[sex];
+  const { low, high } = kbInterval(t.key, sex);
+  return [low, high];
 }
 
-// Choose a value and its ground-truth flag. `mode`: normal | high | low.
+/**
+ * Choose a value and its ground-truth flag. `mode`: normal | high | low.
+ * An open bound means that direction is impossible: HDL has no upper limit, so a
+ * "high" HDL is not a thing, and HbA1c has no lower limit, so 3.9% is not "Low".
+ */
 function valueFor(t, sex, mode) {
   const [lo, hi] = rangeFor(t, sex);
-  const span = hi - lo || hi || 1;
-  const dec = t.unit === "%" || hi <= 20 ? 2 : hi <= 100 ? 1 : 0;
+  if (mode === "high" && hi === null) mode = "normal";
+  if (mode === "low" && lo === null) mode = "normal";
+
+  // A representative magnitude for open-ended intervals, so the jitter below
+  // stays on a sane scale.
+  const span = hi !== null && lo !== null ? hi - lo || hi || 1 : (hi ?? lo ?? 1) || 1;
+  const magnitude = hi ?? lo ?? 1;
+  const dec = t.unit === "%" || magnitude <= 20 ? 2 : magnitude <= 100 ? 1 : 0;
+
   let v;
   if (mode === "high") {
-    // Prefer clinical disease threshold when present so gold diseases are learnable.
+    // Prefer the clinical disease threshold when present so gold diseases are learnable.
     if (t.diseaseHighAt != null && rnd() < 0.7) {
-      const floor = Math.max(hi, t.diseaseHighAt);
-      v = floor + span * (0.05 + rnd() * 0.5);
+      v = Math.max(hi, t.diseaseHighAt) + span * (0.05 + rnd() * 0.5);
     } else if (t.diseaseHighSex) {
-      const floor = Math.max(hi, t.diseaseHighSex[sex]);
-      v = floor + span * (0.05 + rnd() * 0.4);
-    } else v = hi + span * (0.15 + rnd() * 0.6);
+      v = Math.max(hi, t.diseaseHighSex[sex]) + span * (0.05 + rnd() * 0.4);
+    } else {
+      v = hi + span * (0.15 + rnd() * 0.6);
+    }
   } else if (mode === "low") {
-    if (t.diseaseLowSex) {
-      const clinicalLow = sex === "F" ? 50 : 40;
-      v = Math.max(5, clinicalLow * (0.35 + rnd() * 0.55));
-    } else v = Math.max(0, lo - span * (0.15 + rnd() * 0.5));
-  } else v = lo + span * (0.15 + rnd() * 0.7);
+    v = Math.max(0, lo - span * (0.15 + rnd() * 0.5));
+  } else if (lo === null) {
+    v = Math.max(0, hi * (0.25 + rnd() * 0.7));
+  } else if (hi === null) {
+    v = lo * (1.02 + rnd() * 1.2);
+  } else {
+    v = lo + span * (0.15 + rnd() * 0.7);
+  }
+
   v = round(v, dec);
-  const flag = v > hi ? "H" : v < lo ? "L" : "N";
+  // Rounding can push a value across a boundary, so derive the flag from the
+  // rendered number rather than the pre-rounding intent.
+  const flag = hi !== null && v > hi ? "H" : lo !== null && v < lo ? "L" : "N";
   return { value: v, flag, lo, hi };
 }
 
@@ -92,15 +130,51 @@ function clinicalDiseasesFor(t, sex, value) {
 }
 
 // ---- Layout renderers: name/value/unit/range in different column orders ----
+// An open bound prints the way a real lab prints it ("< 200", "> 40"), so the
+// analyzer sees exactly the one-sided interval the KB describes.
+const rangeText = (lo, hi, sep = " - ") =>
+  lo === null ? `< ${hi}` : hi === null ? `> ${lo}` : `${lo}${sep}${hi}`;
+/** Scanned layouts keep only one side of the interval, glued to the unit. */
+const ocrBound = (lo, hi) => (lo === null ? `<${hi}` : `>${lo}`);
+
 const LAYOUTS = {
-  A: (name, v, unit, lo, hi) => `${name}    ${v}  ${unit}    ${lo} - ${hi}`,
-  B: (name, v, unit, lo, hi) => `${name}\t${v} ${unit}\t(${lo}-${hi})`,
-  C: (name, v, unit, lo, hi, flag) => `${name}: ${v} ${unit}  Ref: ${lo}-${hi} ${flag === "H" ? "High" : flag === "L" ? "Low" : ""}`.trimEnd(),
-  D: (name, v, unit, lo, hi, flag) => `${name}${" ".repeat(Math.max(2, 34 - name.length))}${v} ${unit}   ${lo}-${hi}   ${flag === "N" ? "" : flag}`.trimEnd(),
-  E: (name, v, unit, lo, hi) => `${name}    ${lo} - ${hi} ${unit}    ${v}`,
-  F: (name, v, unit, lo, hi) => `${name}   (${lo}-${hi} ${unit})\n${v}`
+  A: (name, v, unit, lo, hi) => `${name}    ${v}  ${unit}    ${rangeText(lo, hi)}`,
+  B: (name, v, unit, lo, hi) => `${name}\t${v} ${unit}\t(${rangeText(lo, hi, "-")})`,
+  C: (name, v, unit, lo, hi, flag) => `${name}: ${v} ${unit}  Ref: ${rangeText(lo, hi, "-")} ${flag === "H" ? "High" : flag === "L" ? "Low" : ""}`.trimEnd(),
+  D: (name, v, unit, lo, hi, flag) => `${name}${" ".repeat(Math.max(2, 34 - name.length))}${v} ${unit}   ${rangeText(lo, hi, "-")}   ${flag === "N" ? "" : flag}`.trimEnd(),
+  E: (name, v, unit, lo, hi) => `${name}    ${rangeText(lo, hi)} ${unit}    ${v}`,
+  F: (name, v, unit, lo, hi) => `${name}   (${rangeText(lo, hi, "-")} ${unit})\n${v}`,
+
+  // ── Scanned/OCR layouts ──────────────────────────────────────────────────
+  // Layouts A–F are all clean machine-generated text, which is why the corpus
+  // scored 100% on semen while a real *scanned* report failed badly. These
+  // reproduce what OCR actually does to a bordered table (patterns taken from
+  // data/report-gold/semen-ocr-scanned.txt):
+  //   G — table borders survive as "|" and the value bleeds into the ref cell
+  //   H — a stray glyph lands between the value and the range
+  //   I — "≥" is misread as "2" ("≥30%" → "230%") and junk letters trail it
+  //   J — the value column is lost entirely, only the range remains
+  G: (name, v, unit, lo, hi) => `${name} ${v} ${unit} | ${ocrBound(lo, hi)}${unit}`,
+  H: (name, v, unit, lo, hi, flag) => `${name} ${v}${unit} | ${flag === "L" ? "8" : "0"} ${ocrBound(lo, hi)}${unit}`,
+  I: (name, v, unit, lo, hi) => `${name} ${v}${unit} Co a 1a BN 2${lo ?? hi}${unit} N`,
+  J: (name, v, unit, lo, hi, flag) => `${name} ${v} ${unit} ${flag ?? ""} — __${ocrBound(lo, hi)} ${unit}`.trimEnd()
 };
 const LAYOUT_KEYS = Object.keys(LAYOUTS);
+
+/**
+ * Letterhead / footer lines that a scanner picks up along with the table. They
+ * contain digits, so an unguarded parser turns them into lab rows — one real
+ * report produced a row "Hospital Secor = 119" with a range of 119–201305.
+ * Emitting them here keeps that guard honest.
+ */
+const FOOTER_NOISE = [
+  "Hospital Secor 119,Noida- 201305, UP. India 4919953777448 wawmotheriandfertitycom",
+  "Reg. Office: House No: 227, Main Road & +91 120 4154949 4 info@motherlandfertility.com",
+  "Village Khichripur, Delhi - 110091 -",
+  "CIN: U85110DL1999PTC098269",
+  "Reference values: 1.4ml to 5.5ml",
+  "Page 1 of 2"
+];
 
 const FIRST_M = ["Rahul", "Amit", "Vikram", "Arjun", "Rohan", "Karan", "Suresh", "Anil"];
 const FIRST_F = ["Priya", "Anita", "Sneha", "Pooja", "Meera", "Divya", "Kavya", "Neha"];
@@ -191,15 +265,37 @@ function makeSemenReport(i) {
     `Patient Name: ${first} ${pick(LAST)}`, "Age/Sex: 34 Years / Male", `Sample ID: SEM${100000 + i}`,
     "Microscopic examination", "Test                          Results        Reference values: WHO 2021"
   ];
+  // A third of semen cases are rendered as a *scanned* report, so the corpus
+  // measures the layout that real andrology PDFs actually arrive in.
+  const scanned = rnd() < 0.34;
+  const ocrLayout = pick(["G", "H", "I", "J"]);
   const expectedLabs = [];
   for (const t of SEMEN_TESTS) {
     const mode = rnd() < 0.6 ? "abn" : "norm";
     const { value, flag, refText } = repValueFlag(t, mode);
-    lines.push(`${pick(t.names)}    ${value} ${t.unit}    ${refText}`);
+    // The scanned layouts keep one side of the limit, and it must be the side
+    // the test actually has: round cells are "< 1", not "> 1".
+    const lo = t.op === "<" ? null : (t.lo ?? t.n ?? 0);
+    const hi = t.op === ">" ? null : (t.hi ?? t.n ?? null);
+    lines.push(
+      scanned
+        ? LAYOUTS[ocrLayout](pick(t.names), value, t.unit, lo, hi, flag)
+        : `${pick(t.names)}    ${value} ${t.unit}    ${refText}`
+    );
     expectedLabs.push({ key: t.key, value, unit: t.unit, flag });
   }
   if (rnd() < 0.5) lines.push("Comments:- Oligo, Astheno, Teratozoospermia Pyospermia");
-  return { id: `sem_${String(i).padStart(5, "0")}`, domain: "semen", sex: "M", age: 34, layout: "SEMEN", text: lines.join("\n"), expected: { labs: expectedLabs, diseases: [] } };
+  // Footer noise must never become a lab row.
+  if (scanned) for (const n of FOOTER_NOISE) if (rnd() < 0.5) lines.push(n);
+  return {
+    id: `sem_${String(i).padStart(5, "0")}`,
+    domain: "semen",
+    sex: "M",
+    age: 34,
+    layout: scanned ? `SEMEN-OCR-${ocrLayout}` : "SEMEN",
+    text: lines.join("\n"),
+    expected: { labs: expectedLabs, diseases: [] }
+  };
 }
 
 function makeFemaleReport(i) {

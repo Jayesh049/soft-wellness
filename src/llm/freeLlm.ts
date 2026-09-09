@@ -48,7 +48,7 @@ async function callAnthropic(system: string, user: string): Promise<string> {
 async function callGroq(system: string, user: string): Promise<string> {
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new Error("GROQ_API_KEY is not set.");
-  const model = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+  const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b";
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -73,7 +73,7 @@ async function callGroq(system: string, user: string): Promise<string> {
 async function callGemini(system: string, user: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
   if (!key) throw new Error("GEMINI_API_KEY (or GOOGLE_API_KEY) is not set.");
-  const model = process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-2.0-flash";
+  const model = process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-3.6-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
     key
   )}`;

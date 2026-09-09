@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 90" fill="none">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 62 C120 48 200 36 280 42" stroke="#8A7A5C" stroke-width="1.05"/>
+    <path d="M360 38 C460 28 560 34 680 22" stroke="#8A7A5C" stroke-width="1.05"/>
+    <path d="M70 58 C58 46 54 32 60 20 C74 28 80 42 78 56" fill="#C5D1B7" fill-opacity=".5" stroke="#8BA888" stroke-width=".9"/>
+    <path d="M104 52 C96 38 100 24 114 16 C120 28 116 42 110 52" fill="#B8C6A8" fill-opacity=".48" stroke="#8BA888" stroke-width=".9"/>
+    <path d="M140 48 C138 34 148 22 164 18 C162 32 152 42 144 50" fill="#CDD8B8" fill-opacity=".42" stroke="#9AAB8A" stroke-width=".85"/>
+    <path d="M176 46 C180 32 196 22 214 22 C204 34 190 42 180 48" fill="#C0CDAE" fill-opacity=".45" stroke="#8BA888" stroke-width=".85"/>
+    <path d="M420 36 C410 24 412 12 424 6 C434 14 432 26 426 36" fill="#C5D1B7" fill-opacity=".48" stroke="#8BA888" stroke-width=".85"/>
+    <path d="M456 34 C454 20 466 10 484 8 C478 20 468 28 460 36" fill="#B8C6A8" fill-opacity=".46" stroke="#8BA888" stroke-width=".85"/>
+    <path d="M498 32 C506 18 524 12 544 16 C532 26 516 30 504 34" fill="#CDD8B8" fill-opacity=".4" stroke="#9AAB8A" stroke-width=".85"/>
+    <path d="M548 30 C560 18 580 14 600 20 C586 28 568 30 554 34" fill="#C0CDAE" fill-opacity=".42" stroke="#8BA888" stroke-width=".85"/>
+  </g>
+</svg>

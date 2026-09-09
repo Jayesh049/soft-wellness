@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="pawanmuktasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="36" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="22" cy="72" rx="7" ry="7" fill="#5b7052"/>
+    <path d="M28 72h36c2 0 4 2 4 5v4c0 2-2 4-4 4H28c-2 0-4-2-4-4v-4c0-3 2-5 4-5z" fill="#5b7052"/>
+    <path d="M50 60c8 0 14 8 14 16H40c0-8 4-16 10-16z" fill="#5b7052"/>
+    <path d="M42 58c4-2 10-2 14 0-2 4-6 6-8 6s-6-2-6-6z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="495.2" y1="124.8" x2="324.0" y2="286.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="324.0" cy="286.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="324.0" cy="286.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="124.8" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Knees draw into the</tspan><tspan x="499.2" dy="1.15em">chest</tspan></text>
+    <line x1="144.8" y1="260.0" x2="264.0" y2="336.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="264.0" cy="336.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="264.0" cy="336.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="260.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Head heavy on the mat</tspan></text>
+    <line x1="144.8" y1="176.8" x2="316.0" y2="286.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="286.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="286.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="176.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Arms wrap the shins</tspan></text>
+    <line x1="495.2" y1="312.0" x2="320.0" y2="358.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="358.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="358.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="312.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Low back presses down</tspan></text>
+    <line x1="144.8" y1="374.4" x2="280.0" y2="343.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="280.0" cy="343.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="280.0" cy="343.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="374.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Shoulders soft</tspan></text>
+    <line x1="495.2" y1="426.4" x2="330.0" y2="329.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="330.0" cy="329.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="330.0" cy="329.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="426.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Rock gently if it</tspan><tspan x="499.2" dy="1.15em">feels good</tspan></text>
+</svg>

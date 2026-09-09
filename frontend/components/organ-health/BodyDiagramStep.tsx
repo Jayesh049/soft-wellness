@@ -34,10 +34,10 @@ export function BodyDiagramStep({ report, onSelectOrgan }: Props) {
   return (
     <div className="oh-step oh-step-body">
       <div className="oh-step-head">
-        <h2 className="oh-step-title">Poora sharir — kis hisse par click karein</h2>
+        <h2 className="oh-step-title">Full body — click a region</h2>
         <p className="oh-step-sub">
-          Har organ par click karke dekhein: aapki report se kya nikla, kaun si cheezein responsible hain, aur
-          kitni healthy hain.
+          Click any organ to see what your report showed, which markers are responsible, and how healthy they
+          look.
         </p>
       </div>
 

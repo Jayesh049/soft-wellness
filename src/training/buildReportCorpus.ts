@@ -195,7 +195,7 @@ async function main() {
     process.env.CORPUS_ROWS_PATH ??
     path.join(REPO_ROOT, "data", "report", "corpus", "nidaankosha", "rows.jsonl");
 
-  let rows = await readJsonlRows(rowsPath);
+  const rows = await readJsonlRows(rowsPath);
   const metaPath = path.join(path.dirname(rowsPath), "meta.json");
   let sources = ["Yivo/NidaanKosha-100k-V1.0"];
   if (fs.existsSync(metaPath)) {

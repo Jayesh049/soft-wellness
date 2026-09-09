@@ -20,12 +20,12 @@ export function OrganCorpusDetailStep({ organ, totalReports, sources, onBack }: 
 
       <h2 className="oh-step-title">{organ.organName}</h2>
       <p className="oh-step-sub">
-        Corpus aggregate — {organ.reportCount.toLocaleString()} reports me is organ ke mapped tests (
+        Corpus aggregate — mapped tests for this organ across {organ.reportCount.toLocaleString()} reports (
         {totalReports.toLocaleString()} total reports)
       </p>
 
       {organ.elements.length === 0 ? (
-        <p className="oh-empty-msg">Is organ ke liye corpus me abhi koi mapped test nahi mila.</p>
+        <p className="oh-empty-msg">No mapped tests found in the corpus for this organ yet.</p>
       ) : (
         <div className="oh-corpus-table-wrap">
           <table className="oh-corpus-table">

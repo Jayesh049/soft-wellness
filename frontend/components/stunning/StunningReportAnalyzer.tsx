@@ -61,9 +61,29 @@ export function StunningReportAnalyzer() {
   const [error, setError] = useState<string | null>(null);
   const [reports, setReports] = useState<ReportSample[]>([]);
   const [nav, setNav] = useState<NavId>("home");
+  const [infoOpen, setInfoOpen] = useState<Exclude<NavId, "home"> | null>(null);
+  const navBtnRefs = useRef<Partial<Record<NavId, HTMLButtonElement | null>>>({});
+
+  const closeInfo = useCallback(() => {
+    const was = infoOpen;
+    setInfoOpen(null);
+    setNav("home");
+    if (was) {
+      queueMicrotask(() => navBtnRefs.current[was]?.focus());
+    }
+  }, [infoOpen]);
+
+  useEffect(() => {
+    if (!infoOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeInfo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [infoOpen, closeInfo]);
 
   const goToResults = useCallback(() => {
-    router.push("/report/results");
+    router.push("/report/results/overview");
   }, [router]);
 
   /** Persist analysis and open the Health Journal results page when organs exist. */
@@ -254,11 +274,21 @@ export function StunningReportAnalyzer() {
   function goSection(id: NavId) {
     setNav(id);
     if (id === "home") {
+      setInfoOpen(null);
       document.getElementById("wr-home")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    document.getElementById(`wr-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setInfoOpen(id);
   }
+
+  const infoTitle =
+    infoOpen === "how"
+      ? "How it works"
+      : infoOpen === "check"
+        ? "What we check"
+        : infoOpen === "privacy"
+          ? "Privacy"
+          : "";
 
   return (
     <div className="willow-report">
@@ -284,6 +314,9 @@ export function StunningReportAnalyzer() {
             <button
               key={id}
               type="button"
+              ref={(el) => {
+                navBtnRefs.current[id] = el;
+              }}
               className={`wr-nav-item${nav === id ? " on" : ""}`}
               onClick={() => goSection(id)}
             >
@@ -405,34 +438,6 @@ export function StunningReportAnalyzer() {
             </div>
           </div>
 
-          <section className="wr-info" id="wr-how">
-            <h2>How it works</h2>
-            <ol>
-              <li>Choose a de-identified lab PDF (no patient name or phone).</li>
-              <li>We read values and compare them to reference ranges.</li>
-              <li>You get a clear view of what looks high, low, or normal.</li>
-            </ol>
-          </section>
-
-          <section className="wr-info" id="wr-check">
-            <h2>What we check</h2>
-            <p>
-              Common blood panels, lipids, liver and kidney markers, and more — explained in plain
-              language. This is educational support, not a diagnosis.
-            </p>
-            <div className="wr-accuracy">
-              <ReportAccuracyBanner />
-            </div>
-          </section>
-
-          <section className="wr-info" id="wr-privacy">
-            <h2>Privacy</h2>
-            <p>
-              Prefer de-identified reports only. Do not upload documents with names, addresses, or
-              phone numbers. Results stay in your browser session for this tool.
-            </p>
-          </section>
-
           <footer className="wr-footer">
             <p>
               <span aria-hidden>♡</span> Built to be simple, clear, and supportive.
@@ -444,6 +449,51 @@ export function StunningReportAnalyzer() {
           </footer>
         </div>
       </div>
+
+      {infoOpen ? (
+        <>
+          <div className="wr-dialog-backdrop" onClick={closeInfo} aria-hidden />
+          <div
+            className="wr-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wr-dialog-title"
+          >
+            <header className="wr-dialog-hd">
+              <h2 id="wr-dialog-title">{infoTitle}</h2>
+              <button type="button" className="wr-dialog-close" onClick={closeInfo} aria-label="Close">
+                ×
+              </button>
+            </header>
+            <div className="wr-dialog-body">
+              {infoOpen === "how" ? (
+                <ol>
+                  <li>Choose a de-identified lab PDF (no patient name or phone).</li>
+                  <li>We read values and compare them to reference ranges.</li>
+                  <li>You get a clear view of what looks high, low, or normal.</li>
+                </ol>
+              ) : null}
+              {infoOpen === "check" ? (
+                <>
+                  <p>
+                    Common blood panels, lipids, liver and kidney markers, and more — explained in
+                    plain language. This is educational support, not a diagnosis.
+                  </p>
+                  <div className="wr-accuracy">
+                    <ReportAccuracyBanner />
+                  </div>
+                </>
+              ) : null}
+              {infoOpen === "privacy" ? (
+                <p>
+                  Prefer de-identified reports only. Do not upload documents with names, addresses,
+                  or phone numbers. Results stay in your browser session for this tool.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

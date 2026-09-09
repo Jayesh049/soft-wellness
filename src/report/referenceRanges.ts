@@ -42,6 +42,12 @@ export type RefVariant = {
   sex?: "M" | "F";
   ageMin?: number;
   ageMax?: number;
+  /**
+   * Menstrual-cycle phase this interval belongs to. A report almost never states
+   * the phase, so the analyzer cannot select on it — it is carried so the UI can
+   * show the full picture instead of implying one interval is the only normal.
+   */
+  phase?: "follicular" | "ovulatory" | "luteal" | "postmenopausal";
   bands: RefBand[];
   source: RefSource;
 };
@@ -85,6 +91,26 @@ function atLeast(min: number): RefBand[] {
     { min, label: "Normal", status: "normal" }
   ];
 }
+/**
+ * Lower-bound marker graded by how far below the limit the value sits — used
+ * where "Low" alone is not informative enough (semen parameters: 9% and 29%
+ * progressive motility are both "low" but clinically far apart).
+ *
+ *   value < severeBelow            → "Severe"
+ *   severeBelow ≤ value < lowBelow → "Low"
+ *   lowBelow ≤ value < normalMin   → "Borderline"
+ *   value ≥ normalMin              → "Normal"   (and > max, when given → "High")
+ */
+function gradedLow(normalMin: number, severeBelow: number, lowBelow: number, max?: number): RefBand[] {
+  const bands: RefBand[] = [
+    { max: severeBelow, label: "Severe", status: "low" },
+    { min: severeBelow, max: lowBelow, label: "Low", status: "low" },
+    { min: lowBelow, max: normalMin, label: "Borderline", status: "low" },
+    { min: normalMin, max, label: "Normal", status: "normal" }
+  ];
+  if (max !== undefined) bands.push({ min: max, label: "High", status: "high" });
+  return bands;
+}
 
 /* ── sources (report.pdf cites these authorities) ──────────────────────────── */
 const S_TATA: RefSource = { org: "Tata 1mg Labs (NABL)", guideline: "Printed bio-reference interval", year: 2026 };
@@ -96,6 +122,12 @@ const S_MAYO: RefSource = { org: "Mayo Clinic Laboratories", guideline: "Referen
 const S_WHO: RefSource = { org: "WHO", guideline: "Haemoglobin/anaemia thresholds" };
 const S_AACC: RefSource = { org: "AACC / clinical practice", guideline: "Standard adult reference values" };
 const S_ENDO: RefSource = { org: "Endocrine Society", guideline: "Adult hormone reference intervals" };
+const S_WHO_SEMEN: RefSource = {
+  org: "WHO",
+  guideline: "Laboratory Manual for the Examination and Processing of Human Semen, 6th ed. — lower reference limits (5th centile)",
+  year: 2021,
+  url: "https://www.who.int/publications/i/item/9789240030787"
+};
 
 /* ════════════════════════════════════════════════════════════════════════════
  * PHASE 1 — every element in report.pdf, with graded bands where the report
@@ -135,15 +167,23 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
   { key: "pdw", name: "PDW", aliases: ["platelet distribution width"], unit: "fL", panel: "Complete Blood Count", bands: between(9, 17), source: S_TATA },
 
   /* ── Inflammatory markers ─────────────────────────────────────────────── */
-  { key: "esr", name: "Erythrocyte Sedimentation Rate", aliases: ["esr", "sedimentation"], unit: "mm/hr", panel: "Inflammatory markers", bands: atMost(10), source: S_TATA },
-  { key: "crp", name: "C-Reactive Protein (Quantitative)", aliases: ["crp", "c-reactive protein"], unit: "mg/L", panel: "Inflammatory markers", bands: atMost(3.3), source: S_TATA },
+  { key: "esr", name: "Erythrocyte Sedimentation Rate", aliases: ["esr", "sedimentation"], unit: "mm/hr", panel: "Inflammatory markers", bands: between(0, 10), source: S_TATA },
+  { key: "crp", name: "C-Reactive Protein (Quantitative)", aliases: ["crp", "c-reactive protein"], unit: "mg/L", panel: "Inflammatory markers", bands: between(0, 3.3), source: S_TATA },
 
   /* ── Iron studies ─────────────────────────────────────────────────────── */
   { key: "iron-serum", name: "Iron, Serum", aliases: ["iron serum", "serum iron"], unit: "µg/dL", panel: "Iron Studies", bands: between(65, 175), source: S_TATA },
-  { key: "uibc", name: "Unsaturated Iron Binding Capacity", aliases: ["uibc"], unit: "µg/dL", panel: "Iron Studies", bands: between(120, 470), source: S_TATA },
+  { key: "uibc", name: "Unsaturated Iron Binding Capacity", aliases: ["uibc", "unsaturated iron binding capacity", "unsaturated iron binding", "unsaturated iron"], unit: "µg/dL", panel: "Iron Studies", bands: between(120, 470), source: S_TATA },
   { key: "tibc", name: "Total Iron Binding Capacity", aliases: ["tibc", "total iron binding capacity"], unit: "µg/dL", panel: "Iron Studies", bands: between(250, 460), source: S_TATA },
   { key: "transferrin-saturation", name: "Transferrin Saturation", aliases: ["transferrin saturation", "tsat"], unit: "%", panel: "Iron Studies", bands: between(20, 50), source: S_TATA },
-  { key: "ferritin", name: "Ferritin", aliases: ["ferritin", "s ferritin"], unit: "ng/mL", panel: "Iron Studies", bands: between(30, 400), source: S_MAYO, note: "Low ferritin = earliest sign of iron deficiency." },
+  {
+    key: "ferritin", name: "Ferritin", aliases: ["ferritin", "s ferritin"], unit: "ng/mL", panel: "Iron Studies",
+    bands: between(30, 400), source: S_MAYO,
+    note: "Low ferritin = earliest sign of iron deficiency. Menstruating women run lower than men.",
+    variants: [
+      { sex: "M", bands: between(30, 400), source: S_MAYO },
+      { sex: "F", bands: between(15, 150), source: S_MAYO }
+    ]
+  },
 
   /* ── Diabetes ─────────────────────────────────────────────────────────── */
   {
@@ -154,7 +194,7 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
       { min: 6.5, label: "Diabetes", status: "high" }
     ],
     source: { ...S_ADA, guideline: "HbA1c interpretation (NGSP-certified)" },
-    note: "≤5.6 Normal · 5.7–6.4 At risk · ≥6.5 Diabetes (ADA)."
+    note: "ADA clinical bands (≤5.6 Normal · 5.7–6.4 At risk · ≥6.5 Diabetes). Tata lab print often shows biological interval 4.0–5.6%."
   },
   {
     key: "fasting-glucose", name: "Glucose, Fasting", aliases: ["glucose fasting", "fasting glucose", "fbs", "fasting blood sugar"], unit: "mg/dL", panel: "Diabetes",
@@ -195,7 +235,12 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
       { max: 40, label: "Low (high risk)", status: "low" },
       { min: 40, label: "Protective", status: "normal" }
     ],
-    source: S_NCEP, note: "Higher HDL is better; <40 mg/dL is a cardiovascular risk factor."
+    source: S_NCEP,
+    note: "Higher HDL is better and has no upper limit; <40 (men) / <50 (women) mg/dL is a cardiovascular risk factor.",
+    variants: [
+      { sex: "M", bands: [{ max: 40, label: "Low (high risk)", status: "low" }, { min: 40, label: "Protective", status: "normal" }], source: S_NCEP },
+      { sex: "F", bands: [{ max: 50, label: "Low (high risk)", status: "low" }, { min: 50, label: "Protective", status: "normal" }], source: S_NCEP }
+    ]
   },
   {
     key: "ldl", name: "Cholesterol – LDL", aliases: ["ldl", "ldl cholesterol", "cholesterol - ldl"], unit: "mg/dL", panel: "Lipid Profile",
@@ -247,15 +292,23 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
   { key: "albumin", name: "Albumin", aliases: ["albumin", "s albumin"], unit: "g/dL", panel: "Liver Function", bands: between(3.2, 4.8), source: S_TATA },
   { key: "globulin", name: "Globulin", aliases: ["globulin"], unit: "g/dL", panel: "Liver Function", bands: between(2.1, 3.9), source: S_TATA },
   { key: "ag-ratio", name: "A/G Ratio", aliases: ["a/g ratio", "albumin globulin ratio", "ag ratio"], unit: "ratio", panel: "Liver Function", bands: between(0.8, 2.1), source: S_TATA },
-  { key: "ast", name: "AST (SGOT)", aliases: ["ast", "sgot", "aspartate"], unit: "U/L", panel: "Liver Function", bands: atMost(34), source: S_TATA },
+  { key: "ast", name: "AST (SGOT)", aliases: ["ast", "sgot", "aspartate"], unit: "U/L", panel: "Liver Function", bands: between(0, 34), source: S_TATA },
   { key: "alt", name: "ALT (SGPT)", aliases: ["alt", "sgpt", "alanine"], unit: "U/L", panel: "Liver Function", bands: between(10, 49), source: S_TATA },
   { key: "alp", name: "Alkaline Phosphatase", aliases: ["alp", "alkaline phosphatase"], unit: "U/L", panel: "Liver Function", bands: between(46, 116), source: S_TATA },
-  { key: "ggt", name: "Gamma Glutamyltransferase (GGT)", aliases: ["ggt", "gamma glutamyl"], unit: "U/L", panel: "Liver Function", bands: atMost(73), source: S_TATA },
+  { key: "ggt", name: "Gamma Glutamyltransferase (GGT)", aliases: ["ggt", "gamma glutamyl"], unit: "U/L", panel: "Liver Function", bands: between(0, 73), source: S_TATA },
 
   /* ── Kidney function ──────────────────────────────────────────────────── */
-  { key: "bun", name: "Blood Urea Nitrogen", aliases: ["bun", "blood urea nitrogen"], unit: "mg/dL", panel: "Kidney Function", bands: between(9.0, 23.0), source: S_TATA },
-  { key: "urea", name: "Urea", aliases: ["urea", "blood urea"], unit: "mg/dL", panel: "Kidney Function", bands: between(19.26, 49.22), source: S_TATA },
-  { key: "creatinine", name: "Creatinine", aliases: ["creatinine", "s creatinine"], unit: "mg/dL", panel: "Kidney Function", bands: between(0.7, 1.3), source: S_TATA },
+  { key: "bun", name: "Blood Urea Nitrogen", aliases: ["bun", "blood urea nitrogen", "urea nitrogen"], unit: "mg/dL", panel: "Kidney Function", bands: between(9.0, 23.0), source: S_TATA },
+  { key: "urea", name: "Urea", aliases: ["urea", "blood urea", "serum urea"], unit: "mg/dL", panel: "Kidney Function", bands: between(19.26, 49.22), source: S_TATA },
+  {
+    key: "creatinine", name: "Creatinine", aliases: ["creatinine", "s creatinine"], unit: "mg/dL", panel: "Kidney Function",
+    bands: between(0.7, 1.3), source: S_TATA,
+    note: "Lower in women because creatinine tracks muscle mass.",
+    variants: [
+      { sex: "M", bands: between(0.7, 1.3), source: S_TATA },
+      { sex: "F", bands: between(0.6, 1.1), source: S_TATA }
+    ]
+  },
   { key: "uric-acid", name: "Uric Acid", aliases: ["uric acid"], unit: "mg/dL", panel: "Kidney Function", bands: between(3.5, 7.2), source: S_TATA },
   { key: "sodium", name: "Sodium", aliases: ["sodium", "na+", "na"], unit: "mEq/L", panel: "Kidney Function", bands: between(136, 145), source: S_TATA },
   { key: "potassium", name: "Potassium", aliases: ["potassium", "k+", "k"], unit: "mEq/L", panel: "Kidney Function", bands: between(3.5, 5.1), source: S_TATA },
@@ -347,10 +400,61 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
   { key: "cortisol-am", name: "Cortisol (Morning)", aliases: ["cortisol", "cortisol am", "morning cortisol"], unit: "µg/dL", panel: "Endocrine", bands: between(6, 23), source: S_ENDO },
   { key: "prolactin", name: "Prolactin", aliases: ["prolactin", "prl"], unit: "ng/mL", panel: "Endocrine", bands: between(4, 15.2), source: S_ENDO, variants: [{ sex: "M", bands: between(4, 15.2), source: S_ENDO }, { sex: "F", bands: between(4.8, 23.3), source: S_ENDO }] },
   { key: "pth", name: "Parathyroid Hormone (PTH)", aliases: ["pth", "parathyroid"], unit: "pg/mL", panel: "Endocrine", bands: between(15, 65), source: S_ENDO },
-  { key: "fsh", name: "FSH", aliases: ["fsh", "follicle stimulating"], unit: "mIU/mL", panel: "Reproductive", bands: between(1.5, 12.4), source: S_ENDO },
-  { key: "lh", name: "LH", aliases: ["lh", "luteinizing"], unit: "mIU/mL", panel: "Reproductive", bands: between(1.7, 8.6), source: S_ENDO },
-  { key: "estradiol", name: "Estradiol", aliases: ["estradiol", "e2"], unit: "pg/mL", panel: "Reproductive", bands: between(10, 40), source: S_ENDO, note: "Female ranges vary widely by menstrual phase." },
-  { key: "progesterone", name: "Progesterone", aliases: ["progesterone"], unit: "ng/mL", panel: "Reproductive", bands: atMost(0.5), source: S_ENDO, note: "Female luteal-phase ranges are much higher." },
+  // Female gonadotropins and sex steroids swing by an order of magnitude across
+  // the cycle. A single unisex interval mislabels most premenopausal panels, so
+  // each carries per-phase variants; the cycling default is the follicular-to-
+  // luteal envelope, because a report rarely states which day the draw was on.
+  {
+    key: "fsh", name: "FSH", aliases: ["fsh", "follicle stimulating"], unit: "mIU/mL", panel: "Reproductive",
+    bands: between(1.5, 12.4), source: S_ENDO,
+    note: "Female FSH depends on cycle phase; a postmenopausal rise is expected, not abnormal.",
+    variants: [
+      { sex: "M", bands: between(1.5, 12.4), source: S_ENDO },
+      { sex: "F", ageMin: 51, phase: "postmenopausal", bands: between(25.8, 134.8), source: S_ENDO },
+      { sex: "F", phase: "follicular", bands: between(3.5, 12.5), source: S_ENDO },
+      { sex: "F", phase: "ovulatory", bands: between(4.7, 21.5), source: S_ENDO },
+      { sex: "F", phase: "luteal", bands: between(1.7, 7.7), source: S_ENDO },
+      { sex: "F", bands: between(1.7, 21.5), source: S_ENDO }
+    ]
+  },
+  {
+    key: "lh", name: "LH", aliases: ["lh", "luteinizing"], unit: "mIU/mL", panel: "Reproductive",
+    bands: between(1.7, 8.6), source: S_ENDO,
+    note: "Female LH peaks sharply at ovulation; interpret against the cycle day.",
+    variants: [
+      { sex: "M", bands: between(1.7, 8.6), source: S_ENDO },
+      { sex: "F", ageMin: 51, phase: "postmenopausal", bands: between(7.7, 58.5), source: S_ENDO },
+      { sex: "F", phase: "follicular", bands: between(2.4, 12.6), source: S_ENDO },
+      { sex: "F", phase: "ovulatory", bands: between(14, 95.6), source: S_ENDO },
+      { sex: "F", phase: "luteal", bands: between(1.0, 11.4), source: S_ENDO },
+      { sex: "F", bands: between(1.0, 95.6), source: S_ENDO }
+    ]
+  },
+  {
+    key: "estradiol", name: "Estradiol", aliases: ["estradiol", "e2"], unit: "pg/mL", panel: "Reproductive",
+    bands: between(10, 40), source: S_ENDO,
+    note: "Female ranges vary widely by menstrual phase.",
+    variants: [
+      { sex: "M", bands: between(7.6, 42.6), source: S_ENDO },
+      { sex: "F", ageMin: 51, phase: "postmenopausal", bands: atMost(54.7), source: S_ENDO },
+      { sex: "F", phase: "follicular", bands: between(12.5, 166), source: S_ENDO },
+      { sex: "F", phase: "ovulatory", bands: between(85.8, 498), source: S_ENDO },
+      { sex: "F", phase: "luteal", bands: between(43.8, 211), source: S_ENDO },
+      { sex: "F", bands: between(12.5, 498), source: S_ENDO }
+    ]
+  },
+  {
+    key: "progesterone", name: "Progesterone", aliases: ["progesterone"], unit: "ng/mL", panel: "Reproductive",
+    bands: atMost(0.5), source: S_ENDO,
+    note: "Female luteal-phase ranges are much higher; a mid-luteal rise confirms ovulation.",
+    variants: [
+      { sex: "M", bands: atMost(0.5), source: S_ENDO },
+      { sex: "F", ageMin: 51, phase: "postmenopausal", bands: atMost(0.2), source: S_ENDO },
+      { sex: "F", phase: "follicular", bands: atMost(1.0), source: S_ENDO },
+      { sex: "F", phase: "luteal", bands: between(1.8, 23.9), source: S_ENDO },
+      { sex: "F", bands: atMost(23.9), source: S_ENDO }
+    ]
+  },
   { key: "dheas", name: "DHEA-S", aliases: ["dheas", "dhea-s", "dhea sulfate"], unit: "µg/dL", panel: "Endocrine", bands: between(80, 560), source: S_ENDO },
   { key: "shbg", name: "SHBG", aliases: ["shbg", "sex hormone binding"], unit: "nmol/L", panel: "Reproductive", bands: between(10, 57), source: S_ENDO },
   { key: "amh", name: "Anti-Müllerian Hormone (AMH)", aliases: ["amh", "anti-mullerian"], unit: "ng/mL", panel: "Reproductive", bands: between(1.0, 4.0), source: S_ENDO },
@@ -384,7 +488,46 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
   /* ── Diabetes/liver extras ────────────────────────────────────────────── */
   { key: "amylase", name: "Amylase", aliases: ["amylase"], unit: "U/L", panel: "Pancreas", bands: between(30, 110), source: S_MAYO },
   { key: "lipase", name: "Lipase", aliases: ["lipase"], unit: "U/L", panel: "Pancreas", bands: between(10, 140), source: S_MAYO },
-  { key: "ldh", name: "LDH", aliases: ["ldh", "lactate dehydrogenase"], unit: "U/L", panel: "Liver Function", bands: between(140, 280), source: S_MAYO }
+  { key: "ldh", name: "LDH", aliases: ["ldh", "lactate dehydrogenase"], unit: "U/L", panel: "Liver Function", bands: between(140, 280), source: S_MAYO },
+
+  /* ── Semen analysis ────────────────────────────────────────────────────────
+   * WHO 2021 (6th ed.) publishes a single *lower reference limit* (the 5th
+   * centile of fertile men) — it does not define severity tiers. A bare
+   * pass/fail hides the difference between 29% and 9% motility, so each marker
+   * is graded into four bands. The limit itself is WHO's; the sub-thresholds
+   * below it follow the severity language andrology reports already use
+   * (mild / moderate / severe oligozoospermia etc.) and are labelled as such.  */
+  {
+    key: "semen-volume", name: "Semen Volume", aliases: ["semen volume", "ejaculate volume", "seminal volume"],
+    unit: "mL", panel: "Semen Analysis", bands: gradedLow(1.4, 0.5, 1.0, 5.5), source: S_WHO_SEMEN,
+    note: "WHO lower limit 1.4 mL; lab prints often cite 1.4–5.5 mL. Below 1.4 mL is hypospermia."
+  },
+  {
+    key: "sperm-concentration", name: "Sperm Concentration", aliases: ["sperm concentration", "sperm density"],
+    unit: "million/mL", panel: "Semen Analysis", bands: gradedLow(16, 5, 10), source: S_WHO_SEMEN,
+    note: "Below 16 million/mL is oligozoospermia; below 5 is severe."
+  },
+  {
+    key: "total-sperm-count", name: "Total Sperm Count", aliases: ["total sperm count", "total sperm number"],
+    unit: "million/ejaculate", panel: "Semen Analysis", bands: gradedLow(39, 10, 25), source: S_WHO_SEMEN
+  },
+  {
+    key: "total-motility", name: "Total Motility", aliases: ["total motility", "motility total"],
+    unit: "%", panel: "Semen Analysis", bands: gradedLow(42, 20, 35), source: S_WHO_SEMEN
+  },
+  {
+    key: "progressive-motility", name: "Progressive Motility (PR)", aliases: ["progressive motility", "pr motility"],
+    unit: "%", panel: "Semen Analysis", bands: gradedLow(30, 10, 25), source: S_WHO_SEMEN,
+    note: "Progressive motility is the fertility-relevant movement measure."
+  },
+  {
+    key: "sperm-morphology", name: "Sperm Morphology (% Normal)", aliases: ["sperm morphology", "normal forms", "morphology"],
+    unit: "%", panel: "Semen Analysis", bands: gradedLow(4, 1, 3), source: S_WHO_SEMEN
+  },
+  {
+    key: "sperm-vitality", name: "Sperm Vitality", aliases: ["sperm vitality", "vitality", "live sperm"],
+    unit: "%", panel: "Semen Analysis", bands: gradedLow(54, 30, 45), source: S_WHO_SEMEN
+  }
 ];
 
 /* ── lookup + classification ───────────────────────────────────────────────── */

@@ -2,19 +2,29 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getPlatformToken } from "../lib/platform-client";
+import { verifyPlatformSession } from "../lib/platform-client";
+import { CalmLoader } from "../components/ui/CalmLoader";
+import { waitAtLeast } from "../lib/min-loader";
 
-/** Entry: signed-in users → platform; others → login (not Disease Hub). */
+/** Entry: valid session → platform; otherwise → login (never trust a stale JWT alone). */
 export default function RootPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace(getPlatformToken() ? "/platform" : "/login");
-  }, [router]);
+    let cancelled = false;
+    void (async () => {
+      const started = Date.now();
+      const ok = await verifyPlatformSession();
+      const target = ok ? "/platform" : "/login";
+      await waitAtLeast(started);
+      if (cancelled) return;
+      router.replace(target);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only redirect
+  }, []);
 
-  return (
-    <div className="auth-root">
-      <p style={{ color: "rgba(255,255,255,0.55)", fontSize: 14 }}>Redirecting…</p>
-    </div>
-  );
+  return <CalmLoader overlay label="Redirecting…" />;
 }

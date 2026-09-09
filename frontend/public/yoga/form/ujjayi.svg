@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="ujjayi form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="28" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="50" cy="22" rx="8" ry="9" fill="#5b7052"/>
+    <path d="M42 32c0 0 3 4 8 4s8-4 8-4v32c0 2-3 5-8 5s-8-3-8-5V32z" fill="#5b7052"/>
+    <path d="M42 48c-6 2-12 8-12 14 4-2 8-4 12-6V48z" fill="#5b7052"/>
+    <path d="M58 48c6 2 12 8 12 14-4-2-8-4-12-6V48z" fill="#5b7052"/>
+    <path d="M34 88h32c2 0 4 2 4 4s-2 4-4 4H34c-2 0-4-2-4-4s2-4 4-4z" fill="#5b7052"/>
+    <circle cx="68" cy="28" r="5" fill="none" stroke="#5b7052" stroke-width="2" opacity="0.5"/>
+  </g>
+  
+    <line x1="144.8" y1="124.8" x2="320.0" y2="178.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="178.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="178.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="124.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Slight constriction at</tspan><tspan x="140.8" dy="1.15em">the throat</tspan></text>
+    <line x1="495.2" y1="124.8" x2="324.0" y2="185.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="324.0" cy="185.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="324.0" cy="185.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="124.8" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Ocean sound on</tspan><tspan x="499.2" dy="1.15em">inhale/exhale</tspan></text>
+    <line x1="144.8" y1="228.8" x2="320.0" y2="163.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="163.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="163.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="228.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Lips closed, breath</tspan><tspan x="140.8" dy="1.15em">through nose</tspan></text>
+    <line x1="495.2" y1="260.0" x2="320.0" y2="235.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="235.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="235.6" r="2" fill="#5b7052"/>
+    <text x="499.2" y="260.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Spine tall, chest open</tspan></text>
+    <line x1="144.8" y1="343.2" x2="320.0" y2="257.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="257.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="257.2" r="2" fill="#5b7052"/>
+    <text x="140.8" y="343.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Even length of breath</tspan></text>
+    <line x1="495.2" y1="395.2" x2="330.0" y2="293.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="330.0" cy="293.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="330.0" cy="293.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="395.2" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Never force the sound</tspan></text>
+</svg>

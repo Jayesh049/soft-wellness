@@ -42,6 +42,8 @@ export type PatientChatRequest = {
   history?: ChatTurn[];
   /** When true, include full RAG JSON in the response (larger payload). */
   includeRawRag?: boolean;
+  /** Chips already shown — new suggestions must not repeat these. */
+  avoidSuggestions?: string[];
 };
 
 export type PatientChatResponse = {
@@ -56,6 +58,8 @@ export type PatientChatResponse = {
   rawRag?: DynamicWebRagResult;
   ragSource?: "groq_direct" | "wikipedia_live";
   stored?: boolean;
+  /** Short follow-up prompts for UI chips (topic-aware). */
+  suggestedReplies?: string[];
   error?: string;
 };
 
@@ -135,9 +139,20 @@ function wikipediaSearchQueryFromMessage(message: string): string {
   return q.length >= 3 ? q : message.trim();
 }
 
+const SUGGESTIONS_PROMPT_RULE = [
+  "After the doctor disclaimer sentence, append exactly this block (not shown as part of the answer body to the user):",
+  "<<<SUGGESTIONS>>>",
+  "short follow-up chip 1",
+  "short follow-up chip 2",
+  "short follow-up chip 3",
+  "<<<END>>>",
+  "Each chip: max 8 words, a natural next question or action about THIS topic, no numbering, no quotes.",
+].join("\n");
+
 function buildDirectGroqSystemPrompt(
   language: string,
-  docExcerpt: string
+  docExcerpt: string,
+  tipContext = ""
 ): string {
   const langNote =
     language.toLowerCase() === "english"
@@ -149,13 +164,23 @@ function buildDirectGroqSystemPrompt(
       ? `\n--- Uploaded document excerpt ---\n${docExcerpt.slice(0, 2000)}\n--- End ---\n`
       : "";
 
+  const tipBlock =
+    tipContext.length > 0
+      ? `\n--- Care education tips (ground your reply in these; do not invent clinics) ---\n${tipContext.slice(0, 3000)}\n--- End tips ---\n`
+      : "";
+
   return [
     "You are a patient-education assistant helping everyday people understand health topics.",
     langNote,
     "Use general, widely accepted medical education knowledge. Do not claim to have browsed the web unless the user asks about a specific year or current events.",
+    tipContext
+      ? "When tip passages are provided, prioritize them for this follow-up question."
+      : "",
     "Write in short, simple sentences. Avoid jargon; explain any medical term you use.",
     "Never give a personal diagnosis or prescribe treatment.",
     "Always end with exactly one sentence starting with: 'Please speak with a doctor or healthcare professional'.",
+    SUGGESTIONS_PROMPT_RULE,
+    tipBlock,
     docBlock,
   ]
     .filter(Boolean)
@@ -183,6 +208,7 @@ function buildWikipediaLiveSystemPrompt(
     "Answer ONLY using that context. If context is thin, say so briefly.",
     "Write in short, simple sentences. Never give a personal diagnosis or prescribe treatment.",
     "Always end with exactly one sentence starting with: 'Please speak with a doctor or healthcare professional'.",
+    SUGGESTIONS_PROMPT_RULE,
     docNote,
     "",
     "--- Wikipedia context ---",
@@ -191,6 +217,89 @@ function buildWikipediaLiveSystemPrompt(
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/** Pull <<<SUGGESTIONS>>>…<<<END>>> trailer out of the model reply. */
+export function splitPatientTextAndSuggestions(raw: string): {
+  patientText: string;
+  suggestions: string[];
+} {
+  const text = raw.trim();
+  const start = text.search(/<<<\s*SUGGESTIONS\s*>>>/i);
+  if (start < 0) return { patientText: text, suggestions: [] };
+
+  const after = text.slice(start);
+  const endMatch = after.match(/<<<\s*END\s*>>>/i);
+  const block = endMatch ? after.slice(0, endMatch.index) : after;
+  const patientText = text.slice(0, start).trim();
+  const suggestions = block
+    .replace(/<<<\s*SUGGESTIONS\s*>>>/i, "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim())
+    .filter((l) => l.length >= 3 && l.length <= 80 && !/^<<</.test(l));
+  return { patientText, suggestions };
+}
+
+function normalizeChip(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Topic-aware chip fallbacks when the model omits the suggestions trailer. */
+export function fallbackSuggestedReplies(
+  message: string,
+  avoid: string[] = [],
+  count = 3
+): string[] {
+  const avoidSet = new Set(avoid.map(normalizeChip).filter(Boolean));
+  const topic = wikipediaSearchQueryFromMessage(message)
+    .replace(/\b(start with|tell me more about|share tips|yes,? please)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const label = topic.length >= 3 && topic.length <= 40 ? topic : "this topic";
+
+  const pool = [
+    `How much ${label} is typical?`,
+    `Foods that help with ${label}`,
+    `${label} and blood sugar`,
+    `When to ask a doctor about ${label}`,
+    `Lifestyle tips for ${label}`,
+    `Common myths about ${label}`,
+    `How is ${label} checked?`,
+    `Share tips on ${label}`,
+  ];
+
+  const out: string[] = [];
+  for (const p of pool) {
+    const chip = p.length > 56 ? `${p.slice(0, 53)}…` : p;
+    if (avoidSet.has(normalizeChip(chip))) continue;
+    out.push(chip);
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+function pickSuggestedReplies(
+  fromModel: string[],
+  message: string,
+  avoid: string[],
+  count = 3
+): string[] {
+  const avoidSet = new Set(avoid.map(normalizeChip).filter(Boolean));
+  const out: string[] = [];
+  for (const s of fromModel) {
+    const chip = s.trim();
+    if (chip.length < 3 || chip.length > 80) continue;
+    const key = normalizeChip(chip);
+    if (avoidSet.has(key) || out.some((x) => normalizeChip(x) === key)) continue;
+    out.push(chip);
+    avoidSet.add(key);
+    if (out.length >= count) return out;
+  }
+  for (const s of fallbackSuggestedReplies(message, [...avoidSet], count - out.length)) {
+    out.push(s);
+    if (out.length >= count) break;
+  }
+  return out;
 }
 
 async function storePatientChatExchange(args: {
@@ -276,7 +385,7 @@ async function callGemini(
 ): Promise<string> {
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)?.trim();
   if (!key) throw new Error("GEMINI_API_KEY (or GOOGLE_API_KEY) is not configured");
-  const model = process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-2.0-flash";
+  const model = process.env.GEMINI_GENERATE_MODEL?.trim() || "gemini-3.6-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   // Gemini uses a systemInstruction field + contents array
@@ -312,10 +421,10 @@ async function callGemini(
   return text.trim();
 }
 
-/** Groq model IDs to try (3.1-70b-versatile was decommissioned Jan 2025). */
+/** Groq model IDs to try (Llama 3.x shut down for free/dev tiers Aug 2026). */
 function groqModelCandidates(): string[] {
   const preferred = process.env.GROQ_MODEL?.trim();
-  const defaults = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+  const defaults = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
   const out: string[] = [];
   if (preferred) out.push(preferred);
   for (const m of defaults) {
@@ -325,7 +434,7 @@ function groqModelCandidates(): string[] {
 }
 
 /**
- * Groq — FREE tier. Default: `llama-3.3-70b-versatile`.
+ * Groq — FREE tier. Default: `openai/gpt-oss-20b` (Llama 3.x retired Aug 2026).
  * Get key: https://console.groq.com/keys
  */
 async function callGroq(
@@ -545,6 +654,9 @@ export async function executePatientChat(
       ? body.language.trim()
       : "English";
   const history: ChatTurn[] = Array.isArray(body.history) ? body.history : [];
+  const avoidSuggestions = Array.isArray(body.avoidSuggestions)
+    ? body.avoidSuggestions.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+    : [];
 
   if (message.length < 3) {
     return { ok: false, error: "message must be at least 3 characters." };
@@ -582,6 +694,22 @@ export async function executePatientChat(
   let rag: DynamicWebRagResult | undefined;
   let ragContext = docExcerpt ? docExcerpt.slice(0, 2000) : "";
   let ragSource: PatientChatResponse["ragSource"] = "groq_direct";
+  let tipContext = "";
+
+  if (!useLiveWikipedia) {
+    try {
+      const { isCareTipFollowUp, retrieveCareTipPassages, formatCareTipContext } = await import(
+        "../care/retrieveCareTips.js"
+      );
+      if (isCareTipFollowUp(message)) {
+        const passages = await retrieveCareTipPassages(message, 3);
+        tipContext = formatCareTipContext(passages);
+        if (tipContext) sourcesUsed.push("care-tips-rag");
+      }
+    } catch {
+      /* tip corpus optional */
+    }
+  }
 
   if (useLiveWikipedia) {
     try {
@@ -605,7 +733,7 @@ export async function executePatientChat(
 
   const system = useLiveWikipedia
     ? buildWikipediaLiveSystemPrompt(ragContext, language, docExcerpt.length > 0)
-    : buildDirectGroqSystemPrompt(language, docExcerpt);
+    : buildDirectGroqSystemPrompt(language, docExcerpt, tipContext);
 
   const chain = patientChatProviderChain();
   const llmConfigured = chain.length > 0;
@@ -643,10 +771,19 @@ export async function executePatientChat(
         ok: false,
         error:
           `LLM returned an empty response.${hint} ` +
-          "On Render set GROQ_MODEL=llama-3.3-70b-versatile and redeploy.",
+          "On Render set GROQ_MODEL=openai/gpt-oss-20b (and optionally GEMINI_GENERATE_MODEL=gemini-3.6-flash) and redeploy.",
       };
     }
   }
+
+  const split = splitPatientTextAndSuggestions(patientText);
+  patientText = split.patientText;
+  const suggestedReplies = pickSuggestedReplies(
+    split.suggestions,
+    message,
+    [...avoidSuggestions, message],
+    4
+  );
 
   const finalProvider =
     usedProvider === "none" ? detectProvider() : usedProvider;
@@ -675,6 +812,7 @@ export async function executePatientChat(
     disclaimer: DISCLAIMER,
     ragSource,
     stored,
+    suggestedReplies,
     languageNote: useLiveWikipedia
       ? `Live/date question → Wikipedia + ${finalProvider}. Stored in history.`
       : `Answer from ${finalProvider} (Groq first). Question stored in history.`,

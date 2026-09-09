@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="tadasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="114" rx="26" ry="2.5" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="50" cy="16" rx="6.5" ry="7.5" fill="#5b7052"/>
+    <rect x="46.5" y="22" width="7" height="6" rx="2" fill="#5b7052"/>
+    <path d="M41 28c0 0 3 3 9 3s9-3 9-3v30c0 2.5-3.5 5-9 5s-9-2.5-9-5V28z" fill="#5b7052"/>
+    <path d="M42 30v-2c0-1-0.5-2-1.5-2.2L37 8.5c-0.4-1.2 0.6-2.3 1.8-2.1L42 7.2c1.2 0.2 2 1.2 2 2.4V32h-2z" fill="#5b7052"/>
+    <path d="M58 30v-2c0-1 0.5-2 1.5-2.2L63 8.5c0.4-1.2-0.6-2.3-1.8-2.1L58 7.2c-1.2 0.2-2 1.2-2 2.4V32h2z" fill="#5b7052"/>
+    <ellipse cx="39.2" cy="6.2" rx="3" ry="3.6" fill="#5b7052"/>
+    <ellipse cx="60.8" cy="6.2" rx="3" ry="3.6" fill="#5b7052"/>
+    <path d="M41 60c0 0 3 3.5 9 3.5s9-3.5 9-3.5l3.5 48c0 2-2 3.5-4 3.5h-3.5c-1.6 0-2.6-1-3-2.6L50 78l-1.5 31.4c-0.4 1.6-1.4 2.6-3 2.6H42c-2 0-4-1.5-4-3.5L41 60z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="62.4" x2="320.0" y2="120.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="120.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="120.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="62.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Crown lifts, gaze soft</tspan></text>
+    <line x1="495.2" y1="52.0" x2="340.0" y2="113.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="340.0" cy="113.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="340.0" cy="113.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="52.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Arms reach up, palms</tspan><tspan x="499.2" dy="1.15em">face in</tspan></text>
+    <line x1="144.8" y1="176.8" x2="308.0" y2="192.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="308.0" cy="192.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="308.0" cy="192.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="176.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Shoulders soft, chest</tspan><tspan x="140.8" dy="1.15em">open</tspan></text>
+    <line x1="495.2" y1="218.4" x2="332.0" y2="228.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="332.0" cy="228.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="332.0" cy="228.4" r="2" fill="#5b7052"/>
+    <text x="499.2" y="218.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Ribs knit, core</tspan><tspan x="499.2" dy="1.15em">lightly engaged</tspan></text>
+    <line x1="144.8" y1="426.4" x2="308.0" y2="408.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="308.0" cy="408.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="308.0" cy="408.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="426.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Feet hip-width, press</tspan><tspan x="140.8" dy="1.15em">evenly</tspan></text>
+    <line x1="495.2" y1="395.2" x2="328.0" y2="358.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="328.0" cy="358.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="328.0" cy="358.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="395.2" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Knees soft, thighs</tspan><tspan x="499.2" dy="1.15em">engage</tspan></text>
+</svg>

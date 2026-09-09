@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" fill="none">
+  <!-- Soft Wellness two-leaf brand mark: almond leaves, soft sage fill, olive stroke -->
+  <g stroke="#6A7B66" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path
+      d="M34.8 54.5
+         C28 48 18 36 14 22
+         C12.5 16.5 14 11 18.5 8.5
+         C24 5.5 30 10 34 22
+         C35.2 28 35.5 40 34.8 54.5Z"
+      fill="#C5D1B7"
+      fill-opacity="0.38"
+    />
+    <path
+      d="M37.2 54.5
+         C44 48 54 36 58 22
+         C59.5 16.5 58 11 53.5 8.5
+         C48 5.5 42 10 38 22
+         C36.8 28 36.5 40 37.2 54.5Z"
+      fill="#B8C6A8"
+      fill-opacity="0.4"
+    />
+    <path d="M26 20 C28.5 28 31 38 34 50" />
+    <path d="M46 20 C43.5 28 41 38 38 50" />
+    <path d="M36 56 V48" />
+  </g>
+</svg>

@@ -64,9 +64,15 @@ async function main() {
   // so a DB outage (Neon suspend / quota) must not fail the run.
   try {
     await withRetry(() => prisma.$queryRaw`SELECT 1`);
-  } catch {
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const reason = /data transfer quota/i.test(msg)
+      ? "Neon data-transfer quota exceeded (upgrade plan or wait for reset)"
+      : /Can't reach database|ECONNREFUSED|P1001/i.test(msg)
+        ? "DB unreachable (start `prisma dev` for local, or check Neon)"
+        : "DB unavailable";
     process.stdout.write(
-      "[train-ranges] DB unavailable (Neon suspended or quota) — manifest written; re-run `npm run db:train-ranges` when the DB is back to persist.\n"
+      `[train-ranges] ${reason} — manifest written; re-run \`npm run db:train-ranges\` when the DB is back to persist.\n`
     );
     return;
   }

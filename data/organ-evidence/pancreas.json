@@ -1,7 +1,7 @@
 {
   "organ": "pancreas",
   "label": "Blood sugar (Pancreas / madhumeha)",
-  "generatedAt": "2026-07-21T04:27:08.771Z",
+  "generatedAt": "2026-07-21T20:07:50.137Z",
   "food": [
     {
       "sourceId": "ayurvedic_system_sengupta_1901",
@@ -62,103 +62,43 @@
       "lineEnd": 19299,
       "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
       "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "'A hen the disease is of great intensity it is desirable, that the patient should fast. When the dis¬ ease loses its intensity, the symptoms an appetite r turns, liquid !iel such as Diet become favourable. VISUCHJKA'. <8L ^0^-root, Sago or the Pdlo of the fruits of Trap a bispinosa . boiled in water, should be given. The several kinds of gruel mentioned under Diarrhoea are also beneficial. A little juice of Citrus me",
-      "score": 0.5439381887810412,
-      "chunkIndex": 355,
-      "lineStart": 14043,
-      "lineEnd": 14076,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "indian_materia_medica_nadkarni_1927",
-      "sourceTitle": "The Indian Materia Medica (K. M. Nadkarni, 1927)",
-      "url": "local:data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
-      "quote": "in milk it is a good remedy for visceral obstructions. In the diarrhoea of the pregnant the fruit with honey is given. The fruit is said to be etlicacious in diabetes^ Two oubctis of figs boiled in- half a pint of water for half an hour and strained forms an excellent gargle for sore* throat. A hath made of the fruit and bark is regarded as a cure for leprosy. Powder of the seed mixed with honey is said to be a speci",
-      "score": 0.542963855963692,
-      "chunkIndex": 571,
-      "lineStart": 18273,
-      "lineEnd": 18297,
-      "localPath": "data/ayurveda-books/indian_materia_medica_nadkarni_1927.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "ayurvedic_system_sengupta_1901",
-      "sourceTitle": "The Ayurvedic System of Medicine (N. N. Sen Gupta, 1901)",
-      "url": "local:data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "quote": "kids, deer, hares, doves, pigeons, the smaller variety of cranes, goat’s milk, date fruit, promegranates, the fruit of Trapa bispinosu , Uvce passc.\\ the fruit of Phyllanthus Emblica , the soft seeds of the unripe fruit of Borassus Jlabelliformis ( T41a ), sugar- candy, unripe cocoa-nuts, the oil of Sesamum Indian i % and curries made with ghee ( instead of mustard oil ), may also be f;ivcn. The evening meals should ",
-      "score": 0.5415614370711685,
-      "chunkIndex": 388,
-      "lineStart": 14995,
-      "lineEnd": 15007,
-      "localPath": "data/ayurveda-books/ayurvedic_system_sengupta_1901.txt",
-      "kind": "food"
     }
   ],
   "yoga": [
     {
-      "sourceId": "garuda_purana_1911",
-      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
-      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
-      "quote": "should bathe at the period of conjunction. That process of. Yoga is called Pran^yama in which a man, having controlled his vital breath, reads thrice the Gayatri with Pranava and Vyarhriti.* By the yogic process of PranSyama a twice-born one destroys the impurities of the mind,, speech and body and therefore practises it during all hours of the day. Then reciting the mantram •* Sayam Agni (fire in the evening\" as wel",
-      "score": 0.5606885362330359,
-      "chunkIndex": 221,
-      "lineStart": 4893,
-      "lineEnd": 4913,
-      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "Place the hands on the thighs, with stretched lingers, and keeping the mouth open and the mind collected, gaze on the tip of the nose. 53. -IHd^lTirnp M Htt II This is SitphAsana, held sacred by the best of Yogis. This excellent Asana eifects the completion of the three Bandhas (The Mtilabandha, Kantha or Jalandhar Bandit a ami 1 ddiyAuo Band ha). 54. gr f’TO^rra: sftort qw ^t; fenthf i ?T41 3 3%** '• HH II tjpgtn^r ",
-      "score": 0.5514035672489798,
-      "chunkIndex": 33,
-      "lineStart": 1706,
-      "lineEnd": 1761,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "Exercise IX. ( 1 ) Stand erect, with the arms extended straight in front of you, from the shoulders, and of course on a level with the shoulders — the palms must be down, fin- gers straight out, thumbs folded under, and the thumb side of hands touching each other; (2) Bend the body forward from the hips, stooping forward as far as 200 HATHA YOGA. possible, and at the same time swing the arms forward with a sweeping m",
+      "score": 0.6032341037012958,
+      "chunkIndex": 372,
+      "lineStart": 7373,
+      "lineEnd": 7392,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
       "kind": "yoga"
     },
     {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "miSTfty INTRODUCTION. &lt;SL The Asanas are a means of gaining steadiness of position and help to gain success in contemplation, without any distraction ot the mind. If the position be not comfortable, the slightest inconvenience will draw the mind away from the laktfya (aim), and so no peace of mind will oe possible till the posture has ceased to cause pain by regular exercise. Of all the various methods for concent",
-      "score": 0.5474392727375539,
-      "chunkIndex": 21,
-      "lineStart": 1103,
-      "lineEnd": 1132,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
+      "sourceId": "hatha_yoga_ramacharaka_1904",
+      "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+      "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+      "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
+      "score": 0.5659152162822416,
+      "chunkIndex": 105,
+      "lineStart": 2252,
+      "lineEnd": 2258,
+      "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
       "kind": "yoga"
     },
     {
-      "sourceId": "hatha_yoga_pradipika_pancham_sinh_1914",
-      "sourceTitle": "Hatha Yoga Pradipika (tr. Pancham Sinh, 1914)",
-      "url": "local:data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "quote": "Place the palms of both the hands on the ground, and place the navel on both the elbows and balancing thus, the body should be stretched backward like a stick. This is called Mayura-asana. 32. 5*5 WOT f^2[5&gt;i =5* 3T7RFOTT STOT^OTf II II \\\\ II This iisana soon destroys all diseases, and removes abdominal dis¬ orders, and also those arising from irregularities of phlegm, bile and wind, digests unwholesome food taken",
-      "score": 0.5439922407176455,
-      "chunkIndex": 29,
-      "lineStart": 1491,
-      "lineEnd": 1544,
-      "localPath": "data/ayurveda-books/hatha_yoga_pradipika_pancham_sinh_1914.txt",
-      "kind": "food"
-    },
-    {
-      "sourceId": "raja_yoga_vivekananda_1896",
-      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
-      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
-      "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
-      "score": 0.5331004786235106,
-      "chunkIndex": 242,
-      "lineStart": 8012,
-      "lineEnd": 8055,
-      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "sourceId": "short_history_aryan_medical_1896",
+      "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+      "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+      "quote": "76 PRINCIPLES OF HYGIENE [Chap. V. earliest period recognised the influence of Posture in parturition, and described in detail the positions which women in labour should adopt. A sage named Patanjala, the founder of the Yoga philosophy, who flourished about B.C. 200, in his work called \" Yoga Sutras,\" prescribes various Asanas or Postures for pre- venting and curing diseases to which ascetics and others practising ab",
+      "score": 0.5576141349390985,
+      "chunkIndex": 115,
+      "lineStart": 2203,
+      "lineEnd": 2218,
+      "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
       "kind": "yoga"
     },
     {
@@ -166,36 +106,200 @@
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
       "quote": "ascribed. These are more in the nature of a gymnastic than an Asana in its sense of a seated posture. Some forms of this gymnastic are done seated, but others are not so, but standing upright, bending, lying down, and standing on the head. This latter is Vrikshasana. Thus, again, in Ohakrasana the Yogi stands and bends and touches his feet with his hand, a familiar exercise, as is also Vama- dakshinapadasana, a kind ",
-      "score": 0.5320024085681531,
+      "score": 0.553388685646666,
       "chunkIndex": 394,
       "lineStart": 10371,
       "lineEnd": 10393,
       "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
-      "kind": "food"
+      "kind": "yoga"
     },
     {
-      "sourceId": "garuda_purana_1911",
-      "sourceTitle": "The Garuda Purana (tr. 1911) — incl. Dhanvantari medical chapters",
-      "url": "local:data/ayurveda-books/garuda_purana_1911.txt",
-      "quote": "should bathe at the period of conjunction. That process of Yoga is called PrinSLy&ma in which a man, having controlled his vital breath, reads thrice the Gayatri with Pranava and Vyarhriti.* By the yogic process of PrSnayama a twice-born one destroys the impurities of the mind,, speech and body and therefore practises it during all hours of the day. Then reciting the mantram *' Sayam Agni (fire in the evening\" as wel",
-      "score": 0.5315496282742767,
-      "chunkIndex": 208,
-      "lineStart": 4696,
-      "lineEnd": 4716,
-      "localPath": "data/ayurveda-books/garuda_purana_1911.txt",
-      "kind": "food"
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
+      "score": 0.6112745356272481,
+      "chunkIndex": 242,
+      "lineStart": 8012,
+      "lineEnd": 8055,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+      "score": 0.6044572768034361,
+      "chunkIndex": 33,
+      "lineStart": 1066,
+      "lineEnd": 1095,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
     },
     {
       "sourceId": "serpent_power_avalon_1919",
       "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
       "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
       "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
-      "score": 0.53087885827687,
+      "score": 0.5980806021056992,
       "chunkIndex": 410,
       "lineStart": 10770,
       "lineEnd": 10785,
       "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
       "kind": "yoga"
+    },
+    {
+      "sourceId": "serpent_power_avalon_1919",
+      "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+      "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+      "score": 0.5949381812175601,
+      "chunkIndex": 408,
+      "lineStart": 10722,
+      "lineEnd": 10745,
+      "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+      "kind": "yoga"
+    },
+    {
+      "sourceId": "raja_yoga_vivekananda_1896",
+      "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+      "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+      "score": 0.5800437545032981,
+      "chunkIndex": 81,
+      "lineStart": 2541,
+      "lineEnd": 2569,
+      "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+      "kind": "yoga"
     }
-  ]
+  ],
+  "practices": {
+    "asana": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "Exercise IX. ( 1 ) Stand erect, with the arms extended straight in front of you, from the shoulders, and of course on a level with the shoulders — the palms must be down, fin- gers straight out, thumbs folded under, and the thumb side of hands touching each other; (2) Bend the body forward from the hips, stooping forward as far as 200 HATHA YOGA. possible, and at the same time swing the arms forward with a sweeping m",
+        "score": 0.6032341037012958,
+        "chunkIndex": 372,
+        "lineStart": 7373,
+        "lineEnd": 7392,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "64 HATHA YOGA. part of Nature's strategy that the grinding of the food into small bits ; the digestive process attending the in- salivation, and the absorption of food-prana, are accom- plished at the same time- — an economy of force most remarkable.",
+        "score": 0.5659152162822416,
+        "chunkIndex": 105,
+        "lineStart": 2252,
+        "lineEnd": 2258,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "short_history_aryan_medical_1896",
+        "sourceTitle": "A Short History of Aryan Medical Science (Bhagvat Sinh Jee, 1896)",
+        "url": "local:data/ayurveda-books/short_history_aryan_medical_1896.txt",
+        "quote": "76 PRINCIPLES OF HYGIENE [Chap. V. earliest period recognised the influence of Posture in parturition, and described in detail the positions which women in labour should adopt. A sage named Patanjala, the founder of the Yoga philosophy, who flourished about B.C. 200, in his work called \" Yoga Sutras,\" prescribes various Asanas or Postures for pre- venting and curing diseases to which ascetics and others practising ab",
+        "score": 0.5576141349390985,
+        "chunkIndex": 115,
+        "lineStart": 2203,
+        "lineEnd": 2218,
+        "localPath": "data/ayurveda-books/short_history_aryan_medical_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "ascribed. These are more in the nature of a gymnastic than an Asana in its sense of a seated posture. Some forms of this gymnastic are done seated, but others are not so, but standing upright, bending, lying down, and standing on the head. This latter is Vrikshasana. Thus, again, in Ohakrasana the Yogi stands and bends and touches his feet with his hand, a familiar exercise, as is also Vama- dakshinapadasana, a kind ",
+        "score": 0.553388685646666,
+        "chunkIndex": 394,
+        "lineStart": 10371,
+        "lineEnd": 10393,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      }
+    ],
+    "pranayama": [
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "When posture has been conquered, then the motion of the Prana is to be broken and con- trolled. Thus we come to Pranayama, the con- trolling of the vital forces of the body. Prana is not breath, though it is usually so translated. YOGA APHORISMS: CONCENTRATION Il 215 It is the sum total of the cosmic energy. It is the energy that is in each body, and its most apparent manifestation is the motion of the _ lungs. This ",
+        "score": 0.6112745356272481,
+        "chunkIndex": 242,
+        "lineStart": 8012,
+        "lineEnd": 8055,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "advises it, I think fit that it should be mentioned, and I will quote his own directions from his com- mentary on the Shvetashvatara Upanishad: “The mind whose dross has been cleared away by Pranayama becomes fixed in Brahman; therefore Pranayama is declared. First the nerves are to be purified, then comes the power to practise Pranayama. Stopping the right nostril with the thumb, through the left nostril fill in air",
+        "score": 0.6044572768034361,
+        "chunkIndex": 33,
+        "lineStart": 1066,
+        "lineEnd": 1095,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "nutritious but moderate diet, with his senses under control. As already stated, mind and breath react upon one another and when the latter is regulated so is the mind, and there- tore rhythmic breathing is sought. This Prauayama is said to be successful only when the Nadis are purified, for unless this_ is so the Prana does not enter the Sushumna. » ihe Yogi, assuming the Pad inasana posture, inhales ( uraka) and exh",
+        "score": 0.5980806021056992,
+        "chunkIndex": 410,
+        "lineStart": 10770,
+        "lineEnd": 10785,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "serpent_power_avalon_1919",
+        "sourceTitle": "The Serpent Power (Arthur Avalon, 1919)",
+        "url": "local:data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "quote": "its fulness. When the body has been purified by constant practice, Prana forces its way with ease through Sushumna in their middle. ^ From being the small path of daily experience, it becomes the “ Royal Road ” which is the Sushumna. Thus, Suryabheda Kumbhaka is practised until Prana is felt to pervade the whole of the body from head to toe ; Ujjayi until the breath fills the body from throat to heart ; and in Bhastr",
+        "score": 0.5949381812175601,
+        "chunkIndex": 408,
+        "lineStart": 10722,
+        "lineEnd": 10745,
+        "localPath": "data/ayurveda-books/serpent_power_avalon_1919.txt",
+        "kind": "yoga"
+      },
+      {
+        "sourceId": "raja_yoga_vivekananda_1896",
+        "sourceTitle": "Raja Yoga (Swami Vivekananda, 1896)",
+        "url": "local:data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "quote": "Hindus practise this would be very difficult for this country, because they do it from their child- hood, and their lungs are prepared for it. Here it is well to begin with four seconds, and slowly increase. Draw in four seconds, hold in sixteen seconds, then throw out in eight seconds. This makes one Pranayama. At the same time think of the basic lotus, triangular in form: concen- trate the mind on that centre. The ",
+        "score": 0.5800437545032981,
+        "chunkIndex": 81,
+        "lineStart": 2541,
+        "lineEnd": 2569,
+        "localPath": "data/ayurveda-books/raja_yoga_vivekananda_1896.txt",
+        "kind": "yoga"
+      }
+    ],
+    "exercise": [
+      {
+        "sourceId": "hatha_yoga_ramacharaka_1904",
+        "sourceTitle": "Hatha Yoga: The Yogi Philosophy of Physical Well-Being (Ramacharaka, 1904)",
+        "url": "local:data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "quote": "You will be surprised at the measure of control which you may gain over your body by following the above method and variations of the same. You will be able to relieve your headaches by directing the blood to flow downward; you will be able to warm your cold fee* by ordering the blood to flow to them in increased qua*/*- tities, the Prana, of course, going along also ; you may 148 HATHA YOGA. equalize the circulation",
+        "score": 0.5743994187841036,
+        "chunkIndex": 276,
+        "lineStart": 5432,
+        "lineEnd": 5457,
+        "localPath": "data/ayurveda-books/hatha_yoga_ramacharaka_1904.txt",
+        "kind": "yoga"
+      }
+    ]
+  }
 }

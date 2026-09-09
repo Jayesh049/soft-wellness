@@ -1,6 +1,7 @@
 {
   "dataRoot": "data/imaging",
-  "maxPerClass": 80,
+  "testRoot": "data/imaging-test",
+  "maxPerClass": 2000,
   "imageSize": 128,
   "diseases": [
     {
@@ -12,9 +13,19 @@
         {
           "type": "hf_zip",
           "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
-          "zipFiles": ["Training.zip"],
-          "positiveFolderNames": ["glioma_tumor", "meningioma_tumor", "pituitary_tumor"],
-          "negativeFolderNames": ["no_tumor", "notumor", "normal"]
+          "zipFiles": [
+            "Training.zip"
+          ],
+          "positiveFolderNames": [
+            "glioma_tumor",
+            "meningioma_tumor",
+            "pituitary_tumor"
+          ],
+          "negativeFolderNames": [
+            "no_tumor",
+            "notumor",
+            "normal"
+          ]
         }
       ]
     },
@@ -28,8 +39,14 @@
           "type": "hf_snapshot",
           "dataset": "hawking32/covid_chestXray",
           "pathPrefix": "train/",
-          "positiveFolderNames": ["COVID19", "covid"],
-          "negativeFolderNames": ["NORMAL", "normal"]
+          "positiveFolderNames": [
+            "COVID19",
+            "covid"
+          ],
+          "negativeFolderNames": [
+            "NORMAL",
+            "normal"
+          ]
         }
       ]
     },
@@ -41,13 +58,15 @@
       "sources": [
         {
           "type": "hf_parquet",
-          "dataset": "marmal88/skin_cancer",
-          "parquetGlob": "data/train",
-          "maxParquetFiles": 2,
+          "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
+          "parquetGlob": "data/",
+          "maxParquetFiles": 1,
+          "maxShardMB": 800,
           "imageColumn": "image",
-          "labelColumn": "dx",
-          "positiveValues": ["mel", "melanoma", "bcc", "akiec"],
-          "negativeValues": ["nv", "bkl", "df", "vasc"]
+          "labelColumn": "label",
+          "positiveValues": ["1"],
+          "negativeValues": ["0"],
+          "strictLabels": true
         }
       ]
     },
@@ -64,8 +83,19 @@
           "maxParquetFiles": 1,
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["Mild DR", "Moderate DR", "Severe DR", "Proliferate DR", "moderate", "severe"],
-          "negativeValues": ["Healthy", "healthy", "0"]
+          "positiveValues": [
+            "Mild DR",
+            "Moderate DR",
+            "Severe DR",
+            "Proliferate DR",
+            "moderate",
+            "severe"
+          ],
+          "negativeValues": [
+            "Healthy",
+            "healthy",
+            "0"
+          ]
         }
       ]
     },
@@ -76,22 +106,16 @@
       "negativeLabel": "no_glaucoma_findings",
       "sources": [
         {
-          "type": "hf_labeled_csv",
-          "dataset": "rafiaa/glaucoma_fundus_demo",
-          "csvFile": "Labels.csv",
-          "imageFolder": "Images",
-          "imageFileColumn": "Image Name",
-          "labelColumn": "Label",
-          "positiveValues": ["GON+"],
-          "negativeValues": ["GON-"]
-        },
-        {
           "type": "hf_parquet",
-          "dataset": "ekacare/OCT_And_Fundus_Glaucoma_Dataset",
-          "parquetGlob": "data/train",
-          "maxParquetFiles": 1,
-          "imageColumn": "Colour_Image",
-          "labelColumn": "ekacare_opt"
+          "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+          "imageColumn": "image",
+          "labelColumn": "label",
+          "positiveValues": ["2"],
+          "negativeValues": ["3"],
+          "strictLabels": true,
+          "parquetGlob": "data/",
+          "maxParquetFiles": 2,
+          "maxShardMB": 800
         }
       ]
     },
@@ -103,13 +127,19 @@
       "sources": [
         {
           "type": "hf_parquet",
-          "dataset": "Rami/Diabetic_Retinopathy_Preprocessed_Dataset_256x256",
-          "parquetGlob": "data/train",
-          "maxParquetFiles": 1,
+          "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["Moderate DR", "Severe DR", "Proliferate DR", "Mild DR"],
-          "negativeValues": ["Healthy"]
+          "positiveValues": [
+            "0"
+          ],
+          "negativeValues": [
+            "3"
+          ],
+          "strictLabels": true,
+          "parquetGlob": "data/",
+          "maxParquetFiles": 2,
+          "maxShardMB": 800
         }
       ]
     },
@@ -121,28 +151,65 @@
       "sources": [
         {
           "type": "hf_snapshot",
-          "dataset": "buybluepants/BreastCancerMammogram",
-          "pathPrefix": "",
-          "positiveFolderNames": ["1", "malignant", "cancer"],
-          "negativeFolderNames": ["0", "benign", "normal"]
+          "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
+          "pathPrefix": "Breast_Ultrasound_Images/",
+          "positiveFolderNames": [
+            "malignant"
+          ],
+          "negativeFolderNames": [
+            "benign",
+            "normal"
+          ]
         }
       ]
     },
     {
       "slug": "lung-cancer",
-      "displayName": "Lung cancer (chest X-ray)",
-      "positiveLabel": "nodule_suspicious",
-      "negativeLabel": "no_suspicious_nodule",
+      "displayName": "Lung cancer (histopathology)",
+      "positiveLabel": "lung_carcinoma",
+      "negativeLabel": "benign_lung_tissue",
       "sources": [
         {
           "type": "hf_parquet",
-          "dataset": "mthandazo/chest-xray-pneumonia-images",
-          "parquetGlob": "data/train",
-          "maxParquetFiles": 2,
+          "dataset": "Alwaly/Lung_and_Colon_Cancer",
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["PNEUMONIA", "pneumonia", "1", "positive"],
-          "negativeValues": ["NORMAL", "normal", "0", "negative"]
+          "positiveValues": [
+            "lung_aca",
+            "lung_scc"
+          ],
+          "negativeValues": [
+            "lung_bnt"
+          ],
+          "strictLabels": true,
+          "maxPerLabel": 600,
+          "parquetGlob": "data/",
+          "maxParquetFiles": 3,
+          "maxShardMB": 600
+        }
+      ]
+    },
+    {
+      "slug": "tuberculosis",
+      "displayName": "Tuberculosis (chest X-ray)",
+      "positiveLabel": "tb_findings",
+      "negativeLabel": "no_tb_findings",
+      "sources": [
+        {
+          "type": "hf_parquet",
+          "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+          "imageColumn": "image",
+          "labelColumn": "label",
+          "positiveValues": [
+            "3"
+          ],
+          "negativeValues": [
+            "0"
+          ],
+          "strictLabels": true,
+          "parquetGlob": "data/",
+          "maxParquetFiles": 7,
+          "maxShardMB": 600
         }
       ]
     },
@@ -153,9 +220,27 @@
       "negativeLabel": "no_fracture",
       "sources": [
         {
-          "type": "hf_yolo",
-          "dataset": "Mahadih534/x-ray_bone-fracture-Dataset",
-          "splits": ["train", "valid", "test"]
+          "type": "hf_snapshot",
+          "dataset": "JishnuSatwik/BoneFractureDataset",
+          "pathPrefix": "Dataset/",
+          "positiveFolderNames": [
+            "positive"
+          ],
+          "negativeFolderNames": [
+            "negative"
+          ]
+        },
+        {
+          "type": "hf_parquet",
+          "dataset": "Hemg/bone-fracture-detection",
+          "parquetGlob": "data/",
+          "maxParquetFiles": 20,
+          "maxShardMB": 2000,
+          "imageColumn": "image",
+          "labelColumn": "label",
+          "positiveValues": ["1"],
+          "negativeValues": ["0"],
+          "strictLabels": true
         }
       ]
     },
@@ -172,8 +257,15 @@
           "maxParquetFiles": 1,
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["1", "2", "3"],
-          "negativeValues": ["0"]
+          "positiveValues": [
+            "1",
+            "2",
+            "3"
+          ],
+          "negativeValues": [
+            "0"
+          ],
+          "strictLabels": true
         }
       ]
     },
@@ -185,13 +277,19 @@
       "sources": [
         {
           "type": "hf_parquet",
-          "dataset": "mthandazo/chest-xray-pneumonia-images",
-          "parquetGlob": "data/train",
-          "maxParquetFiles": 2,
+          "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["PNEUMONIA", "pneumonia", "1", "positive"],
-          "negativeValues": ["NORMAL", "normal", "0", "negative"]
+          "positiveValues": [
+            "1"
+          ],
+          "negativeValues": [
+            "0"
+          ],
+          "strictLabels": true,
+          "parquetGlob": "data/",
+          "maxParquetFiles": 7,
+          "maxShardMB": 600
         }
       ]
     }

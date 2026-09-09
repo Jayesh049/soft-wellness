@@ -25,11 +25,11 @@ export function ReportLabCatalog({ rows, lexicon }: Props) {
           marginBottom: 6
         }}
       >
-        PDF se saare lab tests ({rows.length})
+        PDF lab tests ({rows.length})
       </div>
       <p style={{ fontSize: 11, color: "var(--txt3)", margin: "0 0 10px", lineHeight: 1.5 }}>
-        Ye aapki report se parse kiye gaye saare tests hain.{" "}
-        {mapped.length} organ map se match hue, {unmapped} abhi sirf raw list me hain.
+        All tests parsed from your report.{" "}
+        {mapped.length} matched the organ map; {unmapped} are still on the raw list only.
         {lexicon?.loaded ? (
           <>
             {" "}
@@ -37,7 +37,7 @@ export function ReportLabCatalog({ rows, lexicon }: Props) {
             {lexicon.trainedAt ? ` · trained ${new Date(lexicon.trainedAt).toLocaleDateString()}` : ""}
           </>
         ) : (
-          <> Backend par <code>npm run train:report</code> chalayein.</>
+          <> Run <code>npm run train:report</code> on the backend.</>
         )}
       </p>
       <div

@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>screenshot seed</title>
+<!--
+  TEMPORARY dev-only harness. Seeds sessionStorage (welcome splash + a small
+  organ report) on the app's own origin, then hands off to the target route so
+  headless Chrome can screenshot the real, populated UI in one navigation.
+  Delete after use — see scripts/body-map/shoot.sh.
+-->
+<script>
+  const q = new URLSearchParams(location.search);
+  const target = q.get("to") || "/report/results/bodymap";
+
+  sessionStorage.setItem("aa-welcome-seen", "1");
+
+  // `severity` mirrors what buildOrganReport now emits: how far out of range,
+  // independent of direction. "critical" | "out-of-range" | "borderline".
+  const el = (key, name, status, value, unit, severity) => ({
+    key, name, unit,
+    normalText: "", whyNormalMatters: "", fixes: [],
+    measuredValue: value, measuredUnit: unit, status, severity, statusNote: ""
+  });
+
+  const organs = [
+    { organSlug: "liver", organName: "Liver", bodyRegion: "upper-abdomen",
+      summary: "Liver enzymes slightly raised — worth a recheck.",
+      hasData: true, overallStatus: "high",
+      elements: [el("alt", "ALT (SGPT)", "high", 62, "U/L", "out-of-range"), el("ast", "AST (SGOT)", "normal", 30, "U/L"),
+                 el("bilirubin-total", "Total Bilirubin", "normal", 0.8, "mg/dL"),
+                 el("albumin", "Albumin", "normal", 4.3, "g/dL")] },
+    { organSlug: "kidney", organName: "Kidney", bodyRegion: "mid-abdomen",
+      summary: "Filtration markers in range.", hasData: true, overallStatus: "normal",
+      elements: [el("creatinine", "Creatinine", "normal", 0.9, "mg/dL"),
+                 el("urea", "Blood Urea", "normal", 26, "mg/dL"),
+                 el("sodium", "Sodium", "normal", 140, "mmol/L")] },
+    { organSlug: "pancreas", organName: "Pancreas", bodyRegion: "upper-abdomen",
+      summary: "Fasting sugar is above range.", hasData: true, overallStatus: "high",
+      elements: [el("hba1c", "HbA1c", "high", 6.4, "%", "borderline"),
+                 el("glucose-fasting", "Fasting Glucose", "high", 118, "mg/dL", "borderline")] },
+    { organSlug: "blood", organName: "Blood", bodyRegion: "chest",
+      summary: "Haemoglobin is on the low side.", hasData: true, overallStatus: "low", hasCritical: true,
+      elements: [el("hemoglobin", "Haemoglobin", "low", 6.8, "g/dL", "critical"),
+                 el("pcv", "Packed Cell Volume", "normal", 42, "%"),
+                 el("platelets", "Platelet Count", "normal", 250, "10^3/uL"),
+                 el("wbc", "WBC Count", "normal", 7.2, "10^3/uL")] },
+    { organSlug: "thyroid", organName: "Thyroid", bodyRegion: "neck",
+      summary: "Thyroid axis looks settled.", hasData: true, overallStatus: "normal",
+      elements: [el("tsh", "TSH", "normal", 2.4, "uIU/mL"), el("free-t4", "Free T4", "normal", 1.2, "ng/dL")] },
+    { organSlug: "immune", organName: "Immune", bodyRegion: "chest",
+      summary: "Inflammation marker is raised.", hasData: true, overallStatus: "high",
+      elements: [el("crp", "hs-CRP", "high", 7.5, "mg/L", "out-of-range"), el("ferritin", "Ferritin", "normal", 95, "ng/mL"),
+                 el("iron-serum", "Serum Iron", "normal", 88, "ug/dL")] },
+    { organSlug: "brain", organName: "Brain", bodyRegion: "head",
+      summary: "B12 is below range.", hasData: true, overallStatus: "low",
+      elements: [el("vitamin-b12", "Vitamin B12", "low", 178, "pg/mL", "out-of-range"),
+                 el("folate", "Folate", "normal", 8.1, "ng/mL")] },
+    { organSlug: "bone", organName: "Bone", bodyRegion: "skeleton",
+      summary: "Vitamin D is low.", hasData: true, overallStatus: "low",
+      elements: [el("vitamin-d", "Vitamin D (25-OH)", "low", 18, "ng/mL", "out-of-range"),
+                 el("calcium", "Calcium", "normal", 9.4, "mg/dL")] },
+    { organSlug: "heart", organName: "Heart", bodyRegion: "chest",
+      summary: "Lipids are in range.", hasData: true, overallStatus: "normal",
+      elements: [el("cholesterol-total", "Total Cholesterol", "normal", 178, "mg/dL"),
+                 el("ldl", "LDL Cholesterol", "normal", 98, "mg/dL"),
+                 el("triglycerides", "Triglycerides", "normal", 120, "mg/dL")] }
+  ];
+
+  // ?first=<slug> makes that system the auto-selected one (the view picks the
+  // first organ with an abnormal status), so a shot can target any organ.
+  const first = q.get("first");
+  if (first) {
+    const i = organs.findIndex((o) => o.organSlug === first);
+    if (i > 0) {
+      organs[i].overallStatus = "high";
+      organs.unshift(organs.splice(i, 1)[0]);
+    }
+  }
+
+  // ?sex=F locks the map to the female figure (BodyMapView reads patient.sex),
+  // which is the only way to screenshot the female anchors.
+  const sex = (q.get("sex") || "").toUpperCase();
+
+  sessionStorage.setItem("report_organ_session", JSON.stringify({
+    organReport: {
+      organs,
+      organsWithData: organs.length,
+      totalMeasured: 26,
+      ...(sex === "F" || sex === "M" ? { patient: { sex } } : {})
+    },
+    filename: "sample-report.pdf",
+    analyzedAt: Date.now()
+  }));
+
+  location.replace(target);
+</script>

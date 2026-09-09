@@ -8,8 +8,16 @@
 
 import { ORGAN_PANELS, type OrganBodyRegion } from "./organPanels.js";
 import { extractMeasurements } from "./extractMeasurements.js";
+import { interpretRow, type Patient } from "./interpretLab.js";
 
 export type ElementStatus = "low" | "normal" | "high" | "not-found";
+
+/**
+ * How far out of range a value is — separate from which direction it went.
+ * Direction alone is a bad severity signal: haemoglobin 6.5 (low) is far more
+ * urgent than cholesterol 205 (high).
+ */
+export type ElementSeverity = "critical" | "out-of-range" | "borderline";
 
 export type OrganElementResult = {
   key: string;
@@ -22,6 +30,12 @@ export type OrganElementResult = {
   measuredValue?: number;
   measuredUnit?: string;
   status: ElementStatus;
+  /** Graded severity from the trained KB. Absent when the value is normal. */
+  severity?: ElementSeverity;
+  /** Trained-KB band label the value fell in, e.g. "Borderline high". */
+  bandLabel?: string;
+  /** The range the verdict was actually based on (trained / printed / builtin). */
+  rangeText?: string;
   /** Plain-language status note. */
   statusNote: string;
 };
@@ -36,6 +50,8 @@ export type OrganReportEntry = {
   hasData: boolean;
   /** Worst status across the organ for colour coding. */
   overallStatus: ElementStatus;
+  /** True if any element crossed a critical ("panic") threshold. */
+  hasCritical: boolean;
 };
 
 export type OrganReport = {
@@ -43,30 +59,90 @@ export type OrganReport = {
   /** Count of organs that had at least one measured value. */
   organsWithData: number;
   totalMeasured: number;
+  /** Sex/age parsed from the report header when available. */
+  patient?: Patient;
 };
 
-function classify(
+type Grade = {
+  status: ElementStatus;
+  severity?: ElementSeverity;
+  bandLabel?: string;
+  rangeText?: string;
+};
+
+/**
+ * Grade one measurement using the SAME authority as the Lab Results page
+ * (`interpretRow`): trained reference bands, sex/age variants, unit conversion
+ * and critical thresholds.
+ *
+ * This used to be a bare `value < low || value > high` against the generic
+ * range, which made the Body Map disagree with Lab Results for the same
+ * analyte — sex-specific markers (creatinine, haemoglobin, ferritin,
+ * testosterone) were judged against the wrong interval, values reported in a
+ * different unit were never converted, and critical results were graded the
+ * same as a marginal one.
+ */
+function grade(
+  el: { key: string; unit: string; normalText: string; normalLow?: number; normalHigh?: number },
   value: number,
-  low?: number,
-  high?: number
-): ElementStatus {
-  if (low !== undefined && value < low) return "low";
-  if (high !== undefined && value > high) return "high";
-  return "normal";
+  unit: string | undefined,
+  patient?: Patient
+): Grade {
+  const interp = interpretRow({ value, unit }, el as never, patient);
+
+  let status: ElementStatus;
+  switch (interp.status) {
+    case "low":
+    case "critical-low":
+      status = "low";
+      break;
+    case "high":
+    case "critical-high":
+      status = "high";
+      break;
+    case "normal":
+      status = "normal";
+      break;
+    default:
+      // "unknown" — no usable range anywhere. Keep the value, drop the verdict.
+      return { status: "not-found", rangeText: interp.range.text };
+  }
+
+  const isCritical =
+    interp.status === "critical-low" ||
+    interp.status === "critical-high" ||
+    interp.band?.status === "critical";
+
+  const severity: ElementSeverity | undefined = isCritical
+    ? "critical"
+    : interp.band?.status === "borderline"
+      ? "borderline"
+      : status === "normal"
+        ? undefined
+        : "out-of-range";
+
+  return { status, severity, bandLabel: interp.band?.label, rangeText: interp.range.text };
 }
 
 function statusNoteFor(
   name: string,
   status: ElementStatus,
-  normalText: string
+  normalText: string,
+  severity?: ElementSeverity
 ): string {
+  const direction = status === "high" ? "above" : "below";
   switch (status) {
     case "normal":
       return `Perfect — your ${name} is within the healthy range (${normalText}).`;
     case "high":
-      return `Your ${name} is above the healthy range (${normalText}). Worth attention.`;
     case "low":
-      return `Your ${name} is below the healthy range (${normalText}). Worth attention.`;
+      if (severity === "critical") {
+        return `Your ${name} is far ${direction} the healthy range (${normalText}). Please speak to a clinician promptly.`;
+      }
+      if (severity === "borderline") {
+        return `Your ${name} is just ${direction} the healthy range (${normalText}). Worth keeping an eye on.`;
+      }
+      return `Your ${name} is ${direction} the healthy range (${normalText}). Worth attention.`;
     default:
       return `Healthy range is ${normalText}. Not found in this report.`;
   }
@@ -79,7 +155,11 @@ const STATUS_SEVERITY: Record<ElementStatus, number> = {
   high: 2
 };
 
-export function buildOrganReport(text: string): OrganReport {
+/**
+ * @param patient Sex/age from the report header (see `parsePatient`). Without
+ *   it, sex-specific analytes fall back to the generic interval.
+ */
+export function buildOrganReport(text: string, patient?: Patient): OrganReport {
   const measurements = extractMeasurements(text);
   const byElement = new Map(measurements.map((m) => [m.elementKey, m]));
 
@@ -88,18 +168,20 @@ export function buildOrganReport(text: string): OrganReport {
 
   const organs: OrganReportEntry[] = ORGAN_PANELS.map((panel) => {
     let hasData = false;
+    let hasCritical = false;
     let overall: ElementStatus = "not-found";
 
     const elements: OrganElementResult[] = panel.elements.map((el) => {
       const measured = byElement.get(el.key);
-      let status: ElementStatus = "not-found";
+      let graded: Grade = { status: "not-found" };
 
       if (measured) {
         hasData = true;
         totalMeasured += 1;
-        status = classify(measured.value, el.normalLow, el.normalHigh);
-        if (STATUS_SEVERITY[status] > STATUS_SEVERITY[overall]) {
-          overall = status;
+        graded = grade(el, measured.value, measured.unit, patient);
+        if (graded.severity === "critical") hasCritical = true;
+        if (STATUS_SEVERITY[graded.status] > STATUS_SEVERITY[overall]) {
+          overall = graded.status;
         }
       }
 
@@ -112,8 +194,11 @@ export function buildOrganReport(text: string): OrganReport {
         fixes: el.fixes,
         measuredValue: measured?.value,
         measuredUnit: measured?.unit ?? (measured ? el.unit : undefined),
-        status,
-        statusNote: statusNoteFor(el.name, status, el.normalText)
+        status: graded.status,
+        severity: graded.severity,
+        bandLabel: graded.bandLabel,
+        rangeText: graded.rangeText,
+        statusNote: statusNoteFor(el.name, graded.status, graded.rangeText ?? el.normalText, graded.severity)
       };
     });
 
@@ -126,9 +211,15 @@ export function buildOrganReport(text: string): OrganReport {
       summary: panel.summary,
       elements,
       hasData,
-      overallStatus: overall
+      overallStatus: overall,
+      hasCritical
     };
   });
 
-  return { organs, organsWithData, totalMeasured };
+  return {
+    organs,
+    organsWithData,
+    totalMeasured,
+    patient: patient?.sex || patient?.age != null ? { sex: patient.sex, age: patient.age } : undefined
+  };
 }

@@ -244,6 +244,46 @@ const POTASSIUM_RAISE: FoodItem[] = [
   F("🥔", "Potato & sweet potato", "vegetable", "potassium", [NIN])
 ];
 
+/* ── Shukra (reproductive) ────────────────────────────────────────────────
+ * Ayurveda treats semen as *shukra dhatu*, the last of the seven dhatus, and
+ * the drugs that build it are the **vajikarana** group — Charaka gives it a
+ * whole chapter (Chikitsa Sthana 2), and Vagbhata's Ashtanga Hridaya keeps it
+ * in Uttara Sthana 40. These are the dravyas those chapters name most often,
+ * paired with the modern nutrient that matches (zinc, selenium, folate,
+ * arginine, antioxidants — the ones with actual semen-parameter evidence).
+ *
+ * Note on how sperm respond: spermatogenesis takes ~74 days plus transit, so
+ * a diet change shows up on a repeat test after about 3 months, not sooner.
+ * That is stated in the element notes so nobody expects a 2-week turnaround.  */
+const SHUKRA_BUILD: FoodItem[] = [
+  F("🥛", "Milk & ghee (ksheera-ghrita)", "protein", "the classical shukra-vardhaka anupana; fat-soluble vitamin carrier", [VAGBHATA, CHARAKA]),
+  F("🌰", "Almonds & walnuts", "protein", "arginine, vitamin E and omega-3 — linked to motility and morphology", [BHAVA, NIH]),
+  F("🫘", "Urad dal (masha)", "protein", "named in vajikarana yogas; protein, folate and zinc", [CHARAKA, SUSHRUTA]),
+  F("🌱", "Ashwagandha", "herb", "classical vajikarana rasayana; studied for sperm count and motility", [VAGBHATA, CHARAKA]),
+  F("🌿", "Shatavari", "herb", "shukrala (semen-promoting) in the nighantus; cooling to pitta", [BHAVA, DHANV]),
+  F("🫒", "Kaunch beej (Mucuna)", "herb", "the classical shukra-stambhaka/vardhaka seed", [CHARAKA, BHAVA]),
+  F("🌻", "Pumpkin & sesame seeds (til)", "protein", "among the densest plant zinc sources — zinc is required for sperm production", [BHAVA, NIH]),
+  F("🍇", "Munakka & anjeer (raisins, figs)", "fruit", "madhura-snigdha dhatu-builders; iron and antioxidants", [BHAVA, DHANV]),
+  F("🍌", "Banana", "fruit", "bromelain, B6 and simple sugars that feed sperm metabolism", [NIN, BHAVA]),
+  F("🥬", "Dark leafy greens", "vegetable", "folate — low folate tracks with lower sperm count", [NIN, NIH]),
+  F("🍅", "Tomato (cooked)", "vegetable", "lycopene; the antioxidant with the most semen-parameter data", [HARV, NIH]),
+  F("🍊", "Amla & citrus", "fruit", "vitamin C protects sperm DNA from oxidative damage", [BHAVA, NIN]),
+  F("🧄", "Garlic & onion", "vegetable", "selenium and allicin; long used as a vrishya food", [DHANV, NIN]),
+  F("🍯", "Honey (madhu)", "herb", "classical anupana for vajikarana preparations", [VAGBHATA, BHAVA]),
+  F("🌾", "Safed musli", "herb", "vrishya rasayana of the nighantus", [BHAVA, DHANV]),
+  F("🥚", "Eggs", "protein", "complete protein, zinc, selenium, vitamin D", [NIH], "egg"),
+  F("🐟", "Fatty fish (omega-3)", "protein", "DHA is a structural lipid of the sperm membrane", [HARV, NIH], "nonveg")
+];
+
+/** What actively harms shukra — the apathya side of the same chapters. */
+const SHUKRA_AVOID: FoodItem[] = [
+  F("🚭", "Tobacco & alcohol", "drink", "both directly lower count, motility and morphology", [WHO, WHO]),
+  F("🔥", "Excess heat (hot tubs, laptop on lap, tight wear)", "herb", "the testes need to sit below core temperature", [WHO]),
+  F("🍟", "Deep-fried & ultra-processed food", "protein", "trans fat tracks with lower sperm count", [HARV]),
+  F("🌶️", "Excess ati-ushna/tikshna food (very hot, pungent)", "herb", "aggravates pitta, which the texts say burns shukra", [VAGBHATA, CHARAKA]),
+  F("🥤", "Sugary drinks", "drink", "linked to poorer motility", [HARV])
+];
+
 const GENERIC_MAINTAIN: FoodItem[] = [
   F("🥗", "Balanced plate", "vegetable", "half veg/fruit, whole grains, protein", [HARV]),
   F("🥬", "Vegetables & fruit", "vegetable", "vitamins, minerals, fibre", [NIN]),
@@ -382,6 +422,44 @@ const MAINTAIN: Record<string, ElementFix> = {
   calcium: { why: "It's in range — keep calcium foods coming.", eat: CALCIUM.slice(0, 3) }
 };
 
+/* ── Semen parameters ─────────────────────────────────────────────────────
+ * Built from SHUKRA_BUILD, with a per-marker "why" and the retest horizon.
+ * Only the `low` direction is defined: for every semen parameter higher is
+ * better, so there is no "high" case to correct.                             */
+const RETEST = "Sperm take about 3 months to mature, so repeat the test after 3 months — not sooner.";
+
+const shukraFix = (why: string, note?: string): ElementFixSet => ({
+  low: { why, eat: SHUKRA_BUILD, goEasy: SHUKRA_AVOID, note: note ? `${note} ${RETEST}` : RETEST },
+  maintain: { why: "It is within the WHO reference limit — keep the same diet and habits going.", eat: SHUKRA_BUILD.slice(0, 6) }
+});
+
+Object.assign(ELEMENT_FIX, {
+  "sperm-concentration": shukraFix(
+    "Low concentration (oligozoospermia) means fewer sperm per millilitre. Ayurveda reads this as kshina shukra — depleted shukra dhatu — and treats it with vajikarana foods; modern work points to zinc, folate, selenium and antioxidants.",
+    "Heat, smoking, alcohol and untreated varicocele are the biggest reversible causes."
+  ),
+  "total-sperm-count": shukraFix(
+    "Total count is concentration × volume, so it reflects overall production by the testes. The same shukra-building diet applies, along with sleep and stress control that support the hormones driving production."
+  ),
+  "total-motility": shukraFix(
+    "Low motility (asthenozoospermia) means fewer sperm are moving. Motility is energy-dependent, so it responds to antioxidants (lycopene, vitamin C/E), CoQ10 and omega-3, and to removing oxidative stress."
+  ),
+  "progressive-motility": shukraFix(
+    "Progressive motility is forward, straight-line movement — the movement that actually reaches the egg, and the most fertility-relevant of the motility measures. Same antioxidant and vajikarana support.",
+    "This is the number to watch on the repeat test."
+  ),
+  "sperm-morphology": shukraFix(
+    "Low normal forms (teratozoospermia) means more sperm are abnormally shaped. Shape is set during maturation, so it is the slowest parameter to change and the most sensitive to oxidative damage and heat."
+  ),
+  "sperm-vitality": shukraFix(
+    "Vitality is the share of sperm that are alive. Low vitality with low motility points to oxidative stress or a genital-tract infection worth ruling out."
+  ),
+  "semen-volume": shukraFix(
+    "Low volume (hypospermia) usually reflects hydration, a short abstinence period, or an incomplete collection before it reflects anything structural.",
+    "Check that the sample was complete and that 2–5 days of abstinence were kept."
+  )
+});
+
 const GENERIC: ElementFix = { why: "This marker is in a healthy range.", eat: GENERIC_MAINTAIN };
 
 function withSources(fix: ElementFix, direction: ResolvedElementFix["direction"]): ResolvedElementFix {
@@ -397,10 +475,25 @@ function withSources(fix: ElementFix, direction: ResolvedElementFix["direction"]
  */
 export function nutritionForElement(
   elementKey: string,
-  status: "low" | "normal" | "high" | "abnormal" | "not-found"
+  status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found"
 ): ResolvedElementFix | null {
   if (!elementKey || status === "not-found") return null;
   const set = ELEMENT_FIX[elementKey];
+  // No reference range exists for this marker, so there is nothing to correct
+  // and nothing to "maintain". Saying "this marker is in a healthy range" here
+  // was wrong — we cannot know that.
+  if (status === "informational") {
+    return withSources(
+      {
+        why:
+          "This marker is reported for information only — it has no reference range, " +
+          "so it cannot be labeled low or high. Review it with your doctor alongside " +
+          "the other markers.",
+        eat: []
+      },
+      "maintain"
+    );
+  }
   if (status === "low") return withSources(set?.low ?? set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, set?.low ? "low" : "maintain");
   if (status === "high") return withSources(set?.high ?? set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, set?.high ? "high" : "maintain");
   if (status === "abnormal") {

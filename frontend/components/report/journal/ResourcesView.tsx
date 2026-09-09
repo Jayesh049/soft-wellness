@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { SOURCE_LABELS } from "../../../lib/nutrition-kb";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 type LiveState = "trained" | "training" | "queued" | "failed" | "pending";
 
@@ -97,7 +98,7 @@ export function ResourcesView({
         <div className={`hj-res-progress${data?.trainingActive ? " live" : ""}`}>
           <div className="hj-res-progress-row">
             <strong>
-              {data?.trainingActive ? "🔄 Training chal rahi hai" : "Training paused / idle"}
+              {data?.trainingActive ? "🔄 Training in progress" : "Training paused / idle"}
             </strong>
             <span>
               {trained}/{sources.length} trained · {downloaded}/{sources.length} downloaded ·{" "}
@@ -109,41 +110,41 @@ export function ResourcesView({
           </div>
           {current ? (
             <p className="hj-res-current">
-              Abhi train ho rahi hai: <strong>{current.title}</strong>
+              Currently training: <strong>{current.title}</strong>
             </p>
           ) : null}
         </div>
       ) : null}
 
       <details className="hj-res-group hj-res-how">
-        <summary>❓ How this works — download se training tak</summary>
+        <summary>❓ How this works — from download to training</summary>
         <ol className="hj-res-steps">
           <li>
-            <strong>1 · Download</strong> — har granth Internet Archive se plain-text me{" "}
-            <code>data/ayurveda-books/</code> folder me aata hai (sab pre-1928 public domain).
+            <strong>1 · Download</strong> — each classical text is fetched as plain text from the Internet
+            Archive into the <code>data/ayurveda-books/</code> folder (all pre-1928 public domain).
           </li>
           <li>
-            <strong>2 · Chunking</strong> — book ka text ~1400-akshar ke chhote tukdo (passages) me kata
-            jaata hai, taaki ek sawaal ka jawab ek passage me mil sake.
+            <strong>2 · Chunking</strong> — the book text is split into short passages (~1400 characters)
+            so each question can be answered from a single passage.
           </li>
           <li>
-            <strong>3 · Embedding</strong> — har passage ka number-vector banta hai{" "}
-            <em>aapke apne computer par</em> (koi data bahar nahi jaata, koi API cost nahi).
+            <strong>3 · Embedding</strong> — each passage is turned into a number vector{" "}
+            <em>on your own computer</em> (no data leaves the machine; no API cost).
           </li>
           <li>
-            <strong>4 · Store</strong> — vectors database me save hote hain. Isi ko “training” kehte
-            hain — jitne zyada passages, utna behtar.
+            <strong>4 · Store</strong> — vectors are saved to the database. That step is what we call
+            "training" — more passages generally mean better matches.
           </li>
           <li>
-            <strong>5 · Answer</strong> — jab aapka lab marker (jaise LDL High) aata hai, system
-            “cholesterol + foods” jaisa sawaal banakar sabse milte-julte passages nikaalta hai — wahi
-            quotes “🕉 From the classical texts” me source ke naam ke saath dikhte hain.
+            <strong>5 · Answer</strong> — when a lab marker appears (for example LDL High), the system
+            builds a query like "cholesterol + lipids" and retrieves the closest passages — those quotes
+            show up under "🕉 From the classical texts" with the source name.
           </li>
         </ol>
         <p className="hj-res-note">
-          Yeh page har 10 second khud refresh hota hai — status live badalta dikhega. “download failed”
-          waali books archive.org ke rate-limit ki wajah se hain; downloader dobara chalane par aa jaati
-          hain aur training unhe khud utha leti hai.
+          This page refreshes every 10 seconds so status stays live. Books marked "download failed" usually
+          hit archive.org rate limits; running the downloader again brings them back, and training picks them
+          up automatically.
         </p>
       </details>
 
@@ -179,7 +180,7 @@ export function ResourcesView({
           ) : null}
         </h3>
         {sources === null ? (
-          <p className="hj-empty">Opening the library…</p>
+          <HjModuleLoader label="Opening the library…" />
         ) : sources.length === 0 ? (
           <p className="hj-empty">The library needs the backend running to list its texts.</p>
         ) : (
@@ -208,9 +209,9 @@ export function ResourcesView({
                     )}
                     <StatusPill s={s} />
                     {s.downloaded ? (
-                      <code className="hj-res-path" title="Local file — open at the cited line to cross-check">
-                        data/ayurveda-books/{s.id}.txt
-                      </code>
+                      <span className="hj-res-path" title="Indexed locally — open cited lines from Evidence / Lifestyle">
+                        Indexed locally · open via Evidence → cited page
+                      </span>
                     ) : null}
                   </p>
                 ))}

@@ -6,6 +6,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 /* â”€â”€ Summary banner â”€â”€ */
@@ -382,9 +385,11 @@
 /* â”€â”€ Report top row: PDF input (left) + 4-section overview (right) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .report-top-grid {
   display: grid;
-  grid-template-columns: minmax(0, 560px) 1fr;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+  max-width: 100%;
+  min-width: 0;
 }
 .report-input-col { min-width: 0; }
 .report-overview { min-width: 0; }

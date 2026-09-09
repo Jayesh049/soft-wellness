@@ -23,11 +23,13 @@ const URGENCY_COLORS = {
   }
 };
 
-const STATUS_COLORS = {
+const STATUS_COLORS: Record<ElementOrganAnalysis["status"], { text: string; label: string }> = {
   low: { text: "var(--acc)", label: "LOW" },
   normal: { text: "var(--risk-low)", label: "NORMAL" },
   high: { text: "var(--risk-high)", label: "HIGH" },
-  abnormal: { text: "var(--risk-med)", label: "ABNORMAL" }
+  abnormal: { text: "var(--risk-med)", label: "ABNORMAL" },
+  // Reported for completeness, no reference range — neutral, never an alert.
+  informational: { text: "var(--muted)", label: "REFERENCE ONLY" }
 };
 
 function ElementCard({ item }: { item: ElementOrganAnalysis }) {

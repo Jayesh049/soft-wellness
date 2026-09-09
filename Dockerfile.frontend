@@ -1,0 +1,45 @@
+# Next.js patient/doctor portal. Talks to the API service via MCP_API_BASE_URL.
+FROM node:22-bookworm-slim AS builder
+
+RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/frontend
+
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm ci
+
+COPY frontend ./
+# next.config.js calls loadEnvConfig on the repo root, so that folder must exist.
+COPY .env.example /app/.env.example
+
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_OUTPUT_STANDALONE=1
+# Baked into the client bundle at build time; the rewrite target is re-read at runtime.
+ARG NEXT_PUBLIC_MCP_API_BASE_URL=""
+ENV NEXT_PUBLIC_MCP_API_BASE_URL=$NEXT_PUBLIC_MCP_API_BASE_URL
+
+RUN npm run build
+
+
+FROM node:22-bookworm-slim AS runner
+
+RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3001
+ENV HOSTNAME=0.0.0.0
+
+# outputFileTracingRoot is the repo root, so standalone mirrors the repo layout.
+COPY --from=builder /app/frontend/.next/standalone ./
+COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
+COPY --from=builder /app/frontend/public ./frontend/public
+
+EXPOSE 3001
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:3001/ || exit 1
+
+CMD ["node", "frontend/server.js"]

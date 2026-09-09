@@ -20,6 +20,33 @@ const TOP_K = Math.min(Math.max(Number(process.env.NUTRITION_TOP_K ?? "4"), 1), 
 // sees the newer texts; still env-tunable on small machines.
 const MAX_CHUNKS_SCAN = Math.min(Math.max(Number(process.env.AYURVEDA_MAX_CHUNKS ?? "12000"), 100), 50_000);
 
+/** Shared in-memory scan of `ayu_src_*` RagChunks — avoids re-querying PG per Evidence card. */
+const AYU_CORPUS_TTL_MS = 10 * 60_000;
+let ayuCorpusCache: {
+  at: number;
+  rows: Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }>;
+} | null = null;
+
+async function loadAyuCorpusRows(): Promise<
+  Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }>
+> {
+  if (ayuCorpusCache && Date.now() - ayuCorpusCache.at < AYU_CORPUS_TTL_MS) {
+    return ayuCorpusCache.rows;
+  }
+  try {
+    const rows = await prisma.ragChunk.findMany({
+      where: { question: { kind: QuestionKind.BANK, slug: { startsWith: "ayu_src_" } } },
+      take: MAX_CHUNKS_SCAN,
+      orderBy: { createdAt: "desc" },
+      select: { embedding: true, content: true, meta: true },
+    });
+    ayuCorpusCache = { at: Date.now(), rows };
+    return rows;
+  } catch {
+    return ayuCorpusCache?.rows ?? [];
+  }
+}
+
 /** Map organ slugs (organPanels.ts) to a search term. */
 const ORGAN_TERM: Record<string, string> = {
   liver: "liver",
@@ -48,6 +75,10 @@ export type NutritionPassage = {
   localPath?: string;
   /** Set by the extractor: "food" (pathya/ahara) or "yoga" (asana/pranayama). */
   kind?: "food" | "yoga";
+  /** LLM-made plain-English meaning of a Sanskrit passage (null when unreadable). */
+  english?: string;
+  /** True for Vagbhata's texts — shown first, per user priority. */
+  priority?: boolean;
 };
 
 /* ── passage quality + topic helpers (used by the organ-evidence extractor) ── */
@@ -86,21 +117,42 @@ const FOOD_TERMS = [
   "digest","rasa","guna","wholesome","nutritio","tonic","rejuven","rasayana"
 ];
 const YOGA_TERMS = [
-  "asana","pranayama","yoga","breath","posture","kumbhaka","bandha","mudra","dhyana","meditat",
-  "nadi","kapalabhati","bhastrika","anuloma","surya","salutation"
+  // yoga / breath
+  "asana","pranayama","yoga","yogic","breath","posture","kumbhaka","bandha","mudra","dhyana","meditat",
+  "nadi","kapalabhati","bhastrika","anuloma","surya","salutation","prana","kriya","shatkarma","sadhana",
+  // physical exercise + daily regimen (vyayama / dinacharya) — these belong to
+  // the same "practice" family the Lifestyle view groups together
+  // (kept specific — short generic words like "rest"/"bath" would match inside
+  // unrelated words and wrongly pull food passages into the practice bucket)
+  "vyayama","exercise","physical activity","walking","abhyanga","massage","dinacharya","regimen",
+  "daily routine"
 ];
 
 /** Keep only passages that genuinely talk about food OR yoga; classify which. */
-export function classifyPassage(text: string): "food" | "yoga" | null {
+/**
+ * Coarse topic guard. `intent` is what the retrieval query asked for — a
+ * Devanagari passage with a weak Latin signal is credited to that intent
+ * instead of always defaulting to food.
+ */
+export function classifyPassage(
+  text: string,
+  intent: "food" | "yoga" = "food"
+): "food" | "yoga" | null {
   const lower = text.toLowerCase();
   const hasDev = DEVANAGARI.test(text);
   const foodHits = FOOD_TERMS.filter((w) => lower.includes(w)).length;
   const yogaHits = YOGA_TERMS.filter((w) => lower.includes(w)).length;
   if (yogaHits >= 2 && yogaHits > foodHits) return "yoga";
-  if (foodHits >= 2) return "food";
-  // Devanagari passages retrieved by a food/yoga query are on-topic even if the
-  // Latin term match is weak — default them to the query's intent (food).
-  if (hasDev && (foodHits >= 1 || yogaHits >= 1)) return yogaHits > foodHits ? "yoga" : "food";
+  if (foodHits >= 2 && foodHits > yogaHits) return "food";
+  if (foodHits >= 2) return intent;
+  // Sanskrit/Devanagari passages carry no Latin keywords to match on, and the
+  // vector search has already established topical relevance — credit them to
+  // the query's intent (stronger Latin signal still wins when present).
+  if (hasDev) {
+    if (yogaHits > foodHits) return "yoga";
+    if (foodHits > yogaHits) return "food";
+    return intent;
+  }
   return null;
 }
 
@@ -120,6 +172,12 @@ export async function retrieveNutritionPassages(opts: {
   topK?: number;
   /** Raw query override — the extractor passes its own food/yoga query. */
   queryText?: string;
+  /**
+   * Restrict the file-store scan to these books. Lets a priority text
+   * (e.g. Vagbhata) compete for the top-k on its own instead of being
+   * crowded out by the whole corpus.
+   */
+  onlySources?: string[];
 }): Promise<NutritionPassage[]> {
   const limit = Math.min(Math.max(opts.topK ?? TOP_K, 1), 40);
   const diseaseName = opts.disease ? getDiseaseBySlug(opts.disease)?.name ?? opts.disease : "";
@@ -149,23 +207,21 @@ export async function retrieveNutritionPassages(opts: {
   // store (80 books, DB-independent) — the corpus must not go dark when the DB is.
   let corpus: Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }> = [];
   try {
-    corpus = await prisma.ragChunk.findMany({
-      where: { question: { kind: QuestionKind.BANK, slug: { startsWith: "ayu_src_" } } },
-      take: MAX_CHUNKS_SCAN,
-      orderBy: { createdAt: "desc" }
-    });
+    corpus = await loadAyuCorpusRows();
   } catch {
     corpus = [];
   }
 
+  const allow = opts.onlySources?.length ? new Set(opts.onlySources) : null;
   const scored: Array<{ score: number; content: string; meta: any }> = [];
   for (const c of corpus) {
     const emb = embeddingFromJson(c.embedding);
     if (!emb?.length || emb.length !== queryVec.length) continue;
+    if (allow && !allow.has(String((c.meta as any)?.sourceId ?? ""))) continue;
     scored.push({ score: cosineSimilarity(queryVec, emb), content: c.content, meta: c.meta });
   }
   // Merge the post-freeze file store (books trained after the Postgres cap).
-  for (const hit of scanFileCorpus(queryVec, Math.max(limit * 3, 30))) {
+  for (const hit of scanFileCorpus(queryVec, Math.max(limit * 3, 30), opts.onlySources)) {
     scored.push({ score: hit.score, content: hit.content, meta: hit.meta });
   }
   scored.sort((a, b) => b.score - a.score);

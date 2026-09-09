@@ -11,6 +11,7 @@ import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForElement } from "../../lib/nutrition-elements";
 import { sourceLabel } from "../../lib/nutrition-kb";
 import type { OrganReport, ElementOrganAnalysis, ElementStatus } from "../../lib/types";
+import { LeafLoader } from "../ui/LeafLoader";
 
 type Flag = "hi" | "lo" | "ok";
 const FLAG_META: Record<Flag, { label: string; color: string; soft: string; v: string }> = {
@@ -32,7 +33,7 @@ type Row = {
   unit: string;
   ref: string;
   flag: Flag;
-  status: "low" | "normal" | "high" | "abnormal";
+  status: "low" | "normal" | "high" | "abnormal" | "informational";
   why: string;
   fix: string;
   src: string[];
@@ -153,7 +154,12 @@ export function CareElements() {
     return { all: all.length, flagged: all.filter((e) => e.flag !== "ok").length, normal: all.filter((e) => e.flag === "ok").length };
   }, [rows]);
 
-  if (!ready) return <div className="aa-wrap"><p style={{ color: "var(--txt2)" }}>Loading…</p></div>;
+  if (!ready)
+    return (
+      <div className="aa-wrap">
+        <LeafLoader overlay label="Loading…" sub="Care plan" />
+      </div>
+    );
 
   if (!rows || rows.length === 0) {
     return (

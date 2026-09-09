@@ -1,0 +1,1281 @@
+{
+  "base": "http://localhost:3001",
+  "width": 1440,
+  "at": "2026-08-03T08:51:04.486Z",
+  "results": [
+    {
+      "route": "/about",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/about",
+          "bodyText": 3960
+        }
+      },
+      "finalUrl": "/about",
+      "severity": "clean"
+    },
+    {
+      "route": "/agents",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 404,
+          "url": "http://localhost:3001/favicon.ico",
+          "type": "Other"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [
+          {
+            "cover": "div.starfield",
+            "text": "MCP",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "MCP Tester Active",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Navigation",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Healthcare AI Platform",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Pipelines",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Each disease is exposed as an MCP tool and REST en",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "diseases",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Imaging models",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "↑ CNN-based",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "biomarker inputs",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Imaging-based",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "CNN / Vision",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "All",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Open source",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Open Source",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Diabetic Retinopathy",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Retinal fundus photograph analyzed by CNN for DR g",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "imaging",
+            "covered": 100
+          },
+          {
+            "cover": "div.starfield",
+            "text": "Self-Trained",
+            "covered": 100
+          }
+        ],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/agents",
+          "bodyText": 2797
+        }
+      },
+      "finalUrl": "/agents",
+      "severity": "high"
+    },
+    {
+      "route": "/care/elements",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/care/elements",
+          "bodyText": 1073
+        }
+      },
+      "finalUrl": "/care/elements",
+      "severity": "clean"
+    },
+    {
+      "route": "/care/foods",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/care/foods",
+          "bodyText": 1094
+        }
+      },
+      "finalUrl": "/care/foods",
+      "severity": "clean"
+    },
+    {
+      "route": "/care/yoga",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/care/yoga",
+          "bodyText": 1099
+        }
+      },
+      "finalUrl": "/care/yoga",
+      "severity": "clean"
+    },
+    {
+      "route": "/chat",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/chat",
+          "bodyText": 2047
+        }
+      },
+      "finalUrl": "/chat",
+      "severity": "clean"
+    },
+    {
+      "route": "/diseases/diabetes",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.stf-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.stf-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.stf-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.stf-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/diseases/diabetes",
+          "bodyText": 1855
+        }
+      },
+      "finalUrl": "/diseases/diabetes",
+      "severity": "low"
+    },
+    {
+      "route": "/flashcards",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [
+          {
+            "el": "h2.sr-only",
+            "text": "Health report flashcard deck — ek ek karke popup hoti hain, ",
+            "dir": "x",
+            "scroll": 1222,
+            "client": 1
+          }
+        ],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/flashcards",
+          "bodyText": 2342
+        }
+      },
+      "finalUrl": "/flashcards",
+      "severity": "medium"
+    },
+    {
+      "route": "/history",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/history",
+          "bodyText": 1379
+        }
+      },
+      "finalUrl": "/history",
+      "severity": "clean"
+    },
+    {
+      "route": "/hub",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/hub",
+          "bodyText": 2693
+        }
+      },
+      "finalUrl": "/hub",
+      "severity": "clean"
+    },
+    {
+      "route": "/login",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_947952_297596&cas=5Svo1Rp9dI8K5CoNMlo7fqoXTJARRuo8TQeUzx4omwk",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/mcp-tester",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/mcp-tester",
+          "bodyText": 2568
+        }
+      },
+      "finalUrl": "/mcp-tester",
+      "severity": "clean"
+    },
+    {
+      "route": "/medical-hub",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/medical-hub",
+          "bodyText": 1452
+        }
+      },
+      "finalUrl": "/medical-hub",
+      "severity": "clean"
+    },
+    {
+      "route": "/ml/api-tokens",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Free API Tokens — ML Sidecar",
+          "url": "/ml/api-tokens",
+          "bodyText": 1986
+        }
+      },
+      "finalUrl": "/ml/api-tokens",
+      "severity": "clean"
+    },
+    {
+      "route": "/ml/setup",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Setup Guide — ML Sidecar",
+          "url": "/ml/setup",
+          "bodyText": 2440
+        }
+      },
+      "finalUrl": "/ml/setup",
+      "severity": "clean"
+    },
+    {
+      "route": "/ml/training-status",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Training Status — ML Sidecar",
+          "url": "/ml/training-status",
+          "bodyText": 2529
+        }
+      },
+      "finalUrl": "/ml/training-status",
+      "severity": "clean"
+    },
+    {
+      "route": "/platform",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_985361_875688&cas=Z1Z3Otou6M%2F3GS1R6xc9%2BPZFz072tSPRYXTFQi8y3b8",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/appointments",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_990487_502408&cas=o2n4XVf7%2FpXug5wuCutxeHz885Vjvmn2TtLoOmhppd8",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/appointments/book",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_995192_827612&cas=pm6VuRtXUZo11KdNKifokTj0WaFpkhNxsbyf8F4sQcU",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/appointments/demo",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_999201_646769&cas=pFWP1j7G%2FEJNkxq776%2FfhHyAdp4%2FaXX5geBneYWY5ok",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/billing",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_2819_360244&cas=aTNPp6LAm%2F3RVYPeaqoxATLYbr%2Fkci%2FEUP0lfx4tZyM",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/care-team",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_6688_800397&cas=Ecs0%2FM0Y%2ButfBScbuKoxC%2BLKHILzPMrcaZ9niDr%2FyQA",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/dashboard",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_11588_386597&cas=SjTPBELr2V7SngzvkeXkpU8hmLsheJhMF17W5N0uoL8",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/health-records",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_15455_460169&cas=Ffi%2Bhkl6nQN7qY9UQFa%2BIaNSjUX%2BAoJVS7MW6RMMFos",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/messages",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_19402_823235&cas=wXFH7ruSFabdnnZe4oLgvpoY%2Bd3jMb%2FiFRWuUu1cwbY",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/profile",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_24126_960239&cas=gw8QbCNZf0of5ZfPjfs6Y2RTME%2FQb3JZa5KvR46Xmk4",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/reminders",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_28473_185138&cas=lDYTmGGpJuKoWv2O6FI23Z7WinAB%2BLFLLfjUqiX58zE",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/platform/settings",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_31791_454761&cas=t%2F9wPQ1MYALZ6bwYgzZf1ta1TV9GH9OrZHBs88FeLC0",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    },
+    {
+      "route": "/report",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/report",
+          "bodyText": 2384
+        }
+      },
+      "finalUrl": "/report",
+      "severity": "clean"
+    },
+    {
+      "route": "/report/organs",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/report/organs",
+          "bodyText": 1067
+        }
+      },
+      "finalUrl": "/report/organs",
+      "severity": "clean"
+    },
+    {
+      "route": "/report/results",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/report",
+          "bodyText": 2384
+        }
+      },
+      "finalUrl": "/report",
+      "severity": "clean"
+    },
+    {
+      "route": "/report/results/bodymap",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/report",
+          "bodyText": 2384
+        }
+      },
+      "finalUrl": "/report",
+      "severity": "clean"
+    },
+    {
+      "route": "/signup",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signup_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_52621_118083&cas=qIeEsUaUegFTSJRPHZijZ7VkGcTJG06OitwySE%2F20GE",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/signup",
+          "bodyText": 227
+        }
+      },
+      "finalUrl": "/signup",
+      "severity": "high"
+    },
+    {
+      "route": "/test-lab",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Rajiv Joshi | Age: 46 |",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Priya Menon | Age: 28 |",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Ananya Singh | Age: 34 ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Vikram Nair | Age: 42 |",
+            "dir": "y",
+            "scroll": 176,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Geeta Agarwal | Age: 38",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Nalini Krishnan | Age: ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Suresh Pillai | Age: 52",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Deepa Iyer | Age: 50 | ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Ashok Pandey | Age: 48 ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Hamid Sheikh | Age: 36 ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PERSONAL HEALTH SMART REPORT\nName: Demo Patient    Sex: Male",
+            "dir": "y",
+            "scroll": 144,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Ramesh Kumar | Age: 58 ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Arun Patel | Age: 66 | ",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Sunita Sharma | Age: 62",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Mohan Das | Age: 54 | G",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          },
+          {
+            "el": "pre.tl-preview",
+            "text": "PATHOLOGY LABORATORY REPORT\nPatient: Lakshmi Reddy | Age: 71",
+            "dir": "y",
+            "scroll": 191,
+            "client": 116
+          }
+        ],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/test-lab",
+          "bodyText": 8709
+        }
+      },
+      "finalUrl": "/test-lab",
+      "severity": "medium"
+    },
+    {
+      "route": "/verify-2fa",
+      "consoleErrors": [],
+      "exceptions": [],
+      "netFailures": [
+        {
+          "status": 403,
+          "url": "https://accounts.google.com/gsi/button?type=standard&theme=outline&size=large&text=signin_with&shape=rectangular&logo_alignment=undefined&width=360&locale=undefined&click_listener=undefined&is_fedcm_supported=true&client_id=104417841951-5d5j7ot7dfpvkqckptk2jsg748h55qko.apps.googleusercontent.com&iframe_id=gsi_61357_638179&cas=xVqCHZ5xHsC80%2FbA6RrXrWc5VKIl6%2Fwz0YEQCZ4EW4A",
+          "type": "Document"
+        }
+      ],
+      "hydration": [],
+      "probe": {
+        "overflow": [],
+        "clipped": [],
+        "overlap": [],
+        "badImg": [],
+        "a11y": [
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          },
+          {
+            "el": "input.auth-input",
+            "issue": "control has no accessible name"
+          }
+        ],
+        "meta": {
+          "scrollWidth": 1440,
+          "viewport": 1440,
+          "title": "Agents Assemble — Doctor & Patient Platform",
+          "url": "/login",
+          "bodyText": 185
+        }
+      },
+      "finalUrl": "/login",
+      "severity": "high"
+    }
+  ]
+}

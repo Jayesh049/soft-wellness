@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listDiseases, runDiseasePipeline } from "../diseases/registry.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
@@ -29,10 +29,38 @@ import { handleJournalRequest } from "./journalApi.js";
 import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
-import { loadReportAccuracyBaselines, reportAccuracySummary } from "../report/loadReportBaselines.js";
+import { loadReportAccuracyBaselines, reportAccuracyDetail, reportAccuracySummary } from "../report/loadReportBaselines.js";
 import { isTbSklearnModelAvailable, loadTbSklearnMeta } from "../diseases/predictors/tuberculosisSklearn.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
 import { retrieveNutritionPassages } from "./nutrition.js";
+
+/**
+ * Attribution manifest for the Commons practice photos
+ * (written by scripts/download-yoga-images.ts). Cached — it only changes when
+ * that script is re-run. Missing file is normal: every practice has an SVG
+ * fallback, so the UI works with an empty manifest.
+ */
+let yogaImageCache: { at: number; value: Record<string, unknown> } | null = null;
+function readYogaImageManifest(): Record<string, unknown> {
+  // Don't keep an empty parse cached for long — BOM / missing file should recover quickly.
+  if (yogaImageCache && Date.now() - yogaImageCache.at < 60_000) {
+    if (Object.keys(yogaImageCache.value).length > 0) return yogaImageCache.value;
+    if (Date.now() - yogaImageCache.at < 3_000) return yogaImageCache.value;
+  }
+  let value: Record<string, unknown> = {};
+  try {
+    const file = join(process.cwd(), "frontend", "public", "yoga", "manifest.json");
+    if (existsSync(file)) {
+      // PowerShell Set-Content UTF8 often adds a BOM which breaks JSON.parse.
+      const raw = readFileSync(file, "utf-8").replace(/^\uFEFF/, "");
+      value = JSON.parse(raw) as Record<string, unknown>;
+    }
+  } catch {
+    value = {};
+  }
+  yogaImageCache = { at: Date.now(), value };
+  return value;
+}
 
 // Evidence retrieval is embedding-heavy — cache per query for 5 minutes.
 const evidenceCache = new Map<string, { at: number; value: unknown[] }>();
@@ -137,6 +165,25 @@ export async function handleApiRequest(
     return true;
   }
 
+  /** Readiness: liveness + Postgres reachable. */
+  if (req.method === "GET" && url.pathname === "/api/ready") {
+    const time = new Date().toISOString();
+    try {
+      await prisma.$queryRawUnsafe("SELECT 1");
+      sendJson(res, 200, { ok: true, db: "up", service: "agents-assemble-sharp-mcp", time });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      sendJson(res, 503, {
+        ok: false,
+        db: "down",
+        service: "agents-assemble-sharp-mcp",
+        time,
+        error: message.slice(0, 400),
+      });
+    }
+    return true;
+  }
+
   if (req.method === "GET" && url.pathname === "/api/qa/info") {
     sendJson(res, 200, getUnifiedAskApiInfo());
     return true;
@@ -190,20 +237,21 @@ export async function handleApiRequest(
       .filter(Boolean)
       .slice(0, 6);
     try {
-      const out: Array<{ key: string; kind: "element" | "disease"; label: string; passages: unknown[] }> = [];
-      for (const el of elements) {
+      // Parallel retrieval — same passages as sequential loop, lower wall-clock.
+      const elementJobs = elements.map(async (el) => {
         const [key, label = key, foods = ""] = el.split("|");
         const cacheKey = `el:${key}:${label}:${foods}`;
         const passages = await cachedEvidence(cacheKey, () =>
           retrieveNutritionPassages({ element: label, foods: foods || undefined })
         );
-        out.push({ key: key!, kind: "element", label: label!, passages });
-      }
-      for (const d of diseases) {
+        return { key: key!, kind: "element" as const, label: label!, passages };
+      });
+      const diseaseJobs = diseases.map(async (d) => {
         const cacheKey = `dz:${d}`;
         const passages = await cachedEvidence(cacheKey, () => retrieveNutritionPassages({ disease: d }));
-        out.push({ key: d, kind: "disease", label: d, passages });
-      }
+        return { key: d, kind: "disease" as const, label: d, passages };
+      });
+      const out = await Promise.all([...elementJobs, ...diseaseJobs]);
       sendJson(res, 200, { ok: true, evidence: out });
     } catch {
       sendJson(res, 200, { ok: true, evidence: [] });
@@ -269,6 +317,83 @@ export async function handleApiRequest(
       sendJson(res, 200, { ok: true, organ, food, yoga: [], live: true });
     } catch {
       sendJson(res, 200, { ok: true, organ, food: [], yoga: [] });
+    }
+    return true;
+  }
+
+  // Lifestyle index — every organ with its practice counts, so the "all organs"
+  // library renders without fetching 11 packs; detail loads lazily per organ.
+  if (req.method === "GET" && url.pathname === "/api/lifestyle/organs") {
+    try {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const dir = path.join(process.cwd(), "data", "organ-evidence");
+      const organs: Array<{
+        organ: string;
+        label: string;
+        asana: number;
+        pranayama: number;
+        exercise: number;
+        priority: number;
+      }> = [];
+      if (fs.existsSync(dir)) {
+        for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+          try {
+            const pack = JSON.parse(fs.readFileSync(path.join(dir, file), "utf-8"));
+            const pr = pack.practices ?? {};
+            const all = [...(pr.asana ?? []), ...(pr.pranayama ?? []), ...(pr.exercise ?? [])];
+            organs.push({
+              organ: pack.organ ?? file.replace(/\.json$/, ""),
+              label: pack.label ?? pack.organ ?? "",
+              asana: (pr.asana ?? []).length,
+              pranayama: (pr.pranayama ?? []).length,
+              exercise: (pr.exercise ?? []).length,
+              priority: all.filter((p: { priority?: boolean }) => p.priority).length
+            });
+          } catch {
+            /* skip malformed pack */
+          }
+        }
+      }
+      organs.sort((a, b) => a.label.localeCompare(b.label));
+      sendJson(res, 200, { ok: true, organs });
+    } catch {
+      sendJson(res, 200, { ok: true, organs: [] });
+    }
+    return true;
+  }
+
+  // Named, schedulable practices (registry) — one card per practice, with the
+  // Commons photo/licence when we have one.
+  if (req.method === "GET" && url.pathname === "/api/lifestyle/practices") {
+    const { PRACTICES } = await import("../lifestyle/practiceRegistry.js");
+    sendJson(res, 200, { ok: true, practices: PRACTICES, images: readYogaImageManifest() });
+    return true;
+  }
+
+  // 7 / 14 / 21-day protocol for the report's flagged organs.
+  if (req.method === "GET" && url.pathname === "/api/lifestyle/protocol") {
+    const { buildProtocol } = await import("../lifestyle/buildProtocol.js");
+    const { PRACTICES } = await import("../lifestyle/practiceRegistry.js");
+    const organs = (url.searchParams.get("organs") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const raw = Number(url.searchParams.get("days") ?? 7);
+    const days = ([7, 14, 21] as const).includes(raw as 7 | 14 | 21) ? (raw as 7 | 14 | 21) : 7;
+    try {
+      const protocol = buildProtocol({ organs, days });
+      // Ship only the practices this protocol actually uses, so the client can
+      // render a detail card without a second round-trip.
+      const used = new Set(protocol.practiceIds);
+      sendJson(res, 200, {
+        ok: true,
+        protocol,
+        practices: PRACTICES.filter((p) => used.has(p.id)),
+        images: readYogaImageManifest()
+      });
+    } catch (e) {
+      sendJson(res, 500, { ok: false, error: (e as Error)?.message ?? "protocol failed" });
     }
     return true;
   }
@@ -425,6 +550,62 @@ export async function handleApiRequest(
       sendJson(res, 200, { ok: true, result });
     } catch (e: any) {
       sendJson(res, 400, { ok: false, error: e?.message ? String(e.message) : "Ayurveda suggestion failed." });
+    }
+    return true;
+  }
+
+  // Highlighted page excerpt for Lifestyle/Evidence — never dump the whole book.
+  if (req.method === "GET" && url.pathname === "/api/ayurveda/passage-page") {
+    const sourceId = String(url.searchParams.get("sourceId") ?? "").trim().replace(/[^a-zA-Z0-9_\-]/g, "");
+    const lineStart = Math.max(1, Number(url.searchParams.get("lineStart") ?? 1) || 1);
+    const lineEndRaw = Number(url.searchParams.get("lineEnd") ?? lineStart);
+    const lineEnd = Math.max(lineStart, Number.isFinite(lineEndRaw) ? lineEndRaw : lineStart);
+    const pad = Math.min(40, Math.max(8, Number(url.searchParams.get("pad") ?? 18) || 18));
+    if (!sourceId) {
+      sendJson(res, 400, { ok: false, error: "Missing sourceId" });
+      return true;
+    }
+    try {
+      const file = join(process.cwd(), "data", "ayurveda-books", `${sourceId}.txt`);
+      if (!existsSync(file)) {
+        sendJson(res, 404, { ok: false, error: "Local book text not found", sourceId });
+        return true;
+      }
+      const raw = readFileSync(file, "utf-8");
+      const lines = raw.split(/\r?\n/);
+      const totalLines = lines.length;
+      const from = Math.max(1, lineStart - pad);
+      const to = Math.min(totalLines, lineEnd + pad);
+      const pageLines = [];
+      for (let n = from; n <= to; n++) {
+        pageLines.push({
+          n,
+          text: lines[n - 1] ?? "",
+          hit: n >= lineStart && n <= lineEnd
+        });
+      }
+      let title: string | null = null;
+      let author: string | null = null;
+      try {
+        const { AYURVEDA_SOURCES } = await import("../ayurveda/sources.js");
+        const src = AYURVEDA_SOURCES.find((s) => s.id === sourceId);
+        title = src?.title ?? null;
+        author = src?.author ?? null;
+      } catch {
+        /* catalog optional */
+      }
+      sendJson(res, 200, {
+        ok: true,
+        sourceId,
+        title,
+        author,
+        totalLines,
+        highlight: { lineStart, lineEnd },
+        window: { from, to },
+        lines: pageLines
+      });
+    } catch (e) {
+      sendJson(res, 500, { ok: false, error: (e as Error)?.message ?? "passage-page failed" });
     }
     return true;
   }
@@ -599,6 +780,7 @@ export async function handleApiRequest(
     sendJson(res, 200, {
       baselines,
       summary: reportAccuracySummary(baselines),
+      detail: reportAccuracyDetail(baselines),
       policy: "docs/report-reading-accuracy.md"
     });
     return true;
@@ -740,13 +922,13 @@ export async function handleApiRequest(
   if (req.method === "GET" && url.pathname === "/api/ml/status") {
     const root = process.cwd();
     const MODEL_SPECS = [
-      { id: "diabetes-lr", label: "Diabetes LR (logistic regression)", category: "clinical", path: "data/clinical/diabetes-lr.json", trainCmd: "npm run ml:train-diabetes", notes: "Trains on PIMA Indian dataset. Required for diabetes risk scoring." },
-      { id: "tb-sklearn", label: "Tuberculosis sklearn pipeline", category: "clinical", path: "data/tuberculosis/tb2_sklearn_pipeline.joblib", trainCmd: "npm run ml:train-tb", notes: "sklearn pipeline for TB detection. Falls back to keyword lexicon if absent." },
-      { id: "tb-lexicon", label: "TB keyword lexicon (fast fallback)", category: "clinical", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run ml:train-tb-lexicon", notes: "Pre-trained keyword weights for TB detection. Used as fallback." },
+      { id: "diabetes-lr", label: "Diabetes LR (logistic regression)", category: "clinical", path: "src/diseases/models/diabetes-lr.json", trainCmd: "npm run train:diabetes", notes: "Trains on synthetic data (~10 sec). Required for diabetes risk scoring." },
+      { id: "tb-sklearn", label: "Tuberculosis sklearn pipeline", category: "clinical", path: "ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib", trainCmd: "npm run train:tb2-ml", notes: "sklearn pipeline for TB detection. Falls back to keyword lexicon if absent." },
+      { id: "tb-lexicon", label: "TB keyword lexicon (fast fallback)", category: "clinical", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run train:tb", notes: "Keyword weights from TB.pdf. Used as fallback when sklearn pipeline is absent." },
       { id: "report-lexicon", label: "Report lab lexicon", category: "clinical", path: "data/report/report-lexicon.json", trainCmd: "npm run train:report:corpus", notes: "Enables organ-element detection from uploaded lab reports." },
       { id: "corpus-aggregate", label: "Corpus organ aggregate", category: "corpus", path: "data/report/corpus-organ-aggregate.json", trainCmd: "npm run train:report:corpus", notes: "Pre-aggregated organ data for instant report analysis. Optional enrichment." },
       { id: "corpus-index", label: "Report corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Per-document lab summaries from lawful de-id NidaanKosha rows — lexicon/aggregate only, not RAG parsing." },
-      { id: "imaging-download", label: "Imaging datasets (COVID/pneumonia)", category: "imaging", path: "data/imaging/download_summary.json", trainCmd: "npm run ml:download-imaging", notes: "Chest X-ray datasets for pneumonia and COVID detection." },
+      { id: "imaging-download", label: "Imaging datasets (COVID/pneumonia)", category: "imaging", path: "data/imaging/download_summary.json", trainCmd: "npm run train:imaging:download", notes: "Chest X-ray datasets for pneumonia and COVID detection." },
       { id: "parkinson-signal", label: "Parkinson's acoustic predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "Heuristic acoustic feature scoring. Always available." },
       { id: "sleep-apnea-signal", label: "Sleep apnea STOP-BANG predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "STOP-BANG questionnaire scoring. Always available." }
     ];

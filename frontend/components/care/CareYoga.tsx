@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import type { DiseaseHit, YogaRecommendation, Exercise } from "../../lib/types";
+import { LeafLoader } from "../ui/LeafLoader";
 
 type Item = { em: string; name: string; note: string; dur: string };
 type YogaCardData = {
@@ -211,7 +212,12 @@ export function CareYoga() {
     return out;
   }, [hasReport, rec, diseases, lifestyle]);
 
-  if (!ready) return <div className="aa-wrap"><p style={{ color: "var(--txt2)" }}>Loading…</p></div>;
+  if (!ready)
+    return (
+      <div className="aa-wrap">
+        <LeafLoader overlay label="Loading…" sub="Yoga & movement" />
+      </div>
+    );
 
   if (!hasReport) {
     return (

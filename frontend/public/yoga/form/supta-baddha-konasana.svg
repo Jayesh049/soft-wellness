@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="supta-baddha-konasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="36" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="50" cy="36" rx="7" ry="8" fill="#5b7052"/>
+    <path d="M43 44c0 0 3 4 7 4s7-4 7-4v22c0 2-3 4-7 4s-7-2-7-4V44z" fill="#5b7052"/>
+    <path d="M43 70c-8 4-16 12-18 20 4 0 8-2 12-6 4-4 6-8 6-14z" fill="#5b7052"/>
+    <path d="M57 70c8 4 16 12 18 20-4 0-8-2-12-6-4-4-6-8-6-14z" fill="#5b7052"/>
+    <path d="M36 92h28c2 0 2 3 0 3H36c-2 0-2-3 0-3z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="72.8" x2="320.0" y2="206.8"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="206.8" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="206.8" r="2" fill="#5b7052"/>
+    <text x="140.8" y="72.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Crown long, jaw soft</tspan></text>
+    <line x1="495.2" y1="395.2" x2="320.0" y2="408.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="408.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="408.4" r="2" fill="#5b7052"/>
+    <text x="499.2" y="395.2" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Soles of the feet</tspan><tspan x="499.2" dy="1.15em">together</tspan></text>
+    <line x1="144.8" y1="301.6" x2="284.0" y2="372.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="284.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="284.0" cy="372.4" r="2" fill="#5b7052"/>
+    <text x="140.8" y="301.6" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Knees fall open gently</tspan></text>
+    <line x1="495.2" y1="301.6" x2="360.0" y2="372.4"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="360.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="360.0" cy="372.4" r="2" fill="#5b7052"/>
+    <text x="499.2" y="301.6" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Support thighs if</tspan><tspan x="499.2" dy="1.15em">needed</tspan></text>
+    <line x1="144.8" y1="218.4" x2="316.0" y2="271.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="271.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="271.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="218.4" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Hands rest on belly or</tspan><tspan x="140.8" dy="1.15em">sides</tspan></text>
+    <line x1="495.2" y1="156.0" x2="320.0" y2="293.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="293.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="293.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="156.0" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Breathe into the hips</tspan></text>
+</svg>

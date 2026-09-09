@@ -26,5 +26,9 @@
   "dataDirs": {
     "positive": "data/imaging/brain-tumor/positive",
     "negative": "data/imaging/brain-tumor/negative"
-  }
+  },
+  "sourceFingerprintRisk": "suspect",
+  "metadataOnlyAccuracy": 0.93,
+  "metricsCaveat": "metrics.testAccuracy is not a disease-detection rate: image geometry alone (width/height/greyscale) separates these classes 97.0% of the time vs a 50.0% majority baseline, so the classes came from different source archives and the score largely reflects which one.",
+  "geometryOnlyAccuracy": 0.97
 }

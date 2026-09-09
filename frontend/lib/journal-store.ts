@@ -41,6 +41,19 @@ const K_ENTRIES = "hj_entries_v1";
 const K_NOTES = "hj_notes_v1";
 const K_REMINDERS = "hj_reminders_v1";
 
+/** Short-lived list cache so Journal section mounts without a second round-trip. */
+let entriesListCache: { token: string; at: number; rows: JournalEntry[] } | null = null;
+const ENTRIES_CACHE_TTL_MS = 45_000;
+
+function invalidateEntriesCache() {
+  entriesListCache = null;
+}
+
+/** Prefetch entries (e.g. when Health Journal boots) — same API as listEntries. */
+export function warmJournalEntries(): void {
+  void listEntries();
+}
+
 /** True when journal data syncs to the server (Platform sign-in present). */
 export function isJournalSynced(): boolean {
   return !!getPlatformToken();
@@ -94,9 +107,20 @@ function localId(): string {
 /* ── entries ──────────────────────────────────────────────────────────── */
 
 export async function listEntries(): Promise<JournalEntry[]> {
+  const token = getPlatformToken() || "";
+  if (
+    entriesListCache &&
+    entriesListCache.token === token &&
+    Date.now() - entriesListCache.at < ENTRIES_CACHE_TTL_MS
+  ) {
+    return entriesListCache.rows;
+  }
   const remote = await api<{ ok: boolean; entries: JournalEntry[] }>("/entries");
-  if (remote?.ok) return remote.entries;
-  return readLocal<JournalEntry>(K_ENTRIES).sort((a, b) => +new Date(b.analyzedAt) - +new Date(a.analyzedAt));
+  const rows = remote?.ok
+    ? remote.entries
+    : readLocal<JournalEntry>(K_ENTRIES).sort((a, b) => +new Date(b.analyzedAt) - +new Date(a.analyzedAt));
+  entriesListCache = { token, at: Date.now(), rows };
+  return rows;
 }
 
 export async function saveEntry(input: {
@@ -110,7 +134,10 @@ export async function saveEntry(input: {
     method: "POST",
     body: JSON.stringify({ ...input, analyzedAt: analyzedAtIso }),
   });
-  if (remote?.ok) return;
+  if (remote?.ok) {
+    invalidateEntriesCache();
+    return;
+  }
   // Local fallback — one entry per analysedAt, newest first, capped at 50.
   const rows = readLocal<JournalEntry>(K_ENTRIES).filter((e) => e.analyzedAt !== analyzedAtIso);
   rows.unshift({
@@ -121,6 +148,7 @@ export async function saveEntry(input: {
     markers: input.markers.slice(0, 120),
   });
   writeLocal(K_ENTRIES, rows.slice(0, 50));
+  invalidateEntriesCache();
 }
 
 /* ── notes ────────────────────────────────────────────────────────────── */

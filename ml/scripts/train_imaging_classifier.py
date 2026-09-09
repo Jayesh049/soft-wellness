@@ -46,7 +46,7 @@ def train_one(slug: str, size: int) -> dict | None:
         print(f"Unknown slug: {slug}", file=sys.stderr)
         return None
 
-    X, y, paths = build_matrix(slug, size=size)
+    X, y, paths = build_matrix(slug, size=size, progress=True)
     n_pos = int((y == 1).sum())
     n_neg = int((y == 0).sum())
     print(f"\n[{slug}] samples={len(y)} pos={n_pos} neg={n_neg}")

@@ -1,3 +1,8 @@
+# Full local stack: npm run up  (Postgres + API + frontend + ML sidecars).
+# Training jobs are opt-in:  docker compose --profile imaging-train run --rm imaging-train
+
+x-db-url: &db-url postgresql://mcpuser:mcppass@postgres:5432/mcprag?sslmode=disable
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -9,6 +14,94 @@ services:
       - "5434:5432"
     volumes:
       - mcpserver_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcpuser -d mcprag"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WITH_IMAGING_ML: "${WITH_IMAGING_ML:-0}"
+    environment:
+      DATABASE_URL: *db-url
+      PORT: "3333"
+      MCP_TRANSPORT: http
+      NODE_ENV: production
+      DISEASE_ML_URL: http://disease-ml:8090
+      IMAGING_ML_URL: http://imaging-ml:8091
+      JWT_SECRET: "${JWT_SECRET:-dev-only-insecure-secret-change-me}"
+      PLATFORM_PUBLIC_URL: "${PLATFORM_PUBLIC_URL:-http://localhost:3001}"
+      STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
+      STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      HF_API_TOKEN: "${HF_API_TOKEN:-}"
+    ports:
+      - "3333:3333"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      # Server-side rewrite target inside the compose network.
+      MCP_API_BASE_URL: http://api:3333
+      PORT: "3001"
+    ports:
+      - "3001:3001"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  disease-ml:
+    build:
+      context: .
+      dockerfile: Dockerfile.disease-ml
+    environment:
+      DATABASE_URL: *db-url
+      PORT: "8090"
+      DISEASE_ML_SECRET: "${DISEASE_ML_SECRET:-}"
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  imaging-ml:
+    build:
+      context: .
+      dockerfile: Dockerfile.imaging-ml
+    environment:
+      PORT: "8091"
+    ports:
+      - "8091:8091"
+    volumes:
+      - ./ml/artifacts:/app/ml/artifacts
+    restart: unless-stopped
+
+  # Batch job, not a long-running service. Downloads datasets, trains, evaluates.
+  imaging-train:
+    profiles: ["imaging-train"]
+    build:
+      context: .
+      dockerfile: Dockerfile.imaging-ml
+      target: trainer
+    environment:
+      HF_TOKEN: "${HF_TOKEN:-}"
+      HF_API_TOKEN: "${HF_API_TOKEN:-}"
+    volumes:
+      - ./ml:/app/ml
+      - ./data:/app/data
+      - ./src/diseases/models:/app/src/diseases/models
+    command: ["bash", "ml/scripts/run_imaging_pipeline.sh"]
 
 volumes:
   mcpserver_pg:

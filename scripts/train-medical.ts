@@ -138,11 +138,34 @@ async function main() {
   const results = [];
   let totalChunks = 0;
   let totalFailures = 0;
+  // Resume: skip sources that already have chunks unless MEDICAL_FORCE=1
+  const force = (process.env.MEDICAL_FORCE ?? "0") === "1";
+  let skipped = 0;
 
   for (let i = 0; i < sources.length; i++) {
     const s = sources[i]!;
     const local = isLocallyAvailable(s);
     const sourceTag = local ? `${GREEN}[local]${RESET}` : `${YELLOW}[fetch]${RESET}`;
+
+    if (!force) {
+      try {
+        const slug = `med_src_${s.id}`.replace(/[^a-zA-Z0-9_]+/g, "_");
+        const existing = await prisma.question.findUnique({
+          where: { slug },
+          select: { _count: { select: { chunks: true } } },
+        });
+        if ((existing?._count?.chunks ?? 0) > 0) {
+          skipped++;
+          log(
+            `[${i + 1}/${sources.length}] ${BOLD}${s.id}${RESET} ${DIM}skip (already ${existing!._count.chunks} chunks — MEDICAL_FORCE=1 to redo)${RESET}`
+          );
+          log("");
+          continue;
+        }
+      } catch {
+        /* best-effort resume */
+      }
+    }
 
     log(`[${i + 1}/${sources.length}] ${BOLD}${s.id}${RESET} ${sourceTag}`);
     log(`  ${DIM}${s.title.slice(0, 70)} (${s.category})${RESET}`);
@@ -182,7 +205,10 @@ async function main() {
   log(`  ${BOLD}TRAINING COMPLETE${RESET}`);
   log(`${"═".repeat(64)}`);
   log(`  ${GREEN}Total chunks indexed : ${totalChunks}${RESET}`);
-  log(`  Books trained        : ${sources.length}`);
+  log(`  Books trained        : ${sources.length - skipped}`);
+  if (skipped > 0) {
+    log(`  ${DIM}Skipped (already in DB): ${skipped}${RESET}`);
+  }
   if (totalFailures > 0) {
     log(`  ${RED}Failures             : ${totalFailures}${RESET}`);
   }

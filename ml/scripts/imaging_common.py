@@ -97,21 +97,35 @@ def features_from_bytes(data: bytes, size: int = 128) -> np.ndarray:
 
 
 def build_matrix(
-    slug: str, data_root: Path | None = None, size: int = 128
+    slug: str,
+    data_root: Path | None = None,
+    size: int = 128,
+    *,
+    progress: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, list[str]]:
     rows: list[np.ndarray] = []
     labels: list[int] = []
     paths: list[str] = []
 
+    items: list[tuple[Path, int]] = []
     for label_name, y_val in (("negative", 0), ("positive", 1)):
         folder = disease_dir(slug, label_name, data_root)
         for p in list_images(folder):
-            try:
-                rows.append(features_from_path(p, size=size))
-                labels.append(y_val)
-                paths.append(str(p))
-            except Exception:
-                continue
+            items.append((p, y_val))
+
+    total = len(items)
+    if progress and total:
+        print(f"  reading {total} images one-by-one...", flush=True)
+
+    for i, (p, y_val) in enumerate(items, start=1):
+        try:
+            rows.append(features_from_path(p, size=size))
+            labels.append(y_val)
+            paths.append(str(p))
+            if progress and (i == 1 or i % max(1, total // 20) == 0 or i == total):
+                print(f"    image {i}/{total} ({i * 100 // total}%)", flush=True)
+        except Exception:
+            continue
 
     if not rows:
         return np.empty((0, 0)), np.array([]), []

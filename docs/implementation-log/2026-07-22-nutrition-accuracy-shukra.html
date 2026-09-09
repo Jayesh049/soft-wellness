@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nutrition accuracy + shukra foods (22 July 2026)</title>
+<style>
+  @page { margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 11.5px; }
+  h1 { font-size: 20px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 19px 0 8px; }
+  h3 { font-size: 12.5px; color: #3f6b4a; margin: 12px 0 5px; }
+  .sub { color: #6a7a70; font-size: 11.5px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  .bad { background: #fdf0ee; border-color: #eccac4; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 9.5px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9px; background: #24352d; color: #d9efe6; padding: 8px 10px; border-radius: 5px; overflow-x: auto; margin: 6px 0; }
+  .cmd { font-family: Consolas, monospace; font-size: 9.5px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .no { color: #a8453a; font-weight: bold; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Nutrition accuracy · marker correction · shukra foods</h1>
+<p class="sub">22 July 2026 · Aapne kaha: “measured value ko pehchaane aur sahi marker me dikhaaye … Vagbhata shukra … foods according to Ayurveda … kitne reports train kiye?”</p>
+
+<h2>1. Pehle aapke sawaal ka jawab — kitni reports train hui?</h2>
+<div class="box bad">
+<b>10,000 synthetic reports</b> (blood 6,500 · semen 2,000 · female 1,500), 8 July ko generate hui. Score tha: semen ke <b>11,200 rows par 100% extraction, 100% recognition, 100% flag accuracy</b>.<br><br>
+<b>Par wo 100% jhootha bharosa de raha tha.</b> Corpus ke saare cases <b>clean machine-generated text</b> the (layout A–F). Aapki asli report <b>scanned + OCR</b> hai. Corpus me OCR-noise wala <i>ek bhi</i> case nahi tha — na table borders (<code>|</code>), na value+range ka merge, na <code>≥30%</code> ka <code>230%</code> ban jaana, na footer address.<br><br>
+Isliye score 100% dikhta raha aur asli report par analyzer <b>galat</b> nikla.
+</div>
+
+<h2>2. Asli report me OCR ne kya kiya</h2>
+<pre>Sperm Concentration( Million/mi) 4.0 Million/ml L — __&gt;16 million/ml
+Total Sperm Count (Million)      15.2 million | &gt;39%/ejaculate     &lt;- "%" jahan "million" hona chahiye
+Total Motility (PR-NP)           34% | 8 &gt;42%                      &lt;- "| 8" = table border + kachra
+Progressive Motility (PR)        9% Co a 1a BN 230% N              &lt;- "230%" = OCR ka "≥30%"
+Non Motile                       | 66%                             &lt;- koi reference hai hi nahi
+Hospital Secor 119,Noida- 201305, UP. India ...                    &lt;- address, lab row nahi</pre>
+
+<h2>3. Screenshot ke saare bugs — root cause + fix</h2>
+<table>
+  <tr><th>#</th><th>Bug</th><th>Asli wajah</th><th>Fix</th></tr>
+  <tr>
+    <td>1</td><td class="no">Sperm Concentration <b>gayab</b> — jabki 4.0 vs ≥16, sabse severe finding</td>
+    <td><b>Meri hi pichli fix ka regression.</b> Maine <code>looksLikeRatioRow()</code> add kiya tha; usme <code>/ratio/</code> bina word-boundary ke tha, jo <b>“Conce·<u>ratio</u>·n”</b> ke andar match kar gaya. Row “ratio” samajh kar reject ho gayi.</td>
+    <td><code>/\bratio\b/</code> + naam se unit-wala slash hatana (<code>( Million/mi)</code>)</td>
+  </tr>
+  <tr>
+    <td>2</td><td class="no">Non-Motile Sperm par “Out Of Range” badge, par neeche likha “This marker is in a healthy range”</td>
+    <td><code>toSimpleStatus()</code> me <code>unknown → default → "abnormal"</code>. Is marker ka koi range hai hi nahi (<code>Informational</code>), phir bhi “abnormal” ban gaya. Text alag jagah se aa raha tha, isliye ulta bola.</td>
+    <td>naya <code>informational</code> status, 8 files me propagate</td>
+  </tr>
+  <tr>
+    <td>3</td><td class="no">“4 issues” — jabki asli me 3 the</td>
+    <td>Wahi bug #2 — informational marker issue me gina ja raha tha</td>
+    <td>ab 4 asli issues (Concentration wapas aane se), informational alag</td>
+  </tr>
+  <tr>
+    <td>4</td><td class="no">Range me kachra: <code>15.2 million | &gt;39%/ejaculate</code></td>
+    <td>Raw OCR text seedha screen par. <b>Numbers parse sahi ho rahe the</b> (refLow=39 bilkul theek) — sirf <i>dikhaya</i> ganda ja raha tha.</td>
+    <td>noisy detect karke parsed bounds se dobara banao</td>
+  </tr>
+  <tr>
+    <td>5</td><td class="no">Foods generic — “Balanced plate”, Harvard/WHO</td>
+    <td><code>nutrition-elements.ts</code> me <b>reproductive ka ek bhi entry nahi tha</b> → sab <code>GENERIC</code> par gir rahe the, jiska text hi hai “This marker is in a healthy range.”</td>
+    <td>17 shukra foods + 5 apathya, 7 markers par</td>
+  </tr>
+  <tr>
+    <td>6</td><td class="no">Saare food icons ek jaise</td>
+    <td>naye naam kisi pattern se match nahi karte the → group fallback</td>
+    <td>9 naye SVG (ashwagandha, shatavari, kaunch, musli …) — ab <b>22/22 distinct</b></td>
+  </tr>
+  <tr>
+    <td>7</td><td class="no">Hospital address ek lab row ban gaya (range 119–201305)</td>
+    <td>footer/heading lines ke liye koi guard nahi tha</td>
+    <td>junk-line filter + “range span &gt;1000×” reject</td>
+  </tr>
+</table>
+
+<h2>4. Pehle vs Ab (aapki report par)</h2>
+<table>
+  <tr><th>Marker</th><th>PEHLE</th><th>AB</th></tr>
+  <tr><td>Sperm Concentration</td><td class="no">dikhta hi nahi tha</td><td class="ok">4 Million/ml · <b>Severe</b> · target ≥ 16 million/mL</td></tr>
+  <tr><td>Progressive Motility</td><td>9% · Low</td><td class="ok">9% · <b>Severe</b> · target ≥ 30%</td></tr>
+  <tr><td>Total Motility</td><td>34% · range <code>34% | 8 &gt;42%</code></td><td class="ok">34% · <b>Low</b> · target ≥ 42%</td></tr>
+  <tr><td>Total Sperm Count</td><td>range <code>15.2 million | &gt;39%/ejaculate</code></td><td class="ok">15.2 · <b>Low</b> · target ≥ 39 million/ejaculate</td></tr>
+  <tr><td>Non-Motile Sperm</td><td class="no">“Out Of Range” (galat)</td><td class="ok">“Reference only” — issue me nahi</td></tr>
+  <tr><td>Junk rows</td><td class="no">2 (address + heading)</td><td class="ok">0</td></tr>
+</table>
+
+<div class="box">
+<b>Sabse achha proof:</b> report par andrologist ne khud likha hai — <i>“Severe oligo, Astheno, Teratozoospermia”</i>. System ne <b>independently</b> Sperm Concentration = <b>Severe</b> (oligo) aur Progressive Motility = <b>Severe</b> (astheno) nikala. Doctor ke apne verdict se match kar gaya.
+</div>
+
+<h2>5. Grading — 4 levels (aapka “low hai medium hai”)</h2>
+<p>WHO 2021 sirf <b>ek lower limit</b> deta hai, severity tiers nahi. Sirf pass/fail me 9% aur 29% dono “Low” dikhte, jo clinically bahut alag hain. Isliye <code>gradedLow()</code> band builder:</p>
+<table>
+  <tr><th>Marker</th><th>Severe</th><th>Low</th><th>Borderline</th><th>Normal (WHO)</th></tr>
+  <tr><td>Sperm Concentration (million/mL)</td><td>&lt; 5</td><td>5–9</td><td>10–15</td><td>≥ 16</td></tr>
+  <tr><td>Total Sperm Count (million)</td><td>&lt; 10</td><td>10–24</td><td>25–38</td><td>≥ 39</td></tr>
+  <tr><td>Progressive Motility (%)</td><td>&lt; 10</td><td>10–24</td><td>25–29</td><td>≥ 30</td></tr>
+  <tr><td>Total Motility (%)</td><td>&lt; 20</td><td>20–34</td><td>35–41</td><td>≥ 42</td></tr>
+  <tr><td>Morphology (%)</td><td>&lt; 1</td><td>1–2</td><td>3</td><td>≥ 4</td></tr>
+</table>
+<p class="sub"><b>Honest note:</b> <b>Normal ki line WHO ki hai</b> (6th ed., 5th centile) aur wahi cite hoti hai. <b>Uske neeche ke teen tiers WHO ke nahi hain</b> — wo andrology reports ki apni severity bhasha (mild/moderate/severe oligozoospermia) follow karte hain. Code me aur UI me yahi likha hai.</p>
+
+<h2>6. Ayurveda — shukra foods</h2>
+<p>Ayurveda me semen = <b>shukra dhatu</b> (saat dhatuon me aakhri), aur usse badhane wale dravya <b>vajikarana</b> group ke hain — Charaka ne poora adhyaya diya (Chikitsa Sthana 2), Vagbhata ne Ashtanga Hridaya Uttara Sthana 40 me rakha.</p>
+<table>
+  <tr><th>Kya</th><th>Kitne</th><th>Udaharan</th></tr>
+  <tr><td>Shukra-vardhaka (khaane ke liye)</td><td>17</td><td>Ghee+doodh, badam-akhrot, urad dal, ashwagandha, shatavari, kaunch beej, til-kaddu ke beej, munakka-anjeer, kela, amla, lehsun, shahad, safed musli, anda, machhli</td></tr>
+  <tr><td>Apathya (bachne ke liye)</td><td>5</td><td>Tambaku-sharab, garmi (hot tub/laptop/tight kapde), talaa hua khana, ati-ushna/tikshna, meethe drinks</td></tr>
+  <tr><td>Markers wired</td><td>7</td><td>concentration, count, total & progressive motility, morphology, vitality, volume</td></tr>
+</table>
+<div class="box warn">
+<b>Har card par likha hai:</b> “Sperm ~3 mahine me bante hain, isliye dobara test 3 mahine baad karana — pehle nahi.” Yeh isliye zaroori hai ki koi 2 hafte me badlav ki ummeed na kare.
+</div>
+
+<h2>7. Training — ab “har angle”</h2>
+<p>Generator me <b>4 naye OCR layouts</b> (G, H, I, J) + footer-noise lines add kiye — sab aapki asli report ke patterns se:</p>
+<table>
+  <tr><th>Layout</th><th>Kya nakal karta hai</th></tr>
+  <tr><td>G</td><td>table border <code>|</code> bacha reh gaya, value ref-cell me ghus gayi</td></tr>
+  <tr><td>H</td><td>value aur range ke beech ek awaara glyph (<code>| 8</code>)</td></tr>
+  <tr><td>I</td><td><code>≥</code> ka <code>2</code> ban jaana (<code>≥30%</code> → <code>230%</code>) + kachra akshar</td></tr>
+  <tr><td>J</td><td>value column ke saath <code>— __&gt;</code> jaisa OCR mala</td></tr>
+</table>
+<p>Ab <b>34% semen cases scanned</b> hain. Naya score:</p>
+<table>
+  <tr><th>Domain</th><th>Extraction</th><th>Element recognition</th><th>Flag accuracy</th></tr>
+  <tr><td>semen (train)</td><td>100.0% (1120/1120)</td><td>100.0%</td><td><b>96.4%</b></td></tr>
+  <tr><td>semen (holdout)</td><td>100.0% (280/280)</td><td>100.0%</td><td><b>97.5%</b></td></tr>
+</table>
+<div class="box warn">
+<b>Flag accuracy 100% se girkar 96.4% ho gayi — aur ye achhi khabar hai.</b> Purana 100% asli scans ke baare me kuch naap hi nahi raha tha. 96.4% wo sach hai jo scanned reports par milta hai. Ab isse upar le jaana ek asli target hai, jhootha nahi.
+</div>
+
+<h2>8. Gold fixture — dobara na toote</h2>
+<p><code>data/report-gold/semen-ocr-scanned.txt</code> — aapki report ka <b>asli OCR output</b>, bas patient/partner/physician ke naam aur UHID hata kar (<b>personal data repo me nahi gaya</b>). Tooti hui table layout jaisi ki taisi hai, kyunki wahi test ho rahi hai.</p>
+<p><code>tests/test-semen-report.ts</code> — <b>35 checks</b>: junk rows na banein · saare 5 markers pehchaane jaayein (value + unit) · Non-Motile informational rahe · exactly 4 issues · bands doctor ke comment se match karein · range me kachra na ho · har verdict WHO cite kare.</p>
+
+<h2>9. Verify — sab pass</h2>
+<table>
+  <tr><td><code>npm run test:semen</code> — gold fixture</td><td class="ok">✓ 35/35</td></tr>
+  <tr><td><code>tests/test-lab-matching.ts</code> — koi regression nahi</td><td class="ok">✓ PASS</td></tr>
+  <tr><td><code>tests/test-report-accuracy.ts</code></td><td class="ok">✓ PASS</td></tr>
+  <tr><td><code>tests/test-nutrition-kb.ts</code></td><td class="ok">✓ PASS</td></tr>
+  <tr><td><code>npm run test:protocol</code> / <code>test:plan-ui</code></td><td class="ok">✓ 52/52 · 14/14</td></tr>
+  <tr><td>frontend typecheck</td><td class="ok">✓ clean</td></tr>
+  <tr><td>backend typecheck</td><td class="ok">✓ mere files clean</td></tr>
+  <tr><td>icons distinct</td><td class="ok">✓ 22/22</td></tr>
+</table>
+<p><b>Pehle se maujood error:</b> <code>src/report/loadReportBaselines.ts(42)</code> — ye file maine chhui nahi. Chhupa nahi raha.</p>
+
+<h2>10. Commands</h2>
+<span class="cmd">npm run test:semen            # asli report ka gold fixture — 35 checks</span>
+<span class="cmd">npm run report:pipeline       # 1000 reports generate + score (OCR layouts ke saath)</span>
+<span class="cmd">npm run report:gen-corpus 10000   # bada corpus</span>
+<span class="cmd">npm run report:score:gate     # gate ke saath score</span>
+
+<h2>11. Files</h2>
+<table>
+  <tr><th>File</th><th>Change</th></tr>
+  <tr><td><code>src/report/matchLabRowToElement.ts</code></td><td><code>\bratio\b</code> + unit-slash cleanup (bug #1)</td></tr>
+  <tr><td><code>src/report/parseLabTableRows.ts</code></td><td>junk-line filter + implausible-range guard</td></tr>
+  <tr><td><code>src/report/interpretLab.ts</code></td><td><code>informational</code> status · <code>rangeTextIsNoisy()</code> · <code>formatRange()</code></td></tr>
+  <tr><td><code>src/report/referenceRanges.ts</code></td><td><code>gradedLow()</code> + 7 semen markers, WHO 2021 source</td></tr>
+  <tr><td><code>frontend/lib/nutrition-elements.ts</code></td><td>SHUKRA_BUILD (17) + SHUKRA_AVOID (5) + 7 markers</td></tr>
+  <tr><td><code>frontend/lib/food-icon.tsx</code></td><td>9 naye SVG icons + patterns</td></tr>
+  <tr><td><code>scripts/report-corpus/generate.mjs</code></td><td>OCR layouts G/H/I/J + footer noise</td></tr>
+  <tr><td><code>data/report-gold/semen-ocr-scanned.txt</code></td><td>NEW gold fixture (anonymised)</td></tr>
+  <tr><td><code>tests/test-semen-report.ts</code></td><td>NEW · 35 checks</td></tr>
+  <tr><td>+ 5 files</td><td><code>informational</code> status propagation (types, shared.tsx, NutritionView, MedicalAnalysisPanel, CareElements, ElementFoods)</td></tr>
+</table>
+
+<div class="box">
+<b>Jo abhi bhi baaki hai (sach):</b>
+<ul>
+  <li><b>Semen Volume 3.8 ml match nahi hua</b> — OCR ne value ko “30 min” label wali line par daal diya. Guess karke galat marker me daalne se behtar hai chhod dena, isliye chhoda. 8 me se 1 marker.</li>
+  <li><b>Morphology</b> — OCR ne value hi kha li (<code>| Hd ]</code>), koi number bacha hi nahi.</li>
+  <li>Grading + Ayurveda foods abhi <b>sirf reproductive</b> par (aapka “pehle reproductive, phir baaki” wala choice). Structural fixes (1,2,3,4,7) <b>sabhi organs</b> par apne aap lag gaye.</li>
+</ul>
+</div>
+
+<p class="sub" style="margin-top:16px">Generated by Claude Code · docs/implementation-log/</p>
+</body>
+</html>

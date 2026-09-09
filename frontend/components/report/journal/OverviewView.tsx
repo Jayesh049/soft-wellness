@@ -1,8 +1,22 @@
 "use client";
 
-/** Overview — the landing view: summary tiles, top actions, section shortcuts. */
+/** Overview — editorial ribbon: hero, status strip, needs + actions columns. */
 import type { ElementOrganAnalysis } from "../../../lib/types";
-import { formatCardDate, statusPhrase, type NavId } from "./shared";
+import { LeafMark, formatCardDate, statusPhrase, type NavId } from "./shared";
+
+const ACTION_ICONS = ["ti-brain", "ti-flask", "ti-walk"] as const;
+
+function formatUpdated(ts: number): string {
+  try {
+    return new Date(ts).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  } catch {
+    return "—";
+  }
+}
 
 export function OverviewView({
   analyses,
@@ -18,30 +32,118 @@ export function OverviewView({
   onNav: (id: NavId) => void;
 }) {
   const organs = [...new Set(needs.map((a) => a.organName).filter(Boolean))];
-  const urgent = needs.filter((a) => a.urgency === "urgent");
-  const soon = needs.filter((a) => a.urgency === "soon");
+  const places = organs.length || needs.length;
   const topActions = needs
-    .flatMap((a) => (a.howToFix ?? []).slice(0, 1).map((step) => ({ marker: a.elementName, step })))
+    .flatMap((a) =>
+      (a.howToFix ?? []).slice(0, 1).map((step) => ({ marker: a.elementName, step }))
+    )
     .slice(0, 3);
+  const shownNeeds = needs.slice(0, 6);
+
+  const heroTitle =
+    places > 0
+      ? `Your body needs care in ${places} ${places === 1 ? "place" : "places"}`
+      : "Your markers look steady today";
+
+  const heroSub =
+    places > 0
+      ? "Your report highlights what needs attention and simple actions to help you feel your best."
+      : "Nothing urgent stood out in this report — keep the habits that are working.";
 
   return (
-    <section className="hj-view">
-      <div className="hj-tiles">
-        <div className="hj-tile">
+    <section className="hj-view hj-overview-editorial">
+      <header className="hj-overview-hero">
+        <div className="hj-overview-hero-copy">
+          <LeafMark className="hj-overview-hero-leaf" />
+          <h1>{heroTitle}</h1>
+          <p>{heroSub}</p>
+        </div>
+        <div className="hj-overview-hero-actions">
+          <button type="button" className="hj-download" onClick={() => window.print()}>
+            <i className="ti ti-download" aria-hidden />
+            Download Report
+          </button>
+          <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
+        </div>
+      </header>
+
+      <div className="hj-overview-ribbon" role="group" aria-label="Report summary">
+        <div className="hj-overview-ribbon-cell">
           <strong>{analyses.length}</strong>
-          <span>Markers analyzed</span>
+          <div>
+            <span>Markers analyzed</span>
+            <small>Across key systems</small>
+          </div>
         </div>
-        <div className={`hj-tile${needs.length ? " alert" : ""}`}>
+        <div className={`hj-overview-ribbon-cell${needs.length ? " is-alert" : ""}`}>
           <strong>{needs.length}</strong>
-          <span>Need care</span>
+          <div>
+            <span>Need care</span>
+            <small>Out of range</small>
+          </div>
         </div>
-        <div className="hj-tile">
+        <div className="hj-overview-ribbon-cell">
           <strong>{organs.length}</strong>
-          <span>Organs affected</span>
+          <div>
+            <span>Organs affected</span>
+            <small>Needing support</small>
+          </div>
         </div>
-        <div className={`hj-tile${urgent.length ? " alert" : ""}`}>
-          <strong>{urgent.length ? "Urgent" : soon.length ? "Soon" : "Routine"}</strong>
-          <span>Follow-up</span>
+      </div>
+
+      <div className="hj-overview-split">
+        <div className="hj-overview-panel">
+          <div className="hj-overview-panel-head">
+            <i className="ti ti-heart" aria-hidden />
+            <h2>Needs care</h2>
+          </div>
+          {shownNeeds.length > 0 ? (
+            <ul className="hj-overview-need-list">
+              {shownNeeds.map((a) => (
+                <li key={`${a.elementKey}-${a.organSlug}`}>
+                  <button type="button" onClick={() => onNav("labs")}>
+                    <span>{a.elementName}</span>
+                    <em>{statusPhrase(a)}</em>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hj-overview-panel-empty">Everything in this report is within range.</p>
+          )}
+          <button type="button" className="hj-overview-panel-link" onClick={() => onNav("labs")}>
+            View all markers <span aria-hidden>›</span>
+          </button>
+        </div>
+
+        <div className="hj-overview-panel">
+          <div className="hj-overview-panel-head">
+            <LeafMark className="hj-overview-panel-leaf" />
+            <h2>Top actions today</h2>
+          </div>
+          {topActions.length > 0 ? (
+            <ul className="hj-overview-action-list">
+              {topActions.map((t, i) => (
+                <li key={`${t.marker}-${i}`}>
+                  <span className="hj-overview-action-ico" aria-hidden>
+                    <i className={`ti ${ACTION_ICONS[i % ACTION_ICONS.length]}`} />
+                  </span>
+                  <p>
+                    {t.step} <em>({t.marker})</em>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hj-overview-panel-empty">No action items yet — check Lab Results for detail.</p>
+          )}
+          <button
+            type="button"
+            className="hj-overview-panel-link"
+            onClick={() => onNav("plan")}
+          >
+            View all actions <span aria-hidden>›</span>
+          </button>
         </div>
       </div>
 
@@ -50,43 +152,6 @@ export function OverviewView({
         {filename ? ` · ${filename}` : ""}
         {organs.length ? ` · Focus: ${organs.slice(0, 4).join(", ")}` : ""}
       </p>
-
-      {needs.length > 0 ? (
-        <div className="hj-overview-list">
-          <h3>Needs a little extra care</h3>
-          {needs.slice(0, 6).map((a) => (
-            <button
-              key={`${a.elementKey}-${a.organSlug}`}
-              type="button"
-              className="hj-overview-row"
-              onClick={() => onNav("labs")}
-            >
-              <span className="hj-overview-name">{a.elementName}</span>
-              <span className="hj-overview-status">{statusPhrase(a)}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="hj-empty">Everything in this report is within range — beautiful. 🌿</p>
-      )}
-
-      {topActions.length > 0 ? (
-        <div className="hj-overview-list">
-          <h3>Top actions today</h3>
-          {topActions.map((t, i) => (
-            <p className="hj-overview-action" key={i}>
-              <span aria-hidden>✦</span> {t.step} <em>({t.marker})</em>
-            </p>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="hj-shortcuts">
-        <button type="button" onClick={() => onNav("nutrition")}>🥗 Nutrition plan</button>
-        <button type="button" onClick={() => onNav("lifestyle")}>🧘 Lifestyle & yoga</button>
-        <button type="button" onClick={() => onNav("trends")}>📈 Trends</button>
-        <button type="button" onClick={() => onNav("reminders")}>🔔 Reminders</button>
-      </div>
     </section>
   );
 }

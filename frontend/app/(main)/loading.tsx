@@ -1,5 +1,6 @@
-import { Loader } from "../../components/ui/Loader";
+import { CalmLoader } from "../../components/ui/CalmLoader";
 
+/** One Still Water overlay for every Next.js route transition. */
 export default function Loading() {
-  return <Loader overlay label="Loading…" sub="Preparing your medical hub" />;
+  return <CalmLoader overlay label="Loading…" />;
 }

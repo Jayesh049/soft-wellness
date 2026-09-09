@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lifestyle — yoga/pranayam/exercise from the books (22 July 2026)</title>
+<style>
+  @page { margin: 17mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #223; margin: 0; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 21px; color: #2f5233; margin: 0 0 2px; }
+  h2 { font-size: 15.5px; color: #2f5233; border-bottom: 2px solid #cfe4d8; padding-bottom: 4px; margin: 21px 0 8px; }
+  .sub { color: #6a7a70; font-size: 12px; margin-bottom: 14px; }
+  .box { background: #f2f9f7; border: 1px solid #dceee6; border-radius: 8px; padding: 9px 13px; margin: 9px 0; }
+  .warn { background: #fdf6ec; border-color: #ecd9b8; }
+  table { border-collapse: collapse; width: 100%; margin: 7px 0 12px; font-size: 10.5px; }
+  th { background: #e8f5f1; color: #2f5233; text-align: left; padding: 5px 7px; border: 1px solid #d5e8e0; }
+  td { padding: 5px 7px; border: 1px solid #e2ede8; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 10px; background: #eef4f1; padding: 1px 4px; border-radius: 3px; }
+  .cmd { font-family: Consolas, monospace; font-size: 10px; background: #24352d; color: #d9efe6; padding: 4px 9px; border-radius: 4px; display: block; margin: 3px 0; }
+  .ok { color: #2f6b4f; font-weight: bold; }
+  .sa { font-size: 11px; color: #4a5a6a; }
+  ul { margin: 5px 0; padding-left: 18px; } li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Lifestyle — books se yoga, pranayam aur exercise (per organ)</h1>
+<p class="sub">22 July 2026 · Vagbhata first priority · Sanskrit shlok ka English meaning · do alag sections.</p>
+
+<h2>1. Bug — Lifestyle me yoga aa hi nahi raha tha</h2>
+<div class="box">
+Page ka subtitle kehta tha "Daily actions and <b>yoga</b> drawn from this report" par yoga kahin nahi tha — sirf ek flat checklist.<br><br>
+<b>Asli wajah:</b> mere extraction script me <b>11 organs me se sirf 10</b> the — <code>reproductive</code> <b>missing</b> tha. Aapki report ke markers (Progressive Motility, Total Sperm Count) usi organ ke hain, isliye us organ ka evidence pack bana hi nahi → koi yoga nahi.
+</div>
+
+<h2>2. Kya banaya</h2>
+<ul>
+  <li><b>Saare 11 organs</b> (reproductive add kiya) — har organ ke liye <b>3 alag categories</b>: 🧘 Asana · 🌬 Pranayama · 🏃 Exercise/daily regimen (pehle sirf ek "yoga" query thi).</li>
+  <li><b>Vagbhata first priority</b> — Ashtanga Hridaya (1939 + Kunte 1891) aur Ashtanga Sangraha ko <b>apna alag retrieval pass</b> milta hai (warna poora corpus unhe daba deta tha), top slots reserve, aur UI me <b>"Vagbhata · priority"</b> badge.</li>
+  <li><b>Sanskrit → English</b> — har Devanagari passage ka plain-English meaning LLM (Groq/Gemini) se, JSON me cache. UI me English upar, <b>मूल संस्कृत</b> collapsible neeche.</li>
+  <li><b>2 alag sections</b> — (1) "Aapke flagged markers ke liye" (jo markers kam/zyada hain → unke organ ki practices + report ke daily actions), (2) "Saare organs — poori library" (11 organs accordion, lazy load).</li>
+  <li>Har passage par <b>book · line · match%</b> + archive link — cross-check ke liye.</li>
+</ul>
+
+<h2>3. Sabse important — jhooth nahi bolta</h2>
+<div class="box warn">
+Devanagari text me keyword-matching kaam nahi karti aur OCR-scan me semantic match dhila hota hai. Isliye har Sanskrit passage par <b>LLM se do sawaal</b> puche jaate hain: (a) kya ye padha ja sakta hai? (b) <b>kya ye is topic ke baare me hai?</b> Jo "nahi" me aata hai wo <b>poori tarah drop</b> ho jaata hai.<br><br>
+Liver ke run me: <b>18 passages drop</b> hue (off-topic/unreadable), sirf <b>3 Vagbhata</b> passages bache jo sach me relevant the. Jis organ/category me kuch nahi milta wahan saaf likha aata hai: <i>"Is organ ke liye books me clear passage nahi mila"</i> — koi banaya hua content nahi (aapka "kuch mat dikhao" decision).
+</div>
+
+<h2>4. Cross-check proof (aap khud kar sakte ho)</h2>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>Book</td><td>Ashtanga Hridaya (Kunte 1891) — Vagbhata</td></tr>
+  <tr><td>File · line</td><td><code>data/ayurveda-books/ashtanga_hridaya_sanskrit_kunte_1891.txt</code> · line 36662–36664</td></tr>
+  <tr><td>Book me us line par</td><td class="sa">नफरुसद्श मध्ये … <b>सुकरुक-दन्तीफर</b>-सद्म …</td></tr>
+  <tr><td>English (LLM)</td><td>"The passage mentions <b>sukaruka, dantika</b>, and other substances, and discusses their effect on pitta…"</td></tr>
+  <tr><td>Verdict</td><td class="ok">✓ Translation usi line ke content se match karta hai</td></tr>
+</table>
+<p>Aap: file kholo → Ctrl+G → 36662 → wahi Devanagari milega.</p>
+
+<h2>4b. Abhi ka status — LLM quota</h2>
+<div class="box warn">
+Poora 11-organ run karte waqt <b>Gemini/Groq free-tier ka quota khatam ho gaya (HTTP 429)</b>. Isliye is run me Sanskrit translations 0 rahe, aur (locked rule ke mutabik) bina translation wale Sanskrit passages dikhaye nahi gaye.<br><br>
+<b>Abhi kya kaam kar raha hai:</b> English-source books se nikla poora content — <b>51 food · 25 asana · 56 pranayama · 5 exercise</b> (Raja Yoga, Serpent Power, Hatha Yoga, Yoga Upanishads, Ayurvedic System of Medicine waghera), sab book+line ke saath. Lifestyle page poori tarah chalta hai.<br><br>
+<b>Jo pending hai:</b> Vagbhata (Sanskrit) ke passages — inke liye translation chahiye. Teen sudhaar kar diye hain taaki agli baar quota na jale:
+<ul>
+  <li><b>Sirf zaroori translate</b> — har category me max 4 Sanskrit passages, Vagbhata pehle (pehle saare ~20 translate hote the, jinme se zyadatar drop ho jaate the).</li>
+  <li><b>Throttle + retry</b> — calls ke beech pacing, transient fail par ek backoff retry.</li>
+  <li><b>Quota-guard</b> — 429 milte hi run turant ruk jaata hai saaf message ke saath (time/quota waste nahi).</li>
+</ul>
+<b>Aapko karna kya hai:</b> quota reset hone par (Gemini free tier roz reset hota hai) bas ek baar chala dena —
+<code>npm run db:extract-evidence</code> — jo translations ho chuki hain wo cache se aayengi, sirf baaki banengi.
+</div>
+
+<h2>5. Commands</h2>
+<span class="cmd">npm run db:extract-evidence                    # saare 11 organs (food + asana + pranayama + exercise + translation)</span>
+<span class="cmd">npm run db:extract-evidence -- liver           # ek organ</span>
+<span class="cmd">npm run db:extract-evidence -- --no-translate  # LLM skip (fast, sirf English books)</span>
+<span class="cmd">npm run db:extract-evidence -- --retranslate   # translations dobara banao</span>
+
+<h2>6. Verify — sab pass</h2>
+<table>
+  <tr><td>reproductive organ ab non-empty (pehle exist hi nahi karta tha)</td><td class="ok">✓</td></tr>
+  <tr><td>Vagbhata passages surface + priority badge</td><td class="ok">✓</td></tr>
+  <tr><td>Sanskrit → English translation + cache</td><td class="ok">✓</td></tr>
+  <tr><td>Off-topic/unreadable drop (liver: 18 dropped)</td><td class="ok">✓</td></tr>
+  <tr><td>Cited line cross-check (36662 → sukaruka/dantika)</td><td class="ok">✓</td></tr>
+  <tr><td>LifestyleView SSR probe (dono sections, actions, disclaimer)</td><td class="ok">✓</td></tr>
+  <tr><td>frontend + backend typecheck</td><td class="ok">✓ clean</td></tr>
+</table>
+
+<h2>7. Files</h2>
+<ul>
+  <li><code>scripts/extract-organ-evidence.ts</code> — +reproductive, 3 practice kinds, Vagbhata pass, translation + relevance</li>
+  <li><code>src/api/nutrition.ts</code> — Devanagari classifier fix, <code>onlySources</code> (priority retrieval), passage fields</li>
+  <li><code>src/rag/fileCorpusStore.ts</code> — source-scoped scan</li>
+  <li><code>src/api/httpApi.ts</code> — <code>/api/lifestyle/organs</code></li>
+  <li><code>frontend/.../LifestyleView.tsx</code> + <code>health-journal.css</code> — 2-section redesign</li>
+</ul>
+
+<div class="box">
+<b>Honest note:</b> classical texts practices ko organ-wise list nahi karte (wo dosha/disease-wise likhte hain). Isliye jo dikhta hai wo "is organ se sabse zyada related jo books me mila" hai — har passage ke saath match% aur exact line di gayi hai taaki aap khud judge kar sako. Translation machine-made "gist" hai (scanned Sanskrit), scholarly translation nahi.
+</div>
+
+<p class="sub" style="margin-top:18px">Generated by Claude Code · docs/implementation-log/</p>
+</body>
+</html>

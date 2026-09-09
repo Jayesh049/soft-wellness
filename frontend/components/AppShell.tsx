@@ -18,12 +18,6 @@ const MAIN_NAV = [
   { href: "/about", label: "About & Sources", icon: "ti-info-circle", match: (p: string) => p.startsWith("/about") }
 ];
 
-const CARE_NAV = [
-  { href: "/care/foods", label: "Foods & Nutrition", icon: "ti-salad" },
-  { href: "/care/elements", label: "Element Details", icon: "ti-atom-2" },
-  { href: "/care/yoga", label: "Yoga & Exercises", icon: "ti-yoga" }
-];
-
 export function AppShell({
   diseases,
   children
@@ -65,19 +59,6 @@ export function AppShell({
                     <i className={`ti ${item.icon} ni-ic`} aria-hidden />
                     <span className="ni-label">{item.label}</span>
                     {item.href === "/hub" ? <span className="ni-badge">{diseases.length || "—"}</span> : null}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="nav-sec">
-              <div className="nav-sec-lbl">Care plan</div>
-              {CARE_NAV.map((item) => {
-                const on = pathname === item.href;
-                return (
-                  <Link key={item.href} href={item.href} className={`ni${on ? " on" : ""}`}>
-                    <i className={`ti ${item.icon} ni-ic`} aria-hidden />
-                    <span className="ni-label">{item.label}</span>
                   </Link>
                 );
               })}

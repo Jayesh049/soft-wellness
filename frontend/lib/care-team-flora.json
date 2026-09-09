@@ -1,0 +1,21 @@
+{
+  "updated": "2026-08-18",
+  "note": "Daily rotation is by calendar day. Add PNGs under public/soft-wellness/care-team/flora and re-run scripts/sync-care-team-flora.mjs.",
+  "files": [
+    "/soft-wellness/care-team/leaves/leaf-01.png",
+    "/soft-wellness/care-team/leaves/leaf-02.png",
+    "/soft-wellness/care-team/leaves/leaf-03.png",
+    "/soft-wellness/care-team/leaves/leaf-04.png",
+    "/soft-wellness/care-team/leaves/leaf-05.png",
+    "/soft-wellness/care-team/leaves/leaf-06.png",
+    "/soft-wellness/care-team/leaves/leaf-07.png",
+    "/soft-wellness/care-team/flora/flora-08.png",
+    "/soft-wellness/care-team/flora/flora-09.png",
+    "/soft-wellness/care-team/flora/flora-10.png",
+    "/soft-wellness/care-team/flora/flora-11.png",
+    "/soft-wellness/care-team/flora/flora-12.png",
+    "/soft-wellness/care-team/flora/flora-13.png",
+    "/soft-wellness/care-team/flora/flora-14.png",
+    "/soft-wellness/care-team/flora/flora-15.png"
+  ]
+}

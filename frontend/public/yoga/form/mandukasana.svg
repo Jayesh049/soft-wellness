@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-label="mandukasana form guide">
+  <rect width="100%" height="100%" fill="#eef3ea"/>
+  <g transform="translate(220 70) scale(2 3)">
+    
+    <ellipse cx="50" cy="112" rx="32" ry="3" fill="rgba(91,112,82,0.18)"/>
+    <ellipse cx="50" cy="48" rx="7" ry="7" fill="#5b7052"/>
+    <path d="M43 54c0 0 3 3 7 3s7-3 7-3v16c0 2-3 3-7 3s-7-1-7-3V54z" fill="#5b7052"/>
+    <path d="M36 72c-4 6-6 14-4 20h8c-2-6 0-12 4-16z" fill="#5b7052"/>
+    <path d="M64 72c4 6 6 14 4 20h-8c2-6 0-12-4-16z" fill="#5b7052"/>
+    <path d="M44 56c-2 4-6 6-10 6 2-4 6-6 10-6z" fill="#5b7052"/>
+    <path d="M56 56c2 4 6 6 10 6-2-4-6-6-10-6z" fill="#5b7052"/>
+  </g>
+  
+    <line x1="144.8" y1="124.8" x2="320.0" y2="257.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="257.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="257.2" r="2" fill="#5b7052"/>
+    <text x="140.8" y="124.8" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Sit tall in Vajrasana</tspan><tspan x="140.8" dy="1.15em">first</tspan></text>
+    <line x1="495.2" y1="176.8" x2="316.0" y2="278.8"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="316.0" cy="278.8" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="316.0" cy="278.8" r="2" fill="#5b7052"/>
+    <text x="499.2" y="176.8" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Fists press near the</tspan><tspan x="499.2" dy="1.15em">navel</tspan></text>
+    <line x1="144.8" y1="260.0" x2="320.0" y2="271.6"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="271.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="271.6" r="2" fill="#5b7052"/>
+    <text x="140.8" y="260.0" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Fold forward on the</tspan><tspan x="140.8" dy="1.15em">exhale</tspan></text>
+    <line x1="495.2" y1="280.8" x2="320.0" y2="286.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="320.0" cy="286.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="320.0" cy="286.0" r="2" fill="#5b7052"/>
+    <text x="499.2" y="280.8" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Keep gentle abdominal</tspan><tspan x="499.2" dy="1.15em">pressure</tspan></text>
+    <line x1="144.8" y1="395.2" x2="304.0" y2="394.0"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="304.0" cy="394.0" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="304.0" cy="394.0" r="2" fill="#5b7052"/>
+    <text x="140.8" y="395.2" text-anchor="end"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Hips stay on the heels</tspan></text>
+    <line x1="495.2" y1="426.4" x2="336.0" y2="329.2"
+      stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="336.0" cy="329.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
+    <circle cx="336.0" cy="329.2" r="2" fill="#5b7052"/>
+    <text x="499.2" y="426.4" text-anchor="start"
+      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Empty stomach only</tspan></text>
+</svg>

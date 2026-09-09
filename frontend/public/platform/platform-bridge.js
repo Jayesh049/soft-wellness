@@ -102,9 +102,7 @@
       });
       if (data.step === "registered") {
         toast(
-          "Your account has been set up successfully. Check " +
-            email +
-            " for a confirmation email, then sign in.",
+          "Your account has been set up successfully. Sign in with your email and password.",
           "gold"
         );
         document.getElementById("tab-login")?.click?.();

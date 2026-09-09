@@ -6,7 +6,7 @@
  * preserved 1:1: each deck shows home cards; clicking one opens an in-place
  * popup (not a fixed modal) with prev/next navigation and progress dots; the
  * close button dismisses it and the home cards animate back into place. Copy
- * (Hinglish), data, and Tabler icon classes match the original. Styles live in
+ * (English), data, and Tabler icon classes match the original. Styles live in
  * styles/flashcard-deck.css scoped under `.flashcard-deck-root`.
  */
 
@@ -71,16 +71,16 @@ const DISEASES: Disease[] = [
     badge: "high",
     badgeText: "High risk",
     acronyms: [
-      { t: "ALT", m: "Alanine Aminotransferase — liver enzyme. Elevated ALT = liver cells damage ho rahe hain. Normal: 7–56 U/L." },
-      { t: "AST", m: "Aspartate Aminotransferase — aur ek liver enzyme. AST/ALT ratio >2 = advanced fibrosis. Near 1 = fatty liver (NAFLD)." },
-      { t: "Bilirubin", m: "Red blood cells toote toh banta hai, liver process karta hai. High = jaundice. Normal: 0.1–1.2 mg/dL." },
-      { t: "Cirrhosis", m: "Liver ka severe scarring. Healthy tissue scar tissue se replace ho jaata hai. Progress slow ki ja sakti hai." },
+      { t: "ALT", m: "Alanine Aminotransferase — liver enzyme. Elevated ALT means liver cells are being damaged. Normal: 7–56 U/L." },
+      { t: "AST", m: "Aspartate Aminotransferase — another liver enzyme. AST/ALT ratio >2 = advanced fibrosis. Near 1 = fatty liver (NAFLD)." },
+      { t: "Bilirubin", m: "Formed when red blood cells break down; the liver processes it. High = jaundice. Normal: 0.1–1.2 mg/dL." },
+      { t: "Cirrhosis", m: "Severe scarring of the liver. Healthy tissue is replaced by scar tissue. Progression can often be slowed." },
     ],
     work: [
-      { s: "critical", lbl: "Critical", t: "ALT Levels", d: "ALT elevated hai. Target: 56 U/L se neeche. 4–6 hafte mein recheck karein." },
-      { s: "improve", lbl: "Work on this", t: "AST / ALT Ratio", d: "AST ÷ ALT calculate karein. >2 = serious. ~1 = fatty liver." },
-      { s: "improve", lbl: "Lifestyle", t: "Fatty Liver (NAFLD)", d: "HbA1c control karein, refined carbs kam karein. Roz 30 min walk karein." },
-      { s: "ok", lbl: "OK", t: "Bilirubin", d: "Normal values reassuring hain. Monitor karte rahein." },
+      { s: "critical", lbl: "Critical", t: "ALT Levels", d: "ALT is elevated. Target: below 56 U/L. Recheck in 4–6 weeks." },
+      { s: "improve", lbl: "Work on this", t: "AST / ALT Ratio", d: "Calculate AST ÷ ALT. >2 = serious. ~1 = fatty liver." },
+      { s: "improve", lbl: "Lifestyle", t: "Fatty Liver (NAFLD)", d: "Control HbA1c, cut refined carbs. Walk 30 minutes daily." },
+      { s: "ok", lbl: "OK", t: "Bilirubin", d: "Normal values are reassuring. Keep monitoring." },
     ],
   },
   {
@@ -92,12 +92,12 @@ const DISEASES: Disease[] = [
     badge: "moderate",
     badgeText: "Medium risk",
     acronyms: [
-      { t: "HbA1c", m: "Haemoglobin A1c — 2–3 mahine ka average blood sugar. >6.5% = diabetes. 5.7–6.4% = prediabetes. T2DM target: 7% se neeche." },
-      { t: "A1c", m: "HbA1c ka shorthand — same test hai. Har 1% reduction se complications risk ~14% kam ho jaata hai." },
+      { t: "HbA1c", m: "Haemoglobin A1c — average blood sugar over 2–3 months. >6.5% = diabetes. 5.7–6.4% = prediabetes. T2DM target: below 7%." },
+      { t: "A1c", m: "Shorthand for HbA1c — the same test. Each 1% reduction lowers complication risk by ~14%." },
     ],
     work: [
-      { s: "critical", lbl: "Primary target", t: "HbA1c Control", d: "1% reduce karo = 14% kam complications. Target: 7% se neeche." },
-      { s: "improve", lbl: "Linked risk", t: "Diabetes + Liver Loop", d: "Poorly controlled diabetes fatty liver ko worse banata hai. Dono saath treat karein." },
+      { s: "critical", lbl: "Primary target", t: "HbA1c Control", d: "Reduce by 1% = ~14% fewer complications. Target: below 7%." },
+      { s: "improve", lbl: "Linked risk", t: "Diabetes + Liver Loop", d: "Poorly controlled diabetes worsens fatty liver. Treat both together." },
     ],
   },
   {
@@ -109,12 +109,12 @@ const DISEASES: Disease[] = [
     badge: "moderate",
     badgeText: "Medium risk",
     acronyms: [
-      { t: "CAD", m: "Coronary Artery Disease — heart ki arteries mein plaque jamna. Heart attack ka main cause. Risk factors: BP, diabetes, high LDL, smoking." },
-      { t: "ASCVD", m: "Atherosclerotic Cardiovascular Disease — plaque se hone wali saari diseases. 10-year ASCVD score >7.5% = statin therapy recommended." },
+      { t: "CAD", m: "Coronary Artery Disease — plaque builds up in the heart's arteries. A leading cause of heart attack. Risk factors: BP, diabetes, high LDL, smoking." },
+      { t: "ASCVD", m: "Atherosclerotic Cardiovascular Disease — all diseases driven by plaque. 10-year ASCVD score >7.5% = statin therapy recommended." },
     ],
     work: [
-      { s: "improve", lbl: "Risk score", t: "ASCVD Score Calculate Karein", d: "Age, cholesterol, BP, diabetes, smoking use karein. Score >7.5% = statin chahiye." },
-      { s: "critical", lbl: "Critical marker", t: "Blood Pressure", d: "Target: 130/80 mmHg se kam. Stage 2 HTN >140/90 = turant treatment zaruri." },
+      { s: "improve", lbl: "Risk score", t: "Calculate ASCVD Score", d: "Use age, cholesterol, BP, diabetes, and smoking. Score >7.5% = statin indicated." },
+      { s: "critical", lbl: "Critical marker", t: "Blood Pressure", d: "Target: under 130/80 mmHg. Stage 2 HTN >140/90 = prompt treatment needed." },
     ],
   },
   {
@@ -126,13 +126,13 @@ const DISEASES: Disease[] = [
     badge: "moderate",
     badgeText: "Medium risk",
     acronyms: [
-      { t: "eGFR", m: "Estimated Glomerular Filtration Rate — kidneys kitna filter kar rahi hain per minute. Normal: >90. CKD stage 3: 30–59. Trend zyada important hai single reading se." },
-      { t: "Creatinine", m: "Muscle se banna waste, kidneys filter karti hain. High creatinine = kidneys theek se filter nahi kar rahi. Normal: 0.6–1.2 mg/dL." },
-      { t: "Proteinuria", m: "Urine mein protein — normal mein protein blood mein rehta hai. Leak hona = kidney filter damaged hai. Microalbuminuria = earliest sign." },
+      { t: "eGFR", m: "Estimated Glomerular Filtration Rate — how much the kidneys filter per minute. Normal: >90. CKD stage 3: 30–59. Trend matters more than a single reading." },
+      { t: "Creatinine", m: "Waste made by muscle that the kidneys filter. High creatinine = kidneys are not filtering well. Normal: 0.6–1.2 mg/dL." },
+      { t: "Proteinuria", m: "Protein in urine — normally protein stays in the blood. Leakage means the kidney filter is damaged. Microalbuminuria = earliest sign." },
     ],
     work: [
-      { s: "improve", lbl: "Key test", t: "eGFR Trend Dekhein", d: ">5 mL/min/year giraawat = progressive CKD. Har 3–6 mahine test karein." },
-      { s: "critical", lbl: "Best treatment", t: "BP + Glucose Control", d: "BP <130/80 aur HbA1c <7% — yahi CKD ko sabse zyada slow karta hai." },
+      { s: "improve", lbl: "Key test", t: "Watch eGFR Trend", d: "Drop >5 mL/min/year = progressive CKD. Retest every 3–6 months." },
+      { s: "critical", lbl: "Best treatment", t: "BP + Glucose Control", d: "BP <130/80 and HbA1c <7% — the most effective way to slow CKD." },
     ],
   },
 ];
@@ -243,7 +243,7 @@ export default function FlashcardPopupDeck() {
   return (
     <div className="flashcard-deck-root">
       <h2 className="sr-only">
-        Health report flashcard deck — ek ek karke popup hoti hain, cross se band hoti hain, cards wapis apni jagah jaati hain
+        Health report flashcard deck — cards open one by one as popups, close with the X, and return to place
       </h2>
 
       <div className="page">
@@ -255,7 +255,7 @@ export default function FlashcardPopupDeck() {
             <span className="sec-pill">keyword match</span>
           </div>
           <div className="deck-label">
-            <i className="ti ti-hand-click" aria-hidden="true" /> Kisi bhi card par click karo — popup mein poori detail dekhein
+            <i className="ti ti-hand-click" aria-hidden="true" /> Click any card — open the popup for full detail
           </div>
           <div className={`popup-overlay${disease.open ? " open" : ""}`} ref={diseaseOvRef}>
             {disease.open ? (
@@ -271,7 +271,7 @@ export default function FlashcardPopupDeck() {
                       <div className="pc-subtitle">Match: {d.score}% · Risk: {d.risk}</div>
                     </div>
                   </div>
-                  <button className="close-btn" onClick={() => close(setDisease)} title="Band karo — wapis apni jagah">
+                  <button className="close-btn" onClick={() => close(setDisease)} title="Close — return to place">
                     <i className="ti ti-x" aria-hidden="true" />
                   </button>
                 </div>
@@ -291,7 +291,7 @@ export default function FlashcardPopupDeck() {
                   </div>
                   <div className="acronym-block">
                     <div className="ab-head">
-                      <i className="ti ti-book" aria-hidden="true" /> In terms ka matlab?
+                      <i className="ti ti-book" aria-hidden="true" /> What do these terms mean?
                     </div>
                     {d.acronyms.map((a, i) => (
                       <div key={i} className="ac-item">
@@ -301,7 +301,7 @@ export default function FlashcardPopupDeck() {
                     ))}
                   </div>
                   <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: ".07em", textTransform: "uppercase", color: "var(--color-text-secondary)", marginBottom: ".6rem" }}>
-                    Kya kaam karna hai?
+                    What to work on?
                   </div>
                   <div className="work-grid">
                     {d.work.map((w, i) => (
@@ -315,10 +315,10 @@ export default function FlashcardPopupDeck() {
                 </div>
                 <div className="pc-nav">
                   <button className="nav-btn" disabled={disease.index === 0} onClick={() => nav(setDisease, DISEASES.length, -1)}>
-                    <i className="ti ti-chevron-left" aria-hidden="true" /> Pehla
+                    <i className="ti ti-chevron-left" aria-hidden="true" /> Prev
                   </button>
                   <button className="nav-btn next" disabled={disease.index === DISEASES.length - 1} onClick={() => nav(setDisease, DISEASES.length, 1)}>
-                    Agla <i className="ti ti-chevron-right" aria-hidden="true" />
+                    Next <i className="ti ti-chevron-right" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -326,7 +326,7 @@ export default function FlashcardPopupDeck() {
           </div>
           <div className="card-grid">
             {DISEASES.map((item, i) => (
-              <div key={i} className={cardClass(disease, i)} style={cardStyle(disease, i)} onClick={() => open(setDisease, diseaseOvRef, i)} title="Click karein — detail dekhein">
+              <div key={i} className={cardClass(disease, i)} style={cardStyle(disease, i)} onClick={() => open(setDisease, diseaseOvRef, i)} title="Click for detail">
                 <i className={`ti ${item.icon}`} aria-hidden="true" style={{ fontSize: 22, color: "var(--color-text-info)" }} />
                 <div className="hc-title">{item.name}</div>
                 <div className="hc-sub">{item.keywords.slice(0, 3).join(" · ")}</div>
@@ -346,7 +346,7 @@ export default function FlashcardPopupDeck() {
             <span className="sec-pill">synthetic · daily refresh</span>
           </div>
           <div className="deck-label">
-            <i className="ti ti-hand-click" aria-hidden="true" /> Exercise card click karo — detail popup mein
+            <i className="ti ti-hand-click" aria-hidden="true" /> Click an exercise card — detail opens in a popup
           </div>
           <div className={`popup-overlay${ex.open ? " open" : ""}`} ref={exOvRef}>
             {ex.open ? (
@@ -397,10 +397,10 @@ export default function FlashcardPopupDeck() {
                 </div>
                 <div className="pc-nav">
                   <button className="nav-btn" disabled={ex.index === 0} onClick={() => nav(setEx, EXERCISES.length, -1)}>
-                    <i className="ti ti-chevron-left" aria-hidden="true" /> Pehla
+                    <i className="ti ti-chevron-left" aria-hidden="true" /> Prev
                   </button>
                   <button className="nav-btn next" disabled={ex.index === EXERCISES.length - 1} onClick={() => nav(setEx, EXERCISES.length, 1)}>
-                    Agla <i className="ti ti-chevron-right" aria-hidden="true" />
+                    Next <i className="ti ti-chevron-right" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -426,7 +426,7 @@ export default function FlashcardPopupDeck() {
             <span className="sec-pill">fictional · date-seeded</span>
           </div>
           <div className="deck-label">
-            <i className="ti ti-hand-click" aria-hidden="true" /> Doctor card click karo — poora profile aur medications dekhein
+            <i className="ti ti-hand-click" aria-hidden="true" /> Click a doctor card — see full profile and medications
           </div>
           <div className={`popup-overlay${doc.open ? " open" : ""}`} ref={docOvRef}>
             {doc.open ? (
@@ -488,10 +488,10 @@ export default function FlashcardPopupDeck() {
                 </div>
                 <div className="pc-nav">
                   <button className="nav-btn" disabled={doc.index === 0} onClick={() => nav(setDoc, DOCTORS.length, -1)}>
-                    <i className="ti ti-chevron-left" aria-hidden="true" /> Pehla
+                    <i className="ti ti-chevron-left" aria-hidden="true" /> Prev
                   </button>
                   <button className="nav-btn next" disabled={doc.index === DOCTORS.length - 1} onClick={() => nav(setDoc, DOCTORS.length, 1)}>
-                    Agla <i className="ti ti-chevron-right" aria-hidden="true" />
+                    Next <i className="ti ti-chevron-right" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -519,7 +519,7 @@ export default function FlashcardPopupDeck() {
             <span className="sec-pill">mindfulness · care plan</span>
           </div>
           <div className="deck-label">
-            <i className="ti ti-hand-click" aria-hidden="true" /> Har card ek alag affirmation — click karke padhein
+            <i className="ti ti-hand-click" aria-hidden="true" /> Each card is a different affirmation — click to read
           </div>
           <div className={`popup-overlay${aff.open ? " open" : ""}`} ref={affOvRef}>
             {aff.open ? (
@@ -558,15 +558,15 @@ export default function FlashcardPopupDeck() {
                   </div>
                   <div className="info-row">
                     <span className="ir-label">Use</span>
-                    <span className="ir-val">Baar baar padhein — subah ya raat</span>
+                    <span className="ir-val">Read often — morning or night</span>
                   </div>
                 </div>
                 <div className="pc-nav">
                   <button className="nav-btn" disabled={aff.index === 0} onClick={() => nav(setAff, AFFIRMATIONS.length, -1)}>
-                    <i className="ti ti-chevron-left" aria-hidden="true" /> Pehla
+                    <i className="ti ti-chevron-left" aria-hidden="true" /> Prev
                   </button>
                   <button className="nav-btn next" disabled={aff.index === AFFIRMATIONS.length - 1} onClick={() => nav(setAff, AFFIRMATIONS.length, 1)}>
-                    Agla <i className="ti ti-chevron-right" aria-hidden="true" />
+                    Next <i className="ti ti-chevron-right" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -585,11 +585,11 @@ export default function FlashcardPopupDeck() {
         </div>
 
         <div className="disc-note">
-          — Saare doctors, hospitals, aur patient details SYNTHETIC aur fictional hain.
+          — All doctors, hospitals, and patient details are SYNTHETIC and fictional.
           <br />
-          — Medicines ke naam real hain lekin doses/regimens illustrative only hain — clinical recommendation nahi.
+          — Medicine names are real but doses/regimens are illustrative only — not a clinical recommendation.
           <br />
-          — Koi bhi treatment shuru ya band karne se pehle ek qualified doctor se milein.
+          — See a qualified doctor before starting or stopping any treatment.
         </div>
       </div>
     </div>

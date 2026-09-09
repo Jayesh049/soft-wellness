@@ -33,6 +33,9 @@ const UNIT_RE = new RegExp(`(${UNITS})`, "i");
 // A two-sided printed range: "13.0 - 17.0", "70 to 99", "(13-17)". Captured with
 // its index so the exact substring can be excised before reading the value.
 const RANGE2_RE = /([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:-|–|—|to)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i;
+// A one-sided printed limit: "< 200", "<=5.7", "≥ 40", "up to 5.7".
+const RANGE1_RE =
+  /(?:<=?|≤|>=?|≥|up\s*to|less\s*than|greater\s*than|below|above)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i;
 // A result value: an optional "<" then a number.
 // Guard against matching the leading "10" inside unit exponents like "10^3/µL".
 const VALUE_NUM_RE = /<?\s?([0-9][0-9,]*(?:\.[0-9]+)?)(?!\^)/g;
@@ -46,7 +49,9 @@ function findValueMatch(text: string, preferLast = false): RegExpExecArray | nul
 }
 // Split "<name> <whitespace> <value>" — the value lead-in is a digit or "<digit"
 // (NOT "(digit", so test names containing "(25-OH)" etc. stay in the name).
-const NAME_SPLIT_RE = /^(.{2,80}?)\s+(?=<?\s?[0-9])/;
+// The comparator belongs to the range, not the name, so "HDL Cholesterol > 40"
+// splits after "Cholesterol" instead of leaving a dangling ">" in the test name.
+const NAME_SPLIT_RE = /^(.{2,80}?)\s+(?=[<>≤≥]?=?\s?[0-9])/;
 // A line that is essentially just a value (used for value-on-next-line layouts).
 const LONE_VALUE_RE = new RegExp(`^<?\\s?[0-9][0-9,]*(?:\\.[0-9]+)?\\s*(?:${UNITS})?\\s*$`, "i");
 
@@ -54,7 +59,7 @@ const SKIP_NAME =
   /(?:^--$|^okh[0-9]+$|health\s*0[0-9]|book more tests|your health journey|page\s+\d|patient\s*(?:id|name)|sample\s*id|doctor summary|men health checkup|age\s*\/\s*sex|referred by|reference range|vitamins?\s*&\s*minerals\s*0[0-9]|complete blood count\s*0[0-9]|lipid profile\s*0[0-9]|kidney health\s*0[0-9]|diabetes profile\s*0[0-9]|iron studies\s*0[0-9]|inflammatory markers\s*0[0-9]|liver health\s*0[0-9]|urine routine\s*0[0-9]|thyroid profile\s*0[0-9]|calcium and bone health\s*0[0-9])/i;
 
 const SKIP_SUBSTR =
-  /crystal|oxalate monohydrate|oxalate dihydrate|triple phosphate|amorphous|casts\b|epithelial|bacteria|yeast|mucus|nitrite|urobilinogen|ketone|protein\s*qualitative|appearance\b|colour\b|color\b|methodology|comment:|therefore|converts vitamin|hydroxylation|circadian variation|secreted in a dual|storage form of/i;
+  /crystal|oxalate monohydrate|oxalate dihydrate|triple phosphate|amorphous|casts\b|epithelial|bacteria|yeast|mucus|nitrite|urobilinogen|ketone|protein\s*qualitative|appearance\b|colour\b|color\b|methodology|comment:|therefore|converts vitamin|hydroxylation|circadian variation|diurnal variation|secreted in a dual|storage form of/i;
 
 function normalizeName(s: string): string {
   return s
@@ -82,8 +87,10 @@ function parseRemainder(remainder: string, nextLine?: string): {
   refLow?: number; refHigh?: number; refText?: string; consumedNext: boolean;
 } | null {
   const ref = parseReferenceRange(remainder);
-  // Excise a two-sided range so it can't be misread as the value.
-  const rm = RANGE2_RE.exec(remainder);
+  // Excise the printed range so it can't be misread as the value. Plenty of
+  // analytes have a one-sided limit ("Cholesterol < 200", "HDL > 40"), and
+  // ignoring those made the bound itself get reported as the result.
+  const rm = RANGE2_RE.exec(remainder) ?? RANGE1_RE.exec(remainder);
   const leftover = rm ? remainder.slice(0, rm.index) + " " + remainder.slice(rm.index + rm[0].length) : remainder;
 
   let valueSource = leftover;
@@ -98,7 +105,7 @@ function parseRemainder(remainder: string, nextLine?: string): {
   } else {
     // Layout E puts the printed range before the unit/value; most other layouts
     // put the result first (A/B/C/D). Only prefer the last number when the
-    // two-sided range token starts near the front of the remainder.
+    // range token starts near the front of the remainder.
     const rangeAtStart = rm !== null && rm.index <= 6;
     vm = findValueMatch(leftover.trim(), rangeAtStart);
     if (!vm && nextLine && LONE_VALUE_RE.test(nextLine.trim())) {
@@ -167,21 +174,63 @@ function buildRow(
   };
 }
 
+/**
+ * Letterhead, footer and heading lines that contain digits and therefore parse
+ * as a "result" unless rejected. Real cases seen on a scanned semen report:
+ *   "Hospital Secor 119,Noida- 201305, UP. India 4919953777448 ..."
+ *      → testName "Hospital Secor", value 119, range 119–201305
+ *   "Reference values: 1.4ml to 5.5ml"
+ *      → testName "Reference values", value 1.4 (the range read as a result)
+ * Both then compete with genuine rows for an element match.
+ */
+const JUNK_LINE_RE =
+  /\b(?:reference\s+(?:value|range|interval)s?|normal\s+range|hospital|clinic|centre|center|pvt\.?\s*ltd|reg\.?\s*office|cin\s*:|gstin|address|village|sector|secor|floor|road|street|pin\s*code|phone|tel\.?|fax|email|e-?mail|www\.|http|@[a-z]|india|delhi|noida|mumbai|report\s+(?:generated|printed)|page\s+\d+\s+of)\b/i;
+
+/** A "range" spanning orders of magnitude is an address/ID, not a lab interval. */
+function rangeIsImplausible(low?: number, high?: number): boolean {
+  if (low === undefined || high === undefined) return false;
+  if (low <= 0) return false;
+  return high / low > 1000;
+}
+
+/**
+ * Scanned tables lose the space between a number and the exponent-style unit that
+ * follows it, so `>150 10^3/µL` arrives as `>15010^3/µL` and the bound reads as
+ * 15010. Same glue corrupts the result itself in the "value column lost" layouts
+ * (`7.210^3/µL` → 7.21). Re-insert the boundary before anything else parses.
+ */
+function unglueExponentUnits(line: string): string {
+  return line
+    .replace(/(\d)(10\^\d+\s*\/)/g, "$1 $2")
+    .replace(/(\d)(10\^(?:3|6|9|12)\b)/g, "$1 $2")
+    .replace(/(\d)(x\s*10\^?\d+)/gi, "$1 $2");
+}
+
 export function parseLabTableRows(text: string): LabTableRow[] {
-  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const lines = text.split(/\r?\n/).map((l) => unglueExponentUnits(l.trim()));
   const seen = new Map<string, LabTableRow>();
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (line.length < 4) continue;
+    if (JUNK_LINE_RE.test(line)) continue;
     // Many lab tests have names that start with digits (e.g. "25-Hydroxy Vitamin D"),
     // so we gate on "contains letters anywhere" instead of first character.
     if (!/[A-Za-z]/.test(line) && line[0] !== "(") continue; // rows start with a name
     const nextLine = lines[i + 1];
 
-    // 1. Strict: "<name>  <value> <unit> <range>" (value lead-in is a digit/"<").
     let built: ReturnType<typeof buildRow> = null;
-    const split = NAME_SPLIT_RE.exec(line);
+
+    // 0. "Name (range unit)" with the result on the following line. Checked
+    //    first because the generic name split below would otherwise cut inside
+    //    the parenthesis and report the printed limit as the result.
+    const paren = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(line);
+    if (paren && isValueOnlyNextLine(nextLine)) {
+      built = buildRow(paren[1]!, paren[2]!, nextLine, line);
+    }
+
+    // 1. Strict: "<name>  <value> <unit> <range>" (value lead-in is a digit/"<").
+    const split = built ? null : NAME_SPLIT_RE.exec(line);
     if (split) built = buildRow(split[1]!, line.slice(split[0].length), nextLine, line);
     // Value-on-next-line layouts (like the generator's F) often put a
     // reference range + unit on the current line and the numeric value on
@@ -193,24 +242,16 @@ export function parseLabTableRows(text: string): LabTableRow[] {
       built &&
       !built.consumedNext &&
       isValueOnlyNextLine(nextLine) &&
-      RANGE2_RE.test(line)
+      (RANGE2_RE.test(line) || RANGE1_RE.test(line))
     ) {
       built = null;
-    }
-
-    // 1b. "Name (lo-hi unit)" + value on next line (layout F).
-    if (!built) {
-      const paren = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(line);
-      if (paren && isValueOnlyNextLine(nextLine)) {
-        built = buildRow(paren[1]!, paren[2]!, nextLine, line);
-      }
     }
 
     // 2. Fallback: the line carries a printed RANGE but the value is elsewhere
     //    (range-before-value on the same line, or value on the next line). Split
     //    the name off *before* the range and let buildRow find the value.
     if (!built) {
-      const rm = RANGE2_RE.exec(line);
+      const rm = RANGE2_RE.exec(line) ?? RANGE1_RE.exec(line);
       if (rm && rm.index > 1 && /[a-z]/i.test(line.slice(0, rm.index))) {
         built = buildRow(line.slice(0, rm.index), line.slice(rm.index), nextLine, line);
       } else if (!/[0-9]/.test(line)) {
@@ -223,6 +264,13 @@ export function parseLabTableRows(text: string): LabTableRow[] {
     if (built.consumedNext) i++; // next line was the value — don't re-parse it
 
     const row = built.row;
+    // A parsed "range" of 119–201305 is a postal address that slipped past the
+    // line filter — keep the value but drop the bogus interval.
+    if (rangeIsImplausible(row.refLow, row.refHigh)) {
+      row.refLow = undefined;
+      row.refHigh = undefined;
+      row.refText = undefined;
+    }
     const key = `${row.testName.toLowerCase()}|${row.valueRaw}|${(row.unit ?? "").toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.set(key, row);

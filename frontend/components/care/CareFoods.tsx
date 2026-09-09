@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForReport, entrySourceRefs, sourceLabel, type NutritionEntry } from "../../lib/nutrition-kb";
 import type { OrganReport, DiseaseHit } from "../../lib/types";
+import { LeafLoader } from "../ui/LeafLoader";
 
 const EMOJI: Record<string, string> = {
   liver: "🍃", "liver-disease": "🍃",
@@ -102,7 +103,12 @@ export function CareFoods() {
     return out;
   }, [report, diseases]);
 
-  if (!ready) return <div className="aa-wrap"><p style={{ color: "var(--txt2)" }}>Loading…</p></div>;
+  if (!ready)
+    return (
+      <div className="aa-wrap">
+        <LeafLoader overlay label="Loading…" sub="Nutrition" />
+      </div>
+    );
 
   if (!report || cards.length === 0) {
     return (

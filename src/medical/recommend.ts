@@ -27,7 +27,7 @@ export type ElementOrganAnalysis = {
   referenceText?: string;
   /** Standard lab flag for the value: "H" above range, "L" below, "" in range. */
   flag?: "H" | "L" | "";
-  status: "low" | "normal" | "high" | "abnormal";
+  status: "low" | "normal" | "high" | "abnormal" | "informational";
   /** Graded band label from the trained KB, e.g. "Above desirable", "Deficiency". */
   band?: string;
   /** Where the reference range was trained from (org + guideline + url). */

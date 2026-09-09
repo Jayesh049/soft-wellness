@@ -94,7 +94,7 @@ export function trainLogisticRegression(
   let bias = 0;
 
   for (let e = 0; e < epochs; e++) {
-    let dwSum = new Array<number>(nFeatures).fill(0);
+    const dwSum = new Array<number>(nFeatures).fill(0);
     let dbSum = 0;
     for (const sample of trainStd) {
       let z = bias;

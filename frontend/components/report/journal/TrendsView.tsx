@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { listEntries, type JournalEntry } from "../../../lib/journal-store";
 import { formatCardDate, PercentilePill } from "./shared";
+import { HjModuleLoader } from "./HjModuleLoader";
 
 type Series = {
   elementKey: string;
@@ -87,7 +88,7 @@ export function TrendsView() {
   return (
     <section className="hj-view">
       {entries === null ? (
-        <p className="hj-empty">Reading your journal…</p>
+        <HjModuleLoader label="Reading your journal…" />
       ) : series.length === 0 ? (
         <p className="hj-empty">
           Trends appear once you analyze your <strong>next</strong> report — then you&apos;ll see each

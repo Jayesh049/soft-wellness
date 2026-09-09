@@ -7,8 +7,11 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { useTheme } from "../../lib/theme";
-import { clearPlatformAuth } from "../../lib/platform-client";
+import { createPortal } from "react-dom";
+import { usePathname, useRouter } from "next/navigation";
+import "../../styles/soft-wellness-shell.css";
+import { clearPlatformAuth, setOrChangePassword } from "../../lib/platform-client";
+import { InlineLoader } from "../ui/Loader";
 import {
   platformApi,
   mapUser,
@@ -25,12 +28,32 @@ import {
   type ReceivedTip,
 } from "./platform-api";
 import { SoftWellnessProfile } from "./SoftWellnessProfile";
+import { SoftDoctorProfile } from "./SoftDoctorProfile";
+import { SoftIcons, IconAlert, IconBell, IconBilling, IconBoardAsk, IconCalendar, IconChat, IconCheck, IconChevronDown, IconClipboard, IconEdit, IconEye, IconEyeOff, IconHeart, IconHub, IconLeaf, IconLock, IconMail, IconMessages, IconMoon, IconPhone, IconSave, IconShieldLeaf, IconSparkle, IconStethoscope, IconSun, IconUser, SoftIconBadge, SoftNavGlyph } from "./SoftNavIcons";
+import { SoftWellnessCircledBrand, SprigCorner, SprigThree, SprigTiny, VineHeader, AvatarLeaf, CircleLeafBadge, useDailyBotany, useDailyBreathQuote } from "./botany/LeafProps";
+import { SoftHomeDashboard } from "./SoftHomeDashboard";
 import { SoftCareTeam } from "./SoftCareTeam";
 import { SoftBilling } from "./SoftBilling";
 import { SoftAppointments, type ApptRow } from "./SoftAppointments";
 import { SoftConversationList } from "./SoftConversationList";
+import { DeskChatBlotter } from "./desk/DeskChatBlotter";
+import { DeskDoctorClipboard } from "./desk/DeskDoctorClipboard";
+import { DeskNameplate } from "./desk/DeskNameplate";
+import { DeskPropsLayer } from "./desk/DeskPropsLayer";
+import { useDailyDeskScene } from "./desk/useDailyDeskScene";
 import { SoftMessages } from "./SoftMessages";
 import { SoftReminders } from "./SoftReminders";
+import { SoftHealthRecords } from "./SoftHealthRecords";
+import { useModalA11y } from "../../lib/use-modal-a11y";
+import { AppLoadingOverlay } from "../ui/AppLoadingOverlay";
+import {
+  LOADER_MAX_MS,
+  MIN_LOADER_MS,
+  ROUTE_LOADER_MIN_MS,
+  sleep,
+  waitAtLeast
+} from "../../lib/min-loader";
+import { usePendingCount } from "../../lib/loading-gate";
 import {
   joinConsult,
   leaveConsult,
@@ -45,9 +68,6 @@ import {
 } from "../../lib/consult-socket";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForReport, foodsSummaryText } from "../../lib/nutrition-kb";
-import { SectionArt, type SectionKey } from "../../lib/section-art";
-import { TourLauncher } from "../tour/TourLauncher";
-import { PLATFORM_TOUR, DOCTORS_TOUR, CHATS_TOUR } from "../../lib/tour/tours";
 
 type NotifRow = {
   id: string;
@@ -105,7 +125,11 @@ type PanelName =
   | "settings"
   | "billing"
   | "messages"
-  | "reminders";
+  | "reminders"
+  | "records";
+
+/** Patient sidebar: set true to show Health Records in the menu again. */
+const SHOW_HEALTH_RECORDS_NAV = false;
 
 const TIP_AMOUNTS: { value: number | "custom"; label: string; val: string }[] = [
   { value: 50, label: "Small thanks", val: "₹50" },
@@ -113,7 +137,7 @@ const TIP_AMOUNTS: { value: number | "custom"; label: string; val: string }[] = 
   { value: 200, label: "Great advice", val: "₹200" },
   { value: 500, label: "Excellent!", val: "₹500" },
   { value: 1000, label: "Life-changing", val: "₹1,000" },
-  { value: "custom", label: "Custom", val: "✏️" },
+  { value: "custom", label: "Custom", val: "Edit" },
 ];
 
 const PANEL_META: Record<PanelName, { t: string; s: string }> = {
@@ -123,27 +147,43 @@ const PANEL_META: Record<PanelName, { t: string; s: string }> = {
   doctors: { t: "", s: "" },
   consult: { t: "Appointments", s: "View, book, and join your visits" },
   earnings: { t: "Earnings", s: "Tips and consultation fees received" },
-  settings: { t: "Settings", s: "Manage your account preferences" },
-  billing: { t: "Billing", s: "Invoices, payments, and tips" },
+  settings: { t: "Settings", s: "Manage your account and security preferences" },
+  billing: { t: "Billing", s: "Invoices, payments, and tips — simple and secure" },
   messages: { t: "Messages", s: "Chats and board questions" },
   reminders: { t: "Reminders", s: "Gentle nudges for your care" },
+  records: { t: "Health Records", s: "Reports, journal, and Medical Hub" },
 };
 
-const PANEL_ART: Record<PanelName, SectionKey> = {
-  dashboard: "dashboard",
-  profile: "profile",
-  board: "board",
-  doctors: "doctors",
-  consult: "consult",
-  earnings: "earnings",
-  settings: "settings",
-  billing: "earnings",
-  messages: "board",
-  reminders: "settings",
+/** Soft Wellness URL for each panel (same routes for patient and doctor). */
+const PATIENT_PANEL_PATH: Record<PanelName, string> = {
+  dashboard: "/platform",
+  profile: "/platform/profile",
+  board: "/platform/messages",
+  doctors: "/platform/care-team",
+  consult: "/platform/appointments",
+  earnings: "/platform",
+  settings: "/platform/settings",
+  billing: "/platform/billing",
+  messages: "/platform/messages",
+  reminders: "/platform/reminders",
+  records: "/platform/health-records",
 };
+
+function panelFromPathname(pathname: string): PanelName | null {
+  if (pathname === "/platform" || pathname === "/platform/dashboard") return "dashboard";
+  if (pathname === "/platform/profile") return "profile";
+  if (pathname === "/platform/care-team") return "doctors";
+  if (pathname === "/platform/billing") return "billing";
+  if (pathname === "/platform/messages") return "messages";
+  if (pathname === "/platform/reminders") return "reminders";
+  if (pathname === "/platform/settings") return "settings";
+  if (pathname === "/platform/health-records") return "records";
+  if (pathname.startsWith("/platform/appointments")) return "consult";
+  return null;
+}
 
 /* render-model for consultation messages (demo or live) */
-type RenderMsg = { mine: boolean; text: string; time: string; avatar?: "doc" | "pat"; avatarText?: string };
+type RenderMsg = { id?: string; mine: boolean; text: string; time: string; avatar?: "doc" | "pat"; avatarText?: string };
 
 type ConsultStatus = "REQUESTED" | "ACTIVE" | "REJECTED" | "CLOSED";
 
@@ -151,7 +191,7 @@ type ConsultParticipant = {
   id: string;
   name: string;
   role?: string;
-  doctor?: { specialty?: string | null; hospital?: string | null } | null;
+  doctor?: { specialty?: string | null; hospital?: string | null; experience?: number | null } | null;
   patient?: {
     age?: number | null;
     bloodGroup?: string | null;
@@ -217,6 +257,12 @@ function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role):
   if (otherRole === "doctor") {
     if (other?.doctor?.specialty) details.push({ lbl: "Specialty", val: other.doctor.specialty });
     if (other?.doctor?.hospital) details.push({ lbl: "Hospital", val: other.doctor.hospital });
+    if (other?.doctor?.experience != null) {
+      details.push({
+        lbl: "Experience",
+        val: `${other.doctor.experience}+ Years Experience`,
+      });
+    }
   } else {
     const conds = (other?.patient?.conditions ?? []).filter(Boolean) as string[];
     const allergies = (other?.patient?.allergies ?? []).filter(Boolean) as string[];
@@ -244,8 +290,8 @@ function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role):
   };
 }
 
-function demoConsultFor(role: Role): ConsultState {
-  // Live messages are loaded from the backend; no demo seed.
+function emptyConsultState(role: Role): ConsultState {
+  // Empty shell until a live consultation is loaded from the API.
   const messages: RenderMsg[] = [];
   if (role === "patient") {
     return {
@@ -281,15 +327,84 @@ function hasThread(p: BoardPost): boolean {
   return (p.doctorReplies?.length || 0) + (p.comments?.length || 0) > 0;
 }
 
+type ApptRoute = {
+  consultView: "hub" | "chat";
+  apptMode: "hub" | "book";
+  consultId: string | null;
+};
+
+function parseAppointmentsRoute(pathname: string): ApptRoute | null {
+  if (pathname === "/platform/appointments") {
+    return { consultView: "hub", apptMode: "hub", consultId: null };
+  }
+  if (pathname === "/platform/appointments/book") {
+    return { consultView: "hub", apptMode: "book", consultId: null };
+  }
+  if (pathname.startsWith("/platform/appointments/")) {
+    const id = pathname.slice("/platform/appointments/".length);
+    if (id && id !== "book") {
+      return { consultView: "chat", apptMode: "hub", consultId: id };
+    }
+  }
+  return null;
+}
+
+const SW_MODE_KEY = "sw_color_mode_v1";
+type SwColorMode = "light" | "dark";
+/** Keep dark theme code; hide the toggle until we re-enable it. */
+const SHOW_SW_THEME_TOGGLE = false;
+
+function readSwColorMode(): SwColorMode {
+  if (!SHOW_SW_THEME_TOGGLE) return "light";
+  if (typeof window === "undefined") return "light";
+  try {
+    return localStorage.getItem(SW_MODE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 /* ════════════════════════════ MAIN COMPONENT ════════════════════════════ */
+/**
+ * The gate must wrap the component that reads `usePendingCount()`, so the route
+ * overlay can see loads registered by the panels rendered inside it.
+ */
 export default function PlatformApp() {
-  const { theme } = useTheme();
+  return <PlatformAppInner />;
+}
+
+function PlatformAppInner() {
+  const pathname = usePathname();
+  const router = useRouter();
 
   const [user, setUser] = useState<PlatformUser | null>(null);
   const [role, setRole] = useState<Role>("patient");
   const accountRole = user?.role ?? null;
 
-  const [panel, setPanel] = useState<PanelName>("dashboard");
+  const [swMode, setSwMode] = useState<SwColorMode>("light");
+  useEffect(() => {
+    setSwMode(readSwColorMode());
+  }, []);
+  const toggleSwMode = useCallback(() => {
+    setSwMode((prev) => {
+      const next: SwColorMode = prev === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem(SW_MODE_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const [panel, setPanel] = useState<PanelName>(
+    () => panelFromPathname(pathname) ?? "dashboard"
+  );
+  /** Latest panel, readable inside pathname-driven effects without re-running them. */
+  const panelRef = useRef<PanelName>("dashboard");
+  useEffect(() => {
+    panelRef.current = panel;
+  }, [panel]);
 
   const [posts, setPosts] = useState<BoardPost[]>([]);
   const [boardCount, setBoardCount] = useState(0);
@@ -308,9 +423,11 @@ export default function PlatformApp() {
   const [profileStats, setProfileStats] = useState<ProfileStats>({});
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const [consult, setConsult] = useState<ConsultState>(() => demoConsultFor("patient"));
+  const [consult, setConsult] = useState<ConsultState>(() => emptyConsultState("patient"));
   const [conversations, setConversations] = useState<ApptRow[]>([]);
   const activeConsultId = useRef<string | null>(null);
+  const consultLoadGen = useRef(0);
+  const sendingConsult = useRef(false);
   const activeOtherUserId = useRef<string | null>(null);
   const [consultInput, setConsultInput] = useState("");
   const chatBoxRef = useRef<HTMLDivElement | null>(null);
@@ -340,8 +457,19 @@ export default function PlatformApp() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [tipModal, setTipModal] = useState<{ open: boolean; doctorName: string; amount: number; custom: string }>(
-    { open: false, doctorName: "Dr. Arjun Sharma", amount: 50, custom: "" }
+    { open: false, doctorName: "", amount: 50, custom: "" }
   );
+  const [billingVerifySession, setBillingVerifySession] = useState<string | null>(null);
+  const [routeBusy, setRouteBusy] = useState<{
+    label: string;
+    sub?: string;
+    /** Path we're navigating to; the overlay waits until we actually arrive. */
+    target?: string;
+    startedAt: number;
+    floorMs: number;
+  } | null>(null);
+  /** In-flight loads registered by the panels (see lib/loading-gate). */
+  const pendingLoads = usePendingCount();
   const [newPost, setNewPost] = useState<{ open: boolean; title: string; body: string; tags: Set<string>; posting: boolean }>(
     { open: false, title: "", body: "", tags: new Set(), posting: false }
   );
@@ -444,6 +572,10 @@ export default function PlatformApp() {
     }
   }, []);
 
+  const loadDoctorsForPatient = useCallback(() => {
+    void loadDoctorsOrPatients("patient");
+  }, [loadDoctorsOrPatients]);
+
   const loadEarnings = useCallback(async () => {
     try {
       setTipsError(null);
@@ -486,21 +618,29 @@ export default function PlatformApp() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const started = Date.now();
       try {
-        const data = await platformApi<{ valid?: boolean; user: { id: string; name: string; email?: string; role?: string; initials?: string } }>(
-          "/auth/me"
-        );
+        const data = await platformApi<{
+          valid?: boolean;
+          user: { id: string; name: string; email?: string; role?: string; initials?: string };
+        }>("/auth/me");
         if (cancelled) return;
         const u = mapUser(data.user);
-        setUser(u);
-        setRole(u.role);
-        setConsult(demoConsultFor(u.role));
+        const { syncJournalProfileName } = await import("../../lib/use-health-journal-session");
+        syncJournalProfileName(u.name);
         await Promise.all([
           loadPosts(),
           loadDoctorsOrPatients(u.role),
           u.role === "doctor" ? loadEarnings() : Promise.resolve(),
         ]);
+        await waitAtLeast(started);
+        if (cancelled) return;
+        setUser(u);
+        setRole(u.role);
+        setConsult(emptyConsultState(u.role));
       } catch {
+        await waitAtLeast(started);
+        if (cancelled) return;
         clearPlatformAuth();
         window.location.href = "/login";
       }
@@ -511,32 +651,145 @@ export default function PlatformApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* Stripe return from Checkout (invoices + tips) */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const billing = params.get("billing");
+    const panelParam = params.get("panel");
+    const sessionId = params.get("session_id");
+    if (panelParam === "billing" || billing) setPanel("billing");
+    if (billing === "success" && sessionId) {
+      setBillingVerifySession(sessionId);
+    } else if (billing === "cancel") {
+      showToast("Payment cancelled", "gold");
+    }
+    if (billing || panelParam) {
+      // Keep the billing path; only strip query params.
+      window.history.replaceState({}, "", "/platform/billing");
+    }
+  }, [showToast]);
+
+  /**
+   * Hide the nav loader only once the destination is genuinely ready.
+   *
+   * Previously this was `setTimeout(hide, MIN_LOADER_MS)` — a fixed 2s cap that
+   * fired whether or not the section had loaded, dropping the overlay onto a
+   * half-rendered page on slow networks. The floor is now a minimum, and the
+   * real conditions are: we arrived at the target route AND no panel load is
+   * still in flight. `LOADER_MAX_MS` guarantees it can never pin forever.
+   */
+  useEffect(() => {
+    if (!routeBusy) return;
+
+    const elapsed = () => Date.now() - routeBusy.startedAt;
+    const arrived = !routeBusy.target || pathname === routeBusy.target;
+    const settled = pendingLoads === 0;
+
+    // Safety cap — always armed, regardless of load state.
+    const capTimer = setTimeout(
+      () => setRouteBusy(null),
+      Math.max(0, LOADER_MAX_MS - elapsed())
+    );
+
+    if (arrived && settled) {
+      // Ready: wait out whatever remains of the minimum beat, then hide.
+      const floorTimer = setTimeout(
+        () => setRouteBusy(null),
+        Math.max(0, routeBusy.floorMs - elapsed())
+      );
+      return () => {
+        clearTimeout(capTimer);
+        clearTimeout(floorTimer);
+      };
+    }
+
+    // Not ready — a `pathname` or `pendingLoads` change re-runs this effect.
+    return () => clearTimeout(capTimer);
+  }, [routeBusy, pathname, pendingLoads]);
+
   /* keep chat scrolled to bottom */
   useEffect(() => {
     if (chatBoxRef.current) chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight;
   }, [consult.messages, panel]);
 
   /* ── navigation ── */
+  /**
+   * Start the route change immediately and let the calm loader play its beat
+   * *during* the transition. Previously this awaited MIN_LOADER_MS before even
+   * calling router.push, so every section change froze for 2s on the old panel
+   * before anything happened.
+   */
+  const navigateTo = useCallback(
+    (path: string, label: string) => {
+      setRouteBusy({
+        label,
+        sub: "settle",
+        target: path,
+        startedAt: Date.now(),
+        floorMs: ROUTE_LOADER_MIN_MS
+      });
+      router.push(path);
+    },
+    [router]
+  );
+
   const goPanel = useCallback(
     (name: PanelName) => {
       setPanel(name);
       if (name === "board" || name === "messages") loadPosts();
-      if (name === "profile" && role === "patient") loadProfile();
+      if (name === "profile") loadProfile();
       if (name === "doctors") loadDoctorsOrPatients(role);
       if (name === "earnings" && role === "doctor") loadEarnings();
+
+      const meta = PANEL_META[name];
+      const startBusy = (target?: string) => {
+        setRouteBusy({
+          label: meta.t || "Loading…",
+          sub: "settle",
+          target,
+          startedAt: Date.now(),
+          floorMs: ROUTE_LOADER_MIN_MS,
+        });
+      };
+
       if (name === "consult") {
-        if (role === "patient") {
-          setConsultView("hub");
-          setApptMode("hub");
+        // Always snap back to the hub — clicking "Appointments" from an
+        // appointment detail page must return to the list.
+        setConsultView("hub");
+        setApptMode("hub");
+        if (pathname !== "/platform/appointments") {
+          startBusy("/platform/appointments");
+          router.push("/platform/appointments");
+        } else {
+          startBusy();
         }
+        return;
       }
+      const path = PATIENT_PANEL_PATH[name];
+      if (path && pathname !== path && panelFromPathname(pathname) !== name) {
+        startBusy(path);
+        router.push(path);
+        return;
+      }
+      startBusy();
     },
-    [role, loadPosts, loadProfile, loadDoctorsOrPatients, loadEarnings]
+    [role, loadPosts, loadProfile, loadDoctorsOrPatients, loadEarnings, router, pathname]
   );
 
   const onLogout = useCallback(() => {
+    // Leaving the app entirely — keep the full branded beat, no target to await.
+    setRouteBusy({
+      label: "Signing out…",
+      sub: "See you soon",
+      startedAt: Date.now(),
+      floorMs: MIN_LOADER_MS
+    });
     clearPlatformAuth();
-    window.location.href = "/login";
+    void (async () => {
+      await sleep(MIN_LOADER_MS);
+      window.location.href = "/login";
+    })();
   }, []);
 
   const onOpenHub = useCallback(() => {
@@ -546,7 +799,17 @@ export default function PlatformApp() {
     } catch {
       /* ignore */
     }
-    window.location.href = "/hub?role=" + r;
+    // Full page navigation out to the hub — branded beat, no in-app target.
+    setRouteBusy({
+      label: "Opening Medical Hub…",
+      sub: "settle",
+      startedAt: Date.now(),
+      floorMs: MIN_LOADER_MS
+    });
+    void (async () => {
+      await sleep(MIN_LOADER_MS);
+      window.location.href = "/hub?role=" + r;
+    })();
   }, [role, accountRole]);
 
   const onSwitchRole = useCallback(
@@ -560,7 +823,9 @@ export default function PlatformApp() {
             " account to open that view.",
           "gold"
         );
+        return;
       }
+      setRole(r);
     },
     [accountRole, showToast]
   );
@@ -635,10 +900,14 @@ export default function PlatformApp() {
   /* ── new post modal ── */
   const submitPost = useCallback(async () => {
     const title = newPost.title.trim();
-    const body = newPost.body.trim();
+    const details = newPost.body.trim();
     const tags = Array.from(newPost.tags);
-    if (!title || !body) {
-      showToast("Please fill title and description");
+    if (!title) {
+      showToast("Add a question title");
+      return;
+    }
+    if (!details) {
+      showToast("Add details in the description field");
       return;
     }
     if (!tags.length) {
@@ -647,10 +916,14 @@ export default function PlatformApp() {
     }
     setNewPost((p) => ({ ...p, posting: true }));
     try {
-      await platformApi("/posts", { method: "POST", body: JSON.stringify({ title, body, tags }) });
+      await platformApi("/posts", {
+        method: "POST",
+        body: JSON.stringify({ title, body: details, tags }),
+      });
       setNewPost({ open: false, title: "", body: "", tags: new Set(), posting: false });
       showToast("Question posted — showing on My Questions", "success");
-      setPanel("board");
+      setPanel("messages");
+      if (pathname !== "/platform/messages") router.push("/platform/messages");
       await loadPosts();
       requestAnimationFrame(() => {
         document.querySelector(".platform-root #posts-container .post-card")?.scrollIntoView({
@@ -662,7 +935,7 @@ export default function PlatformApp() {
       showToast((e as Error).message || "Post failed");
       setNewPost((p) => ({ ...p, posting: false }));
     }
-  }, [newPost, loadPosts, showToast]);
+  }, [newPost, loadPosts, showToast, pathname, router]);
 
   /* ── consultation ── */
   const renderConsultMessages = useCallback(
@@ -671,6 +944,7 @@ export default function PlatformApp() {
         const mine = m.senderId === user?.id;
         const senderRole = mine ? role : role === "doctor" ? "patient" : "doctor";
         return {
+          id: m.id,
           mine,
           text: m.body,
           time: new Date(m.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -721,7 +995,9 @@ export default function PlatformApp() {
   const loadConsultById = useCallback(
     async (id: string) => {
       if (!user) return;
+      const gen = ++consultLoadGen.current;
       const data = await platformApi<{ consultation?: ConsultApiRow }>("/consultations/" + id);
+      if (gen !== consultLoadGen.current) return;
       const row = data.consultation;
       if (!row) return;
       const other = otherConsultParticipant(row, user.id);
@@ -738,9 +1014,47 @@ export default function PlatformApp() {
       setConsultKey(row.id);
       setConsultView("chat");
       setPanel("consult");
+      if (pathname !== `/platform/appointments/${id}`) {
+        router.push(`/platform/appointments/${id}`);
+      }
     },
-    [user, role, renderConsultMessages]
+    [user, role, renderConsultMessages, pathname, router]
   );
+
+  /* sync URL → panel (+ appointments sub-state) */
+  useEffect(() => {
+    const appt = parseAppointmentsRoute(pathname);
+    if (appt) {
+      setPanel("consult");
+      if (appt.consultView === "hub") {
+        setConsultView("hub");
+        setApptMode(appt.apptMode);
+      }
+      if (appt.consultId && appt.consultId !== activeConsultId.current) {
+        void loadConsultById(appt.consultId);
+      }
+      return;
+    }
+
+    // While router.push is in flight, keep the panel goPanel already selected.
+    // Without this, the old URL would snap the UI back to the previous section.
+    if (routeBusy?.target && pathname !== routeBusy.target) {
+      const targetPanel = panelFromPathname(routeBusy.target);
+      if (targetPanel && panelRef.current !== targetPanel) setPanel(targetPanel);
+      return;
+    }
+
+    const fromPath = panelFromPathname(pathname);
+    if (!fromPath) return;
+    // Several panels share one URL (board/messages, earnings/dashboard). If the
+    // panel we're already on maps to this same path, keep it — otherwise landing
+    // on /platform/messages would silently kick "board" over to "messages".
+    if (PATIENT_PANEL_PATH[panelRef.current] === pathname) return;
+    setPanel(fromPath);
+    if (fromPath === "messages" || fromPath === "board") loadPosts();
+    if (fromPath === "profile") loadProfile();
+    if (fromPath === "doctors") loadDoctorsOrPatients(role);
+  }, [pathname, routeBusy, loadConsultById, loadPosts, loadProfile, loadDoctorsOrPatients, role]);
 
   const openConsultChat = useCallback(
     async (id: string) => {
@@ -866,7 +1180,7 @@ export default function PlatformApp() {
       .filter((o) => o.hasData && o.overallStatus !== "normal")
       .map((o) => `${o.organName} (${o.overallStatus})`);
     const lines = [
-      `📋 Shared report${session.filename ? `: ${session.filename}` : ""}`,
+      `Shared report${session.filename ? `: ${session.filename}` : ""}`,
       `${r.organsWithData} organ system(s) measured · ${r.totalMeasured} values.`,
       flagged.length ? `Flagged: ${flagged.join(", ")}` : "No out-of-range organ systems.",
     ];
@@ -961,47 +1275,50 @@ export default function PlatformApp() {
   const sendConsultMsg = useCallback(async () => {
     const text = consultInput.trim();
     const cid = activeConsultId.current;
-    if (!text || !cid) return;
+    if (!text || !cid || sendingConsult.current) return;
+    sendingConsult.current = true;
     setConsultInput("");
     const clientId =
       typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
     seenClientIds.current.add(clientId);
     const myAvatar: "doc" | "pat" = role === "doctor" ? "doc" : "pat";
-    setConsult((c) => ({
-      ...c,
-      messages: [
-        ...c.messages,
-        {
-          mine: true,
-          text,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          avatar: myAvatar,
-          avatarText: role === "doctor" ? "Dr" : "Pt",
-        },
-      ],
-    }));
+    const optimistic: RenderMsg = {
+      id: clientId,
+      mine: true,
+      text,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      avatar: myAvatar,
+      avatarText: role === "doctor" ? "Dr" : "Pt",
+    };
+    setConsult((c) => ({ ...c, messages: [...c.messages, optimistic] }));
     emitTyping(cid, false);
-    // Socket-first; fall back to REST if the socket isn't connected.
-    const viaSocket = await sendConsultMessage(cid, text, clientId);
-    if (viaSocket.ok && viaSocket.message?.id) {
-      seenMsgIds.current.add(viaSocket.message.id);
-      return;
-    }
+    const rollback = () => {
+      setConsult((c) => ({ ...c, messages: c.messages.filter((m) => m.id !== clientId) }));
+      seenClientIds.current.delete(clientId);
+    };
     try {
+      const viaSocket = await sendConsultMessage(cid, text, clientId);
+      if (viaSocket.ok && viaSocket.message?.id) {
+        seenMsgIds.current.add(viaSocket.message.id);
+        return;
+      }
       const r = await platformApi<{ message?: { id?: string } }>(
         "/consultations/" + cid + "/message",
         { method: "POST", body: JSON.stringify({ body: text }) }
       );
       if (r.message?.id) seenMsgIds.current.add(r.message.id);
     } catch (e) {
+      rollback();
       showToast((e as Error).message || "Send failed");
+    } finally {
+      sendingConsult.current = false;
     }
   }, [consultInput, role, showToast]);
 
-  // Live consultation: socket subscribe + polling fallback while the panel is open.
+  // Live consultation: socket subscribe + polling fallback while the chat is open.
   useEffect(() => {
     if (panel !== "consult" || !consultKey || !user) return;
-    if (role === "patient" && consultView !== "chat") return;
+    if (consultView !== "chat") return;
     const cid = consultKey;
     let cancelled = false;
 
@@ -1065,7 +1382,7 @@ export default function PlatformApp() {
   }, [panel, user, consultKey, renderConsultMessages, role, consultView]);
 
   useEffect(() => {
-    if (panel === "consult" && user && (role === "doctor" || consultView === "chat")) {
+    if (panel === "consult" && user && consultView === "chat") {
       void ensureConsultLoaded();
       void loadConversations();
     }
@@ -1091,10 +1408,23 @@ export default function PlatformApp() {
     const receiverId = activeOtherUserId.current;
     try {
       const order = await platformApi<{
-        simulated: boolean; tipId: string; orderId: string | null; keyId: string; amount: number; currency: string;
+        simulated: boolean;
+        stripe?: boolean;
+        url?: string;
+        tipId: string;
+        orderId: string | null;
+        keyId: string;
+        amount: number;
+        currency: string;
       }>("/tips/order", { method: "POST", body: JSON.stringify({ receiverId, amount, note: "Patient tip" }) });
 
-      // Simulated mode (no Razorpay keys) — recorded as paid.
+      if (order.url && order.stripe) {
+        setTipModal((t) => ({ ...t, open: false }));
+        window.location.href = order.url;
+        return;
+      }
+
+      // Simulated mode (no payment keys) — recorded as paid.
       if (order.simulated || !order.orderId || !order.keyId) {
         setTipModal((t) => ({ ...t, open: false }));
         showToast(`₹${amount} sent${order.simulated ? " (demo)" : ""}`, "gold");
@@ -1134,42 +1464,42 @@ export default function PlatformApp() {
     } catch (e) {
       showToast((e as Error).message || "Tip failed");
     }
-  }, [tipModal, showToast, loadEarnings, theme]);
+  }, [tipModal, showToast, loadEarnings]);
 
-  /* ── profile save (patient) ── */
+  /* ── profile save (patient + doctor) ── */
   const saveProfile = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       setSavingProfile(true);
       try {
-        const data = await platformApi<{ user?: { name: string; role?: string }; message?: string }>("/profile", {
+        const data = await platformApi<{ user?: { name: string; role?: string }; message?: string; profile?: ProfileData }>("/profile", {
           method: "PUT",
           body: JSON.stringify({
-            name: profile.name,
-            age: profile.age ?? undefined,
-            bloodGroup: profile.bloodGroup,
-            city: profile.city,
-            languages: profile.languages,
-            medications: profile.medications,
-            conditions: Array.isArray(profile.conditions) ? profile.conditions.join(", ") : profile.conditions,
-            allergies: Array.isArray(profile.allergies) ? profile.allergies.join(", ") : profile.allergies,
-            gender: profile.gender,
-            dob: profile.dob,
-            phone: profile.phone,
-            maritalStatus: profile.maritalStatus,
-            occupation: profile.occupation,
-            heightCm: profile.heightCm ?? undefined,
-            weightKg: profile.weightKg ?? undefined,
-            sleepHours: profile.sleepHours,
-            energyLevel: profile.energyLevel,
-            diet: profile.diet,
-            exercise: profile.exercise,
-            waterIntake: profile.waterIntake,
-            smoking: profile.smoking,
-            alcohol: profile.alcohol,
-            goals: profile.goals,
-            notes: profile.notes,
-            about: profile.about,
+            name: profile.name ?? "",
+            age: profile.age ?? null,
+            bloodGroup: profile.bloodGroup ?? "",
+            city: profile.city ?? "",
+            languages: profile.languages ?? "",
+            medications: profile.medications ?? "",
+            conditions: Array.isArray(profile.conditions) ? profile.conditions : [],
+            allergies: Array.isArray(profile.allergies) ? profile.allergies : [],
+            gender: profile.gender ?? "",
+            dob: profile.dob ?? "",
+            phone: profile.phone ?? "",
+            maritalStatus: profile.maritalStatus ?? "",
+            occupation: profile.occupation ?? "",
+            heightCm: profile.heightCm ?? null,
+            weightKg: profile.weightKg ?? null,
+            sleepHours: profile.sleepHours ?? "",
+            energyLevel: profile.energyLevel ?? "",
+            diet: profile.diet ?? "",
+            exercise: profile.exercise ?? "",
+            waterIntake: profile.waterIntake ?? "",
+            smoking: profile.smoking ?? "",
+            alcohol: profile.alcohol ?? "",
+            goals: profile.goals ?? "",
+            notes: profile.notes ?? "",
+            about: profile.about ?? "",
             specialty: profile.specialty,
             regNo: profile.regNo,
             hospital: profile.hospital,
@@ -1179,6 +1509,23 @@ export default function PlatformApp() {
           }),
         });
         if (data.user) setUser(mapUser(data.user as { id: string; name: string; role?: string }));
+        if (data.profile) {
+          const p = data.profile;
+          const toList = (v: unknown): string[] => {
+            if (Array.isArray(v)) return v.map(String).map((s) => s.trim()).filter(Boolean);
+            if (typeof v === "string")
+              return v
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+            return [];
+          };
+          setProfile({
+            ...p,
+            conditions: toList(p.conditions),
+            allergies: toList(p.allergies),
+          });
+        }
         showToast(data.message || "Profile updated", "success");
         await loadProfile();
       } catch (err) {
@@ -1192,34 +1539,115 @@ export default function PlatformApp() {
 
   const meta = PANEL_META[panel];
   const isPatientProfile = panel === "profile" && role === "patient";
+  const softChrome =
+    (panel === "dashboard") ||
+    panel === "doctors" ||
+    panel === "billing" ||
+    panel === "records" ||
+    panel === "messages" ||
+    panel === "reminders" ||
+    (panel === "consult" && consultView === "hub") ||
+    (panel === "consult" && consultView === "chat");
   const title = isPatientProfile
     ? "Patient Profile"
-    : panel === "doctors" || panel === "billing" || (panel === "consult" && role === "patient" && consultView === "hub")
+    : softChrome
       ? ""
-      : panel === "consult" && role === "patient" && consultView === "chat"
-        ? "Online Consultation"
-        : meta.t || panel;
+      : meta.t || panel;
   const sub = isPatientProfile
     ? "View and manage your health profile"
-    : panel === "doctors" || panel === "billing" || (panel === "consult" && role === "patient" && consultView === "hub")
+    : softChrome
       ? ""
-      : panel === "consult" && role === "patient" && consultView === "chat"
-        ? "Secure encrypted messaging"
-        : meta.s;
+      : meta.s;
 
   if (!user) {
-    return (
-      <div className="platform-root" data-theme={theme} data-wellness="soft">
-        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p className="muted">Loading platform…</p>
-        </div>
-      </div>
-    );
+    return <AppLoadingOverlay busy label="Loading platform…" />;
   }
 
   return (
-    <div className="platform-root" data-theme={theme} data-wellness="soft">
-      <div className="app-shell">
+    <div
+      className="platform-root"
+      data-theme="light"
+      data-wellness="soft"
+      data-sw-mode={SHOW_SW_THEME_TOGGLE ? swMode : "light"}
+      data-role={role}
+      data-bill-lifestyle={panel === "billing" ? "1" : undefined}
+      data-soft-fit={
+        panel === "consult" && consultView === "hub" && apptMode === "hub" ? "1" : undefined
+      }
+      style={
+        panel === "billing"
+          ? {
+              color: "var(--sw-ink)",
+              height: "100dvh",
+              maxHeight: "100dvh",
+              overflow: "hidden",
+              ["--sw-bill-desk" as string]: 'url("/soft-wellness/billing-scene/fallback/desk.jpg")',
+            }
+          : panel === "consult" && consultView === "hub" && apptMode === "hub"
+            ? {
+                background: "var(--sw-bg)",
+                color: "var(--sw-ink)",
+                height: "100dvh",
+                maxHeight: "100dvh",
+                overflow: "hidden",
+              }
+            : panel === "settings"
+              ? {
+                  background: "var(--sw-bg)",
+                  color: "var(--sw-ink)",
+                  height: "100dvh",
+                  maxHeight: "100dvh",
+                  overflow: "hidden",
+                }
+              : { background: "var(--sw-bg)", color: "var(--sw-ink)", minHeight: "100vh" }
+      }
+    >
+      <AppLoadingOverlay
+        busy={Boolean(routeBusy) || pendingLoads > 0}
+        label={routeBusy?.label || "Loading…"}
+        sub={routeBusy?.sub || "settle"}
+      />
+      <div
+        className="app-shell"
+        style={
+          panel === "billing"
+            ? {
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "stretch",
+                height: "100%",
+                maxHeight: "100%",
+                overflow: "hidden",
+              }
+            : panel === "consult" && consultView === "hub" && apptMode === "hub"
+              ? {
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "stretch",
+                  height: "100%",
+                  maxHeight: "100%",
+                  overflow: "hidden",
+                  background: "var(--sw-bg)",
+                }
+              : panel === "settings"
+                ? {
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "stretch",
+                    height: "100%",
+                    maxHeight: "100%",
+                    overflow: "hidden",
+                    background: "var(--sw-bg)",
+                  }
+                : {
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "stretch",
+                    minHeight: "100vh",
+                    background: "var(--sw-bg)",
+                  }
+        }
+      >
         <Sidebar
           user={user}
           role={role}
@@ -1227,16 +1655,40 @@ export default function PlatformApp() {
           boardCount={boardCount}
           onNav={goPanel}
           onLogout={onLogout}
-          onOpenHub={onOpenHub}
-          onComingSoon={(label) => showToast(`${label} is coming soon.`, "gold")}
+          swMode={swMode}
+          clinicDesk={panel === "consult" && consultView === "chat"}
+          onAppointmentsHub={() => {
+            setPanel("consult");
+            setConsultView("hub");
+            setApptMode("hub");
+            router.push("/platform/appointments");
+          }}
         />
 
-        <main className="app-main">
+        <main
+          className={`app-main${panel === "consult" && consultView === "chat" ? " sw-clinic-main" : ""}`}
+          style={{
+            flex: "1 1 auto",
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            background:
+              panel === "consult" && consultView === "chat"
+                ? undefined
+                : "var(--sw-bg)",
+          }}
+        >
+          {!(panel === "consult" && consultView === "chat") && (
           <Topbar
             title={title}
             sub={sub}
-            section={PANEL_ART[panel]}
+            panel={panel}
             role={role}
+            user={user}
+            swMode={swMode}
+            onToggleSwMode={toggleSwMode}
+            onProfile={() => goPanel("profile")}
+            onBackToSettings={() => goPanel("settings")}
             accountRole={accountRole}
             onSwitchRole={onSwitchRole}
             onOpenHub={onOpenHub}
@@ -1246,16 +1698,47 @@ export default function PlatformApp() {
             onToggleNotif={() => setNotifOpen((o) => !o)}
             onReadAll={markAllNotifsRead}
             onNotifClick={onNotifClick}
-            showSaveProfile={panel === "profile" && role === "patient"}
+            showSaveProfile={panel === "profile"}
             savingProfile={savingProfile}
             onSaveProfile={() => {
               const fake = { preventDefault() {} } as React.FormEvent;
               void saveProfile(fake);
             }}
           />
+          )}
 
           <div className="app-content">
-            <DashboardPanel active={panel === "dashboard"} role={role} onNav={goPanel} stats={dashStats} posts={posts} tips={tips} />
+            <DashboardPanel
+              active={panel === "dashboard"}
+              role={role}
+              user={user}
+              doctors={doctors}
+              notifs={notifs}
+              onNav={goPanel}
+              stats={dashStats}
+              posts={posts}
+              tips={tips}
+              onJoinVisit={(id) => {
+                setConsultView("chat");
+                setPanel("consult");
+                void openConsultChat(id);
+              }}
+              onReschedule={(doctorId) => {
+                if (role === "doctor") {
+                  setApptMode("hub");
+                  setConsultView("hub");
+                  setPanel("consult");
+                  router.push("/platform/appointments");
+                  return;
+                }
+                setBookDoctorId(doctorId || null);
+                setApptMode("book");
+                setConsultView("hub");
+                setPanel("consult");
+              }}
+              onNotifClick={onNotifClick}
+              onLoadDoctors={role === "patient" ? loadDoctorsForPatient : () => loadDoctorsOrPatients(role)}
+            />
 
             <ProfilePanel
               active={panel === "profile"}
@@ -1318,29 +1801,35 @@ export default function PlatformApp() {
                 setApptMode("book");
                 setConsultView("hub");
                 setPanel("consult");
+                router.push("/platform/appointments/book");
               }}
             />
 
-            {role === "patient" && (
-              <SoftAppointments
-                active={panel === "consult" && consultView === "hub"}
-                userId={user.id}
-                doctors={doctors}
-                mode={apptMode}
-                bookDoctorId={bookDoctorId}
-                onMode={setApptMode}
-                onJoin={(id) => void openConsultChat(id)}
-                onToast={showToast}
-                onLoadDoctors={() => loadDoctorsOrPatients("patient")}
-              />
-            )}
+            <SoftAppointments
+              active={panel === "consult" && consultView === "hub"}
+              userId={user.id}
+              doctors={doctors}
+              mode={apptMode}
+              bookDoctorId={bookDoctorId}
+              canBook={role === "patient"}
+              onMode={(m) => {
+                setApptMode(m);
+                router.push(m === "book" ? "/platform/appointments/book" : "/platform/appointments");
+              }}
+              onJoin={(id) => void openConsultChat(id)}
+              onToast={showToast}
+              onLoadDoctors={loadDoctorsForPatient}
+            />
 
             <ConsultPanel
-              active={panel === "consult" && (role === "doctor" || consultView === "chat")}
+              active={panel === "consult" && consultView === "chat"}
               consult={consult}
               conversations={conversations}
               onSelectConsult={(id) => void openConsultChat(id)}
-              onBackToHub={() => setConsultView("hub")}
+              onBackToHub={() => {
+                setConsultView("hub");
+                router.push("/platform/appointments");
+              }}
               chatRef={chatBoxRef}
               input={consultInput}
               onInput={handleConsultInput}
@@ -1361,65 +1850,66 @@ export default function PlatformApp() {
             />
 
             {role === "patient" && (
-              <>
-                <SoftBilling active={panel === "billing"} onToast={showToast} />
-                <SoftMessages
-                  active={panel === "messages"}
-                  userId={user.id}
-                  role={role}
-                  boardActive={false}
-                  posts={posts}
-                  postsError={postsError}
-                  boardCount={boardCount}
-                  onOpenChat={(id) => void openConsultChat(id)}
-                  onShowBoard={() => loadPosts()}
-                  boardSlot={
-                    <BoardPanel
-                      active={panel === "messages"}
-                      role={role}
-                      posts={posts}
-                      error={postsError}
-                      openPosts={openPosts}
-                      replyInputs={replyInputs}
-                      commentInputs={commentInputs}
-                      onReplyInput={(id, v) => setReplyInputs((p) => ({ ...p, [id]: v }))}
-                      onCommentInput={(id, v) => setCommentInputs((p) => ({ ...p, [id]: v }))}
-                      onToggle={toggleReplies}
-                      onLike={likePost}
-                      onSubmitReply={submitReply}
-                      onSubmitComment={submitComment}
-                      onOpenTip={openTipModal}
-                      onConsultFromReply={(postId, r) =>
-                        startConsult(
-                          r.doctorId,
-                          r.doctor || "Doctor",
-                          r.initials || "DR",
-                          r.specialty || "Physician",
-                          postId,
-                          r.id
-                        )
-                      }
-                      onNewPost={() => setNewPost((p) => ({ ...p, open: true }))}
-                    />
-                  }
-                />
-                <SoftReminders active={panel === "reminders"} onToast={showToast} />
-              </>
+              <SoftHealthRecords active={panel === "records"} onOpenHub={onOpenHub} />
             )}
+            <SoftReminders active={panel === "reminders"} onToast={showToast} />
+            <SoftBilling
+              active={panel === "billing"}
+              onToast={showToast}
+              verifySessionId={billingVerifySession}
+              userName={user.name}
+            />
+            <SoftMessages
+              active={panel === "messages"}
+              userId={user.id}
+              role={role}
+              boardActive={false}
+              posts={posts}
+              postsError={postsError}
+              boardCount={boardCount}
+              onOpenChat={(id) => void openConsultChat(id)}
+              onShowBoard={() => loadPosts()}
+              boardSlot={
+                <BoardPanel
+                  active={panel === "messages"}
+                  role={role}
+                  posts={posts}
+                  error={postsError}
+                  openPosts={openPosts}
+                  replyInputs={replyInputs}
+                  commentInputs={commentInputs}
+                  onReplyInput={(id, v) => setReplyInputs((p) => ({ ...p, [id]: v }))}
+                  onCommentInput={(id, v) => setCommentInputs((p) => ({ ...p, [id]: v }))}
+                  onToggle={toggleReplies}
+                  onLike={likePost}
+                  onSubmitReply={submitReply}
+                  onSubmitComment={submitComment}
+                  onOpenTip={openTipModal}
+                  onConsultFromReply={(postId, r) =>
+                    startConsult(
+                      r.doctorId,
+                      r.doctor || "Doctor",
+                      r.initials || "DR",
+                      r.specialty || "Physician",
+                      postId,
+                      r.id
+                    )
+                  }
+                  onNewPost={() => setNewPost((p) => ({ ...p, open: true }))}
+                />
+              }
+            />
 
             <EarningsPanel active={panel === "earnings"} tips={tips} error={tipsError} agg={earnings} />
 
-            <SettingsPanel active={panel === "settings"} onToast={showToast} />
+            <SettingsPanel
+              active={panel === "settings"}
+              onToast={showToast}
+              onProfile={() => goPanel("profile")}
+            />
           </div>
         </main>
       </div>
-
-      <TourLauncher
-        def={panel === "doctors" ? DOCTORS_TOUR : panel === "consult" ? CHATS_TOUR : PLATFORM_TOUR}
-        onNavigate={(k) => goPanel(k as PanelName)}
-        label="Take a tour"
-        auto
-      />
 
       <TipModal
         state={tipModal}
@@ -1431,7 +1921,8 @@ export default function PlatformApp() {
       <NewPostModal
         state={newPost}
         onClose={() => setNewPost((p) => ({ ...p, open: false }))}
-        onChange={(patch) => setNewPost((p) => ({ ...p, ...patch }))}
+        onTitleChange={(title) => setNewPost((p) => ({ ...p, title }))}
+        onBodyChange={(body) => setNewPost((p) => ({ ...p, body }))}
         onToggleTag={(tag) =>
           setNewPost((p) => {
             const tags = new Set(p.tags);
@@ -1450,14 +1941,15 @@ export default function PlatformApp() {
 
 /* ════════════════════════════ SIDEBAR ════════════════════════════ */
 function Sidebar({
-  user,
+  user: _user,
   role,
   panel,
   boardCount,
   onNav,
   onLogout,
-  onOpenHub,
-  onComingSoon,
+  clinicDesk = false,
+  onAppointmentsHub,
+  swMode = "light",
 }: {
   user: PlatformUser;
   role: Role;
@@ -1465,106 +1957,108 @@ function Sidebar({
   boardCount: number;
   onNav: (p: PanelName) => void;
   onLogout: () => void;
-  onOpenHub: () => void;
-  onComingSoon: (label: string) => void;
+  clinicDesk?: boolean;
+  onAppointmentsHub?: () => void;
+  swMode?: SwColorMode;
 }) {
-  const isDoctor = role === "doctor";
-  const navBtn = (name: PanelName, _icon: string, label: string, badge?: number, extra?: CSSProperties) => (
-    <button className={`sni${panel === name ? " on" : ""}`} onClick={() => onNav(name)} style={extra} data-tour={`nav-${name}`}>
-      <span className="sni-icon"><SectionArt section={PANEL_ART[name]} size={20} /></span>
-      {label}
-      {badge != null && <span className="sni-badge">{badge}</span>}
-    </button>
+  const { navSrc } = useDailyBotany();
+  const breathQuote = useDailyBreathQuote();
+  const softIcon = (name: keyof typeof SoftIcons) => (
+    <span className="sni-icon sw-line-ico">{SoftIcons[name]}</span>
   );
-  /** Nav item with no page of its own yet — announces itself rather than dead-ending. */
-  const softBtn = (icon: string, label: string) => (
-    <button className="sni" onClick={() => onComingSoon(label)}>
-      <span className="sni-icon">{icon}</span>
-      {label}
-    </button>
-  );
-  const boardBtn = (
-    <button className={`sni${panel === "board" ? " on" : ""}`} onClick={() => onNav("board")} data-tour="nav-board">
-      <span className="sni-icon"><SectionArt section="board" size={20} /></span>
-      <span>{isDoctor ? "Disease Board" : "Messages"}</span>
-      <span className="sni-badge">{boardCount}</span>
-    </button>
-  );
+  const softNav = (
+    name: PanelName,
+    icon: keyof typeof SoftIcons,
+    label: string,
+    badge?: number,
+    opts?: { onClick?: () => void; active?: boolean }
+  ) => {
+    const on = Boolean(opts?.active || (opts?.active == null && panel === name && !opts?.onClick));
+    return (
+      <button
+        type="button"
+        className={`sni${on ? " on" : ""}`}
+        onClick={() => (opts?.onClick ? opts.onClick() : onNav(name))}
+        data-tour={`nav-${name}`}
+      >
+        {softIcon(icon)}
+        {label}
+        {badge != null && badge > 0 ? <span className="sni-badge">{badge}</span> : null}
+        {on && !clinicDesk ? (
+          // eslint-disable-next-line @next/next/no-img-element -- daily botanical prop
+          <img src={navSrc} alt="" className="sw-nav-sprig" aria-hidden draggable={false} />
+        ) : null}
+      </button>
+    );
+  };
+
   return (
-    <aside className="app-sidebar">
-      <div className="sidebar-header">
-        <div className="sw-brand">
-          <div className="sw-lotus" aria-hidden>
-            ❦
-          </div>
-          <div className="sw-brand-text">
-            <strong>SOFT WELLNESS</strong>
-            <span>Wellness. Nurtured Softly.</span>
-          </div>
+    <aside className={`app-sidebar sw-patient-side${clinicDesk ? " sw-clinic-side" : ""}`}>
+      {clinicDesk && (
+        <div className="sw-clinic-clip-note" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/clinic-desk/paperclip.svg" alt="" className="sw-clinic-clip" />
+          <span>Option 2 Clinic Desk</span>
         </div>
-        <div className="sidebar-user">
-          <div className="user-avatar">{user.initials}</div>
-          <div>
-            <div className="user-name">{user.name}</div>
-            <div className="user-role">
-              <span className={`role-badge ${isDoctor ? "rb-doctor" : "rb-patient"}`}>
-                {isDoctor ? "🩺 Doctor" : "👤 Patient"}
-              </span>
+      )}
+      <div className="sidebar-header">
+        {clinicDesk ? (
+          <div className="sw-brand">
+            <div className="sw-lotus" aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/clinic-desk/logo-leaf.svg" alt="" width={28} height={40} />
+            </div>
+            <div className="sw-brand-text">
+              <strong>Soft Wellness</strong>
+              <span>Online Consultation</span>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="sw-brand sw-brand-wreath-wrap" aria-label="Soft Wellness">
+            <SoftWellnessCircledBrand size={148} dark={swMode === "dark"} />
+          </div>
+        )}
       </div>
       <nav className="sidebar-nav">
-        {isDoctor ? (
+        {clinicDesk ? (
           <>
-            <div className="nav-sec-lbl">Main</div>
-            {navBtn("dashboard", "📊", "Dashboard")}
-            {navBtn("profile", "👤", "My Profile")}
-            {boardBtn}
-            {navBtn("doctors", "🩺", "My Patients")}
-            {navBtn("consult", "💬", "Consultations")}
-            <div className="nav-sec-lbl" style={{ marginTop: 6 }}>
-              Account
-            </div>
-            {navBtn("earnings", "💰", "Earnings")}
-            {navBtn("settings", "⚙️", "Settings")}
+            {softNav("consult", "appointments", "Consultation", undefined, { active: true })}
+            {softNav("consult", "appointments", "My Appointments", undefined, {
+              onClick: onAppointmentsHub,
+              active: false,
+            })}
           </>
         ) : (
           <>
-            {navBtn("profile", "👤", "Patient Profile")}
-            {navBtn("dashboard", "📊", "Dashboard")}
-            {navBtn("consult", "💬", "Appointments")}
-            <button className="sni" onClick={onOpenHub}>
-              <span className="sni-icon">🧬</span>Health Records
+            {softNav("dashboard", "dashboard", "Dashboard")}
+            {softNav("consult", "appointments", "Appointments")}
+            {SHOW_HEALTH_RECORDS_NAV && role === "patient"
+              ? softNav("records", "records", "Health Records")
+              : null}
+            {softNav("doctors", "careTeam", role === "doctor" ? "My Patients" : "Care Team")}
+            {softNav("billing", "billing", "Billing")}
+            {softNav("messages", "messages", "Messages", boardCount)}
+            {softNav("reminders", "reminders", "Reminders")}
+            {softNav("settings", "settings", "Settings")}
+            <button type="button" className="sni" onClick={onLogout}>
+              {softIcon("logout")}
+              Log out
             </button>
-            {navBtn("doctors", "🩺", "Care Team")}
-            {softBtn("🌱", "Programs")}
-            {navBtn("billing", "💳", "Billing")}
-            {navBtn("messages", "💬", "Messages", boardCount)}
-            {navBtn("reminders", "🔔", "Reminders")}
-            {navBtn("settings", "⚙️", "Settings")}
           </>
         )}
-        <button className="sni" onClick={onLogout}>
-          <span className="sni-icon">🚪</span>Log out
-        </button>
       </nav>
-      {!isDoctor ? (
-        <div className="sw-tip-card">
-          <div className="sw-tip-art" />
-          <p>Take care, inside and out.</p>
+      {clinicDesk ? (
+        <div className="sw-clinic-side-foot">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/clinic-desk/leaf-mark.svg" alt="" width={18} height={18} />
+          <span>You matter. We&apos;re here.</span>
         </div>
-      ) : null}
-      <div className="sidebar-footer">
-        <div
-          className="verified-badge"
-          style={isDoctor ? undefined : { background: "var(--violet-l)" }}
-        >
-          <span className="vb-dot" style={isDoctor ? undefined : { background: "var(--violet)" }} />
-          <span>{isDoctor ? "Verified Doctor" : "Active patient"}</span>
+      ) : (
+        <div className="sw-breath-card">
+          <p>{breathQuote}</p>
+          <SprigThree size={28} />
         </div>
-        {!isDoctor ? <div className="sw-copy">© Soft Wellness {new Date().getFullYear()}</div> : null}
-      </div>
+      )}
     </aside>
   );
 }
@@ -1573,8 +2067,13 @@ function Sidebar({
 function Topbar({
   title,
   sub,
-  section,
+  panel,
   role,
+  user,
+  swMode = "light",
+  onToggleSwMode,
+  onProfile,
+  onBackToSettings,
   accountRole,
   onSwitchRole,
   onOpenHub,
@@ -1590,8 +2089,13 @@ function Topbar({
 }: {
   title: string;
   sub: string;
-  section: SectionKey;
+  panel: PanelName;
   role: Role;
+  user: PlatformUser;
+  swMode?: SwColorMode;
+  onToggleSwMode?: () => void;
+  onProfile: () => void;
+  onBackToSettings?: () => void;
   accountRole: Role | null;
   onSwitchRole: (r: Role) => void;
   onOpenHub: () => void;
@@ -1605,7 +2109,7 @@ function Topbar({
   savingProfile?: boolean;
   onSaveProfile?: () => void;
 }) {
-  const trsBtn = (r: Role, label: string) => {
+  const trsBtn = (r: Role, label: React.ReactNode) => {
     const on = r === role;
     const locked = Boolean(accountRole && accountRole !== r);
     return (
@@ -1618,12 +2122,40 @@ function Topbar({
       </button>
     );
   };
+  const softTitleMap: Partial<Record<PanelName, Parameters<typeof SoftNavGlyph>[0]["name"]>> = {
+    dashboard: "dashboard",
+    consult: "appointments",
+    records: "records",
+    doctors: "careTeam",
+    billing: "billing",
+    messages: "messages",
+    reminders: "reminders",
+    settings: "settings",
+    profile: "settings",
+    board: "messages",
+    earnings: "billing",
+  };
+  const softTitleName = softTitleMap[panel] || "dashboard";
+  const { vineSrc } = useDailyBotany();
+  /** Settings + Profile match the calm mock: title + who menu (no hub clutter). */
+  const quietChrome = panel === "settings" || panel === "profile";
+  const showBack = panel === "profile" && Boolean(onBackToSettings);
+
   return (
-    <header className="app-topbar">
+    <header className={`app-topbar sw-botany-topbar${quietChrome ? " sw-topbar-quiet" : ""}`}>
+      <VineHeader src={vineSrc} />
       {title ? (
-        <div className="page-title-area" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <SectionArt section={section} size={40} bob />
-          <div>
+        <div className="page-title-area sw-top-title">
+          {showBack ? (
+            <button type="button" className="sw-top-back" onClick={onBackToSettings} aria-label="Back to Settings">
+              <span aria-hidden>←</span>
+              <span className="sw-top-back-text">Settings</span>
+            </button>
+          ) : null}
+          <span className="sw-topbar-mod-ico" aria-hidden>
+            <SoftNavGlyph name={softTitleName} size={22} />
+          </span>
+          <div className="sw-top-title-copy">
             <h2>{title}</h2>
             <p>{sub}</p>
           </div>
@@ -1632,77 +2164,131 @@ function Topbar({
         <div className="page-title-area" aria-hidden />
       )}
       <div className="topbar-actions">
-        {showSaveProfile ? (
+        {!quietChrome && showSaveProfile ? (
           <button type="button" className="sw-save-btn" disabled={savingProfile} onClick={onSaveProfile}>
-            {savingProfile ? "Saving…" : "💾 Save health profile"}
-          </button>
-        ) : null}
-        <button type="button" className="topbar-hub-btn" onClick={onOpenHub} title="Disease Hub & MCP tools">
-          🧬 Medical Hub
-        </button>
-        <div className="topbar-role-switch" role="group" aria-label="Doctor or Patient view">
-          {trsBtn("doctor", "🩺 Doctor")}
-          {trsBtn("patient", "👤 Patient")}
-        </div>
-        <div style={{ position: "relative" }}>
-          <button type="button" className="notif-btn" title="Notifications" onClick={onToggleNotif}>
-            🔔
-            {unread > 0 && (
-              <span
-                style={{
-                  position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, padding: "0 4px",
-                  borderRadius: 999, background: "var(--rose)", color: "#fff", fontSize: 9.5,
-                  fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1
-                }}
-              >
-                {unread > 9 ? "9+" : unread}
-              </span>
+            {savingProfile ? (
+              "Saving…"
+            ) : (
+              <>
+                <IconSave size={14} /> Save health profile
+              </>
             )}
           </button>
-          {notifOpen && (
-            <div
-              style={{
-                position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320, maxHeight: 380,
-                overflowY: "auto", background: "var(--card-bg)", border: "1px solid var(--paper2)",
-                borderRadius: "var(--r2)", boxShadow: "var(--shadow-lg)", zIndex: 50
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", borderBottom: "1px solid var(--paper2)" }}>
-                <strong style={{ fontSize: 13, color: "var(--ink)" }}>Notifications</strong>
-                {unread > 0 && (
-                  <button type="button" onClick={onReadAll} style={{ border: "none", background: "none", color: "var(--teal)", fontSize: 11.5, cursor: "pointer", fontFamily: "inherit" }}>
-                    Mark all read
-                  </button>
-                )}
-              </div>
-              {notifs.length === 0 ? (
-                <div style={{ padding: "20px 14px", textAlign: "center", color: "var(--ink3)", fontSize: 12 }}>No notifications yet</div>
-              ) : (
-                notifs.map((n) => (
-                  <button
-                    key={n.id} type="button" onClick={() => onNotifClick(n)}
-                    style={{
-                      display: "block", width: "100%", textAlign: "left", border: "none", cursor: "pointer",
-                      padding: "10px 14px", borderBottom: "1px solid var(--paper2)", fontFamily: "inherit",
-                      background: n.read ? "transparent" : "var(--teal-l)"
-                    }}
-                  >
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink)" }}>{n.title}</div>
-                    {n.body && <div style={{ fontSize: 11.5, color: "var(--ink3)", marginTop: 2 }}>{n.body}</div>}
-                    <div style={{ fontSize: 10, color: "var(--ink3)", marginTop: 3 }}>{new Date(n.createdAt).toLocaleString()}</div>
-                  </button>
-                ))
+        ) : null}
+        {!quietChrome ? (
+          <>
+            <button type="button" className="topbar-hub-btn" onClick={onOpenHub} title="Disease Hub & MCP tools">
+              <IconHub size={14} /> Medical Hub
+            </button>
+            <div className="topbar-role-switch" role="group" aria-label="Doctor or Patient view">
+              {trsBtn(
+                "doctor",
+                <>
+                  <IconStethoscope size={14} /> Doctor
+                </>
+              )}
+              {trsBtn(
+                "patient",
+                <>
+                  <IconUser size={14} /> Patient
+                </>
               )}
             </div>
-          )}
-        </div>
+            <div className="sw-notif-wrap" style={{ position: "relative" }}>
+              <button type="button" className="notif-btn" title="Notifications" onClick={onToggleNotif}>
+                <IconBell size={18} />
+                {unread > 0 && (
+                  <span
+                    style={{
+                      position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, padding: "0 4px",
+                      borderRadius: 999, background: "var(--rose)", color: "#fff", fontSize: 9.5,
+                      fontWeight: 700, display: "grid", placeItems: "center", lineHeight: 1
+                    }}
+                  >
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="sw-notif-panel" role="dialog" aria-label="Notifications">
+                  <div className="sw-notif-panel-head">
+                    <strong>Notifications</strong>
+                    {unread > 0 && (
+                      <button type="button" onClick={onReadAll}>
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notifs.length === 0 ? (
+                    <div className="sw-notif-empty">No notifications yet</div>
+                  ) : (
+                    notifs.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        className={`sw-notif-item${n.read ? "" : " unread"}`}
+                        onClick={() => onNotifClick(n)}
+                      >
+                        <div className="sw-notif-item-title">{n.title}</div>
+                        {n.body && <div className="sw-notif-item-body">{n.body}</div>}
+                        <div className="sw-notif-item-time">{new Date(n.createdAt).toLocaleString()}</div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        ) : null}
+        {quietChrome && showSaveProfile ? (
+          <button type="button" className="sw-save-btn sw-save-btn-quiet" disabled={savingProfile} onClick={onSaveProfile}>
+            {savingProfile ? "Saving…" : "Save"}
+          </button>
+        ) : null}
+        {SHOW_SW_THEME_TOGGLE ? (
+          <button
+            type="button"
+            className="sw-theme-toggle"
+            onClick={onToggleSwMode}
+            title={swMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={swMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={swMode === "dark"}
+          >
+            {swMode === "dark" ? <IconSun size={16} /> : <IconMoon size={16} />}
+            <span>{swMode === "dark" ? "Light" : "Dark"}</span>
+          </button>
+        ) : null}
+        <button type="button" className="sw-top-who" onClick={onProfile} title="Open profile">
+          <span className="sw-top-leaf-av" aria-hidden>
+            <AvatarLeaf size={24} />
+          </span>
+          <span className="sw-top-who-text">
+            <strong>{user.name || (role === "doctor" ? "Doctor" : "Patient")}</strong>
+            <em>{role === "doctor" ? "Doctor" : "Patient"}</em>
+          </span>
+          <IconChevronDown size={14} />
+        </button>
       </div>
     </header>
   );
 }
 
 /* ════════════════════════════ DASHBOARD ════════════════════════════ */
-function StatCard({ icon, bg, val, lbl, chg, chgColor }: { icon: string; bg: string; val: string; lbl: string; chg?: string; chgColor?: string }) {
+function StatCard({
+  icon,
+  bg,
+  val,
+  lbl,
+  chg,
+  chgColor,
+}: {
+  icon: React.ReactNode;
+  bg: string;
+  val: string;
+  lbl: string;
+  chg?: string;
+  chgColor?: string;
+}) {
   return (
     <div className="stat-card">
       <div className="stat-icon" style={{ background: bg }}>
@@ -1719,129 +2305,142 @@ function StatCard({ icon, bg, val, lbl, chg, chgColor }: { icon: string; bg: str
   );
 }
 
-function DashboardPanel({ active, role, onNav, stats, posts, tips }: { active: boolean; role: Role; onNav: (p: PanelName) => void; stats: DashStats | null; posts: BoardPost[]; tips: ReceivedTip[] }) {
+function DashboardPanel({
+  active,
+  role,
+  user,
+  doctors,
+  notifs,
+  onNav,
+  stats,
+  posts,
+  tips,
+  onJoinVisit,
+  onReschedule,
+  onNotifClick,
+  onLoadDoctors,
+}: {
+  active: boolean;
+  role: Role;
+  user: PlatformUser | null;
+  doctors: DoctorCard[];
+  notifs: NotifRow[];
+  onNav: (p: PanelName) => void;
+  stats: DashStats | null;
+  posts: BoardPost[];
+  tips: ReceivedTip[];
+  onJoinVisit: (consultId: string) => void;
+  onReschedule: (doctorId?: string) => void;
+  onNotifClick: (n: NotifRow) => void;
+  onLoadDoctors: () => void;
+}) {
   const v = (n?: number | null) => (stats && n != null ? String(n) : "—");
-  const tagIcon = (t?: string) => {
-    const s = (t || "").toLowerCase();
-    if (s.includes("liver")) return "🍃";
-    if (s.includes("heart")) return "❤️";
-    if (s.includes("diabet") || s.includes("blood")) return "🩸";
-    if (s.includes("kidney")) return "💧";
-    return "🩺";
-  };
   const pendingQ = posts.filter((p) => (p.doctorReplies?.length || 0) === 0).slice(0, 4);
-  const repliedPosts = posts.filter((p) => (p.doctorReplies?.length || 0) > 0).slice(0, 4);
+
+  if (user) {
+    return (
+      <SoftHomeDashboard
+        active={active}
+        userId={user.id}
+        userName={user.name}
+        doctors={doctors}
+        notifs={notifs}
+        canBook={role === "patient"}
+        onNav={(p) => onNav(p)}
+        onJoinVisit={onJoinVisit}
+        onReschedule={onReschedule}
+        onNotifClick={onNotifClick}
+        onLoadDoctors={onLoadDoctors}
+      />
+    );
+  }
+
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      {role === "doctor" ? (
-        <div>
-          <div className="grid4" style={{ marginBottom: 20 }}>
-            <StatCard icon="🏥" bg="var(--teal-l)" val={v(stats?.consultations)} lbl="Total consultations" chg={`${stats?.activeConsultations ?? 0} active`} chgColor="var(--green)" />
-            <StatCard icon="💬" bg="var(--violet-l)" val={v(stats?.replies)} lbl="Board replies given" chgColor="var(--green)" />
-            <StatCard icon="💰" bg="var(--gold-l)" val={stats ? rupee(stats.tipsReceivedTotal) : "—"} lbl="Total tips received" chg={`${stats?.tipsReceivedCount ?? 0} tips`} chgColor="var(--green)" />
-            <StatCard icon="⭐" bg="var(--rose-l)" val={stats?.rating != null ? String(stats.rating) : "—"} lbl="Patient rating" chg={`Based on ${stats?.ratingCount ?? 0} reviews`} chgColor="var(--ink3)" />
-          </div>
-          <div className="grid2">
-            <div className="card card-pad">
-              <div className="section-title">Pending board questions</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {pendingQ.length === 0 && (
-                  <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No open questions right now.</div>
-                )}
-                {pendingQ.map((p) => (
-                  <div
-                    key={p.id}
-                    style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer" }}
-                    onClick={() => onNav("board")}
-                  >
-                    <div style={{ fontSize: 20 }}>{tagIcon(p.tags?.[0])}</div>
-                    <div>
-                      <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)", lineHeight: 1.3 }}>{p.title}</div>
-                      <div style={{ fontSize: 11, color: "var(--ink3)", marginTop: 3 }}>
-                        {p.author} · {p.time}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="card card-pad">
-              <div className="section-title">Recent tips received</div>
-              <div>
-                {tips.length === 0 && (
-                  <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No tips received yet.</div>
-                )}
-                {tips.slice(0, 5).map((t, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid var(--paper2)" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--violet-l)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "var(--violet-d)" }}>
-                        {authorInitials(t.patient)}
-                      </div>
-                      <div>
-                        <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)" }}>{t.patient}</div>
-                        <div style={{ fontSize: "10.5px", color: "var(--ink3)" }}>{t.type}</div>
-                      </div>
-                    </div>
-                    <span style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 16, fontWeight: 600, color: "var(--gold-d)" }}>{t.amount}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+      <div>
+        <div className="grid4" style={{ marginBottom: 20 }}>
+          <StatCard
+            icon={<IconStethoscope size={18} />}
+            bg="var(--teal-l)"
+            val={v(stats?.consultations)}
+            lbl="Total consultations"
+            chg={`${stats?.activeConsultations ?? 0} active`}
+            chgColor="var(--green)"
+          />
+          <StatCard
+            icon={<IconChat size={18} />}
+            bg="var(--violet-l)"
+            val={v(stats?.replies)}
+            lbl="Board replies given"
+            chgColor="var(--green)"
+          />
+          <StatCard
+            icon={<IconBilling size={18} />}
+            bg="var(--gold-l)"
+            val={stats ? rupee(stats.tipsReceivedTotal) : "—"}
+            lbl="Total tips received"
+            chg={`${stats?.tipsReceivedCount ?? 0} tips`}
+            chgColor="var(--green)"
+          />
+          <StatCard
+            icon={<IconSparkle size={18} />}
+            bg="var(--rose-l)"
+            val={stats?.rating != null ? String(stats.rating) : "—"}
+            lbl="Patient rating"
+            chg={`Based on ${stats?.ratingCount ?? 0} reviews`}
+            chgColor="var(--ink3)"
+          />
         </div>
-      ) : (
-        <div>
-          <div className="grid3" style={{ marginBottom: 20 }}>
-            <StatCard icon="📋" bg="var(--teal-l)" val={v(stats?.posts)} lbl="My disease posts" chgColor="var(--sky)" />
-            <StatCard icon="💬" bg="var(--violet-l)" val={v(stats?.activeConsultations)} lbl="Active consultations" chgColor="var(--green)" />
-            <StatCard icon="💸" bg="var(--gold-l)" val={stats ? rupee(stats.tipsGivenTotal) : "—"} lbl="Tips given" chg={`${stats?.tipsGivenCount ?? 0} doctors thanked`} chgColor="var(--ink3)" />
-          </div>
-          <div className="grid2">
-            <div className="card card-pad">
-              <div className="section-title">Recent replies on the board</div>
-              {repliedPosts.length === 0 ? (
-                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No doctor replies yet — post a question on the board.</div>
-              ) : (
-                repliedPosts.map((p) => {
-                  const r = p.doctorReplies[p.doctorReplies.length - 1];
-                  return (
-                    <div
-                      key={p.id}
-                      style={{ display: "flex", gap: 10, padding: 10, background: "var(--teal-l)", borderRadius: "var(--r2)", marginBottom: 8, cursor: "pointer" }}
-                      onClick={() => onNav("board")}
-                    >
-                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--teal)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#fff", flexShrink: 0 }}>{r?.initials || "DR"}</div>
-                      <div>
-                        <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--teal-d)" }}>{r?.doctor || "A doctor"} replied to “{p.title}”</div>
-                        <div style={{ fontSize: "11.5px", color: "var(--teal-d)", marginTop: 3, opacity: 0.8 }}>{(r?.text || "").slice(0, 90)}{(r?.text?.length || 0) > 90 ? "…" : ""}</div>
-                        <div style={{ fontSize: 11, color: "var(--teal-d)", opacity: 0.6, marginTop: 4 }}>{r?.time}</div>
-                      </div>
-                    </div>
-                  );
-                })
+        <div className="grid2">
+          <div className="card card-pad">
+            <div className="section-title">Pending board questions</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {pendingQ.length === 0 && (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No open questions right now.</div>
               )}
-            </div>
-            <div className="card card-pad">
-              <div className="section-title">My active consultations</div>
-              {(stats?.activeConsultations ?? 0) > 0 ? (
+              {pendingQ.map((p) => (
                 <div
-                  style={{ display: "flex", alignItems: "center", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer", border: "1px solid var(--paper2)" }}
-                  onClick={() => onNav("consult")}
+                  key={p.id}
+                  style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 10, background: "var(--paper)", borderRadius: "var(--r2)", cursor: "pointer" }}
+                  onClick={() => onNav("messages")}
                 >
-                  <div className="reply-avatar avatar-doc">🧑‍⚕️</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: "var(--ink)" }}>{stats?.activeConsultations} active consultation{(stats?.activeConsultations ?? 0) > 1 ? "s" : ""}</div>
-                    <div style={{ fontSize: 11, color: "var(--teal)" }}>● Tap to open secure chat</div>
+                  <SoftIconBadge tone="sage" size={28}>
+                    <IconBoardAsk size={14} />
+                  </SoftIconBadge>
+                  <div>
+                    <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)", lineHeight: 1.3 }}>{p.title}</div>
+                    <div style={{ fontSize: 11, color: "var(--ink3)", marginTop: 3 }}>
+                      {p.author} · {p.time}
+                    </div>
                   </div>
-                  <div style={{ fontSize: "11.5px", color: "var(--ink3)" }}>Open →</div>
                 </div>
-              ) : (
-                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No active consultations. Start one from the Doctors tab.</div>
+              ))}
+            </div>
+          </div>
+          <div className="card card-pad">
+            <div className="section-title">Recent tips received</div>
+            <div>
+              {tips.length === 0 && (
+                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No tips received yet.</div>
               )}
+              {tips.slice(0, 5).map((t, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid var(--paper2)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--violet-l)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "var(--violet-d)" }}>
+                      {authorInitials(t.patient)}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: "12.5px", fontWeight: 500, color: "var(--ink)" }}>{t.patient}</div>
+                      <div style={{ fontSize: "10.5px", color: "var(--ink3)" }}>{t.type}</div>
+                    </div>
+                  </div>
+                  <span style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 16, fontWeight: 600, color: "var(--gold-d)" }}>{t.amount}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -1868,174 +2467,19 @@ function ProfilePanel({
   onSave: (e: React.FormEvent) => void;
   onToast: (m: string, t?: string) => void;
 }) {
-  const set = (patch: Partial<ProfileData>) => onChange({ ...profile, ...patch });
-  const [editing, setEditing] = useState(false);
-  const [verifs, setVerifs] = useState<Array<{ id: string; provider: string; status: string; createdAt: string; documentUri?: string | null }>>([]);
-  const [credLoaded, setCredLoaded] = useState(false);
-  const [digiConfigured, setDigiConfigured] = useState(true);
-  const [simulating, setSimulating] = useState(false);
-
-  const loadCreds = useCallback(async () => {
-    try {
-      const d = await platformApi<{ verifications?: Array<{ id: string; provider: string; status: string; createdAt: string; documentUri?: string | null }>; configured?: boolean }>("/doctors/verification-status");
-      setVerifs(d.verifications ?? []);
-      setDigiConfigured(d.configured ?? false);
-    } catch {
-      /* ignore */
-    } finally {
-      setCredLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (role !== "doctor" || !active || credLoaded) return;
-    void loadCreds();
-  }, [role, active, credLoaded, loadCreds]);
-
-  const simulateVerification = useCallback(async () => {
-    setSimulating(true);
-    try {
-      await platformApi("/doctors/verification/simulate", { method: "POST" });
-      onToast("Demo verification added — marked Verified", "success");
-      await loadCreds();
-    } catch (e) {
-      onToast((e as Error).message || "Could not simulate verification", "");
-    } finally {
-      setSimulating(false);
-    }
-  }, [loadCreds, onToast]);
-
-  const startDigilocker = useCallback(async () => {
-    try {
-      const d = await platformApi<{ authUrl?: string }>("/doctors/digilocker/start");
-      if (d.authUrl) {
-        window.open(d.authUrl, "_blank", "noopener,noreferrer");
-        onToast("Complete DigiLocker verification in the new tab, then refresh", "");
-      } else {
-        onToast("DigiLocker is not configured on this server", "");
-      }
-    } catch (e) {
-      onToast((e as Error).message || "Could not start DigiLocker", "");
-    }
-  }, [onToast]);
-  const initials = user.initials || authorInitials(profile.name || user.name);
+  /* DigiLocker / credentials live inside SoftDoctorProfile; patient book unchanged. */
   return (
     <div className={`panel${active ? " active" : ""}`}>
       {role === "doctor" ? (
-        <div>
-          <div className="profile-hero">
-            <div className="profile-hero-inner">
-              <div className="profile-avatar-lg">{initials}</div>
-              <div className="profile-hero-info">
-                <div className="profile-hero-name">{user.name}</div>
-                <div className="profile-hero-spec">
-                  {(profile.specialty || "General Physician")}
-                  {profile.hospital ? ` · ${profile.hospital}` : ""}
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                  <span className="badge badge-verified">✓ Degree verified</span>
-                  <span className="badge badge-online">● Online</span>
-                </div>
-                <div className="profile-hero-stats">
-                  <div className="phs"><div className="phs-val">{stats.consultations ?? "—"}</div><div className="phs-lbl">Consultations</div></div>
-                  <div className="phs"><div className="phs-val">{profile.experience ?? "—"}</div><div className="phs-lbl">Yrs exp.</div></div>
-                  <div className="phs"><div className="phs-val">{profile.fee != null ? `₹${profile.fee}` : "—"}</div><div className="phs-lbl">Fee</div></div>
-                </div>
-              </div>
-              <div className="profile-actions" style={{ display: "flex", gap: 8 }}>
-                {editing ? (
-                  <>
-                    <button className="btn-outline-white" onClick={(e) => { onSave(e as unknown as React.FormEvent); setEditing(false); }} disabled={saving}>
-                      {saving ? "Saving…" : "Save"}
-                    </button>
-                    <button className="btn-outline-white" onClick={() => setEditing(false)}>Cancel</button>
-                  </>
-                ) : (
-                  <button className="btn-outline-white" onClick={() => setEditing(true)}>Edit profile</button>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="grid2">
-            <div className="card card-pad">
-              <div className="section-title">Professional details</div>
-              {editing ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Specialisation
-                    <input className="np-input" value={profile.specialty ?? ""} onChange={(e) => set({ specialty: e.target.value })} />
-                  </label>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Hospital
-                    <input className="np-input" value={profile.hospital ?? ""} onChange={(e) => set({ hospital: e.target.value })} />
-                  </label>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Experience (years)
-                    <input className="np-input" type="number" min={0} value={profile.experience ?? ""} onChange={(e) => set({ experience: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
-                  </label>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Consultation fee (₹)
-                    <input className="np-input" type="number" min={0} value={profile.fee ?? ""} onChange={(e) => set({ fee: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
-                  </label>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Languages
-                    <input className="np-input" value={profile.languages ?? ""} onChange={(e) => set({ languages: e.target.value })} />
-                  </label>
-                  <label style={{ fontSize: 11, color: "var(--ink3)" }}>Bio
-                    <textarea className="np-textarea" rows={2} value={profile.bio ?? ""} onChange={(e) => set({ bio: e.target.value })} />
-                  </label>
-                </div>
-              ) : (
-                <>
-                  <div className="info-row"><span className="info-lbl">Specialisation</span><span className="info-val">{profile.specialty || "—"}</span></div>
-                  <div className="info-row"><span className="info-lbl">Registration no.</span><span className="info-val">{profile.regNo || "—"}</span></div>
-                  <div className="info-row"><span className="info-lbl">Experience</span><span className="info-val">{profile.experience != null ? `${profile.experience} years` : "—"}</span></div>
-                  <div className="info-row"><span className="info-lbl">Hospital</span><span className="info-val">{profile.hospital || "—"}</span></div>
-                  <div className="info-row"><span className="info-lbl">Consultation fee</span><span className="info-val">{profile.fee != null ? `₹${profile.fee} / session` : "—"}</span></div>
-                  <div className="info-row"><span className="info-lbl">Languages</span><span className="info-val">{profile.languages || "—"}</span></div>
-                  {profile.bio ? <div className="info-row"><span className="info-lbl">Bio</span><span className="info-val">{profile.bio}</span></div> : null}
-                </>
-              )}
-            </div>
-            <div className="card card-pad">
-              <div className="section-title">Verified credentials</div>
-              {!credLoaded ? (
-                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>Loading…</div>
-              ) : verifs.length === 0 ? (
-                <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0", lineHeight: 1.6 }}>
-                  No credentials verified yet. Verify your medical degree securely via DigiLocker below.
-                </div>
-              ) : (
-                verifs.map((c) => (
-                  <div className="degree-card" key={c.id} style={{ marginBottom: 10 }}>
-                    <div className="degree-icon">{c.status === "VERIFIED" ? "📜" : "⏳"}</div>
-                    <div className="degree-info">
-                      <div className="degree-name">{c.provider === "digilocker" ? "DigiLocker degree" : c.provider}</div>
-                      <div className="degree-meta">
-                        {new Date(c.createdAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })} · {c.status}
-                      </div>
-                    </div>
-                    <span className={`badge ${c.status === "VERIFIED" ? "badge-verified" : "badge-new"}`}>
-                      {c.status === "VERIFIED" ? "✓ Verified" : c.status}
-                    </span>
-                  </div>
-                ))
-              )}
-              <div
-                className="upload-area"
-                style={{ marginTop: 12, background: "var(--paper)", border: "1px dashed var(--paper3)", borderRadius: "var(--r2)", padding: 14, textAlign: "center", cursor: "pointer" }}
-                onClick={startDigilocker}
-              >
-                <div style={{ fontSize: 13, color: "var(--ink3)" }}>🔐 Verify a credential via DigiLocker</div>
-              </div>
-              {credLoaded && !digiConfigured && (
-                <button
-                  type="button"
-                  onClick={simulateVerification}
-                  disabled={simulating}
-                  style={{ marginTop: 8, width: "100%", padding: 12, background: "var(--paper)", border: "1px dashed var(--paper3)", borderRadius: "var(--r2)", fontSize: 13, color: "var(--ink3)", cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}
-                >
-                  {simulating ? "Verifying…" : "🧪 Simulate verification (demo — DigiLocker keys not set)"}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <SoftDoctorProfile
+          profile={profile}
+          stats={stats}
+          user={user}
+          saving={saving}
+          onChange={onChange}
+          onSave={onSave}
+          onToast={onToast}
+        />
       ) : (
         <SoftWellnessProfile
           profile={profile}
@@ -2050,7 +2494,17 @@ function ProfilePanel({
   );
 }
 
-/* ════════════════════════════ BOARD ════════════════════════════ */
+/* ════════════════════════════ BOARD (E1 reply-stack) ════════════════════════════ */
+function snippetText(text: string, max = 118) {
+  const t = (text || "").trim();
+  if (t.length <= max) return t;
+  return `${t.slice(0, max).replace(/\s+\S*$/, "")}…`;
+}
+
+function postIsUrgent(post: BoardPost) {
+  return (post.tags || []).some((t) => /urgent/i.test(t));
+}
+
 function BoardPanel({
   active,
   role,
@@ -2086,56 +2540,360 @@ function BoardPanel({
   onConsultFromReply: (postId: string, reply: BoardPost["doctorReplies"][number]) => void;
   onNewPost: () => void;
 }) {
+  const [spotlightId, setSpotlightId] = useState<string | null>(null);
+  const [communityScroll, setCommunityScroll] = useState(0);
+  const communityRef = useRef<HTMLDivElement | null>(null);
+  const [dailyLeaf, setDailyLeaf] = useState<{
+    primarySrc: string;
+    leafOrder: string[];
+    hue: number;
+    rotation: number;
+    dayKey: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await platformApi<{
+          leaf?: {
+            primarySrc: string;
+            leafOrder: string[];
+            hue: number;
+            rotation: number;
+            dayKey: string;
+          };
+        }>("/board-leaves/daily");
+        if (!cancelled && data.leaf) setDailyLeaf(data.leaf);
+      } catch {
+        if (!cancelled) {
+          // Client fallback: deterministic daily pick from local catalog.
+          const catalog = [
+            "/soft-wellness/care-team/leaves/leaf-01.png",
+            "/soft-wellness/care-team/leaves/leaf-02.png",
+            "/soft-wellness/care-team/leaves/leaf-03.png",
+            "/soft-wellness/care-team/leaves/leaf-04.png",
+            "/soft-wellness/care-team/leaves/leaf-05.png",
+            "/soft-wellness/care-team/leaves/leaf-06.png",
+            "/soft-wellness/care-team/leaves/leaf-07.png",
+            "/clinic-desk/leaf-sprig.svg",
+          ];
+          const d = new Date();
+          const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const idx = Math.abs(
+            [...dayKey].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261)
+          );
+          const primarySrc = catalog[idx % catalog.length]!;
+          setDailyLeaf({
+            primarySrc,
+            leafOrder: catalog,
+            hue: (idx % 49) - 24,
+            rotation: (idx % 17) - 6,
+            dayKey,
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (!posts.length) {
+      setSpotlightId(null);
+      return;
+    }
+    if (!spotlightId || !posts.some((p) => p.id === spotlightId)) {
+      setSpotlightId(posts[0].id);
+    }
+  }, [posts, spotlightId]);
+
+  const featured = posts.find((p) => p.id === spotlightId) || posts[0] || null;
+  const others = featured ? posts.filter((p) => p.id !== featured.id) : posts;
+  const doctorReplies = featured?.doctorReplies || [];
+  const comments = featured?.comments || [];
+  const featuredOpen = featured ? openPosts.has(featured.id) : false;
+  const replyLabel = (n: number) => (n === 1 ? "reply" : "replies");
+  const leafHue = dailyLeaf?.hue ?? 0;
+  const leafRot = dailyLeaf?.rotation ?? 8;
+  const accentLeaves = (dailyLeaf?.leafOrder || []).slice(1, 3);
+
+  const scrollCommunity = (dir: 1 | -1) => {
+    const el = communityRef.current;
+    if (!el) return;
+    const next = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, el.scrollLeft + dir * 280));
+    el.scrollTo({ left: next, behavior: "smooth" });
+    setCommunityScroll(next);
+  };
+
   return (
-    <div className={`panel${active ? " active" : ""}`}>
-      <div className="board-header">
-        <div>
-          <div className="section-title" style={{ marginBottom: 4 }}>
-            {role === "doctor" ? "Disease Board" : "My Questions"}
-          </div>
-          <div style={{ fontSize: "12.5px", color: "var(--ink3)" }}>
-            {role === "doctor"
-              ? "Patients post their conditions — doctors reply with advice"
-              : "Your posted questions appear here — doctors can reply with advice"}
+    <div className={`panel sw-board-e1${active ? " active" : ""}`}>
+      <div className="sw-board-e1-head">
+        <div className="sw-board-e1-title">
+          <span className="sw-board-e1-ico" aria-hidden>
+            <IconBoardAsk size={22} />
+          </span>
+          <div>
+            <h2>Board Questions</h2>
+            <p>
+              {role === "doctor"
+                ? "Patients post their conditions — doctors reply with advice."
+                : "Real questions from our community. Expert advice from our care team."}
+            </p>
           </div>
         </div>
-        {role === "patient" && (
-          <button className="btn-post" onClick={onNewPost}>
-            + Post a question
-          </button>
-        )}
+        <div className="sw-board-e1-post-wrap">
+          <div className="sw-board-e1-leaves-cluster" aria-hidden>
+            {accentLeaves.map((src, i) => (
+              <img
+                key={`${src}-${i}`}
+                className={`sw-board-e1-leaves accent a${i}`}
+                src={src}
+                alt=""
+                style={{
+                  filter: `hue-rotate(${leafHue + (i + 1) * 12}deg)`,
+                  transform: `rotate(${leafRot + (i === 0 ? -18 : 22)}deg)`,
+                }}
+              />
+            ))}
+          </div>
+          {role === "patient" && (
+            <button type="button" className="sw-board-e1-post" onClick={onNewPost}>
+              + Post a question
+            </button>
+          )}
+        </div>
       </div>
 
-      <div id="posts-container" className="posts-feed">
+      <div id="posts-container" className="sw-board-e1-body">
         {error ? (
-          <p style={{ color: "var(--rose)" }}>{error}</p>
-        ) : posts.length === 0 ? (
-          <p style={{ color: "var(--ink3)", padding: 20 }}>
+          <p className="sw-board-e1-err">{error}</p>
+        ) : !featured ? (
+          <p className="sw-board-e1-empty">
             {role === "patient" ? (
-              <>No questions yet. Click <strong>+ Post a question</strong> to ask doctors.</>
+              <>
+                No questions yet. Click <strong>+ Post a question</strong> to ask doctors.
+              </>
             ) : (
               "No patient questions on the board yet."
             )}
           </p>
         ) : (
-          posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              role={role}
-              open={openPosts.has(post.id)}
-              replyValue={replyInputs[post.id] || ""}
-              commentValue={commentInputs[post.id] || ""}
-              onReplyInput={onReplyInput}
-              onCommentInput={onCommentInput}
-              onToggle={onToggle}
-              onLike={onLike}
-              onSubmitReply={onSubmitReply}
-              onSubmitComment={onSubmitComment}
-              onOpenTip={onOpenTip}
-              onConsultFromReply={onConsultFromReply}
-            />
-          ))
+          <>
+            <div className="sw-board-e1-spotlight-grid">
+              <section className="sw-board-e1-spotlight" id={`post-${featured.id}`}>
+                <div className="sw-board-e1-spot-label">
+                  <span aria-hidden className="sw-board-e1-spot-ico">
+                    <IconSparkle size={12} />
+                  </span>{" "}
+                  Magazine Spotlight
+                </div>
+                <div className="sw-board-e1-spot-card">
+                  <div className="sw-board-e1-spot-who">
+                    <div className="sw-board-e1-av">{authorInitials(featured.author)}</div>
+                    <div>
+                      <strong>{featured.author || "Patient"}</strong>
+                      <span>{new Date(featured.time).toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <h3 className="sw-board-e1-spot-title">{featured.title}</h3>
+                  <p className="sw-board-e1-spot-body">{featured.body}</p>
+                  <div className="sw-board-e1-spot-tags">
+                    {postIsUrgent(featured) && (
+                      <span className="sw-board-e1-urgent">
+                        <IconAlert size={12} /> Urgent
+                      </span>
+                    )}
+                    {(featured.tags || [])
+                      .filter((t) => !/urgent/i.test(t))
+                      .slice(0, 3)
+                      .map((t) => (
+                        <span className="sw-board-e1-tag" key={t}>
+                          {t}
+                        </span>
+                      ))}
+                  </div>
+                  <div className="sw-board-e1-spot-stats">
+                    <span className="sw-board-e1-stat">
+                      <IconChat size={14} /> {featured.replies} {replyLabel(featured.replies)}
+                    </span>
+                    <span
+                      className="sw-board-e1-stat"
+                      onClick={() => onToggle(featured.id)}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <IconMessages size={14} /> {comments.length} comments
+                    </span>
+                    <span className="sw-board-e1-stat">
+                      <IconHeart size={14} /> {featured.likes || 0} likes
+                    </span>
+                    <span className="sw-board-e1-stat">
+                      <IconEye size={14} /> {featured.views || 0} views
+                    </span>
+                  </div>
+                  <div className="sw-board-e1-spot-actions">
+                    <button type="button" className="sw-board-e1-like" onClick={() => onLike(featured.id)}>
+                      {featured.likedByMe ? "Unlike" : "Like"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`sw-board-e1-view${role === "doctor" ? " doc" : ""}`}
+                      onClick={() => onToggle(featured.id)}
+                    >
+                      {featuredOpen
+                        ? "Hide replies"
+                        : role === "doctor"
+                          ? "Add reply"
+                          : "View replies"}
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <aside className="sw-board-e1-replies">
+                <div className="sw-board-e1-replies-hd">
+                  <h4>Doctor replies ({doctorReplies.length})</h4>
+                  <button type="button" className="sw-board-e1-link" onClick={() => onToggle(featured.id)}>
+                    {featuredOpen ? "Hide replies →" : "View all replies →"}
+                  </button>
+                </div>
+                {doctorReplies.length === 0 ? (
+                  <div className="sw-board-e1-reply-empty">
+                    <p>
+                      No doctor replies yet.
+                      {role === "doctor" ? " Be the first to respond." : " Our care team will answer soon."}
+                    </p>
+                    {role === "doctor" && (
+                      <button type="button" className="sw-board-e1-view doc" onClick={() => onToggle(featured.id)}>
+                        Write a reply
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="sw-board-e1-reply-stack">
+                    {doctorReplies.map((r) => (
+                      <article className="sw-board-e1-reply-card" key={r.id}>
+                        <div className="sw-board-e1-reply-top">
+                          <div className="sw-board-e1-reply-who">
+                            <div className="sw-board-e1-av doc">{r.initials}</div>
+                            <div>
+                              <strong>{r.doctor}</strong>
+                              <em>{r.specialty || "Physician"}</em>
+                            </div>
+                          </div>
+                          <time>{r.time || ""}</time>
+                        </div>
+                        <p>{snippetText(r.text)}</p>
+                        <div className="sw-board-e1-reply-foot">
+                          <button type="button" className="sw-board-e1-link" onClick={() => onToggle(featured.id)}>
+                            Read more →
+                          </button>
+                          {role === "patient" && (
+                            <div className="sw-board-e1-reply-acts">
+                              <button type="button" onClick={() => onOpenTip(r.doctor)}>
+                                Tip
+                              </button>
+                              <button type="button" onClick={() => onConsultFromReply(featured.id, r)}>
+                                Consult
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </aside>
+            </div>
+
+            {featuredOpen && (
+              <div className="sw-board-e1-expanded">
+                <PostCard
+                  post={featured}
+                  role={role}
+                  open
+                  replyValue={replyInputs[featured.id] || ""}
+                  commentValue={commentInputs[featured.id] || ""}
+                  onReplyInput={onReplyInput}
+                  onCommentInput={onCommentInput}
+                  onToggle={onToggle}
+                  onLike={onLike}
+                  onSubmitReply={onSubmitReply}
+                  onSubmitComment={onSubmitComment}
+                  onOpenTip={onOpenTip}
+                  onConsultFromReply={onConsultFromReply}
+                  compact
+                />
+              </div>
+            )}
+
+            {others.length > 0 && (
+              <section className="sw-board-e1-community">
+                <div className="sw-board-e1-community-hd">
+                  <h4>Other Questions from the Community</h4>
+                  <span className="sw-board-e1-muted">{others.length} more</span>
+                </div>
+                <div className="sw-board-e1-community-row">
+                  <div
+                    className="sw-board-e1-community-track"
+                    ref={communityRef}
+                    onScroll={(e) => setCommunityScroll((e.target as HTMLDivElement).scrollLeft)}
+                  >
+                    {others.map((post) => {
+                      const n = (post.doctorReplies || []).length;
+                      return (
+                        <button
+                          type="button"
+                          key={post.id}
+                          className="sw-board-e1-mini"
+                          id={`post-${post.id}`}
+                          onClick={() => setSpotlightId(post.id)}
+                        >
+                          <div className="sw-board-e1-mini-who">
+                            <div className="sw-board-e1-av sm">{authorInitials(post.author)}</div>
+                            <div>
+                              <strong>{post.author || "Patient"}</strong>
+                              <span>{new Date(post.time).toLocaleString()}</span>
+                            </div>
+                          </div>
+                          <h5>{post.title}</h5>
+                          <p>{snippetText(post.body, 90)}</p>
+                          {(post.tags || [])[0] && (
+                            <span className="sw-board-e1-tag">{(post.tags || [])[0]}</span>
+                          )}
+                          <div className="sw-board-e1-mini-foot">
+                            <span>
+                              {n} {replyLabel(n)}
+                            </span>
+                            <span className="heart">♥</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {others.length > 2 && (
+                    <button
+                      type="button"
+                      className="sw-board-e1-community-next"
+                      aria-label="Scroll questions"
+                      onClick={() => scrollCommunity(1)}
+                      disabled={communityScroll > 4000}
+                    >
+                      →
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <footer className="sw-board-e1-footer">
+              <img src="/clinic-desk/logo-leaf.svg" alt="" aria-hidden />
+              <em>Wellness is a journey. We&apos;re here to walk with you.</em>
+            </footer>
+          </>
         )}
       </div>
     </div>
@@ -2156,6 +2914,7 @@ function PostCard({
   onSubmitComment,
   onOpenTip,
   onConsultFromReply,
+  compact = false,
 }: {
   post: BoardPost;
   role: Role;
@@ -2170,12 +2929,121 @@ function PostCard({
   onSubmitComment: (id: string) => void;
   onOpenTip: (doctorName?: string) => void;
   onConsultFromReply: (postId: string, reply: BoardPost["doctorReplies"][number]) => void;
+  compact?: boolean;
 }) {
   const doctorReplies = post.doctorReplies || [];
   const comments = post.comments || [];
   const thread = doctorReplies.length + comments.length > 0;
   const replyLabel = post.replies === 1 ? "reply" : "replies";
   const toggleLabel = open ? "Hide replies" : thread ? "View replies" : role === "doctor" ? "Add reply" : "View replies";
+
+  const repliesBlock = open ? (
+    <div className={`replies-section${compact ? " sw-board-e1-thread" : ""}`}>
+      <div style={{ margin: "12px 0 8px" }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
+          Doctor replies ({doctorReplies.length})
+        </div>
+        {doctorReplies.length ? (
+          doctorReplies.map((r) => (
+            <div className="reply-item" key={r.id}>
+              <div className="reply-avatar avatar-doc">{r.initials}</div>
+              <div className="reply-content">
+                <div className="reply-author">
+                  {r.doctor} <span className="badge badge-verified">{r.specialty}</span>{" "}
+                  <span style={{ fontSize: "10.5px", color: "var(--ink3)", fontWeight: 400 }}>{r.time || ""}</span>
+                </div>
+                <div className="reply-text">{r.text}</div>
+                {role === "patient" && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                    <button className="tip-btn" type="button" onClick={() => onOpenTip(r.doctor)}>
+                      Tip
+                    </button>
+                    <button className="tip-btn" type="button" onClick={() => onConsultFromReply(post.id, r)}>
+                      <IconChat size={14} /> Consult
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p style={{ fontSize: "12.5px", color: "var(--ink3)", margin: "0 0 12px" }}>
+            No doctor replies yet.{role === "doctor" ? " Be the first to respond below." : ""}
+          </p>
+        )}
+        {role === "doctor" && (
+          <>
+            <textarea
+              className="reply-textarea"
+              placeholder="Write your medical response…"
+              style={{ height: 80, marginTop: 4 }}
+              value={replyValue}
+              onChange={(e) => onReplyInput(post.id, e.target.value)}
+            />
+            <button
+              onClick={() => onSubmitReply(post.id)}
+              style={{
+                marginTop: 8,
+                padding: "8px 14px",
+                background: "var(--teal)",
+                color: "#fff",
+                border: "none",
+                borderRadius: 8,
+                cursor: "pointer",
+                fontWeight: 500,
+              }}
+            >
+              Post doctor reply
+            </button>
+          </>
+        )}
+      </div>
+      <div style={{ margin: "8px 0 12px", paddingTop: 12, borderTop: "1px solid var(--paper2)" }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
+          Comments ({comments.length})
+        </div>
+        {comments.map((c) => (
+          <div className="reply-item" key={c.id} style={{ marginBottom: 8 }}>
+            <div className="reply-avatar">{c.initials}</div>
+            <div className="reply-content">
+              <div className="reply-author">
+                {c.author} <span className="badge">{c.role}</span>{" "}
+                <span style={{ fontSize: "10.5px", color: "var(--ink3)", fontWeight: 400 }}>{c.time || ""}</span>
+              </div>
+              <div className="reply-text">{c.text}</div>
+            </div>
+          </div>
+        ))}
+        <textarea
+          className="reply-textarea"
+          placeholder="Add a comment on this post…"
+          style={{ height: 60, marginTop: 6 }}
+          value={commentValue}
+          onChange={(e) => onCommentInput(post.id, e.target.value)}
+        />
+        <button
+          onClick={() => onSubmitComment(post.id)}
+          style={{
+            marginTop: 6,
+            padding: "7px 12px",
+            background: "var(--teal)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            cursor: "pointer",
+            fontWeight: 500,
+          }}
+        >
+          Post comment
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  if (compact) {
+    return <div className="sw-board-e1-expanded-inner">{repliesBlock}</div>;
+  }
+
   return (
     <div className="post-card" id={`post-${post.id}`}>
       <div className="post-header">
@@ -2201,104 +3069,30 @@ function PostCard({
       </div>
       <div className="post-footer">
         <div className="post-stats">
-          <span className="post-stat">💬 {post.replies} {replyLabel}</span>
-          <span className="post-stat" onClick={() => onToggle(post.id)} title="Show replies">🗨️ {comments.length} comments</span>
-          <span className="post-stat">❤️ {post.likes || 0} likes</span>
-          <span className="post-stat">👁 {post.views || 0} views</span>
+          <span className="post-stat sw-board-e1-stat">
+            <IconChat size={14} /> {post.replies} {replyLabel}
+          </span>
+          <span className="post-stat sw-board-e1-stat" onClick={() => onToggle(post.id)} title="Show replies">
+            <IconMessages size={14} /> {comments.length} comments
+          </span>
+          <span className="post-stat sw-board-e1-stat">
+            <IconHeart size={14} /> {post.likes || 0} likes
+          </span>
+          <span className="post-stat sw-board-e1-stat">
+            <IconEye size={14} /> {post.views || 0} views
+          </span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="reply-btn" onClick={() => onLike(post.id)}>
-            {post.likedByMe ? "💔 Unlike" : "❤️ Like"}
+            {post.likedByMe ? "Unlike" : "Like"}
           </button>
           <button className={`reply-btn ${role === "doctor" ? "doctor" : ""}`} onClick={() => onToggle(post.id)}>
-            {role === "doctor" && !open ? "✍️ " : "💬 "}
+            {role === "doctor" && !open ? <IconEdit size={14} /> : <IconChat size={14} />}
             {toggleLabel}
           </button>
         </div>
       </div>
-
-      {open && (
-        <div className="replies-section">
-          <div style={{ margin: "12px 0 8px" }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
-              Doctor replies ({doctorReplies.length})
-            </div>
-            {doctorReplies.length ? (
-              doctorReplies.map((r) => (
-                <div className="reply-item" key={r.id}>
-                  <div className="reply-avatar avatar-doc">
-                    {r.initials}
-                  </div>
-                  <div className="reply-content">
-                    <div className="reply-author">
-                      {r.doctor} <span className="badge badge-verified">{r.specialty}</span>{" "}
-                      <span style={{ fontSize: "10.5px", color: "var(--ink3)", fontWeight: 400 }}>{r.time || ""}</span>
-                    </div>
-                    <div className="reply-text">{r.text}</div>
-                    {role === "patient" && (
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                        <button className="tip-btn" type="button" onClick={() => onOpenTip(r.doctor)}>💛 Tip</button>
-                        <button className="tip-btn" type="button" onClick={() => onConsultFromReply(post.id, r)}>💬 Consult</button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p style={{ fontSize: "12.5px", color: "var(--ink3)", margin: "0 0 12px" }}>
-                No doctor replies yet.{role === "doctor" ? " Be the first to respond below." : ""}
-              </p>
-            )}
-            {role === "doctor" && (
-              <>
-                <textarea
-                  className="reply-textarea"
-                  placeholder="Write your medical response…"
-                  style={{ height: 80, marginTop: 4 }}
-                  value={replyValue}
-                  onChange={(e) => onReplyInput(post.id, e.target.value)}
-                />
-                <button
-                  onClick={() => onSubmitReply(post.id)}
-                  style={{ marginTop: 8, padding: "8px 14px", background: "var(--teal)", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 500 }}
-                >
-                  Post doctor reply
-                </button>
-              </>
-            )}
-          </div>
-          <div style={{ margin: "8px 0 12px", paddingTop: 12, borderTop: "1px solid var(--paper2)" }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
-              Comments ({comments.length})
-            </div>
-            {comments.map((c) => (
-              <div className="reply-item" key={c.id} style={{ marginBottom: 8 }}>
-                <div className="reply-avatar">{c.initials}</div>
-                <div className="reply-content">
-                  <div className="reply-author">
-                    {c.author} <span className="badge">{c.role}</span>{" "}
-                    <span style={{ fontSize: "10.5px", color: "var(--ink3)", fontWeight: 400 }}>{c.time || ""}</span>
-                  </div>
-                  <div className="reply-text">{c.text}</div>
-                </div>
-              </div>
-            ))}
-            <textarea
-              className="reply-textarea"
-              placeholder="Add a comment on this post…"
-              style={{ height: 60, marginTop: 6 }}
-              value={commentValue}
-              onChange={(e) => onCommentInput(post.id, e.target.value)}
-            />
-            <button
-              onClick={() => onSubmitComment(post.id)}
-              style={{ marginTop: 6, padding: "7px 12px", background: "var(--teal)", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 500 }}
-            >
-              Post comment
-            </button>
-          </div>
-        </div>
-      )}
+      {repliesBlock}
     </div>
   );
 }
@@ -2392,13 +3186,17 @@ function DoctorsPanel({
                   </div>
                   <div className="doctor-spec">{d.specialty} · {d.hospital}</div>
                   <div className="doctor-stats">
-                    <span className="ds">⭐ {d.rating}</span>
-                    <span className="ds">💬 {d.consults}</span>
+                    <span className="ds" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <IconSparkle size={12} /> {d.rating}
+                    </span>
+                    <span className="ds" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <IconChat size={12} /> {d.consults}
+                    </span>
                     {availDot(d.status)}
                   </div>
                 </div>
                 <button className="doctor-action" onClick={() => onConsult(d.id, d.name, d.initials, d.specialty)}>
-                  💬 Consult
+                  Consult
                 </button>
               </div>
             ))
@@ -2416,7 +3214,7 @@ function DoctorsPanel({
                 <div className="doctor-spec">{p.condition}</div>
               </div>
               <button className="doctor-action" onClick={() => onConsult(p.id, p.name, p.initials, p.condition)}>
-                💬 Message
+                Message
               </button>
             </div>
           ))
@@ -2427,11 +3225,6 @@ function DoctorsPanel({
 }
 
 /* ════════════════════════════ CONSULT ════════════════════════════ */
-const CHAT_EMOJIS = ["😀","😊","🙏","👍","👌","❤️","🩺","💊","🤒","🤕","😷","🥗","🏃","💧","😴","✅","⚠️","🙂","😢","🎉"];
-function consultRoleEmoji(a?: "doc" | "pat"): string {
-  return a === "doc" ? "🧑‍⚕️" : "🙂";
-}
-
 function ConsultPanel({
   active,
   consult,
@@ -2479,13 +3272,10 @@ function ConsultPanel({
   alreadyRated: boolean;
   busy: boolean;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [notesDraft, setNotesDraft] = useState(consult.notes);
-  useEffect(() => { setNotesDraft(consult.notes); }, [consult.id, consult.notes]);
+  void onSaveNotes;
   const isClosed = consult.consultStatus === "CLOSED";
   const isActive = consult.consultStatus === "ACTIVE";
   const hasConsult = !!consult.id;
-  const otherEmoji = role === "patient" ? "🧑‍⚕️" : "🙂";
   const needsApproval =
     role === "doctor" &&
     consult.consultStatus === "REQUESTED" &&
@@ -2493,295 +3283,119 @@ function ConsultPanel({
     consult.requestedById !== userId;
   const chatLocked =
     needsApproval || consult.consultStatus === "REJECTED" || consult.consultStatus === "CLOSED";
+  const deskScene = useDailyDeskScene(active);
+  const deskSpecialty =
+    consult.details.find((d) => d.lbl === "Specialty")?.val || consult.sub;
+  const deskHospital = consult.details.find((d) => d.lbl === "Hospital")?.val;
+  const deskStarted = consult.details.find((d) => d.lbl === "Started")?.val;
+  const deskExperience = consult.details.find((d) => d.lbl === "Experience")?.val;
+  const deskDateLabel = (() => {
+    const started = consult.details.find((d) => d.lbl === "Started")?.val;
+    if (started) return started;
+    return new Date().toLocaleString([], {
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  })();
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      <div className={`consult-layout willow-consult${role === "patient" ? " sw-consult" : ""}`}>
-        {role === "patient" && (
+      <div className="sw-clinic-desk-stage">
+        <DeskPropsLayer scene={deskScene} />
+        <DeskNameplate
+          initials={consult.avatar}
+          name={consult.name}
+          specialty={deskSpecialty}
+          hospital={deskHospital}
+          leafSrc={deskScene.nameplateLeaf.src}
+        />
+
+        <div className="consult-layout willow-consult sw-consult sw-clinic-desk">
           <SoftConversationList
             rows={conversations}
             userId={userId || ""}
             activeId={consult.id}
             onSelect={onSelectConsult}
             onNew={onBackToHub}
+            leafOrder={deskScene.leafOrder}
           />
-        )}
-        <div className="chat-area">
-          <div className="chat-top">
-            <div className="msg-av doc" style={{ width: 38, height: 38, fontSize: 20 }} title={consult.avatar}>
-              {otherEmoji}
-            </div>
-            <div className="chat-user-info">
-              <div className="chat-username">{consult.name}</div>
-              <div className="chat-userstatus">
-                <span className="online-dot" style={{ background: otherOnline ? "var(--green)" : "var(--ink3)" }} />
-                {otherTyping ? "typing…" : otherOnline ? "Online" : consult.status}
-              </div>
-            </div>
-            <div className="chat-actions" style={{ display: "flex", gap: 6 }}>
-              <button
-                type="button"
-                className="chat-action-btn"
-                data-tour="consult-share"
-                title="Share latest analyzed report"
-                onClick={onShareReport}
-                disabled={!hasConsult || isClosed}
-                style={{ border: "none", background: "none", cursor: hasConsult && !isClosed ? "pointer" : "not-allowed" }}
-              >
-                📎
-              </button>
-              {isActive && (
-                <button
-                  type="button"
-                  className="chat-action-btn"
-                  title="Close consultation"
-                  onClick={onClose}
-                  style={{ border: "none", background: "none", cursor: "pointer", fontSize: 12, color: "var(--ink3)" }}
-                >
-                  ✕ Close
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="chat-messages" ref={chatRef} data-tour="consult-thread">
-            {consult.messages.length === 0 && (
-              <div style={{ textAlign: "center", color: "var(--ink3)", fontSize: 12, padding: "28px 0" }}>
-                No messages yet — say hello 👋
-              </div>
-            )}
-            {consult.messages.map((m, i) => (
-              <div className={`msg-row${m.mine ? " sent" : ""}`} key={i}>
-                {m.avatar && (
-                  <div className={`msg-av ${m.avatar}`} title={m.avatarText} style={{ fontSize: 18 }}>
-                    {consultRoleEmoji(m.avatar)}
+
+          <DeskChatBlotter
+            dateLabel={deskDateLabel}
+            messages={consult.messages}
+            chatRef={chatRef}
+            empty={consult.messages.length === 0}
+            otherTyping={otherTyping}
+            input={input}
+            placeholder={
+              needsApproval
+                ? "Approve the consultation to reply…"
+                : consult.consultStatus === "REJECTED"
+                  ? "Consultation declined"
+                  : "Type your message…"
+            }
+            locked={chatLocked}
+            onInput={onInput}
+            onSend={onSend}
+            onShareReport={onShareReport}
+            onClose={onClose}
+            canShare={hasConsult && !isClosed}
+            showClose={isActive}
+            botanicalSrc={deskScene.leaf.src}
+            banners={
+              <>
+                {needsApproval && (
+                  <div className="consult-pending-banner">
+                    <div className="consult-pending-text">
+                      <strong>Consultation request</strong>
+                      <span>
+                        {consult.name} wants to consult with you. Approve to start secure messaging.
+                      </span>
+                    </div>
+                    <div className="consult-pending-actions">
+                      <button type="button" className="consult-approve-btn" onClick={onApprove}>
+                        Approve
+                      </button>
+                      <button type="button" className="consult-reject-btn" onClick={onReject}>
+                        Decline
+                      </button>
+                    </div>
                   </div>
                 )}
-                <div>
-                  <div className={`msg-bubble ${m.mine ? "sent" : "received"}`}>{m.text}</div>
-                  <div className="msg-time" style={{ textAlign: m.mine ? "right" : "left", color: "var(--ink3)" }}>
-                    {m.time}
+                {consult.consultStatus === "REJECTED" && (
+                  <div className="consult-pending-banner consult-pending-rejected">
+                    <span>This consultation was declined.</span>
                   </div>
-                </div>
-              </div>
-            ))}
-            {otherTyping && (
-              <div className="msg-row">
-                <div className="msg-av pat" style={{ fontSize: 18 }}>{otherEmoji}</div>
-                <div className="msg-bubble received" style={{ opacity: 0.6 }}>…</div>
-              </div>
-            )}
-          </div>
-          {needsApproval && (
-            <div className="consult-pending-banner">
-              <div className="consult-pending-text">
-                <strong>Consultation request</strong>
-                <span>{consult.name} wants to consult with you. Approve to start secure messaging.</span>
-              </div>
-              <div className="consult-pending-actions">
-                <button type="button" className="consult-approve-btn" onClick={onApprove}>
-                  ✓ Approve
-                </button>
-                <button type="button" className="consult-reject-btn" onClick={onReject}>
-                  ✕ Decline
-                </button>
-              </div>
-            </div>
-          )}
-          {consult.consultStatus === "REJECTED" && (
-            <div className="consult-pending-banner consult-pending-rejected">
-              <span>This consultation was declined.</span>
-            </div>
-          )}
-          {isClosed && (
-            <div className="consult-pending-banner consult-pending-rejected">
-              <span>This consultation is closed.{alreadyRated ? " Thanks for your rating." : " You can leave a rating in the sidebar."}</span>
-            </div>
-          )}
-          <div className="chat-input-area" style={{ position: "relative", opacity: chatLocked ? 0.55 : 1 }}>
-            {pickerOpen && (
-              <div
-                style={{
-                  position: "absolute", bottom: "100%", left: 8, marginBottom: 8,
-                  background: "var(--card-bg)", border: "1px solid var(--paper2)",
-                  borderRadius: "var(--r2)", padding: 8, display: "grid",
-                  gridTemplateColumns: "repeat(10, 1fr)", gap: 2,
-                  boxShadow: "var(--shadow-md)", zIndex: 5
-                }}
-              >
-                {CHAT_EMOJIS.map((e) => (
-                  <button
-                    key={e} type="button"
-                    style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer", padding: 2 }}
-                    onClick={() => { onInput(input + e); setPickerOpen(false); }}
-                  >
-                    {e}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button" className="chat-action-btn" title="Emoji"
-              onClick={() => setPickerOpen((o) => !o)} style={{ marginRight: 4 }}
-            >
-              😊
-            </button>
-            <textarea
-              className="chat-textarea"
-              data-tour="consult-input"
-              rows={1}
-              placeholder={
-                needsApproval
-                  ? "Approve the consultation to reply…"
-                  : consult.consultStatus === "REJECTED"
-                    ? "Consultation declined"
-                    : "Type your message…"
-              }
-              value={input}
-              disabled={chatLocked}
-              onChange={(e) => onInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (chatLocked) return;
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  onSend();
-                }
-              }}
-            />
-            <button className="chat-send" onClick={onSend} disabled={chatLocked}>
-              ↑
-            </button>
-          </div>
-        </div>
-
-        <div className="consult-sidebar">
-          {role === "patient" ? (
-            (() => {
-              const specialty =
-                consult.details.find((d) => d.lbl === "Specialty")?.val || consult.sub;
-              const hospital = consult.details.find((d) => d.lbl === "Hospital")?.val;
-              const started = consult.details.find((d) => d.lbl === "Started")?.val;
-              const firstName = consult.name.split(" ")[0] || consult.name;
-              return (
-                <>
-                  <div className="consult-card sw-doc-card">
-                    <div className="sw-doc-av">{consult.avatar}</div>
-                    <div className="sw-doc-name">{consult.name}</div>
-                    <div className="sw-doc-spec">{specialty}</div>
-                    {hospital && <div className="sw-doc-cred">{hospital}</div>}
-                    <div className="sw-doc-status">
-                      <span
-                        className="online-dot"
-                        style={{ background: otherOnline ? "var(--green)" : "var(--ink3)" }}
-                      />
-                      {otherTyping ? "typing…" : otherOnline ? "Online" : consult.status}
-                    </div>
-                    <div className="sw-doc-replies">Typically replies in a few hours</div>
-                    <button
-                      className="sw-doc-tip"
-                      data-tour="consult-tip"
-                      onClick={onOpenTip}
-                      disabled={!hasConsult}
-                    >
-                      ♡ Send a tip
-                    </button>
-                  </div>
-
-                  <div className="consult-card sw-about-card">
-                    <div className="sw-about-title">About {firstName}</div>
-                    <p className="sw-about-text">
-                      {firstName} focuses on whole-person care — helping you find balance, feel
-                      heard, and build lasting well-being.
-                    </p>
-                    <span className="sw-about-link">
-                      View full profile <span aria-hidden>›</span>
+                )}
+                {isClosed && (
+                  <div className="consult-pending-banner consult-pending-rejected">
+                    <span>
+                      This consultation is closed.
+                      {alreadyRated ? " Thanks for your rating." : " You can leave a rating on the clipboard."}
                     </span>
                   </div>
+                )}
+              </>
+            }
+          />
 
-                  <div className="consult-card sw-cd-card">
-                    <div className="sw-about-title">Conversation details</div>
-                    <div className="sw-cd-row">
-                      <span className="sw-cd-ico" aria-hidden>
-                        🗓
-                      </span>
-                      <span className="sw-cd-meta">
-                        <span className="sw-cd-lbl">Started</span>
-                        <strong>{started || "—"}</strong>
-                      </span>
-                    </div>
-                    <div className="sw-cd-row">
-                      <span className="sw-cd-ico" aria-hidden>
-                        🏷
-                      </span>
-                      <span className="sw-cd-meta">
-                        <span className="sw-cd-lbl">Category</span>
-                        <strong>{specialty}</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  {isClosed && !alreadyRated && (
-                    <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
-                  )}
-                </>
-              );
-            })()
-          ) : (
-            <>
-          <div className={`consult-card health-card-sage`}>
-            <div className="consult-card-title">{consult.cardTitle}</div>
-            <div className="patient-brief">
-              <div className="pb-avatar">{consult.avatar}</div>
-              <div>
-                <div className="pb-name">{consult.name}</div>
-                <div className="pb-age">{consult.sub}</div>
-                {consult.details.filter((d) => d.lbl === "Blood group" || d.lbl === "Conditions").length > 0 ? (
-                  <div className="pb-meta-pills">
-                    {consult.details
-                      .filter((d) => d.lbl === "Blood group" || d.lbl === "Conditions" || d.lbl === "Age")
-                      .map((d) => (
-                        <span className="pb-pill" key={d.lbl}>
-                          {d.lbl === "Blood group" ? `Blood ${d.val}` : d.lbl === "Age" ? d.val : d.val}
-                        </span>
-                      ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-            <div className="info-row"><span className="info-lbl">Status</span><span className="info-val">{consult.status}</span></div>
-            {consult.details
-              .filter((d) => d.lbl !== "Blood group" && d.lbl !== "Conditions" && d.lbl !== "Age")
-              .map((d, i) => (
-              <div className="info-row" key={i}><span className="info-lbl">{d.lbl}</span><span className="info-val">{d.val}</span></div>
-            ))}
-            {consult.details.length === 0 && (
-              <div style={{ fontSize: 12, color: "var(--ink3)", padding: "6px 0" }}>No health details on file yet.</div>
-            )}
-          </div>
-
-          {isClosed && !alreadyRated && (
-            <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
-          )}
-
-          {role === "doctor" && (
-            <div className="consult-card">
-              <div className="consult-card-title">Consultation notes</div>
-              <textarea
-                value={notesDraft}
-                onChange={(e) => setNotesDraft(e.target.value)}
-                disabled={!hasConsult}
-                style={{ width: "100%", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", padding: "8px 10px", fontSize: 12, fontFamily: "'DM Sans',sans-serif", color: "var(--ink)", resize: "none", outline: "none", height: 80, background: "var(--paper)" }}
-                placeholder="Add private session notes…"
-              />
-              <button
-                onClick={() => onSaveNotes(notesDraft)}
-                disabled={!hasConsult || busy || notesDraft === consult.notes}
-                style={{ marginTop: 8, width: "100%", padding: 8, background: "var(--paper)", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", fontSize: 12, cursor: hasConsult ? "pointer" : "not-allowed", fontFamily: "'DM Sans',sans-serif", color: "var(--ink2)" }}
-              >
-                {busy ? "Saving…" : "Save notes"}
-              </button>
-            </div>
-          )}
-            </>
-          )}
+          <DeskDoctorClipboard
+            initials={consult.avatar}
+            name={consult.name}
+            specialty={deskSpecialty}
+            experience={deskExperience}
+            started={deskStarted}
+            hospital={deskHospital}
+            status={otherOnline ? "Online" : consult.status}
+            tipLeafSrc={deskScene.leafOrder[2] || deskScene.leaf.src}
+            onOpenTip={onOpenTip}
+            tipDisabled={!hasConsult || role === "doctor"}
+            footer={
+              isClosed && !alreadyRated ? (
+                <RatingCard role={role} busy={busy} onSubmit={onSubmitRating} />
+              ) : null
+            }
+          />
         </div>
       </div>
     </div>
@@ -2856,10 +3470,10 @@ function EarningsPanel({ active, tips, error, agg }: { active: boolean; tips: Re
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="grid4" style={{ marginBottom: 20 }}>
-        <StatCard icon="💰" bg="var(--gold-l)" val={agg ? rupee(agg.total) : "—"} lbl="Total earned" />
-        <StatCard icon="📅" bg="var(--teal-l)" val={agg ? rupee(agg.thisMonth) : "—"} lbl="This month" />
-        <StatCard icon="✓" bg="var(--green-l)" val={agg ? String(agg.count) : "—"} lbl="Tips received" />
-        <StatCard icon="⭐" bg="var(--sky-l)" val={agg ? rupee(agg.avg) : "—"} lbl="Avg tip size" />
+        <StatCard icon={<IconBilling size={18} />} bg="var(--gold-l)" val={agg ? rupee(agg.total) : "—"} lbl="Total earned" />
+        <StatCard icon={<IconCalendar size={18} />} bg="var(--teal-l)" val={agg ? rupee(agg.thisMonth) : "—"} lbl="This month" />
+        <StatCard icon={<IconCheck size={18} />} bg="var(--green-l)" val={agg ? String(agg.count) : "—"} lbl="Tips received" />
+        <StatCard icon={<IconSparkle size={18} />} bg="var(--sky-l)" val={agg ? rupee(agg.avg) : "—"} lbl="Avg tip size" />
       </div>
       <div className="card card-pad">
         <div className="section-title">Recent tips</div>
@@ -2885,97 +3499,258 @@ function EarningsPanel({ active, tips, error, agg }: { active: boolean; tips: Re
 }
 
 /* ════════════════════════════ SETTINGS ════════════════════════════ */
-function SettingsPanel({ active, onToast }: { active: boolean; onToast: (m: string, t?: string) => void }) {
+function SettingsPanel({
+  active,
+  onToast,
+  onProfile,
+}: {
+  active: boolean;
+  onToast: (m: string, t?: string) => void;
+  onProfile: () => void;
+}) {
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [availability, setAvailability] = useState("ONLINE");
-  const [prefs, setPrefs] = useState<Record<string, boolean>>({ board: true, messages: true, tips: true, consults: false });
-  const [saving, setSaving] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [memberSince, setMemberSince] = useState("");
+  /** null = not loaded yet — never assume a password exists before the API answers. */
+  const [passwordSet, setPasswordSet] = useState<boolean | null>(null);
+  const [hasGoogle, setHasGoogle] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pwBusy, setPwBusy] = useState(false);
+  const { cornerBlSrc, cornerTrSrc, vineSrc } = useDailyBotany();
+
+  const reloadSettings = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const d = await platformApi<{
+        settings: {
+          name?: string;
+          email?: string;
+          passwordSet?: boolean;
+          hasGoogle?: boolean;
+          phone?: string | null;
+          createdAt?: string | null;
+        };
+      }>("/settings");
+      setName(d.settings.name ?? "");
+      if (d.settings.name?.trim()) {
+        const { syncJournalProfileName } = await import("../../lib/use-health-journal-session");
+        syncJournalProfileName(d.settings.name);
+      }
+      setEmail(d.settings.email ?? "");
+      setPhone(d.settings.phone ?? "");
+      setMemberSince(
+        d.settings.createdAt
+          ? new Date(d.settings.createdAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+          : ""
+      );
+      const hasPw = d.settings.passwordSet === true;
+      setPasswordSet(hasPw);
+      setHasGoogle(Boolean(d.settings.hasGoogle));
+      if (!hasPw) setCurrentPassword("");
+    } catch (e) {
+      setLoadError((e as Error).message || "Could not load settings");
+      setPasswordSet(null);
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!active || loaded) return;
-    void platformApi<{ settings: { name?: string; email?: string; availability?: string; notifPrefs?: Record<string, boolean> | null } }>("/settings")
-      .then((d) => {
-        setName(d.settings.name ?? "");
-        setEmail(d.settings.email ?? "");
-        setAvailability(d.settings.availability ?? "ONLINE");
-        if (d.settings.notifPrefs) setPrefs((p) => ({ ...p, ...d.settings.notifPrefs }));
-      })
-      .catch(() => {})
-      .finally(() => setLoaded(true));
-  }, [active, loaded]);
+    if (!active) return;
+    setLoaded(false);
+    void reloadSettings();
+  }, [active, reloadSettings]);
 
-  const save = async () => {
-    setSaving(true);
+  const savePassword = async () => {
+    if (passwordSet === null && !hasGoogle) return;
+    if (newPassword.length < 8) {
+      onToast("New password must be at least 8 characters");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      onToast("New password and confirmation do not match");
+      return;
+    }
+    // Email/password accounts need the current password; Google-linked accounts do not.
+    const needsCurrent = passwordSet === true && !hasGoogle;
+    if (needsCurrent && !currentPassword.trim()) {
+      onToast("Enter your current password");
+      return;
+    }
+    setPwBusy(true);
     try {
-      await platformApi("/settings", { method: "PUT", body: JSON.stringify({ availability, notifPrefs: prefs }) });
-      onToast("Settings saved", "success");
+      const res = await setOrChangePassword({
+        newPassword,
+        ...(needsCurrent ? { currentPassword } : {}),
+      });
+      setPasswordSet(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      onToast(res.message || (needsCurrent ? "Password updated" : "Password set"), "success");
+      await reloadSettings();
     } catch (e) {
-      onToast((e as Error).message || "Could not save settings");
+      onToast((e as Error).message || "Could not update password");
     } finally {
-      setSaving(false);
+      setPwBusy(false);
     }
   };
 
-  const inputStyle: CSSProperties = {
-    width: "100%", border: "1px solid var(--paper2)", borderRadius: "var(--r2)",
-    padding: "9px 12px", fontSize: 13, fontFamily: "'DM Sans',sans-serif",
-    color: "var(--ink)", outline: "none", background: "transparent",
-  };
-  const toggle = (key: string) => (
-    <span
-      onClick={() => setPrefs((p) => ({ ...p, [key]: !p[key] }))}
-      style={{ width: 40, height: 22, background: prefs[key] ? "var(--teal)" : "var(--paper2)", borderRadius: 20, cursor: "pointer", position: "relative", flexShrink: 0, transition: "background .15s" }}
-    >
-      <span style={{ position: "absolute", top: 2, left: prefs[key] ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left .15s" }} />
-    </span>
+  const pwField = (
+    id: string,
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    autoComplete: string,
+    shown: boolean,
+    onToggle: () => void
+  ) => (
+    <div className="sw-set-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="sw-set-pw">
+        <IconLock size={16} />
+        <input
+          id={id}
+          type={shown ? "text" : "password"}
+          name={id}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          minLength={8}
+        />
+        <button type="button" className="sw-set-eye" onClick={onToggle} aria-label={shown ? "Hide password" : "Show password"}>
+          {shown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+        </button>
+      </div>
+    </div>
   );
+
+  if (active && !loaded) {
+    return (
+      <div className={`panel${active ? " active" : ""}`}>
+        <InlineLoader label="Loading settings…" />
+      </div>
+    );
+  }
 
   return (
     <div className={`panel${active ? " active" : ""}`}>
-      <div className="grid2">
-        <div className="card card-pad">
-          <div className="section-title">Account settings</div>
-          <div className="form-group">
-            <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Full name</label>
-            <input style={{ ...inputStyle, opacity: 0.7 }} value={name} readOnly />
-          </div>
-          <div className="form-group">
-            <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Email</label>
-            <input style={{ ...inputStyle, opacity: 0.7 }} value={email} readOnly />
-          </div>
-          <div className="form-group">
-            <label style={{ display: "block", fontSize: 12, color: "var(--ink3)", marginBottom: 5 }}>Availability status</label>
-            <select style={{ ...inputStyle, appearance: "none" }} value={availability} onChange={(e) => setAvailability(e.target.value)}>
-              <option value="ONLINE">Online — available now</option>
-              <option value="AWAY">Away</option>
-              <option value="OFFLINE">Offline</option>
-            </select>
-          </div>
-          <button
-            style={{ padding: "10px 18px", background: "var(--teal)", color: "#fff", border: "none", borderRadius: "var(--r2)", fontSize: 13, fontWeight: 500, cursor: saving ? "default" : "pointer", opacity: saving ? 0.7 : 1, fontFamily: "'DM Sans',sans-serif" }}
-            onClick={() => void save()}
-            disabled={saving}
-          >
-            {saving ? "Saving…" : "Save changes"}
+      {loadError ? (
+        <div className="sw-muted" style={{ marginBottom: 12 }}>
+          {loadError}{" "}
+          <button type="button" className="sw-btn-ghost" onClick={() => void reloadSettings()}>
+            Retry
           </button>
         </div>
-        <div className="card card-pad">
-          <div className="section-title">Notifications</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="info-row"><span className="info-lbl">New board questions</span>{toggle("board")}</div>
-            <div className="info-row"><span className="info-lbl">Direct messages</span>{toggle("messages")}</div>
-            <div className="info-row"><span className="info-lbl">Tips received</span>{toggle("tips")}</div>
-            <div className="info-row"><span className="info-lbl">Consultation reminders</span>{toggle("consults")}</div>
+      ) : null}
+      <div className="sw-settings">
+        <VineHeader src={vineSrc} className="sw-settings-bg-vine" />
+        <article className="sw-set-card sw-set-account">
+          <SprigCorner src={cornerBlSrc} corner="bl" />
+          <div className="sw-set-id">
+            <CircleLeafBadge size={96} className="sw-set-circle-badge" />
+            <h3>Soft Wellness</h3>
+            <p>Gentle care. Naturally you.</p>
+            <SprigTiny size={14} className="sw-set-ornament" />
+          </div>
+          <dl className="sw-set-dl">
+            <div>
+              <IconUser size={16} />
+              <dt>Full Name</dt>
+              <dd>{name || "—"}</dd>
+            </div>
+            <div>
+              <IconMail size={16} />
+              <dt>Email Address</dt>
+              <dd>{email || "—"}</dd>
+            </div>
+            <div>
+              <IconPhone size={16} />
+              <dt>Phone Number</dt>
+              <dd>{phone || "—"}</dd>
+            </div>
+            <div>
+              <IconCalendar size={16} />
+              <dt>Member Since</dt>
+              <dd>{memberSince || "—"}</dd>
+            </div>
+          </dl>
+          <button type="button" className="sw-set-edit" onClick={onProfile}>
+            <IconEdit size={14} /> Edit Profile
+          </button>
+        </article>
+
+        <article className="sw-set-card sw-set-password">
+          <SprigCorner src={cornerTrSrc} corner="tr" className="sw-set-wash" />
+          <div className="sw-set-head">
+            <span className="sw-set-ico-circle" aria-hidden>
+              <IconShieldLeaf size={20} />
+            </span>
+            <div>
+              {passwordSet === true && !hasGoogle ? (
+                <>
+                  <h3>Change password</h3>
+                  <p>Enter your current password, then choose a new one.</p>
+                </>
+              ) : (
+                <>
+                  <h3>Set a password</h3>
+                  <p>
+                    {hasGoogle
+                      ? "You signed up with Google. Set a password here so you can also sign in with email — no current password needed."
+                      : "Create a strong password to keep your account secure."}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+          {passwordSet === true && !hasGoogle
+            ? pwField(
+                "sw-current-password",
+                "Current password",
+                currentPassword,
+                setCurrentPassword,
+                "current-password",
+                showCurrent,
+                () => setShowCurrent((v) => !v)
+              )
+            : null}
+          {pwField("sw-new-password", "New password", newPassword, setNewPassword, "new-password", showNew, () => setShowNew((v) => !v))}
+          {pwField(
+            "sw-confirm-password",
+            "Confirm password",
+            confirmPassword,
+            setConfirmPassword,
+            "new-password",
+            showConfirm,
+            () => setShowConfirm((v) => !v)
+          )}
+          <div className="sw-set-hint">
+            <SprigTiny size={16} />
+            <p>Use at least 8 characters with a mix of letters, numbers, and symbols.</p>
           </div>
           <button
-            style={{ marginTop: 14, padding: "10px 18px", background: "var(--paper)", color: "var(--ink2)", border: "1px solid var(--paper2)", borderRadius: "var(--r2)", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}
-            onClick={() => void save()}
+            type="button"
+            className="sw-set-solid"
+            onClick={() => void savePassword()}
+            disabled={pwBusy || (passwordSet === null && !hasGoogle)}
           >
-            Save notification prefs
+            <IconLeaf size={14} />
+            {pwBusy
+              ? "Saving…"
+              : passwordSet === true && !hasGoogle
+                ? "Update Password"
+                : "Set password"}
           </button>
-        </div>
+        </article>
       </div>
     </div>
   );
@@ -2993,15 +3768,19 @@ function TipModal({
   onSelect: (amount: number, custom: string) => void;
   onSend: () => void;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useModalA11y(state.open, onClose, boxRef);
   const display = state.custom ? state.custom : state.amount === 0 ? "…" : String(state.amount);
   const isCustom = state.custom !== "" || state.amount === 0;
-  return (
+  const node = (
     <div className={`modal-bg${state.open ? " open" : ""}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box">
+      <div className="modal-box" ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="tip-modal-title">
         <div className="modal-top">
-          <div style={{ fontSize: 28, marginBottom: 8 }}>💛</div>
-          <h3>Send a tip</h3>
-          <p>Show your gratitude to {state.doctorName}</p>
+          <SoftIconBadge tone="sun" size={48}>
+            <IconHeart size={22} />
+          </SoftIconBadge>
+          <h3 id="tip-modal-title">Send a tip</h3>
+          <p>Show your gratitude to {state.doctorName || "your doctor"}</p>
         </div>
         <div className="modal-body">
           <div className="amount-grid">
@@ -3028,8 +3807,9 @@ function TipModal({
               onChange={(e) => onSelect(0, e.target.value)}
             />
           )}
-          <div style={{ background: "var(--paper)", borderRadius: "var(--r2)", padding: 12, marginBottom: 16, fontSize: "12.5px", color: "var(--ink3)", lineHeight: 1.55 }}>
-            💛 Tips are entirely voluntary. 100% goes to the doctor. This unlocks direct consultation access.
+          <div style={{ background: "var(--paper)", borderRadius: "var(--r2)", padding: 12, marginBottom: 16, fontSize: "12.5px", color: "var(--ink3)", lineHeight: 1.55, display: "flex", gap: 8, alignItems: "flex-start" }}>
+            <IconHeart size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>Tips are entirely voluntary. 100% goes to the doctor. This unlocks direct consultation access.</span>
           </div>
           <div className="modal-footer">
             <button className="modal-close" onClick={onClose}>Cancel</button>
@@ -3039,42 +3819,68 @@ function TipModal({
       </div>
     </div>
   );
+  if (typeof document === "undefined") return node;
+  return createPortal(<div className="platform-root platform-portal">{node}</div>, document.body);
 }
 
 function NewPostModal({
   state,
   onClose,
-  onChange,
+  onTitleChange,
+  onBodyChange,
   onToggleTag,
   onSubmit,
 }: {
   state: { open: boolean; title: string; body: string; tags: Set<string>; posting: boolean };
   onClose: () => void;
-  onChange: (patch: Partial<{ title: string; body: string }>) => void;
+  onTitleChange: (title: string) => void;
+  onBodyChange: (body: string) => void;
   onToggleTag: (tag: string) => void;
   onSubmit: () => void;
 }) {
-  return (
+  const boxRef = useRef<HTMLDivElement>(null);
+  useModalA11y(state.open, onClose, boxRef);
+  const node = (
     <div className={`modal-bg${state.open ? " open" : ""}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box np-modal">
+      <div className="modal-box np-modal" ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="new-post-title">
         <div className="modal-top modal-top-tip">
-          <div style={{ fontSize: 26, marginBottom: 8 }}>📋</div>
-          <h3>Post your question</h3>
+          <SoftIconBadge tone="sage" size={44} className="np-modal-ico">
+            <IconClipboard size={22} />
+          </SoftIconBadge>
+          <h3 id="new-post-title">Post your question</h3>
           <p>Describe your condition — verified doctors will reply</p>
         </div>
-        <div className="modal-body">
-          <input
-            className="np-input"
-            placeholder="Title — e.g. Persistent fatigue and elevated ALT levels"
-            value={state.title}
-            onChange={(e) => onChange({ title: e.target.value })}
-          />
-          <textarea
-            className="np-textarea"
-            placeholder="Describe your symptoms, duration, and any existing diagnoses or test results…"
-            value={state.body}
-            onChange={(e) => onChange({ body: e.target.value })}
-          />
+          <div className="modal-body">
+          <div className="np-field">
+            <label className="np-field-label" htmlFor="np-question-title">
+              Question title
+            </label>
+            <input
+              id="np-question-title"
+              name="title"
+              className="np-input"
+              type="text"
+              autoComplete="off"
+              maxLength={200}
+              placeholder="e.g. Persistent fatigue and elevated ALT levels"
+              value={state.title}
+              onChange={(e) => onTitleChange(e.target.value)}
+            />
+          </div>
+          <div className="np-field">
+            <label className="np-field-label" htmlFor="np-question-details">
+              Details
+            </label>
+            <textarea
+              id="np-question-details"
+              name="body"
+              className="np-textarea"
+              maxLength={5000}
+              placeholder="Describe your symptoms, duration, and any existing diagnoses or test results…"
+              value={state.body}
+              onChange={(e) => onBodyChange(e.target.value)}
+            />
+          </div>
           <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 12, color: "var(--ink3)", marginBottom: 6, fontWeight: 500 }}>Tags (select all that apply)</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -3090,8 +3896,8 @@ function NewPostModal({
             </div>
           </div>
           <div className="modal-footer">
-            <button className="modal-close" onClick={onClose}>Cancel</button>
-            <button className="modal-pay" style={{ background: "var(--teal)" }} disabled={state.posting} onClick={onSubmit}>
+            <button className="modal-close" type="button" onClick={onClose}>Cancel</button>
+            <button className="modal-pay" type="button" style={{ background: "var(--teal)" }} disabled={state.posting} onClick={onSubmit}>
               {state.posting ? "Posting…" : "Post question →"}
             </button>
           </div>
@@ -3099,12 +3905,16 @@ function NewPostModal({
       </div>
     </div>
   );
+  if (typeof document === "undefined") return node;
+  return createPortal(<div className="platform-root platform-portal">{node}</div>, document.body);
 }
 
 function Toast({ toast }: { toast: { msg: string; type: string; key: number } | null }) {
-  return (
+  const node = (
     <div className={`toast${toast ? " show" : ""}${toast?.type ? " " + toast.type : ""}`} key={toast?.key}>
       {toast?.msg}
     </div>
   );
+  if (typeof document === "undefined") return node;
+  return createPortal(<div className="platform-root platform-portal">{node}</div>, document.body);
 }
