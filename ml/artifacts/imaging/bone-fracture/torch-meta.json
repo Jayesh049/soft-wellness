@@ -1,0 +1,176 @@
+{
+  "slug": "bone-fracture",
+  "backbone": "resnet18",
+  "imageSize": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.47,
+  "positiveLabel": "fracture_detected",
+  "negativeLabel": "no_fracture",
+  "heldOut": {
+    "valAuc": 0.9957,
+    "samples": {
+      "train": 6845,
+      "val": 1711
+    },
+    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  },
+  "sourceFingerprintRisk": "ok",
+  "metadataOnlyAccuracy": 0.569,
+  "trainedAt": "2026-09-04T14:18:50.864395+00:00",
+  "history": [
+    {
+      "epoch": 1,
+      "trainLoss": 0.6836,
+      "valLoss": 0.6448,
+      "valAuc": 0.7382,
+      "valAcc": 0.6417,
+      "frozen": true
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 0.6258,
+      "valLoss": 0.6104,
+      "valAuc": 0.7716,
+      "valAcc": 0.685,
+      "frozen": true
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 0.3301,
+      "valLoss": 0.1498,
+      "valAuc": 0.9885,
+      "valAcc": 0.931,
+      "frozen": false
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 0.1816,
+      "valLoss": 0.12,
+      "valAuc": 0.9919,
+      "valAcc": 0.9439,
+      "frozen": false
+    },
+    {
+      "epoch": 5,
+      "trainLoss": 0.1475,
+      "valLoss": 0.179,
+      "valAuc": 0.9853,
+      "valAcc": 0.9275,
+      "frozen": false
+    },
+    {
+      "epoch": 6,
+      "trainLoss": 0.1259,
+      "valLoss": 0.0931,
+      "valAuc": 0.995,
+      "valAcc": 0.9597,
+      "frozen": false
+    },
+    {
+      "epoch": 7,
+      "trainLoss": 0.1168,
+      "valLoss": 0.0936,
+      "valAuc": 0.9954,
+      "valAcc": 0.9597,
+      "frozen": false
+    },
+    {
+      "epoch": 8,
+      "trainLoss": 0.0988,
+      "valLoss": 0.0878,
+      "valAuc": 0.9957,
+      "valAcc": 0.9673,
+      "frozen": false
+    },
+    {
+      "epoch": 9,
+      "trainLoss": 0.0877,
+      "valLoss": 0.0919,
+      "valAuc": 0.9952,
+      "valAcc": 0.9579,
+      "frozen": false
+    },
+    {
+      "epoch": 10,
+      "trainLoss": 0.0771,
+      "valLoss": 0.0908,
+      "valAuc": 0.9956,
+      "valAcc": 0.9667,
+      "frozen": false
+    },
+    {
+      "epoch": 11,
+      "trainLoss": 0.0766,
+      "valLoss": 0.0973,
+      "valAuc": 0.9945,
+      "valAcc": 0.9603,
+      "frozen": false
+    },
+    {
+      "epoch": 12,
+      "trainLoss": 0.0724,
+      "valLoss": 0.0996,
+      "valAuc": 0.9943,
+      "valAcc": 0.9591,
+      "frozen": false
+    },
+    {
+      "epoch": 13,
+      "trainLoss": 0.0679,
+      "valLoss": 0.0934,
+      "valAuc": 0.9956,
+      "valAcc": 0.969,
+      "frozen": false
+    },
+    {
+      "epoch": 14,
+      "trainLoss": 0.0605,
+      "valLoss": 0.0994,
+      "valAuc": 0.9947,
+      "valAcc": 0.9614,
+      "frozen": false
+    },
+    {
+      "epoch": 15,
+      "trainLoss": 0.0646,
+      "valLoss": 0.1072,
+      "valAuc": 0.9944,
+      "valAcc": 0.9614,
+      "frozen": false
+    },
+    {
+      "epoch": 16,
+      "trainLoss": 0.052,
+      "valLoss": 0.1171,
+      "valAuc": 0.9946,
+      "valAcc": 0.9585,
+      "frozen": false
+    },
+    {
+      "epoch": 17,
+      "trainLoss": 0.0462,
+      "valLoss": 0.1222,
+      "valAuc": 0.9931,
+      "valAcc": 0.9562,
+      "frozen": false
+    },
+    {
+      "epoch": 18,
+      "trainLoss": 0.0513,
+      "valLoss": 0.1266,
+      "valAuc": 0.9938,
+      "valAcc": 0.9591,
+      "frozen": false
+    }
+  ],
+  "pretrained": true
+}

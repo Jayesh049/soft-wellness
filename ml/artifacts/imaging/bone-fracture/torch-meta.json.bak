@@ -1,0 +1,104 @@
+{
+  "slug": "bone-fracture",
+  "backbone": "resnet18",
+  "imageSize": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.56,
+  "positiveLabel": "fracture_detected",
+  "negativeLabel": "no_fracture",
+  "heldOut": {
+    "valAuc": 0.8389,
+    "samples": {
+      "train": 561,
+      "val": 140
+    },
+    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  },
+  "sourceFingerprintRisk": "ok",
+  "metadataOnlyAccuracy": 0.555,
+  "trainedAt": "2026-09-01T10:01:19.223833+00:00",
+  "history": [
+    {
+      "epoch": 1,
+      "trainLoss": 0.6834,
+      "valLoss": 0.6613,
+      "valAuc": 0.6158,
+      "valAcc": 0.5786,
+      "frozen": true
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 0.6761,
+      "valLoss": 0.6512,
+      "valAuc": 0.6679,
+      "valAcc": 0.5929,
+      "frozen": true
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 0.6557,
+      "valLoss": 0.6205,
+      "valAuc": 0.7014,
+      "valAcc": 0.6286,
+      "frozen": false
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 0.5481,
+      "valLoss": 0.6101,
+      "valAuc": 0.7012,
+      "valAcc": 0.6786,
+      "frozen": false
+    },
+    {
+      "epoch": 5,
+      "trainLoss": 0.4554,
+      "valLoss": 0.5388,
+      "valAuc": 0.7977,
+      "valAcc": 0.7,
+      "frozen": false
+    },
+    {
+      "epoch": 6,
+      "trainLoss": 0.3992,
+      "valLoss": 0.4803,
+      "valAuc": 0.8389,
+      "valAcc": 0.7286,
+      "frozen": false
+    },
+    {
+      "epoch": 7,
+      "trainLoss": 0.3338,
+      "valLoss": 0.7136,
+      "valAuc": 0.7985,
+      "valAcc": 0.6214,
+      "frozen": false
+    },
+    {
+      "epoch": 8,
+      "trainLoss": 0.2922,
+      "valLoss": 0.5433,
+      "valAuc": 0.8169,
+      "valAcc": 0.7214,
+      "frozen": false
+    },
+    {
+      "epoch": 9,
+      "trainLoss": 0.281,
+      "valLoss": 0.5748,
+      "valAuc": 0.832,
+      "valAcc": 0.7214,
+      "frozen": false
+    }
+  ],
+  "pretrained": true
+}

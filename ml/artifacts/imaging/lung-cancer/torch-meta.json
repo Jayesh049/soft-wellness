@@ -1,0 +1,64 @@
+{
+  "slug": "lung-cancer",
+  "backbone": "mobilenet_v3_small",
+  "imageSize": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.5,
+  "positiveLabel": "lung_carcinoma",
+  "negativeLabel": "benign_lung_tissue",
+  "heldOut": {
+    "valAuc": 1.0,
+    "samples": {
+      "train": 1536,
+      "val": 384
+    },
+    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  },
+  "sourceFingerprintRisk": "bytes-signal",
+  "metadataOnlyAccuracy": 0.6557,
+  "trainedAt": "2026-08-30T18:19:14.169670+00:00",
+  "history": [
+    {
+      "epoch": 1,
+      "trainLoss": 0.202,
+      "valLoss": 0.1163,
+      "valAuc": 1.0,
+      "valAcc": 0.9661,
+      "frozen": true
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 0.0817,
+      "valLoss": 0.0173,
+      "valAuc": 1.0,
+      "valAcc": 0.9974,
+      "frozen": true
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 0.0358,
+      "valLoss": 0.0052,
+      "valAuc": 1.0,
+      "valAcc": 1.0,
+      "frozen": false
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 0.0293,
+      "valLoss": 0.0015,
+      "valAuc": 1.0,
+      "valAcc": 1.0,
+      "frozen": false
+    }
+  ],
+  "pretrained": true
+}

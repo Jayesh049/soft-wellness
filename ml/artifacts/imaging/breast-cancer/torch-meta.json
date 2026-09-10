@@ -1,0 +1,120 @@
+{
+  "slug": "breast-cancer",
+  "backbone": "resnet18",
+  "imageSize": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.39,
+  "positiveLabel": "mass_suspicious",
+  "negativeLabel": "benign_or_normal",
+  "heldOut": {
+    "valAuc": 0.9717,
+    "samples": {
+      "train": 665,
+      "val": 166
+    },
+    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  },
+  "sourceFingerprintRisk": "bytes-signal",
+  "metadataOnlyAccuracy": 0.7064,
+  "trainedAt": "2026-09-01T10:53:36.675535+00:00",
+  "history": [
+    {
+      "epoch": 1,
+      "trainLoss": 0.776,
+      "valLoss": 0.7734,
+      "valAuc": 0.6897,
+      "valAcc": 0.5723,
+      "frozen": true
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 0.732,
+      "valLoss": 0.6947,
+      "valAuc": 0.7686,
+      "valAcc": 0.741,
+      "frozen": true
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 0.4706,
+      "valLoss": 0.377,
+      "valAuc": 0.9555,
+      "valAcc": 0.8735,
+      "frozen": false
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 0.3402,
+      "valLoss": 0.3842,
+      "valAuc": 0.9542,
+      "valAcc": 0.8735,
+      "frozen": false
+    },
+    {
+      "epoch": 5,
+      "trainLoss": 0.2392,
+      "valLoss": 0.3457,
+      "valAuc": 0.9587,
+      "valAcc": 0.8434,
+      "frozen": false
+    },
+    {
+      "epoch": 6,
+      "trainLoss": 0.2452,
+      "valLoss": 0.2734,
+      "valAuc": 0.9717,
+      "valAcc": 0.9217,
+      "frozen": false
+    },
+    {
+      "epoch": 7,
+      "trainLoss": 0.1976,
+      "valLoss": 0.2726,
+      "valAuc": 0.9717,
+      "valAcc": 0.8976,
+      "frozen": false
+    },
+    {
+      "epoch": 8,
+      "trainLoss": 0.169,
+      "valLoss": 0.2802,
+      "valAuc": 0.9711,
+      "valAcc": 0.9277,
+      "frozen": false
+    },
+    {
+      "epoch": 9,
+      "trainLoss": 0.1546,
+      "valLoss": 0.3839,
+      "valAuc": 0.967,
+      "valAcc": 0.8916,
+      "frozen": false
+    },
+    {
+      "epoch": 10,
+      "trainLoss": 0.0794,
+      "valLoss": 0.311,
+      "valAuc": 0.9686,
+      "valAcc": 0.8916,
+      "frozen": false
+    },
+    {
+      "epoch": 11,
+      "trainLoss": 0.1311,
+      "valLoss": 0.3052,
+      "valAuc": 0.9712,
+      "valAcc": 0.9036,
+      "frozen": false
+    }
+  ],
+  "pretrained": true
+}
