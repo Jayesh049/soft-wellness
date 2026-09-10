@@ -19,6 +19,10 @@ type InvoiceRow = {
   currency: string;
   status: string;
   date: string;
+  consultationId?: string | null;
+  tipId?: string | null;
+  doctorName?: string | null;
+  doctorSpecialty?: string | null;
 };
 
 type TipRow = {
@@ -95,50 +99,41 @@ function isPayable(s: string) {
   return u === "DUE" || u === "OVERDUE";
 }
 
-const DEMO_INVOICE: InvoiceRow = {
-  id: "demo-inv-2026-09-001",
-  shortId: "INV-2026-09-001",
-  type: "CONSULTATION",
-  description: "Consultation — Follow-up",
-  amount: 2000,
-  currency: "INR",
-  status: "PAID",
-  date: "2026-09-05T10:00:00.000Z",
-};
-
 function deriveLineItems(inv: InvoiceRow): LineItem[] {
-  if (inv.id === DEMO_INVOICE.id || (inv.amount === 2000 && inv.type === "CONSULTATION")) {
-    return [
-      { description: "Consultation — Follow-up", qty: 1, rate: 1800, amount: 1800 },
-      { description: "Wellness Note & Care Plan", qty: 1, rate: 200, amount: 200 },
-    ];
-  }
   const total = inv.amount || 0;
   const type = (inv.type || "").toUpperCase();
-  const desc = inv.description || "Care charge";
+  const doctor = inv.doctorName?.trim();
+  const specialty = inv.doctorSpecialty?.trim();
+  const withDoctor = doctor
+    ? specialty
+      ? `Consultation with ${doctor} (${specialty})`
+      : `Consultation with ${doctor}`
+    : inv.description || "Consultation";
 
   if (type === "LAB") {
-    return [{ description: desc.startsWith("Lab") ? desc : `Lab — ${desc}`, qty: 1, rate: total, amount: total }];
-  }
-  if (type === "TIP") {
-    return [{ description: desc || "Gratitude tip", qty: 1, rate: total, amount: total }];
-  }
-
-  if (total >= 500) {
-    const note = Math.min(200, Math.round(total * 0.1));
-    const consult = total - note;
     return [
       {
-        description: desc.toLowerCase().includes("consult") ? desc : `Consultation — ${desc}`,
+        description: inv.description?.startsWith("Lab")
+          ? inv.description
+          : `Lab — ${inv.description || "Service"}`,
         qty: 1,
-        rate: consult,
-        amount: consult,
+        rate: total,
+        amount: total,
       },
-      { description: "Wellness Note & Care Plan", qty: 1, rate: note, amount: note },
+    ];
+  }
+  if (type === "TIP") {
+    return [
+      {
+        description: doctor ? `Tip to ${doctor}` : inv.description || "Gratitude tip",
+        qty: 1,
+        rate: total,
+        amount: total,
+      },
     ];
   }
 
-  return [{ description: desc, qty: 1, rate: total, amount: total }];
+  return [{ description: withDoctor, qty: 1, rate: total, amount: total }];
 }
 
 function TreeMark({ size = 28 }: { size?: number }) {
@@ -266,23 +261,16 @@ export function SoftBilling({
     root.style.setProperty("--sw-bill-desk", `url("${scene.deskUrl}")`);
   }, [active, scene.deskUrl]);
 
-  const displayInvoices = useMemo(() => {
-    if (invoices.length > 0) return invoices;
-    // Match mockup when API/DB is empty or unreachable
-    return [DEMO_INVOICE];
-  }, [invoices]);
+  const displayInvoices = useMemo(() => invoices, [invoices]);
 
   useEffect(() => {
     if (!active || tab !== "invoices") return;
     if (selectedInv && displayInvoices.some((i) => i.id === selectedInv)) return;
     if (displayInvoices[0]) setSelectedInv(displayInvoices[0].id);
+    else setSelectedInv(null);
   }, [active, tab, displayInvoices, selectedInv]);
 
   const pay = async (invoiceId: string) => {
-    if (invoiceId === DEMO_INVOICE.id) {
-      onToast("This is a sample invoice for preview. Real invoices appear after a visit.", "gold");
-      return;
-    }
     setBusyId(invoiceId);
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -393,20 +381,16 @@ export function SoftBilling({
   );
 
   const amountDue = summary?.amountDue || 0;
-  const monthTotal =
-    invoices.length > 0 ? summary?.total || 0 : DEMO_INVOICE.amount;
-  const monthLabel =
-    invoices.length > 0
-      ? summary?.monthLabel || "This month"
-      : "September 2026";
-  const allUpToDate = invoices.length > 0 ? Boolean(summary?.allUpToDate) : true;
+  const monthTotal = summary?.total || 0;
+  const monthLabel = summary?.monthLabel || "This month";
+  const allUpToDate = Boolean(summary?.allUpToDate ?? amountDue === 0);
   const showPageLoader = useMinLoader(pageLoading && !summary && !error, PANEL_LOADER_MIN_MS);
   useTrackedLoading(Boolean(redirecting) || (pageLoading && !summary && !error));
 
   const billedTo = userName?.trim() || "Patient";
   const showPay = Boolean(selectedInvoice && isPayable(selectedInvoice.status));
 
-  const compactError = null; // keep billing calm — sample invoice covers empty/DB states
+  const compactError = error;
 
   return (
     <div className={`panel${active ? " active" : ""}`}>
@@ -506,7 +490,9 @@ export function SoftBilling({
                     </div>
                   ) : null}
                   {filteredInvoices.length === 0 ? (
-                    <p className="sw-muted">No invoices yet. Visits and labs will appear here.</p>
+                    <p className="sw-muted">
+                      No invoices yet for your account. Book a visit with a doctor and the fee will appear here for you to pay.
+                    </p>
                   ) : (
                     filteredInvoices.map((inv) => (
                       <button
@@ -518,7 +504,9 @@ export function SoftBilling({
                         <div className="sw-ct-meta">
                           <strong>{inv.shortId}</strong>
                           <span>
-                            {formatDate(inv.date)} · {money(inv.amount)}
+                            {inv.doctorName
+                              ? `${inv.doctorName} · ${formatDate(inv.date)} · ${money(inv.amount)}`
+                              : `${formatDate(inv.date)} · ${money(inv.amount)}`}
                           </span>
                         </div>
                         <em className={`sw-pill ${statusClass(inv.status)}`}>
@@ -527,9 +515,11 @@ export function SoftBilling({
                       </button>
                     ))
                   )}
-                  <p className="sw-muted sw-bill-list-foot">
-                    No more invoices yet. Visits and labs will appear here.
-                  </p>
+                  {filteredInvoices.length > 0 ? (
+                    <p className="sw-muted sw-bill-list-foot">
+                      Showing invoices linked to your bookings and tips only.
+                    </p>
+                  ) : null}
                 </div>
 
                 {selectedInvoice ? (
@@ -558,6 +548,15 @@ export function SoftBilling({
                     </header>
                     <p className="sw-bill-paper-to">
                       Billed to: <strong>{billedTo}</strong>, Patient
+                      {selectedInvoice.doctorName ? (
+                        <>
+                          <br />
+                          Care with: <strong>{selectedInvoice.doctorName}</strong>
+                          {selectedInvoice.doctorSpecialty
+                            ? ` · ${selectedInvoice.doctorSpecialty}`
+                            : ""}
+                        </>
+                      ) : null}
                     </p>
                     <table className="sw-bill-paper-table">
                       <thead>

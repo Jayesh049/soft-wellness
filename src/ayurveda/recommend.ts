@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
-import { prisma } from "../lib/prisma.js";
+import { prismaAyu } from "../lib/prisma.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
 import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
@@ -138,7 +138,7 @@ export async function suggestAyurvedaYogaForDisease(
 
   const queryVec = await embedText(query, { purpose: "query" });
 
-  const corpus = await prisma.ragChunk.findMany({
+  const corpus = await prismaAyu.ragChunk.findMany({
     where: {
       question: {
         kind: QuestionKind.BANK,

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
-import { prisma } from "../lib/prisma.js";
+import { prismaAyu } from "../lib/prisma.js";
 import { embedText } from "../rag/embed.js";
 import { chunkTextWithOffsets } from "../rag/textChunks.js";
 import { appendFileChunks, clearFileSource } from "../rag/fileCorpusStore.js";
@@ -60,9 +60,9 @@ async function fetchText(url: string): Promise<{ text: string; contentType?: str
 
 async function ensureQuestionForSource(source: AyurvedaSource): Promise<{ id: string; slug: string }> {
   const slug = ayurvedaQuestionSlug(source.id);
-  const existing = await prisma.question.findUnique({ where: { slug }, select: { id: true, slug: true } });
+  const existing = await prismaAyu.question.findUnique({ where: { slug }, select: { id: true, slug: true } });
   if (existing) return existing;
-  const created = await prisma.question.create({
+  const created = await prismaAyu.question.create({
     data: {
       slug,
       title: source.title,
@@ -98,7 +98,7 @@ export async function rebuildAyurvedaCorpusForSource(
   if (useFileStore) {
     clearFileSource(source.id);
   } else {
-    await withDbRetry(() => prisma.ragChunk.deleteMany({ where: { questionId: q.id } }));
+    await withDbRetry(() => prismaAyu.ragChunk.deleteMany({ where: { questionId: q.id } }));
   }
 
   let urlsFetched = 0;
@@ -152,7 +152,7 @@ export async function rebuildAyurvedaCorpusForSource(
           }))
         );
       } else {
-        await withDbRetry(() => prisma.ragChunk.createMany({ data: rows }));
+        await withDbRetry(() => prismaAyu.ragChunk.createMany({ data: rows }));
       }
       chunksAdded += rows.length;
     };

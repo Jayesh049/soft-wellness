@@ -82,7 +82,8 @@
   color: #5F634F !important;
   font-weight: 600;
   position: relative;
-  overflow: visible;
+  overflow: hidden;
+  padding-right: 46px !important;
 }
 
 .platform-root[data-wellness="soft"] .sidebar-nav > .sni:focus-visible,
@@ -251,6 +252,53 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* Dashboard garden — same viewport fit as appointments (image-2 proportions) */
+.platform-root[data-wellness="soft"][data-soft-fit="1"]:has(.sw-garden) {
+  padding: 14px 16px !important;
+  background: #e6e9e3 !important;
+  box-sizing: border-box !important;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"]:has(.sw-garden) .app-shell {
+  border-radius: 22px !important;
+  overflow: hidden !important;
+  background: #f9f8f4 !important;
+  box-shadow: 0 18px 48px rgba(40, 55, 40, 0.12);
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .app-content:has(.sw-garden) {
+  padding: 16px 20px 18px !important;
+  background: #fff !important;
+  overflow: hidden !important;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .app-content:has(.sw-garden) > .panel.active {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-garden {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  align-items: stretch;
+  align-content: stretch;
+  gap: 20px;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-garden-story {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-garden-rail {
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+}
+.platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-garden-branch {
+  height: 78%;
+  max-height: none;
+  max-width: 58%;
 }
 .platform-root[data-wellness="soft"][data-soft-fit="1"] .sw-book-foot {
   flex: 0 0 auto;
@@ -434,18 +482,19 @@
 
 .platform-root[data-wellness="soft"] .sni .sw-nav-sprig {
   position: absolute;
-  right: 2px;
-  bottom: -4px;
-  width: 52px;
-  height: 46px;
-  opacity: 0.88;
+  right: 6px;
+  top: 50%;
+  bottom: auto;
+  width: 34px;
+  height: 30px;
+  opacity: 0.95;
   z-index: 2;
   object-fit: contain;
-  object-position: right bottom;
-  mix-blend-mode: multiply;
+  object-position: center;
+  mix-blend-mode: normal;
   pointer-events: none;
-  /* keep inside the pill so sidebar overflow:hidden does not clip it */
-  transform: none;
+  transform: translateY(-50%);
+  transform-origin: center;
 }
 
 .platform-root[data-wellness="soft"] .sidebar-nav > .sni,

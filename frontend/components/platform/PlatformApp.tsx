@@ -994,12 +994,12 @@ function PlatformAppInner() {
 
   const loadConsultById = useCallback(
     async (id: string) => {
-      if (!user) return;
+      if (!user) throw new Error("Sign in to open chat");
       const gen = ++consultLoadGen.current;
       const data = await platformApi<{ consultation?: ConsultApiRow }>("/consultations/" + id);
       if (gen !== consultLoadGen.current) return;
       const row = data.consultation;
-      if (!row) return;
+      if (!row) throw new Error("Conversation not found");
       const other = otherConsultParticipant(row, user.id);
       activeConsultId.current = row.id;
       activeOtherUserId.current = other?.id ?? null;
@@ -1058,13 +1058,9 @@ function PlatformAppInner() {
 
   const openConsultChat = useCallback(
     async (id: string) => {
-      try {
-        await loadConsultById(id);
-      } catch (e) {
-        showToast((e as Error).message || "Could not open chat");
-      }
+      await loadConsultById(id);
     },
-    [loadConsultById, showToast]
+    [loadConsultById]
   );
 
   const loadConversations = useCallback(async () => {
@@ -1572,7 +1568,9 @@ function PlatformAppInner() {
       data-role={role}
       data-bill-lifestyle={panel === "billing" ? "1" : undefined}
       data-soft-fit={
-        panel === "consult" && consultView === "hub" ? "1" : undefined
+        panel === "dashboard" || (panel === "consult" && consultView === "hub")
+          ? "1"
+          : undefined
       }
       style={
         panel === "billing"
@@ -1583,7 +1581,7 @@ function PlatformAppInner() {
               overflow: "hidden",
               ["--sw-bill-desk" as string]: 'url("/soft-wellness/billing-scene/fallback/desk.jpg")',
             }
-          : panel === "consult" && consultView === "hub"
+          : panel === "dashboard" || (panel === "consult" && consultView === "hub")
             ? {
                 background: "var(--sw-bg)",
                 color: "var(--sw-ink)",
@@ -1867,7 +1865,7 @@ function PlatformAppInner() {
               posts={posts}
               postsError={postsError}
               boardCount={boardCount}
-              onOpenChat={(id) => void openConsultChat(id)}
+              onOpenChat={(id) => openConsultChat(id)}
               onShowBoard={() => loadPosts()}
               boardSlot={
                 <BoardPanel

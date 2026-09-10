@@ -3,31 +3,38 @@
 import { useMemo, type CSSProperties } from "react";
 
 const BOTANY = "/soft-wellness/botany";
+/** Cache-bust after recoloring sprig PNG backgrounds to Soft Wellness pill #EDEBE3 */
+const BOTANY_ASSET_VER = "palette-edebe3";
+
+function botanyUrl(file: string): string {
+  return `${BOTANY}/${file}?v=${BOTANY_ASSET_VER}`;
+}
 
 /** Daily-rotating corner clusters (generic flow). */
 export const CORNER_SPRIGS = [
-  `${BOTANY}/sprig-corner.png`,
-  `${BOTANY}/sprig-corner-b.png`,
-  `${BOTANY}/sprig-corner-c.png`,
-  `${BOTANY}/sprig-corner-d.png`,
+  botanyUrl("sprig-corner.png"),
+  botanyUrl("sprig-corner-b.png"),
+  botanyUrl("sprig-corner-c.png"),
+  botanyUrl("sprig-corner-d.png"),
 ] as const;
 
 /**
  * Compact sprigs for the active sidebar nav pill (right edge).
  * One is picked per calendar day so the leaf changes daily.
+ * Backgrounds match Soft Wellness active pill #EDEBE3.
  */
 export const NAV_SPRIGS = [
-  `${BOTANY}/nav-sprig-01.png`,
-  `${BOTANY}/nav-sprig-02.png`,
-  `${BOTANY}/nav-sprig-03.png`,
-  `${BOTANY}/nav-sprig-04.png`,
-  `${BOTANY}/nav-sprig-05.png`,
-  `${BOTANY}/nav-sprig-06.png`,
-  `${BOTANY}/nav-sprig-07.png`,
-  `${BOTANY}/sprig-corner.png`,
-  `${BOTANY}/sprig-corner-b.png`,
-  `${BOTANY}/sprig-corner-c.png`,
-  `${BOTANY}/sprig-corner-d.png`,
+  botanyUrl("nav-sprig-01.png"),
+  botanyUrl("nav-sprig-02.png"),
+  botanyUrl("nav-sprig-03.png"),
+  botanyUrl("nav-sprig-04.png"),
+  botanyUrl("nav-sprig-05.png"),
+  botanyUrl("nav-sprig-06.png"),
+  botanyUrl("nav-sprig-07.png"),
+  botanyUrl("sprig-corner.png"),
+  botanyUrl("sprig-corner-b.png"),
+  botanyUrl("sprig-corner-c.png"),
+  botanyUrl("sprig-corner-d.png"),
 ] as const;
 
 /** Oriented props — use these for correct leaf direction. */

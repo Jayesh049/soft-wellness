@@ -438,8 +438,8 @@ export async function handleApiRequest(
 
       let counts: Record<string, number> = {};
       try {
-        const { prisma } = await import("../lib/prisma.js");
-        const rows = await prisma.question.findMany({
+        const { prismaAyu } = await import("../lib/prisma.js");
+        const rows = await prismaAyu.question.findMany({
           where: { slug: { startsWith: "ayu_src_" } },
           select: { slug: true, _count: { select: { chunks: true } } },
         });

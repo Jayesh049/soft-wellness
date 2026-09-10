@@ -138,9 +138,7 @@ const VEDIC_HEALTH_EXPANSION: AyurvedaSource[] = [
   S("kaiyadeva_nighantu_1900", "Kaiyadeva Nighantu (Pathyapathya-vibodhaka)", "Kaiyadeva", "nutrition",
     [A("kaiyadevanighant00kaiy")],
     "Nighantu focused on pathya (wholesome) vs apathya (unwholesome) foods."),
-  S("shodhala_nighantu_1920", "Shodhala Nighantu", "Shodhala", "nutrition",
-    [A("shodhalanighantu00shod")],
-    "Twelfth-century nighantu of foods and herbs."),
+  // shodhala_nighantu_1920 removed — Archive.org fetch failed (503); not in production corpus
   S("nighantu_ratnakara_1867", "Nighantu Ratnakara (materia medica compendium, 1867)", "ed. Vishnu Vasudeva Godbole", "nutrition",
     [A("nighantaratnakar00godb")],
     "Marathi/Sanskrit compendium of drug and food properties."),
@@ -247,7 +245,7 @@ const VEDIC_HEALTH_EXPANSION: AyurvedaSource[] = [
 /**
  * Public-domain Ayurveda / Yoga corpus — Hindu Vedas, Upanishads, classical
  * samhitas, nighantus and yoga texts available on Internet Archive
- * (80+ catalogued works, ~100 volumes).
+ * (80 catalogued works across Vedas, Upanishads, samhitas, nighantus & yoga).
  *
  * All sources listed here are public-domain pre-1928 publications (or
  * pre-1928 volumes of larger works).

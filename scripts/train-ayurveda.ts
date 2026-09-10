@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { AYURVEDA_SOURCES } from "../src/ayurveda/sources.js";
 import { rebuildAyurvedaCorpusForSource } from "../src/ayurveda/ingest.js";
 import { fileSourceCount } from "../src/rag/fileCorpusStore.js";
-import { prisma } from "../src/lib/prisma.js";
+import { prisma, prismaAyu, ayurvedaUsesSeparateDatabase } from "../src/lib/prisma.js";
 
 // Default to local embeddings for bulk indexing (faster + avoids external rate limits).
 process.env.RAG_EMBEDDING_PROVIDER =
@@ -35,6 +35,11 @@ async function main() {
 
   const sources = AYURVEDA_SOURCES.filter((s) => includeDisabled || s.enabledByDefault);
   process.stdout.write(`[train-ayurveda] sources=${sources.length} includeDisabled=${includeDisabled}\n`);
+  if (ayurvedaUsesSeparateDatabase()) {
+    process.stdout.write("[train-ayurveda] AYURVEDA DB: DATABASE_URL_AYURVEDA (separate Neon)\n");
+  } else {
+    process.stdout.write("[train-ayurveda] AYURVEDA DB: same as DATABASE_URL (main)\n");
+  }
 
   const results = [];
   let totalChunks = 0;
@@ -63,7 +68,7 @@ async function main() {
       }
       try {
         const slug = `ayu_src_${s.id}`.replace(/[^a-zA-Z0-9_]+/g, "_");
-        const existing = await prisma.question.findUnique({
+        const existing = await prismaAyu.question.findUnique({
           where: { slug },
           select: { _count: { select: { chunks: true } } }
         });

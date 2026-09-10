@@ -9,7 +9,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
-import { prisma } from "../lib/prisma.js";
+import { prismaAyu } from "../lib/prisma.js";
 import { embedText } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
 import { scanFileCorpus, lookupLines } from "../rag/fileCorpusStore.js";
@@ -34,7 +34,7 @@ async function loadAyuCorpusRows(): Promise<
     return ayuCorpusCache.rows;
   }
   try {
-    const rows = await prisma.ragChunk.findMany({
+    const rows = await prismaAyu.ragChunk.findMany({
       where: { question: { kind: QuestionKind.BANK, slug: { startsWith: "ayu_src_" } } },
       take: MAX_CHUNKS_SCAN,
       orderBy: { createdAt: "desc" },

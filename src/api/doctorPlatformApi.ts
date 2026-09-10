@@ -365,18 +365,20 @@ async function markTipPaidFromStripe(tipId: string, pi: string | null): Promise<
   });
 }
 
-/** Ensure Soft Wellness invoices exist for a patient (tips, consult fees, demo labs). */
+/** Ensure Soft Wellness invoices exist for this patient — one per tip / consult booking. */
 async function ensurePatientInvoices(patientId: string): Promise<void> {
-  const existing = await prisma.platformInvoice.count({ where: { patientId } });
-  if (existing > 0) return;
-
   const tips = await prisma.platformTip.findMany({
     where: { giverId: patientId, status: "PAID" },
     include: { receiver: { select: { name: true } } },
-    take: 20,
+    take: 40,
     orderBy: { createdAt: "desc" },
   });
   for (const tip of tips) {
+    const exists = await prisma.platformInvoice.findFirst({
+      where: { patientId, tipId: tip.id },
+      select: { id: true },
+    });
+    if (exists) continue;
     await prisma.platformInvoice.create({
       data: {
         patientId,
@@ -400,12 +402,17 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
       user1: { select: { id: true, name: true, role: true, doctor: true } },
       user2: { select: { id: true, name: true, role: true, doctor: true } },
     },
-    take: 15,
+    take: 40,
     orderBy: { updatedAt: "desc" },
   });
   for (const c of consults) {
     const other = c.user1Id === patientId ? c.user2 : c.user1;
     if (other.role !== "DOCTOR") continue;
+    const exists = await prisma.platformInvoice.findFirst({
+      where: { patientId, consultationId: c.id },
+      select: { id: true },
+    });
+    if (exists) continue;
     const fee = other.doctor?.fee ?? 500;
     const due = c.status === "CLOSED" ? "PAID" : "DUE";
     await prisma.platformInvoice.create({
@@ -417,11 +424,10 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
         currency: "INR",
         status: due,
         consultationId: c.id,
-        createdAt: c.startedAt,
+        createdAt: c.startedAt ?? c.updatedAt,
       },
     });
   }
-
 }
 
 async function ensurePatientReminders(userId: string): Promise<void> {
@@ -1873,21 +1879,48 @@ export async function handleDoctorPlatformRequest(
         where: { patientId: auth.userId },
         orderBy: { createdAt: "desc" },
         take: 50,
+        include: {
+          consultation: {
+            include: {
+              user1: { select: { id: true, name: true, role: true, doctor: { select: { specialty: true } } } },
+              user2: { select: { id: true, name: true, role: true, doctor: { select: { specialty: true } } } },
+            },
+          },
+          tip: { include: { receiver: { select: { name: true } } } },
+        },
       });
       sendJson(res, 200, {
         ok: true,
-        invoices: invoices.map((inv) => ({
-          id: inv.id,
-          shortId: `INV-${inv.createdAt.getFullYear()}-${inv.id.slice(-4).toUpperCase()}`,
-          type: inv.type,
-          description: inv.description,
-          amount: inv.amount,
-          currency: inv.currency,
-          status: inv.status,
-          date: inv.createdAt.toISOString(),
-          consultationId: inv.consultationId,
-          tipId: inv.tipId,
-        })),
+        invoices: invoices.map((inv) => {
+          let doctorName: string | null = null;
+          let doctorSpecialty: string | null = null;
+          if (inv.consultation) {
+            const other =
+              inv.consultation.user1Id === auth.userId
+                ? inv.consultation.user2
+                : inv.consultation.user1;
+            if (other.role === "DOCTOR") {
+              doctorName = other.name;
+              doctorSpecialty = other.doctor?.specialty ?? null;
+            }
+          } else if (inv.tip?.receiver?.name) {
+            doctorName = inv.tip.receiver.name;
+          }
+          return {
+            id: inv.id,
+            shortId: `INV-${inv.createdAt.getFullYear()}-${inv.id.slice(-4).toUpperCase()}`,
+            type: inv.type,
+            description: inv.description,
+            amount: inv.amount,
+            currency: inv.currency,
+            status: inv.status,
+            date: inv.createdAt.toISOString(),
+            consultationId: inv.consultationId,
+            tipId: inv.tipId,
+            doctorName,
+            doctorSpecialty,
+          };
+        }),
       });
       return true;
     }
@@ -2377,6 +2410,9 @@ export async function handleDoctorPlatformRequest(
           },
         });
       }
+      const invoice = await prisma.platformInvoice.findFirst({
+        where: { patientId: auth.userId, consultationId: consult.id },
+      });
       void createNotification(body.doctorId, {
         type: "consult",
         title: "New appointment request",
@@ -2385,7 +2421,19 @@ export async function handleDoctorPlatformRequest(
           : "A patient booked a Soft Wellness visit",
         link: "consult",
       });
-      sendJson(res, 200, { ok: true, consultation: consult });
+      sendJson(res, 200, {
+        ok: true,
+        consultation: consult,
+        invoice: invoice
+          ? {
+              id: invoice.id,
+              amount: invoice.amount,
+              status: invoice.status,
+              description: invoice.description,
+              doctorName: doctor.name,
+            }
+          : null,
+      });
       return true;
     }
     if (req.method === "POST" && path === "/consultations/start") {

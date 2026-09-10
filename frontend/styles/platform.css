@@ -826,8 +826,8 @@
   background: #EDEBE3; color: #5F634F; font-weight: 600;
   box-shadow: none; border: none;
   position: relative;
-  overflow: visible;
-  padding-right: 44px;
+  overflow: hidden;
+  padding-right: 46px;
 }
 .platform-root[data-wellness="soft"] .sni-badge {
   background: #3E563C; color: #fff; border-radius: 999px;
@@ -3969,6 +3969,22 @@
   display: grid; place-items: center; text-align: center; color: var(--sw-muted); padding: 24px;
   border: 1px dashed rgba(74,124,114,0.2); border-radius: 12px;
 }
+.platform-root[data-wellness="soft"] .sw-msg-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  width: 100%;
+}
+.platform-root[data-wellness="soft"] .sw-msg-item:disabled {
+  opacity: 0.85;
+  cursor: wait;
+}
+.platform-root[data-wellness="soft"] .sw-msg-item.on {
+  background: #E7EFE6;
+}
 .platform-root[data-wellness="soft"] .sw-msg-board .panel { display: block !important; position: static; opacity: 1; }
 
 .platform-root[data-wellness="soft"] .sw-rem-shell {
@@ -6217,16 +6233,32 @@
 .platform-root[data-wellness="soft"] .app-content:has(.sw-garden) {
   padding: 18px 22px 24px;
   background: #fff;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.platform-root[data-wellness="soft"] .app-content:has(.sw-garden) > .panel.active {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 .platform-root[data-wellness="soft"] .sw-garden {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(280px, 360px);
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
+  align-content: stretch;
+  flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   background: #fff;
   padding: 8px 4px;
+  box-sizing: border-box;
 }
 .platform-root[data-wellness="soft"] .sw-garden-wash,
 .platform-root[data-wellness="soft"] .sw-garden-story-wash,
@@ -6245,7 +6277,8 @@
   position: relative;
   display: block;
   min-height: 0;
-  max-height: min(360px, 42vh);
+  height: 100%;
+  max-height: none;
   overflow: hidden;
   border-radius: 28px;
   background: #e7efe6;
@@ -6265,8 +6298,10 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding: 28px 42% 28px 36px;
+  justify-content: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 36px 42% 36px 40px;
   max-width: none;
 }
 .platform-root[data-wellness="soft"] .sw-garden-quote {
@@ -6305,10 +6340,10 @@
   bottom: -4%;
   top: auto;
   left: auto;
-  height: 72%;
+  height: 82%;
   width: auto;
-  max-height: 280px;
-  max-width: 52%;
+  max-height: none;
+  max-width: 58%;
   object-fit: contain;
   object-position: right bottom;
   pointer-events: none;
@@ -6447,12 +6482,16 @@
   .platform-root[data-wellness="soft"] .sw-garden {
     grid-template-columns: 1fr;
     min-height: 0;
+    height: auto;
   }
   .platform-root[data-wellness="soft"] .sw-garden-story {
-    min-height: 0;
-    max-height: min(300px, 46vh);
+    min-height: min(320px, 42vh);
+    height: min(320px, 42vh);
+    max-height: min(320px, 42vh);
   }
   .platform-root[data-wellness="soft"] .sw-garden-copy {
+    justify-content: flex-start;
+    height: auto;
     padding: 24px 24px 140px;
   }
   .platform-root[data-wellness="soft"] .sw-garden-branch {
