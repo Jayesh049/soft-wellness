@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const __registryDir = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__registryDir, "..", "..");
 
-/** Honest held-out bar for showing imaging diseases in the product UI. */
+/** Strict UI gate (legacy): only imaging models ≥95% held-out and not source-suspect. */
 const IMAGING_PASS_ACCURACY = 0.95;
 
 type ImagingMetricsDisease = {
@@ -50,12 +50,15 @@ function loadImagingMetricsSummary(): ImagingMetricsSummary | null {
 }
 
 /**
- * Imaging diseases only appear in the UI when held-out accuracy clears the gate
- * and the score is not confounded by source-archive shortcuts.
- * Set IMAGING_SHOW_ALL=1 to list everything (debug).
+ * Portfolio / demo default: list every trained imaging disease.
+ * Metrics (when present) still surface via `accuracy` on the API summary.
+ * Set IMAGING_STRICT_GATE=1 to hide models below 95% or with suspect leakage.
+ * Set IMAGING_SHOW_ALL=1 to force-show even under the strict gate.
  */
 export function imagingDiseasePassesGate(slug: string): boolean {
   if (process.env.IMAGING_SHOW_ALL === "1") return true;
+  const strict = process.env.IMAGING_STRICT_GATE === "1";
+  if (!strict) return true;
   const summary = loadImagingMetricsSummary();
   const row = summary?.diseases?.[slug];
   if (!row) return false;
