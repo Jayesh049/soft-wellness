@@ -82,7 +82,7 @@ export function EvidenceView({
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const els = needs.slice(0, 12).map((a) => {
+      const els = needs.slice(0, 8).map((a) => {
         const foods = (nutritionForElement(a.elementKey, a.status)?.eat ?? [])
           .slice(0, 4)
           .map((f) => f.name.split(/[/(]/)[0]!.trim())
@@ -178,7 +178,9 @@ export function EvidenceView({
       </header>
 
       {failed ? (
-        <p className="hj-empty">Evidence needs the backend running (port 3333).</p>
+        <p className="hj-empty">
+          Could not load book passages right now. Check that the API is reachable, then refresh.
+        </p>
       ) : groups === null ? (
         <HjModuleLoader label="Searching the shastras…" />
       ) : shelfItems.length === 0 ? (

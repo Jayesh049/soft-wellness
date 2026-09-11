@@ -230,28 +230,53 @@ export async function handleApiRequest(
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-      .slice(0, 24);
+      .slice(0, 10);
     const diseases = String(url.searchParams.get("diseases") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-      .slice(0, 6);
+      .slice(0, 4);
     try {
-      // Parallel retrieval — same passages as sequential loop, lower wall-clock.
-      const elementJobs = elements.map(async (el) => {
-        const [key, label = key, foods = ""] = el.split("|");
-        const cacheKey = `el:${key}:${label}:${foods}`;
-        const passages = await cachedEvidence(cacheKey, () =>
-          retrieveNutritionPassages({ element: label, foods: foods || undefined })
-        );
-        return { key: key!, kind: "element" as const, label: label!, passages };
-      });
-      const diseaseJobs = diseases.map(async (d) => {
-        const cacheKey = `dz:${d}`;
-        const passages = await cachedEvidence(cacheKey, () => retrieveNutritionPassages({ disease: d }));
-        return { key: d, kind: "disease" as const, label: d, passages };
-      });
-      const out = await Promise.all([...elementJobs, ...diseaseJobs]);
+      type EvidenceItem = {
+        key: string;
+        kind: "element" | "disease";
+        label: string;
+        passages: unknown[];
+      };
+      // Cap parallelism; keyword-fast path is cheap so a small batch is fine.
+      const runLimited = async (jobs: Array<() => Promise<EvidenceItem>>, limit = 4): Promise<EvidenceItem[]> => {
+        const out: EvidenceItem[] = [];
+        for (let i = 0; i < jobs.length; i += limit) {
+          const batch = jobs.slice(i, i + limit);
+          out.push(...(await Promise.all(batch.map((fn) => fn()))));
+        }
+        return out;
+      };
+      const elementJobs: Array<() => Promise<EvidenceItem>> = elements.map(
+        (el) => async () => {
+          const [key, label = key, foods = ""] = el.split("|");
+          const cacheKey = `fast:el:${key}:${label}:${foods}`;
+          const passages = await cachedEvidence(cacheKey, () =>
+            retrieveNutritionPassages({
+              element: label,
+              foods: foods || undefined,
+              mode: "fast",
+              topK: 4,
+            })
+          );
+          return { key: key!, kind: "element", label: label!, passages };
+        }
+      );
+      const diseaseJobs: Array<() => Promise<EvidenceItem>> = diseases.map(
+        (d) => async () => {
+          const cacheKey = `fast:dz:${d}`;
+          const passages = await cachedEvidence(cacheKey, () =>
+            retrieveNutritionPassages({ disease: d, mode: "fast", topK: 4 })
+          );
+          return { key: d, kind: "disease", label: d, passages };
+        }
+      );
+      const out = await runLimited([...elementJobs, ...diseaseJobs], 4);
       sendJson(res, 200, { ok: true, evidence: out });
     } catch {
       sendJson(res, 200, { ok: true, evidence: [] });

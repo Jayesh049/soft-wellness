@@ -2,13 +2,13 @@
  * Nutrition source retrieval — grounds the "Foods that heal" cards with real
  * quoted passages from the indexed Ayurveda corpus (RagChunk, slug `ayu_src_*`).
  *
- * This is best-effort and offline-safe: if the corpus isn't indexed or the
- * embedding provider is unavailable, it returns an empty list (the frontend
- * curated KB still renders). Mirrors the retrieval in ../ayurveda/recommend.ts
- * but skips the LLM synthesis — we just return the top matching passages.
+ * Evidence uses a **fast keyword SQL path** (pg_trgm) so Render does not load
+ * thousands of JSON embeddings per request. Full vector scan is optional
+ * (`mode: "full"`) when quality matters more than latency.
  */
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
+import { Prisma as PrismaNS } from "@prisma/client";
 import { prismaAyu } from "../lib/prisma.js";
 import { embedText } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
@@ -16,20 +16,28 @@ import { scanFileCorpus, lookupLines } from "../rag/fileCorpusStore.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.NUTRITION_TOP_K ?? "4"), 1), 10);
-// Default raised for the full-ingest corpus (80+ books) so retrieval actually
-// sees the newer texts; still env-tunable on small machines.
-const MAX_CHUNKS_SCAN = Math.min(Math.max(Number(process.env.AYURVEDA_MAX_CHUNKS ?? "12000"), 100), 50_000);
+// Keep production (Render free) under memory/timeout limits — full 40k+ chunk
+// scans OOM/502. Override with AYURVEDA_MAX_CHUNKS if you have more RAM.
+const MAX_CHUNKS_SCAN = Math.min(Math.max(Number(process.env.AYURVEDA_MAX_CHUNKS ?? "2500"), 100), 50_000);
 
-/** Shared in-memory scan of `ayu_src_*` RagChunks — avoids re-querying PG per Evidence card. */
-const AYU_CORPUS_TTL_MS = 10 * 60_000;
-let ayuCorpusCache: {
-  at: number;
-  rows: Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }>;
-} | null = null;
+type CorpusRow = {
+  vec: Float32Array | null;
+  content: string;
+  meta: Prisma.JsonValue;
+};
 
-async function loadAyuCorpusRows(): Promise<
-  Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }>
-> {
+/** Shared in-memory scan of `ayu_src_*` RagChunks — Float32 once, reused. */
+const AYU_CORPUS_TTL_MS = 30 * 60_000;
+let ayuCorpusCache: { at: number; rows: CorpusRow[] } | null = null;
+let ayuWarmPromise: Promise<void> | null = null;
+
+function embeddingToF32(value: Prisma.JsonValue | null): Float32Array | null {
+  if (value === null || value === undefined || !Array.isArray(value)) return null;
+  if (!value.every((x) => typeof x === "number")) return null;
+  return Float32Array.from(value as number[]);
+}
+
+async function loadAyuCorpusRows(): Promise<CorpusRow[]> {
   if (ayuCorpusCache && Date.now() - ayuCorpusCache.at < AYU_CORPUS_TTL_MS) {
     return ayuCorpusCache.rows;
   }
@@ -40,11 +48,27 @@ async function loadAyuCorpusRows(): Promise<
       orderBy: { createdAt: "desc" },
       select: { embedding: true, content: true, meta: true },
     });
-    ayuCorpusCache = { at: Date.now(), rows };
-    return rows;
+    const parsed: CorpusRow[] = rows.map((r) => ({
+      vec: embeddingToF32(r.embedding),
+      content: r.content,
+      meta: r.meta,
+    }));
+    ayuCorpusCache = { at: Date.now(), rows: parsed };
+    return parsed;
   } catch {
     return ayuCorpusCache?.rows ?? [];
   }
+}
+
+/** Preload corpus in the background so the first Evidence hit is not cold. */
+export function warmAyuEvidenceIndex(): void {
+  if (ayuWarmPromise) return;
+  ayuWarmPromise = loadAyuCorpusRows()
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      ayuWarmPromise = null;
+    });
 }
 
 /** Map organ slugs (organPanels.ts) to a search term. */
@@ -117,18 +141,12 @@ const FOOD_TERMS = [
   "digest","rasa","guna","wholesome","nutritio","tonic","rejuven","rasayana"
 ];
 const YOGA_TERMS = [
-  // yoga / breath
   "asana","pranayama","yoga","yogic","breath","posture","kumbhaka","bandha","mudra","dhyana","meditat",
   "nadi","kapalabhati","bhastrika","anuloma","surya","salutation","prana","kriya","shatkarma","sadhana",
-  // physical exercise + daily regimen (vyayama / dinacharya) — these belong to
-  // the same "practice" family the Lifestyle view groups together
-  // (kept specific — short generic words like "rest"/"bath" would match inside
-  // unrelated words and wrongly pull food passages into the practice bucket)
   "vyayama","exercise","physical activity","walking","abhyanga","massage","dinacharya","regimen",
   "daily routine"
 ];
 
-/** Keep only passages that genuinely talk about food OR yoga; classify which. */
 /**
  * Coarse topic guard. `intent` is what the retrieval query asked for — a
  * Devanagari passage with a weak Latin signal is credited to that intent
@@ -145,9 +163,6 @@ export function classifyPassage(
   if (yogaHits >= 2 && yogaHits > foodHits) return "yoga";
   if (foodHits >= 2 && foodHits > yogaHits) return "food";
   if (foodHits >= 2) return intent;
-  // Sanskrit/Devanagari passages carry no Latin keywords to match on, and the
-  // vector search has already established topical relevance — credit them to
-  // the query's intent (stronger Latin signal still wins when present).
   if (hasDev) {
     if (yogaHits > foodHits) return "yoga";
     if (foodHits > yogaHits) return "food";
@@ -156,9 +171,125 @@ export function classifyPassage(
   return null;
 }
 
-function embeddingFromJson(value: Prisma.JsonValue | null): number[] | undefined {
-  if (value === null || value === undefined || !Array.isArray(value)) return undefined;
-  return value.every((x) => typeof x === "number") ? (value as number[]) : undefined;
+function sanitizeSearchToken(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9\u0900-\u097F\s-]/g, " ").trim().slice(0, 48);
+}
+
+function buildSearchTerms(opts: {
+  organ?: string;
+  disease?: string;
+  element?: string;
+  foods?: string;
+}): string[] {
+  const out: string[] = ["pathya", "ahara", "diet"];
+  if (opts.element) {
+    for (const part of opts.element.split(/[\s/(),]+/)) {
+      const t = sanitizeSearchToken(part);
+      if (t.length >= 3) out.push(t);
+    }
+  }
+  if (opts.disease) {
+    const name = getDiseaseBySlug(opts.disease)?.name ?? opts.disease;
+    for (const part of name.split(/[\s/(),]+/)) {
+      const t = sanitizeSearchToken(part);
+      if (t.length >= 3) out.push(t);
+    }
+  }
+  if (opts.organ) {
+    const organ = ORGAN_TERM[opts.organ] ?? opts.organ;
+    for (const part of organ.split(/[\s/(),]+/)) {
+      const t = sanitizeSearchToken(part);
+      if (t.length >= 3) out.push(t);
+    }
+  }
+  if (opts.foods) {
+    for (const f of opts.foods.split(/[,;]/)) {
+      const t = sanitizeSearchToken(f);
+      if (t.length >= 3) out.push(t);
+    }
+  }
+  return [...new Set(out.map((t) => t.toLowerCase()))].slice(0, 10);
+}
+
+function toPassage(
+  content: string,
+  meta: any,
+  score: number
+): NutritionPassage {
+  const sourceId = String(meta?.sourceId ?? "unknown");
+  const chunkIndex = typeof meta?.chunkIndex === "number" ? meta.chunkIndex : undefined;
+  const lines =
+    meta?.lineStart != null
+      ? { lineStart: Number(meta.lineStart), lineEnd: Number(meta.lineEnd ?? meta.lineStart) }
+      : lookupLines(sourceId, chunkIndex);
+  return {
+    sourceId,
+    sourceTitle: String(meta?.sourceTitle ?? "Ayurveda text"),
+    url: String(meta?.sourceUrl ?? ""),
+    quote: cleanQuote(String(content)),
+    score: Math.max(0, Math.min(1, score)),
+    chunkIndex,
+    lineStart: lines?.lineStart,
+    lineEnd: lines?.lineEnd,
+    localPath: `data/ayurveda-books/${sourceId}.txt`
+  };
+}
+
+/**
+ * Fast Evidence path: Postgres keyword filter (uses gin_trgm when migrated).
+ * No embedding model load — typically hundreds of ms instead of tens of seconds.
+ */
+async function retrieveByKeyword(
+  opts: {
+    organ?: string;
+    disease?: string;
+    element?: string;
+    foods?: string;
+    onlySources?: string[];
+  },
+  limit: number
+): Promise<NutritionPassage[]> {
+  const terms = buildSearchTerms(opts);
+  if (!terms.length) return [];
+
+  const patterns = terms.map((t) => `%${t}%`);
+  try {
+    const orClauses = PrismaNS.join(
+      patterns.map((p) => PrismaNS.sql`c.content ILIKE ${p}`),
+      " OR "
+    );
+    const rows = await prismaAyu.$queryRaw<
+      Array<{ content: string; meta: Prisma.JsonValue }>
+    >`
+      SELECT c.content, c.meta
+      FROM "CorpusEntry" c
+      INNER JOIN "Question" q ON q.id = c."questionId"
+      WHERE q.kind = 'BANK'::"QuestionKind"
+        AND q.slug LIKE 'ayu_src_%'
+        AND (${orClauses})
+      ORDER BY c."createdAt" DESC
+      LIMIT ${Math.max(limit * 20, 80)}
+    `;
+
+    const allow = opts.onlySources?.length ? new Set(opts.onlySources) : null;
+    const scored: NutritionPassage[] = [];
+    const seen = new Set<string>();
+    for (const r of rows) {
+      const meta = (r.meta ?? {}) as any;
+      if (allow && !allow.has(String(meta.sourceId ?? ""))) continue;
+      if (!isReadablePassage(r.content)) continue;
+      const key = `${meta.sourceId ?? "?"}:${meta.chunkIndex ?? "?"}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const lower = r.content.toLowerCase();
+      const hits = terms.filter((t) => lower.includes(t)).length;
+      scored.push(toPassage(r.content, meta, Math.min(0.95, 0.45 + hits * 0.08)));
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit);
+  } catch {
+    return [];
+  }
 }
 
 export async function retrieveNutritionPassages(opts: {
@@ -178,8 +309,20 @@ export async function retrieveNutritionPassages(opts: {
    * crowded out by the whole corpus.
    */
   onlySources?: string[];
+  /**
+   * `fast` (default): keyword SQL first — Evidence-friendly on Render.
+   * `full`: force embedding scan (slower, higher recall).
+   */
+  mode?: "fast" | "full";
 }): Promise<NutritionPassage[]> {
   const limit = Math.min(Math.max(opts.topK ?? TOP_K, 1), 40);
+  const mode = opts.mode ?? "fast";
+
+  if (mode === "fast" && !opts.queryText) {
+    const quick = await retrieveByKeyword(opts, limit);
+    if (quick.length >= Math.min(2, limit)) return quick;
+  }
+
   const diseaseName = opts.disease ? getDiseaseBySlug(opts.disease)?.name ?? opts.disease : "";
   const organTerm = opts.organ ? ORGAN_TERM[opts.organ] ?? opts.organ : "";
   const elementTerm = opts.element?.trim().slice(0, 120) ?? "";
@@ -200,12 +343,11 @@ export async function retrieveNutritionPassages(opts: {
   try {
     queryVec = await embedText(query, { purpose: "query" });
   } catch {
-    return [];
+    // Embedding unavailable — return whatever keyword found.
+    return retrieveByKeyword(opts, limit);
   }
 
-  // Postgres is optional: if Neon is suspended/quota'd, still scan the file
-  // store (80 books, DB-independent) — the corpus must not go dark when the DB is.
-  let corpus: Array<{ embedding: Prisma.JsonValue | null; content: string; meta: Prisma.JsonValue }> = [];
+  let corpus: CorpusRow[] = [];
   try {
     corpus = await loadAyuCorpusRows();
   } catch {
@@ -215,18 +357,14 @@ export async function retrieveNutritionPassages(opts: {
   const allow = opts.onlySources?.length ? new Set(opts.onlySources) : null;
   const scored: Array<{ score: number; content: string; meta: any }> = [];
   for (const c of corpus) {
-    const emb = embeddingFromJson(c.embedding);
-    if (!emb?.length || emb.length !== queryVec.length) continue;
+    if (!c.vec?.length || c.vec.length !== queryVec.length) continue;
     if (allow && !allow.has(String((c.meta as any)?.sourceId ?? ""))) continue;
-    scored.push({ score: cosineSimilarity(queryVec, emb), content: c.content, meta: c.meta });
+    scored.push({ score: cosineSimilarity(queryVec, c.vec), content: c.content, meta: c.meta });
   }
-  // Merge the post-freeze file store (books trained after the Postgres cap).
   for (const hit of scanFileCorpus(queryVec, Math.max(limit * 3, 30), opts.onlySources)) {
     scored.push({ score: hit.score, content: hit.content, meta: hit.meta });
   }
   scored.sort((a, b) => b.score - a.score);
-  // A source can exist in both stores if a transient DB error skipped the
-  // resume check — dedupe on (sourceId, chunkIndex).
   const seen = new Set<string>();
   const deduped = scored.filter((m) => {
     const meta = (m.meta ?? {}) as any;
@@ -236,25 +374,7 @@ export async function retrieveNutritionPassages(opts: {
     return true;
   });
 
-  return deduped.slice(0, limit).map((m) => {
-    const meta = (m.meta ?? {}) as any;
-    const sourceId = String(meta.sourceId ?? "unknown");
-    const chunkIndex = typeof meta.chunkIndex === "number" ? meta.chunkIndex : undefined;
-    // Line provenance: file-store chunks carry offsets; PG chunks use sidecars.
-    const lines =
-      meta.lineStart != null
-        ? { lineStart: Number(meta.lineStart), lineEnd: Number(meta.lineEnd ?? meta.lineStart) }
-        : lookupLines(sourceId, chunkIndex);
-    return {
-      sourceId,
-      sourceTitle: String(meta.sourceTitle ?? "Ayurveda text"),
-      url: String(meta.sourceUrl ?? ""),
-      quote: cleanQuote(String(m.content)),
-      score: Math.max(0, Math.min(1, m.score)),
-      chunkIndex,
-      lineStart: lines?.lineStart,
-      lineEnd: lines?.lineEnd,
-      localPath: `data/ayurveda-books/${sourceId}.txt`
-    };
-  });
+  const vectorHits = deduped.slice(0, limit).map((m) => toPassage(m.content, m.meta, m.score));
+  if (vectorHits.length) return vectorHits;
+  return retrieveByKeyword(opts, limit);
 }

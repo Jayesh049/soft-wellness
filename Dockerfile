@@ -44,6 +44,8 @@ ENV MCP_TRANSPORT=http
 ENV IMAGING_ML_PYTHON=python3
 # Ayurveda Evidence reads ayu_src_* RagChunks from Neon (train with AYURVEDA_STORE=pg).
 ENV AYURVEDA_STORE=pg
+# Cap corpus scan so Evidence stays under Render free timeouts/memory.
+ENV AYURVEDA_MAX_CHUNKS=2500
 
 EXPOSE 3333
 

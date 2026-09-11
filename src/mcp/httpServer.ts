@@ -234,4 +234,9 @@ export async function startHttpTransport(
     ? `(mcp at ${mcpPath}, api at /api/*, tester at /tester)`
     : `(mcp at ${mcpPath}, GET /health for probes)`;
   process.stderr.write(`${mode} listening on http://${host}:${port} ${paths}\n`);
+  if (includeRestApi) {
+    void import("../api/nutrition.js")
+      .then((m) => m.warmAyuEvidenceIndex())
+      .catch(() => undefined);
+  }
 }
