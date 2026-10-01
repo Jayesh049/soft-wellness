@@ -174,6 +174,8 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
           }
         />
       ) : (
+        <>
+        <h2 className="ds-visually-hidden">Disease models</h2>
         <div className="ds-hub__grid ds-stagger" key={`${filter}-${sort}`}>
           {visible.map((d, i) => (
             <DiseaseCard
@@ -187,6 +189,7 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
             />
           ))}
         </div>
+        </>
       )}
 
       <div className="ds-hub__notes">

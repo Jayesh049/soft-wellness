@@ -13,7 +13,7 @@ import { Reveal } from "../ds/Reveal";
 import { Skeleton } from "../ds/States";
 import { Button } from "../ds/Button";
 import { timeAgo } from "../ds/format";
-import { useRecentActivity, useSessionUser, useSystemHealth, type ActivityItem } from "../shell/hooks";
+import { useRecentActivity, useSessionUser, useSharedSystemHealth, type ActivityItem } from "../shell/hooks";
 import { DailyHeroEngine, HeroPlaceholder } from "./DailyHero";
 import type { HeroStats } from "./HeroVisuals";
 
@@ -82,7 +82,7 @@ function ActivityIcon({ kind }: { kind: ActivityItem["kind"] }) {
 
 export function DashboardPage({ diseases }: { diseases: DiseaseSummary[] }) {
   const { user } = useSessionUser();
-  const health = useSystemHealth(90_000);
+  const health = useSharedSystemHealth();
   const { samples, reports } = useManifests();
   const bySlug = useMemo(() => new Map(diseases.map((d) => [d.slug, d])), [diseases]);
   const categoryOf = useCallback((slug: string) => bySlug.get(slug)?.category, [bySlug]);

@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WELCOME_IMAGE } from "../ui/Loader";
+import { BrandGlyph } from "../ds/BrandMark";
+import { Icon } from "../ds/icons";
+import { useScrollLock } from "../ds/hooks";
 
 const SEEN_KEY = "aa-welcome-seen";
 
 /**
- * Full-screen Dr. Jungle welcome splash, shown once per browser session.
- * Themed via tokens (the backdrop uses the active theme's --hero-bg), with a
- * graceful emoji fallback when the illustration isn't present.
+ * Welcome splash, shown once per browser session (same key and behaviour as before).
+ * Uses the illustration in /public/welcome when present, luminous organ art otherwise.
  */
 export function WelcomeSplash() {
   const [show, setShow] = useState(false);
   const [closing, setClosing] = useState(false);
   const [broken, setBroken] = useState(false);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  useScrollLock(show && !closing);
 
   useEffect(() => {
     try {
@@ -23,6 +27,20 @@ export function WelcomeSplash() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!show) return;
+    const t = window.setTimeout(() => ctaRef.current?.focus(), 60);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
+
   function dismiss() {
     setClosing(true);
     try {
@@ -30,42 +48,59 @@ export function WelcomeSplash() {
     } catch {
       /* ignore */
     }
-    window.setTimeout(() => setShow(false), 400);
+    window.setTimeout(() => setShow(false), 380);
   }
 
   if (!show) return null;
 
   return (
-    <div className={`dr-welcome${closing ? " closing" : ""}`} role="dialog" aria-modal="true" aria-label="Welcome">
-      <div className="dr-welcome-card">
-        {broken ? (
-          <div className="dr-welcome-art dr-welcome-art-fallback" aria-hidden>
-            🌿🩺
+    <div className="ds-portal">
+      <div className="ds-welcome" data-closing={closing ? "true" : undefined} role="dialog" aria-modal="true" aria-labelledby="ds-welcome-title">
+        <div className="ds-welcome__card">
+          <div className="ds-welcome__art" aria-hidden={broken || undefined}>
+            {broken ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/ds/organs/glow/heart.webp" alt="" className="ds-welcome__organ" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={WELCOME_IMAGE} alt="A doctor examining a child in a calm clinic" onError={() => setBroken(true)} />
+            )}
           </div>
-        ) : (
-          <img
-            className="dr-welcome-art"
-            src={WELCOME_IMAGE}
-            alt="Dr. Jungle examining a child in a calm jungle clinic"
-            onError={() => setBroken(true)}
-          />
-        )}
-        <div className="dr-welcome-body">
-          <div className="dr-welcome-kick">Welcome to</div>
-          <div className="dr-welcome-title">Dr. Jungle · Medical Hub</div>
-          <div className="dr-welcome-tag">
-            Be Healthy · Be Happy · <b>Nature Heals</b>
+          <div className="ds-welcome__body">
+            <span className="ds-welcome__mark" aria-hidden>
+              <BrandGlyph size={22} />
+            </span>
+            <div className="ds-welcome__kick">Welcome to</div>
+            <h1 id="ds-welcome-title" className="ds-welcome__title">
+              Agents Assemble
+            </h1>
+            <div className="ds-welcome__tag">Medical intelligence · for education</div>
+            <p className="ds-welcome__sub">
+              Calm, accurate medical intelligence — analyze reports against real reference ranges, screen disease pipelines,
+              and follow nature-first care.
+            </p>
+            <ul className="ds-welcome__points">
+              <li>
+                <Icon name="scan-line" size={15} /> Imaging, clinical and signal models with measured accuracy
+              </li>
+              <li>
+                <Icon name="file-search" size={15} /> Lab reports mapped organ by organ
+              </li>
+              <li>
+                <Icon name="shield-check" size={15} /> Educational support — never a diagnosis
+              </li>
+            </ul>
+            <div className="ds-welcome__actions">
+              <button ref={ctaRef} type="button" className="ds-btn ds-btn--primary ds-btn--lg" onClick={dismiss}>
+                <span className="ds-btn__label">
+                  Enter the workspace <Icon name="arrow-right" size={18} />
+                </span>
+              </button>
+              <button type="button" className="ds-btn ds-btn--ghost" onClick={dismiss}>
+                <span className="ds-btn__label">Skip</span>
+              </button>
+            </div>
           </div>
-          <p className="dr-welcome-sub">
-            Calm, accurate medical intelligence — analyze reports against real reference ranges,
-            screen 20 disease pipelines, and follow nature-first care.
-          </p>
-          <button type="button" className="dr-welcome-btn" onClick={dismiss}>
-            Enter the hub →
-          </button>
-          <button type="button" className="dr-welcome-skip" onClick={dismiss}>
-            Skip
-          </button>
         </div>
       </div>
     </div>

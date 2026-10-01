@@ -157,6 +157,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       />
 
       <TabPanel idBase="ds-tl" id="imaging" active={tab === "imaging"}>
+        <h2 className="ds-visually-hidden">Imaging tests</h2>
         <p className="ds-tl__lede">
           Click any image to expand it, then run it in its detector. The last image in each set is the healthy control.
         </p>
@@ -237,6 +238,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       </TabPanel>
 
       <TabPanel idBase="ds-tl" id="reports" active={tab === "reports"}>
+        <h2 className="ds-visually-hidden">Lab-report tests</h2>
         <div className="ds-tl__toolbar">
           <p className="ds-tl__lede" style={{ margin: 0 }}>
             Clinical diseases are tested with real-shaped lab reports. <strong>Analyze</strong> loads one straight into the

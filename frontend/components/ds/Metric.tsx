@@ -22,10 +22,15 @@ export function CountUp({
   const inView = useInView(ref);
   const v = useCountUp(value, { start: inView, decimals, durationMs });
   return (
-    <span ref={ref} className="ds-num" aria-label={`${prefix ?? ""}${value.toFixed(decimals)}${typeof suffix === "string" ? suffix : ""}`}>
+    <span ref={ref} className="ds-num">
       <span aria-hidden>
         {prefix}
         {v.toFixed(decimals)}
+        {suffix}
+      </span>
+      <span className="ds-visually-hidden">
+        {prefix}
+        {value.toFixed(decimals)}
         {suffix}
       </span>
     </span>

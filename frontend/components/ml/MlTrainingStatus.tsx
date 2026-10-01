@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { StatusBadge, type Status } from "../ds/Badge";
+import { MetricCard, ProgressRing } from "../ds/Metric";
+import { CodeBlock, CopyButton } from "../ds/CodeBlock";
+import { ErrorState, Skeleton, describeError } from "../ds/States";
+import { Icon, type IconName } from "../ds/icons";
+import { timeAgo } from "../ds/format";
 
 type ModelStatus = {
   id: string;
@@ -17,119 +25,196 @@ type StatusResponse = {
   checkedAt: string;
 };
 
-const BADGE_STYLES = {
-  ready: { bg: "rgba(34,197,94,.12)", border: "rgba(34,197,94,.3)", color: "var(--risk-low)", label: "Ready" },
-  missing: { bg: "rgba(239,68,68,.12)", border: "rgba(239,68,68,.3)", color: "var(--risk-high)", label: "Not trained" },
-  optional: { bg: "rgba(234,179,8,.12)", border: "rgba(234,179,8,.3)", color: "var(--risk-med)", label: "Optional" },
-};
+const CATS: Array<{ id: string; label: string; icon: IconName; blurb: string }> = [
+  { id: "clinical", label: "Clinical models", icon: "stethoscope", blurb: "Formula and logistic models, lexicons used by the report analyzer" },
+  { id: "signal", label: "Signal models", icon: "activity", blurb: "Acoustic and questionnaire scoring" },
+  { id: "imaging", label: "Imaging models", icon: "scan-line", blurb: "Datasets and classifiers for image uploads" },
+  { id: "corpus", label: "Corpus enrichment", icon: "library", blurb: "Optional — pre-aggregated report data" }
+];
 
-const CAT_ICONS: Record<string, string> = {
-  clinical: "🩺",
-  imaging: "🔬",
-  signal: "📡",
-  corpus: "📚",
-};
-
-function Badge({ state }: { state: "ready" | "missing" | "optional" }) {
-  const s = BADGE_STYLES[state];
-  return (
-    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".05em", padding: "2px 8px", borderRadius: 4, background: s.bg, border: `1px solid ${s.border}`, color: s.color }}>
-      {s.label}
-    </span>
-  );
+function isBuiltIn(m: ModelStatus) {
+  return m.path === "(built-in)" || /built-in/i.test(m.trainCmd);
 }
 
-function ModelCard({ m }: { m: ModelStatus }) {
-  const state: "ready" | "missing" | "optional" = m.trained ? "ready" : m.category === "corpus" ? "optional" : "missing";
+function stateOf(m: ModelStatus): Status {
+  if (isBuiltIn(m)) return "built-in";
+  if (m.trained) return "ready";
+  return m.category === "corpus" ? "optional" : "missing";
+}
+
+function ModelRow({ m }: { m: ModelStatus }) {
+  const st = stateOf(m);
+  const builtIn = st === "built-in";
   return (
-    <div style={{ background: "color-mix(in srgb, var(--txt) 3%, transparent)", border: "1px solid var(--bdr,var(--surface2))", borderRadius: 10, padding: "14px 16px", marginBottom: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
-        <span style={{ fontWeight: 700, fontSize: 13 }}>{m.label}</span>
-        <Badge state={state} />
-        <span style={{ fontSize: 10, color: "var(--txt3,#666)", marginLeft: "auto" }}>
-          {CAT_ICONS[m.category] ?? "🤖"} {m.category}
-        </span>
+    <li className={`ds-ml-model ds-ml-model--${st}`}>
+      <div className="ds-ml-model__head">
+        <div style={{ minWidth: 0 }}>
+          <div className="ds-ml-model__name">{m.label}</div>
+          {!builtIn ? (
+            <div className="ds-ml-model__path">
+              <Icon name="folder-open" size={13} />
+              <code>{m.path}</code>
+              <CopyButton text={m.path} label="Copy path" className="ds-ml-copy" />
+            </div>
+          ) : null}
+        </div>
+        <StatusBadge status={st} />
       </div>
-      <div style={{ fontSize: 10, color: "var(--txt3,#666)", fontFamily: "monospace", background: "rgba(0,0,0,.3)", borderRadius: 6, padding: "5px 10px", marginBottom: m.trained ? 0 : 8 }}>
-        {m.path}
-      </div>
-      {!m.trained && (
-        <>
-          <div style={{ fontSize: 11, color: "var(--txt2,#aaa)", marginBottom: 6 }}>{m.notes}</div>
-          <div style={{ fontSize: 10, fontFamily: "monospace", background: "rgba(96,165,250,.07)", border: "1px solid rgba(96,165,250,.2)", borderRadius: 6, padding: "5px 10px", color: "#60a5fa" }}>
-            $ {m.trainCmd}
+      <p className="ds-ml-model__notes">
+        {m.trained && !builtIn ? <Icon name="circle-check" size={14} /> : null}
+        {m.notes}
+      </p>
+      {!builtIn ? (
+        m.trained ? (
+          <div className="ds-ml-model__rebuild">
+            <span>Rebuild</span>
+            <code>{m.trainCmd}</code>
+            <CopyButton text={m.trainCmd} label="Copy" className="ds-ml-copy" />
           </div>
-        </>
-      )}
-      {m.trained && (
-        <div style={{ fontSize: 11, color: "var(--risk-low)", marginTop: 4 }}>✓ {m.notes}</div>
-      )}
-    </div>
+        ) : (
+          <CodeBlock lines={[m.trainCmd]} label={`Train ${m.label}`} />
+        )
+      ) : null}
+    </li>
   );
 }
 
 export function MlTrainingStatus() {
   const [data, setData] = useState<StatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<{ message: string; detail?: string } | null>(null);
 
-  useEffect(() => {
-    fetch("/api/ml/status")
-      .then((r) => r.json())
-      .then((d: StatusResponse) => { setData(d); setLoading(false); })
-      .catch(() => { setErr("Could not reach backend — is the server running?"); setLoading(false); });
+  const load = useCallback(async () => {
+    setLoading(true);
+    setErr(null);
+    try {
+      const r = await fetch("/api/ml/status", { cache: "no-store" });
+      if (!r.ok) throw new Error(`Status check failed (${r.status})`);
+      setData((await r.json()) as StatusResponse);
+    } catch (e) {
+      setErr(describeError(e));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const ready = data?.models.filter((m) => m.trained).length ?? 0;
-  const total = data?.models.length ?? 0;
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const models = data?.models ?? [];
+  const ready = models.filter((m) => m.trained).length;
+  const total = models.length;
+  const missing = models.filter((m) => stateOf(m) === "missing").length;
+  const optional = models.filter((m) => stateOf(m) === "optional").length;
+  const builtIn = models.filter((m) => stateOf(m) === "built-in").length;
+  const trainedFiles = models.filter((m) => stateOf(m) === "ready").length;
 
   return (
-    <div style={{ maxWidth: 720 }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 22, fontWeight: 700, color: "var(--txt,#eee)", marginBottom: 6 }}>
-          🤖 ML Training Status
-        </div>
-        <div style={{ fontSize: 13, color: "var(--txt3,#888)", lineHeight: 1.6 }}>
-          All models run locally — no paid API needed. Training uses your own data.
-          {data && (
-            <span style={{ marginLeft: 10, fontSize: 11, background: "rgba(34,197,94,.1)", border: "1px solid rgba(34,197,94,.3)", color: "var(--risk-low)", padding: "2px 8px", borderRadius: 4 }}>
-              {ready} / {total} models ready
-            </span>
-          )}
-        </div>
-      </div>
+    <div className="ds-ml">
+      <PageHeader
+        eyebrow="ML Sidecar"
+        title="Training status"
+        description="Every model file the API looks for, whether it’s trained, and the exact command to build it. All models run locally — no paid API needed. Training uses your own data."
+        aside={
+          <div className="ds-ml__head-aside">
+            {data ? (
+              <ProgressRing value={total ? ready / total : 0} size={64} stroke={6} label={`${ready} of ${total} models ready`}>
+                <span className="ds-num" style={{ fontSize: 14, fontWeight: 700 }}>
+                  {ready}/{total}
+                </span>
+              </ProgressRing>
+            ) : null}
+            <div>
+              <div className="ds-ml__head-k">{data ? `${ready} of ${total} ready` : loading ? "Checking model files…" : "Status unavailable"}</div>
+              <div className="ds-tiny">{data ? `Checked ${timeAgo(data.checkedAt)}` : "GET /api/ml/status"}</div>
+            </div>
+            <Button variant="secondary" size="sm" iconLeft="refresh-cw" onClick={() => void load()} loading={loading && data != null}>
+              Refresh
+            </Button>
+          </div>
+        }
+      />
 
-      {loading && (
-        <div style={{ color: "var(--txt3,#888)", fontSize: 13, padding: 20 }}>
-          <span style={{ display: "inline-block", width: 14, height: 14, border: "2px solid var(--acc,#60a5fa)", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite", marginRight: 8, verticalAlign: "middle" }} />
-          Checking model files…
+      {err && !data ? (
+        <ErrorState
+          title="Couldn’t check the model files"
+          description={`${err.message} Is the backend running?`}
+          detail={err.detail ?? "GET /api/ml/status"}
+          action={
+            <Button variant="primary" iconLeft="refresh-cw" onClick={() => void load()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : !data ? (
+        <div className="ds-ml__skeleton" aria-label="Checking model files">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} h={92} r={16} />
+          ))}
         </div>
-      )}
-      {err && <div style={{ color: "var(--risk-high)", fontSize: 13, padding: "12px 16px", background: "rgba(239,68,68,.08)", border: "1px solid rgba(239,68,68,.2)", borderRadius: 8 }}>{err}</div>}
-
-      {data && (
+      ) : (
         <>
-          {(["clinical", "signal", "imaging", "corpus"] as const).map((cat) => {
-            const cats = data.models.filter((m) => m.category === cat);
-            if (!cats.length) return null;
+          <div className="ds-ml__metrics">
+            <MetricCard value={trainedFiles} label="Trained" caption="Model files found on disk" icon="circle-check" />
+            <MetricCard value={missing} label="Not trained" caption={missing ? "Run the command shown on each card" : "Nothing missing"} icon="circle-x" tone="warning" />
+            <MetricCard value={optional} label="Optional" caption="Enrichment only — safe to skip" icon="layers" tone="ai" />
+            <MetricCard value={builtIn} label="Built-in" caption="Always available, no training" icon="cpu" />
+          </div>
+
+          {err ? (
+            <div className="ds-callout ds-callout--warning" style={{ marginBottom: 20 }}>
+              <Icon name="triangle-alert" size={17} />
+              <div>The last refresh failed ({err.message}). Showing the previous check.</div>
+            </div>
+          ) : null}
+
+          {CATS.map((cat) => {
+            const list = models.filter((m) => m.category === cat.id);
+            if (!list.length) return null;
+            const done = list.filter((m) => m.trained).length;
             return (
-              <div key={cat} style={{ marginBottom: 28 }}>
-                <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--txt3,#666)", marginBottom: 10 }}>
-                  {CAT_ICONS[cat]} {cat} models
+              <section key={cat.id} className="ds-ml__cat" aria-labelledby={`ml-cat-${cat.id}`}>
+                <div className="ds-ml__cat-head">
+                  <span className="ds-ml__cat-ico" aria-hidden>
+                    <Icon name={cat.icon} size={17} />
+                  </span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h2 id={`ml-cat-${cat.id}`} className="ds-ml__cat-t">
+                      {cat.label}
+                    </h2>
+                    <div className="ds-tiny">{cat.blurb}</div>
+                  </div>
+                  <span className="ds-ml__cat-n ds-num">
+                    {done}/{list.length} ready
+                  </span>
                 </div>
-                {cats.map((m) => <ModelCard key={m.id} m={m} />)}
-              </div>
+                <ul className="ds-ml__list ds-stagger">
+                  {list.map((m) => (
+                    <ModelRow key={m.id} m={m} />
+                  ))}
+                </ul>
+              </section>
             );
           })}
-          <div style={{ fontSize: 10, color: "var(--txt3,#666)", marginTop: 8 }}>
-            Last checked: {new Date(data.checkedAt).toLocaleTimeString()}
-            &nbsp;·&nbsp;
-            <button type="button" onClick={() => { setLoading(true); setData(null); fetch("/api/ml/status").then(r => r.json()).then(d => { setData(d); setLoading(false); }); }}
-              style={{ background: "none", border: "none", color: "var(--acc,#60a5fa)", cursor: "pointer", fontSize: 10, padding: 0 }}>
-              Refresh
-            </button>
-          </div>
+
+          {models.some((m) => !CATS.some((c) => c.id === m.category)) ? (
+            <section className="ds-ml__cat">
+              <div className="ds-ml__cat-head">
+                <span className="ds-ml__cat-ico" aria-hidden>
+                  <Icon name="boxes" size={17} />
+                </span>
+                <h2 className="ds-ml__cat-t">Other models</h2>
+              </div>
+              <ul className="ds-ml__list">
+                {models
+                  .filter((m) => !CATS.some((c) => c.id === m.category))
+                  .map((m) => (
+                    <ModelRow key={m.id} m={m} />
+                  ))}
+              </ul>
+            </section>
+          ) : null}
         </>
       )}
     </div>

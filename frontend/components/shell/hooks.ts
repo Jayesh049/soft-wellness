@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { fetchMe, getPlatformToken } from "../../lib/platform-client";
 import { fetchAnswerHistory, extractQaFromRow } from "../../lib/answer-history";
 import { loadHistory } from "../../lib/history";
@@ -59,7 +59,7 @@ async function probe(path: string, timeoutMs = 5000): Promise<{ ok: boolean; bod
   }
 }
 
-export function useSystemHealth(pollMs = 60_000): SystemHealth & { refresh: () => void } {
+export function useSystemHealth(pollMs = 60_000, enabled = true): SystemHealth & { refresh: () => void } {
   const [h, setH] = useState<SystemHealth>({ state: "checking", api: null, db: null, llmProvider: null, detail: "Checking services…", checkedAt: null });
 
   const run = useCallback(async () => {
@@ -75,6 +75,7 @@ export function useSystemHealth(pollMs = 60_000): SystemHealth & { refresh: () =
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     void run();
     const id = window.setInterval(() => void run(), pollMs);
     const onFocus = () => void run();
@@ -83,9 +84,26 @@ export function useSystemHealth(pollMs = 60_000): SystemHealth & { refresh: () =
       window.clearInterval(id);
       window.removeEventListener("focus", onFocus);
     };
-  }, [run, pollMs]);
+  }, [run, pollMs, enabled]);
 
   return { ...h, refresh: () => void run() };
+}
+
+/* ---- Shared shell state (one health poller for the whole app) ------------------------ */
+export type ShellShared = { health: SystemHealth & { refresh: () => void }; user: SessionUser };
+
+export const ShellContext = createContext<ShellShared | null>(null);
+
+/** Health from the app shell when available; polls on its own only outside the shell. */
+export function useSharedSystemHealth(): SystemHealth & { refresh: () => void } {
+  const shared = useContext(ShellContext);
+  const own = useSystemHealth(60_000, !shared);
+  return shared?.health ?? own;
+}
+
+/** Signed-in user from the app shell (null for guests or outside the shell). */
+export function useShellUser(): SessionUser {
+  return useContext(ShellContext)?.user ?? null;
 }
 
 /* ---- Recent activity: stored Q&A + detections on this device + last report ----------- */
@@ -142,7 +160,7 @@ export function useRecentActivity(
           title: question,
           meta: "Patient Chat",
           at: new Date(r.createdAt).getTime(),
-          href: "/history"
+          href: `/history?open=${encodeURIComponent(`qa-${r.id}`)}`
         });
       }
     } catch {

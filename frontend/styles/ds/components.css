@@ -2138,3 +2138,9 @@ html[data-theme="dark"] .ds-step[data-state="done"] .ds-step__marker {
     min-height: 280px;
   }
 }
+
+.ds-code pre:focus-visible {
+  outline: 2px solid #8fae95;
+  outline-offset: 4px;
+  border-radius: 4px;
+}

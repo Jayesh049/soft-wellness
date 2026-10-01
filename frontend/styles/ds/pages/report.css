@@ -1,1 +1,362 @@
-/* report page styles */
+/* ============================================================================
+   Report Analyzer — Lab Report Intelligence
+   ========================================================================== */
+
+.ds-ra__notice {
+  margin-bottom: 18px;
+}
+
+.ds-ra__resume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  animation: ds-rise-in var(--ds-dur-card) var(--ds-ease-out) backwards;
+}
+
+.ds-ra__resume-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--ds-sage);
+  color: var(--ds-primary-ink);
+}
+
+.ds-ra__resume-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ds-ra__resume-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ds-text);
+}
+
+.ds-ra__work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.ds-ra__upload,
+.ds-ra__pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  animation: ds-rise-in var(--ds-dur-section) var(--ds-ease-out) 100ms backwards;
+}
+
+.ds-ra__pipeline {
+  animation-delay: 180ms;
+}
+
+.ds-ra__upload > .ds-card__head,
+.ds-ra__pipeline > .ds-card__head {
+  margin-bottom: 0;
+}
+
+.ds-ra__upload .ds-upload:not(.ds-upload--compact) {
+  min-height: 250px;
+  background:
+    radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--ds-sage) 70%, transparent), transparent 70%),
+    var(--ds-surface);
+}
+
+.ds-ra__file {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: ds-scale-in var(--ds-dur-card) var(--ds-ease-out) backwards;
+}
+
+.ds-ra__ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-success-ink);
+  font-weight: 550;
+}
+
+.ds-ra__privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-sunken);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ds-text-2);
+}
+
+.ds-ra__privacy > .ds-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ds-primary-ink);
+}
+
+.ds-ra__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ds-ra__actions > .ds-btn {
+  flex: 1 1 200px;
+}
+
+/* Sample reports */
+.ds-ra__samples {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.ds-ra__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-text-3);
+}
+
+.ds-ra__sample-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ds-ra__sample {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--ds-dur-micro),
+    background-color var(--ds-dur-micro),
+    transform var(--ds-dur-micro) var(--ds-ease-out);
+}
+
+.ds-ra__sample:hover:not(:disabled) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface-hover);
+  transform: translateY(-1px);
+}
+
+.ds-ra__sample:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.ds-ra__sev {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning-ink);
+}
+
+.ds-ra__sev--success {
+  background: var(--ds-success-soft);
+  color: var(--ds-success-ink);
+}
+
+.ds-ra__sev--danger {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger-ink);
+}
+
+.ds-ra__sev--ai {
+  background: var(--ds-ai-soft);
+  color: var(--ds-ai-ink);
+}
+
+.ds-ra__sample-t {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-ra__sample-k {
+  font-size: 11.5px;
+  color: var(--ds-text-3);
+}
+
+.ds-ra__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ds-primary-ink);
+  text-decoration: none;
+}
+
+.ds-ra__all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Pipeline card */
+.ds-ra__pipeline .ds-steps--vertical {
+  padding: 4px 2px 0;
+}
+
+.ds-ra__pipeline .ds-steps--horizontal .ds-step__desc,
+.ds-ra__pipeline .ds-steps--horizontal .ds-step__meta {
+  display: none;
+}
+
+/* No-organ summary */
+.ds-ra__sum-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ds-ra__sum-v {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ds-text);
+}
+
+.ds-ra__hits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+
+.ds-ra__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 16px;
+  font-size: 13px;
+}
+
+/* Care plan opened from the hub */
+.ds-ra__hub {
+  margin-top: 36px;
+  scroll-margin-top: calc(var(--ds-topbar-h) + 16px);
+}
+
+.ds-ra__hub > .ds-callout {
+  margin-bottom: 24px;
+}
+
+/* Info cards */
+.ds-ra__info {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ds-ra__info-card {
+  scroll-margin-top: calc(var(--ds-topbar-h) + 16px);
+}
+
+.ds-ra__info-card:target {
+  border-color: color-mix(in srgb, var(--ds-ring) 55%, var(--ds-border));
+  box-shadow: var(--ds-shadow-focus);
+}
+
+.ds-ra__info-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  background: var(--ds-sage);
+  color: var(--ds-primary-ink);
+}
+
+.ds-ra__info-card h3 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  font-weight: 650;
+  color: var(--ds-text);
+}
+
+.ds-ra__info-card p,
+.ds-ra__info-card ol {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ds-text-2);
+}
+
+.ds-ra__info-card ol {
+  padding-left: 18px;
+}
+
+.ds-ra__info-card ol li + li {
+  margin-top: 4px;
+}
+
+.ds-ra__info-card .ds-callout {
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+
+.ds-ra__disclaimer {
+  margin: 22px 0 0;
+  font-size: 12px;
+  color: var(--ds-text-3);
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .ds-ra__work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-ra__info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ds-ra__sample-row,
+  .ds-ra__sum-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-ra__sum-grid > [style] {
+    grid-column: auto !important;
+  }
+}

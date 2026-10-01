@@ -49,8 +49,8 @@ html[data-theme="light"] {
 
   /* ---- Text -------------------------------------------------------------- */
   --ds-text: #1f2b24;
-  --ds-text-2: #66736a;           /* secondary (AA on bg + surface) */
-  --ds-text-3: #6e7970;           /* metadata (AA on surface) */
+  --ds-text-2: #55615a;           /* secondary (AA on every light surface incl. sage) */
+  --ds-text-3: #626e65;           /* metadata (AA ≥ 4.5 on bg, sunken and sage) */
   --ds-text-faint: #8b948d;       /* placeholders, decorative only */
   --ds-text-inverse: #f6f8f4;
 
@@ -125,7 +125,7 @@ html[data-theme="interactive"] {
 
   --ds-text: #f2f5f0;
   --ds-text-2: #9da79f;
-  --ds-text-3: #7e887f;
+  --ds-text-3: #859087;
   --ds-text-faint: #5f6961;
   --ds-text-inverse: #101412;
 

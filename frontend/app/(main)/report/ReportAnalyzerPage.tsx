@@ -1,8 +1,8 @@
 "use client";
 
-import { StunningReportAnalyzer } from "@/components/stunning/StunningReportAnalyzer";
+import { ReportAnalyzer } from "@/components/report-analyzer/ReportAnalyzer";
 
 /** Client boundary for /report — keeps Turbopack RSC manifest happy (see organs page). */
 export default function ReportAnalyzerPage() {
-  return <StunningReportAnalyzer />;
+  return <ReportAnalyzer />;
 }

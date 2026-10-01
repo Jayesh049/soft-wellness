@@ -831,6 +831,10 @@ html[data-theme="dark"] .ds-brand__mark {
     padding: 10px 0;
   }
 
+  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-profile > .ds-icon {
+    display: none;
+  }
+
   .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:hover::after,
   .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:focus-visible::after {
     opacity: 1;
@@ -972,4 +976,176 @@ html[data-theme="dark"] .ds-brand__mark {
   flex: 1 1 auto;
   font-size: var(--ds-text-sm);
   font-weight: 550;
+}
+
+/* ---- Welcome splash (once per session) ------------------------------------------ */
+.ds-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-modal);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(80% 70% at 20% 10%, color-mix(in srgb, var(--ds-sage) 90%, transparent), transparent 60%),
+    radial-gradient(70% 60% at 90% 90%, color-mix(in srgb, var(--ds-primary) 18%, transparent), transparent 65%),
+    color-mix(in srgb, var(--ds-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: ds-fade-in 420ms var(--ds-ease-out) both;
+}
+
+.ds-welcome[data-closing="true"] {
+  animation: ds-fade-in 360ms var(--ds-ease-in-out) reverse both;
+}
+
+.ds-welcome__card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  width: min(980px, 100%);
+  max-height: calc(100dvh - 48px);
+  border-radius: var(--ds-radius-2xl);
+  overflow: hidden;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  box-shadow: 0 40px 90px -40px rgba(15, 32, 21, 0.55);
+  animation: ds-scale-in 620ms var(--ds-ease-out) 80ms backwards;
+}
+
+.ds-welcome[data-closing="true"] .ds-welcome__card {
+  animation: ds-scale-in 320ms var(--ds-ease-in-out) reverse both;
+}
+
+.ds-welcome__art {
+  position: relative;
+  min-height: 420px;
+  background: radial-gradient(circle at 50% 45%, #1f3326 0%, #0f1912 65%, #0b120d 100%);
+  overflow: hidden;
+}
+
+.ds-welcome__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ds-blur-in 1200ms var(--ds-ease-out) 200ms backwards;
+}
+
+.ds-welcome__art .ds-welcome__organ {
+  object-fit: cover;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 45%, transparent 75%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 45%, transparent 75%);
+}
+
+.ds-welcome__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(28px, 4vw, 48px);
+  overflow-y: auto;
+}
+
+.ds-welcome__mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 22px;
+  border-radius: 14px;
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+  animation: ds-pop-in 520ms var(--ds-ease-spring) 300ms backwards;
+}
+
+.ds-welcome__kick {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-primary-ink);
+}
+
+.ds-welcome__title {
+  margin: 6px 0 0;
+  font-family: var(--ds-font-serif);
+  font-size: clamp(2.4rem, 1.6rem + 2.2vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: var(--ds-text);
+  animation: ds-rise-in-lg 700ms var(--ds-ease-out) 260ms backwards;
+}
+
+.ds-welcome__tag {
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ds-text-3);
+}
+
+.ds-welcome__sub {
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ds-text-2);
+}
+
+.ds-welcome__points {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-welcome__points li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--ds-text);
+  animation: ds-rise-in var(--ds-dur-card) var(--ds-ease-out) backwards;
+}
+
+.ds-welcome__points li:nth-child(1) {
+  animation-delay: 420ms;
+}
+
+.ds-welcome__points li:nth-child(2) {
+  animation-delay: 490ms;
+}
+
+.ds-welcome__points li:nth-child(3) {
+  animation-delay: 560ms;
+}
+
+.ds-welcome__points .ds-icon {
+  flex-shrink: 0;
+  color: var(--ds-primary-ink);
+}
+
+.ds-welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+@media (max-width: 760px) {
+  .ds-welcome {
+    padding: 12px;
+  }
+
+  .ds-welcome__card {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .ds-welcome__art {
+    min-height: 200px;
+  }
 }

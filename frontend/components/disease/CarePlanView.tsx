@@ -183,7 +183,7 @@ export function CarePlanView({ plan }: { plan: CarePlan }) {
               </div>
             </div>
             <div className="ds-row" style={{ justifyContent: "space-between" }}>
-              <span className="ds-eyebrow">Suggested medications</span>
+              <span className="ds-eyebrow">Generated medication list — not prescribed by this clinician</span>
               <Badge tone="danger" size="sm" icon="triangle-alert">
                 Illustrative only
               </Badge>

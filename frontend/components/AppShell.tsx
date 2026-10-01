@@ -9,7 +9,7 @@ import { Sidebar } from "./shell/Sidebar";
 import { AccountMenu, TopBar } from "./shell/TopBar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { crumbsFor } from "./shell/nav";
-import { useRecentActivity, useSessionUser, useSystemHealth } from "./shell/hooks";
+import { ShellContext, useRecentActivity, useSessionUser, useSystemHealth } from "./shell/hooks";
 import { ToastProvider } from "./ds/Toast";
 import { Modal } from "./ds/Overlay";
 import { Button } from "./ds/Button";
@@ -57,6 +57,11 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
   const categoryOf = useCallback((slug: string) => bySlug.get(slug)?.category, [bySlug]);
   const activity = useRecentActivity(categoryOf, 6);
   const crumbs = useMemo(() => crumbsFor(pathname, (s) => bySlug.get(s)?.name), [pathname, bySlug]);
+  const shared = useMemo(
+    () => ({ health, user }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [health.state, health.api, health.db, health.llmProvider, health.checkedAt, health.detail, user]
+  );
 
   // Close transient navigation whenever the route changes.
   useEffect(() => {
@@ -89,6 +94,7 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
   const closePalette = useCallback(() => setPaletteOpen(false), []);
 
   return (
+    <ShellContext.Provider value={shared}>
     <div className="ds-app">
       <a href="#ds-main" className="ds-skip-link">
         Skip to content
@@ -185,5 +191,6 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
         </p>
       </Modal>
     </div>
+    </ShellContext.Provider>
   );
 }

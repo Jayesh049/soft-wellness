@@ -56,17 +56,21 @@ export function CodeBlock({
   lines,
   prompt = "$",
   copy = true,
+  copyText: copyOverride,
   label
 }: {
   lines: string[];
   prompt?: string | null;
   copy?: boolean;
+  /** What the copy button puts on the clipboard (defaults to the non-comment lines). */
+  copyText?: string;
   label?: string;
 }) {
   const text = lines.join("\n");
   return (
     <div className="ds-code" role="group" aria-label={label ?? "Command"}>
-      <pre>
+      {/* Focusable so keyboard users can scroll long lines. */}
+      <pre tabIndex={0}>
         {lines.map((l, i) => (
           <div key={i}>
             {l.startsWith("#") ? (
@@ -80,7 +84,7 @@ export function CodeBlock({
           </div>
         ))}
       </pre>
-      {copy ? <CopyButton text={lines.filter((l) => !l.startsWith("#")).join("\n") || text} /> : null}
+      {copy ? <CopyButton text={copyOverride ?? (lines.filter((l) => !l.startsWith("#")).join("\n") || text)} /> : null}
     </div>
   );
 }

@@ -40,3 +40,14 @@ export function clearHistory() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(KEY);
 }
+
+/** Remove one detection (matched by its timestamp and disease slug) from this device. */
+export function removeHistoryItem(at: string, slug: string) {
+  if (typeof window === "undefined") return;
+  const list = loadHistory().filter((h) => !(h.at === at && h.slug === slug));
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
+}

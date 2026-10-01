@@ -1,5 +1,7 @@
-import { StunningPatientChat } from "../../../components/stunning/StunningPatientChat";
+import { PatientChat } from "../../../components/chat/PatientChat";
+
+export const metadata = { title: "Patient Chat" };
 
 export default function PatientChatPage() {
-  return <StunningPatientChat />;
+  return <PatientChat />;
 }
