@@ -387,6 +387,9 @@ html[data-theme="dark"] .ds-select {
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
   background: var(--ds-surface);
+  color: var(--ds-text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: border-color var(--ds-dur-micro), background-color var(--ds-dur-micro);
 }
@@ -398,6 +401,8 @@ html[data-theme="dark"] .ds-select {
 .ds-switch-row__label {
   font-size: var(--ds-text-sm);
   color: var(--ds-text);
+  text-align: left;
+  line-height: 1.4;
 }
 
 .ds-switch {
@@ -593,8 +598,8 @@ html[data-theme="dark"] .ds-switch-row[aria-checked="true"] .ds-switch::after {
   --bd-bg: rgba(255, 255, 255, 0.86);
   --bd-fg: #1f2b24;
   --bd-bd: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .ds-badge__dot {
@@ -898,8 +903,8 @@ html[data-theme="dark"] .ds-switch-row[aria-checked="true"] .ds-switch::after {
   inset: 0;
   z-index: var(--ds-z-overlay);
   background: var(--ds-overlay);
-  backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   animation: ds-fade-in var(--ds-dur-card) var(--ds-ease-out) both;
 }
 

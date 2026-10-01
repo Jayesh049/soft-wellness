@@ -306,3 +306,11 @@ html {
 body:has(.ds-app) {
   background: var(--ds-bg);
 }
+
+/* globals.css sets overflow-x: hidden on html and body, which turns <body> into a
+   scroll container that never scrolls — so the sticky sidebar and top bar would
+   scroll away. `clip` prevents horizontal overflow without creating a scroll container. */
+html:has(.ds-app),
+html:has(.ds-app) body {
+  overflow-x: clip;
+}

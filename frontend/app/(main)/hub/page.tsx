@@ -1,7 +1,14 @@
-import { StunningDiseaseHub } from "../../../components/stunning/StunningDiseaseHub";
+import { Suspense } from "react";
+import { DiseaseHub } from "../../../components/hub/DiseaseHub";
 import { getDiseaseSummaries } from "../../../lib/fetch-diseases";
+
+export const metadata = { title: "Disease Hub" };
 
 export default async function HomePage() {
   const diseases = await getDiseaseSummaries();
-  return <StunningDiseaseHub diseases={diseases} />;
+  return (
+    <Suspense>
+      <DiseaseHub diseases={diseases} />
+    </Suspense>
+  );
 }

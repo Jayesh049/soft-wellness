@@ -199,8 +199,8 @@ html[data-theme="dark"] .ds-hero--amber .ds-hero__bg {
   border-radius: var(--ds-radius-lg);
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-border) 75%, transparent);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: var(--ds-shadow-xs);
 }
 
@@ -510,8 +510,8 @@ html[data-theme="dark"] .ds-hero--story .ds-hero__bg {
   border-radius: 14px;
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-border) 70%, transparent);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: var(--ds-shadow-md);
   white-space: nowrap;
   animation: ds-rise-in 700ms var(--ds-ease-out) calc(1000ms + var(--ds-i) * 140ms) backwards;
@@ -714,8 +714,8 @@ html[data-theme="dark"] .ds-hv-botanical__sun {
   border-radius: 999px;
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-ai-line) 80%, transparent);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--ds-shadow-sm);
   color: var(--ds-text);
   font-size: 12px;
@@ -820,8 +820,8 @@ html[data-theme="dark"] .ds-hv-botanical__sun {
   border-radius: 999px;
   background: rgba(10, 14, 12, 0.66);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: #f2f5f0;
   font-size: 12px;
   font-weight: 600;
@@ -863,8 +863,8 @@ html[data-theme="dark"] .ds-hv-botanical__sun {
   border-radius: 24px;
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-border) 80%, transparent);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   box-shadow: var(--ds-shadow-lg);
   animation: ds-rise-in-lg 800ms var(--ds-ease-out) 200ms backwards;
 }
@@ -974,8 +974,8 @@ html[data-theme="dark"] .ds-hv-botanical__sun {
   border-radius: 24px;
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-border) 80%, transparent);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   box-shadow: var(--ds-shadow-lg);
   animation: ds-rise-in-lg 800ms var(--ds-ease-out) 200ms backwards;
 }
@@ -1199,8 +1199,8 @@ html[data-theme="dark"] .ds-hv-botanical__sun {
   border-radius: 24px;
   background: var(--ds-glass);
   border: 1px solid color-mix(in srgb, var(--ds-border) 80%, transparent);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   box-shadow: var(--ds-shadow-lg);
   animation: ds-rise-in-lg 800ms var(--ds-ease-out) 200ms backwards;
 }
@@ -1761,8 +1761,8 @@ html[data-theme="dark"] .ds-dash-module__art {
   border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 14px;
   color: #c9d6cc;
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .ds-dash-story__points b {

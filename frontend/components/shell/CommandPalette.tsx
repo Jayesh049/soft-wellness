@@ -7,6 +7,7 @@ import { CATEGORY_META, diseaseIcon, diseaseTitle } from "../../lib/ds/disease-v
 import { Icon, type IconName } from "../ds/icons";
 import { Portal, usePresence } from "../ds/Overlay";
 import { useModalA11y } from "../../lib/use-modal-a11y";
+import { useScrollLock } from "../ds/hooks";
 import { CARE_NAV, MAIN_NAV, ML_NAV } from "./nav";
 
 type Option = {
@@ -40,6 +41,7 @@ export function CommandPalette({
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   useModalA11y(open, onClose, boxRef);
+  useScrollLock(open);
 
   useEffect(() => {
     if (open) {

@@ -15,7 +15,7 @@ import { Modal } from "./ds/Overlay";
 import { Button } from "./ds/Button";
 import { StatusBadge } from "./ds/Badge";
 import { Icon } from "./ds/icons";
-import { useDismiss } from "./ds/hooks";
+import { useDismiss, useScrollLock } from "./ds/hooks";
 import { timeAgo } from "./ds/format";
 
 /**
@@ -66,6 +66,7 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
   }, [pathname]);
 
   useModalA11y(mobileOpen, () => setMobileOpen(false), sidebarWrapRef);
+  useScrollLock(mobileOpen);
   useDismiss(accountOpen, () => setAccountOpen(false), [accountRef]);
 
   // ⌘K / Ctrl+K and "/" open search (not while typing in a field).

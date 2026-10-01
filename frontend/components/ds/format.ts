@@ -13,9 +13,34 @@ export function pct(v: number | null | undefined, digits = 0): string {
 }
 
 /** "tumor_likely" → "Tumor likely", "low_risk" → "Low risk". */
+/** Acronyms that should keep their casing when a machine label is humanized. */
+const ACRONYMS: Record<string, string> = {
+  ml: "ML",
+  ai: "AI",
+  api: "API",
+  llm: "LLM",
+  hf: "HF",
+  vit: "ViT",
+  auc: "AUC",
+  roc: "ROC",
+  cv: "CV",
+  rf: "RF",
+  hog: "HOG",
+  cnn: "CNN",
+  mri: "MRI",
+  ct: "CT",
+  ecg: "ECG",
+  bmi: "BMI",
+  rag: "RAG",
+  pdf: "PDF"
+};
+
 export function humanize(label: string): string {
   const s = label.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : label;
+  if (!s) return label;
+  const words = s.split(" ").map((w) => ACRONYMS[w.toLowerCase()] ?? w);
+  const out = words.join(" ");
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 export function timeAgo(iso: string | number | Date, now = Date.now()): string {

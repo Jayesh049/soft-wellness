@@ -78,6 +78,11 @@ export function organArtUrl(organ: OrganArt): string {
   return `/ds/organs/glow/${organ}.webp`;
 }
 
+/** Luminous organ artwork for a disease, regardless of category. */
+export function diseaseOrganArt(slug: string): string {
+  return organArtUrl(VISUALS[slug]?.organ ?? "brain");
+}
+
 /** Card / header imagery: a real validation scan for imaging models, luminous organ art otherwise. */
 export function diseaseImage(
   d: Pick<DiseaseSummary, "slug" | "category">,

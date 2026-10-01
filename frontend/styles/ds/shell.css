@@ -437,13 +437,14 @@ html[data-theme="dark"] .ds-brand__mark {
   height: var(--ds-topbar-h);
   padding: 0 var(--ds-page-pad);
   background: color-mix(in srgb, var(--ds-bg) 84%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
   border-bottom: 1px solid transparent;
   transition: border-color var(--ds-dur-card), box-shadow var(--ds-dur-card);
 }
 
 .ds-topbar[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--ds-bg) 93%, transparent);
   border-bottom-color: var(--ds-border-subtle);
   box-shadow: 0 8px 24px -22px rgba(31, 43, 36, 0.5);
 }
@@ -700,6 +701,10 @@ html[data-theme="dark"] .ds-brand__mark {
   background: transparent;
   font-size: var(--ds-text-lg);
   color: var(--ds-text);
+}
+
+.ds-portal .ds-palette__input:focus-visible {
+  outline: none;
 }
 
 .ds-palette__input::placeholder {

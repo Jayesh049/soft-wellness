@@ -205,3 +205,33 @@ export function useDismiss(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 }
+
+/* ---- Scroll lock ---------------------------------------------------------------------------
+   The legacy modal hook only sets body overflow, which doesn't stop the viewport
+   from scrolling (html carries the overflow). This locks the document itself and
+   pads for the scrollbar it removes so nothing shifts. Ref-counted for nesting. */
+let scrollLocks = 0;
+let savedScroll: { overflow: string; padding: string } | null = null;
+
+export function useScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return;
+    const html = document.documentElement;
+    const body = document.body;
+    if (scrollLocks === 0) {
+      const gap = window.innerWidth - html.clientWidth;
+      savedScroll = { overflow: html.style.overflow, padding: body.style.paddingRight };
+      html.style.overflow = "hidden";
+      if (gap > 0) body.style.paddingRight = `${gap}px`;
+    }
+    scrollLocks += 1;
+    return () => {
+      scrollLocks = Math.max(0, scrollLocks - 1);
+      if (scrollLocks === 0 && savedScroll) {
+        html.style.overflow = savedScroll.overflow;
+        body.style.paddingRight = savedScroll.padding;
+        savedScroll = null;
+      }
+    };
+  }, [active]);
+}

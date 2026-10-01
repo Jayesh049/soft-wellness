@@ -1,37 +1,43 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "../../lib/use-modal-a11y";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./icons";
+import { useScrollLock } from "./hooks";
 
-/** Keeps an overlay mounted long enough to play its exit animation. */
+/**
+ * Keeps an overlay mounted long enough to play its exit animation.
+ * `mounted` is true in the very render where `open` flips to true, so dialog
+ * content exists before focus-management effects run.
+ */
 export function usePresence(open: boolean, exitMs = 200): { mounted: boolean; closing: boolean } {
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
+  if (open && !mounted) setMounted(true);
   useEffect(() => {
-    if (open) {
-      setMounted(true);
-      setClosing(false);
-      return;
-    }
-    if (!mounted) return;
+    if (open || !mounted) return;
     setClosing(true);
     const t = window.setTimeout(() => {
       setMounted(false);
       setClosing(false);
     }, exitMs);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, exitMs]);
-  return { mounted, closing };
+  }, [open, mounted, exitMs]);
+  return { mounted: mounted || open, closing: !open && closing };
 }
 
+const noopSubscribe = () => () => {};
+
+/** Client-only portal. Renders synchronously after hydration (no extra empty render). */
 export function Portal({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  if (!ready || typeof document === "undefined") return null;
+  const isClient = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+  if (!isClient || typeof document === "undefined") return null;
   return createPortal(<div className="ds-portal">{children}</div>, document.body);
 }
 
@@ -62,6 +68,7 @@ export function Drawer({
   const boxRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModalA11y(open, onClose, boxRef);
+  useScrollLock(open);
   if (!mounted) return null;
   return (
     <Portal>
@@ -122,6 +129,7 @@ export function Modal({
   const titleId = useId();
   const descId = useId();
   useModalA11y(open, onClose, boxRef);
+  useScrollLock(open);
   if (!mounted) return null;
   return (
     <Portal>
