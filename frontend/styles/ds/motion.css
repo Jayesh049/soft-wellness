@@ -1,0 +1,169 @@
+/* ============================================================================
+   Motion system — purposeful, quiet, interruptible.
+   Only opacity / transform / clip-path / filter / stroke are animated.
+   Everything collapses to an instant state under prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes ds-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ds-rise-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ds-rise-in-lg {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ds-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ds-pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ds-blur-in {
+  from { opacity: 0; filter: blur(8px); transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+
+@keyframes ds-line-up {
+  from { opacity: 0; transform: translate3d(0, 105%, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ds-slide-in-right {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: none; }
+}
+
+@keyframes ds-slide-in-left {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: none; }
+}
+
+@keyframes ds-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ds-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.72); opacity: 0.45; }
+}
+
+@keyframes ds-halo {
+  0% { transform: scale(0.8); opacity: 0.55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes ds-shimmer {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+@keyframes ds-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ds-check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ds-progress-indeterminate {
+  0% { transform: translate3d(-100%, 0, 0) scaleX(0.4); }
+  50% { transform: translate3d(30%, 0, 0) scaleX(0.6); }
+  100% { transform: translate3d(110%, 0, 0) scaleX(0.4); }
+}
+
+@keyframes ds-breathe {
+  0%, 100% { transform: scale(0.82); opacity: 0.85; }
+  45%, 55% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ds-scan-sweep {
+  from { transform: translate3d(0, -10%, 0); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  to { transform: translate3d(0, 1000%, 0); opacity: 0; }
+}
+
+/* ---- Page entrance (app/(main)/template.tsx) ------------------------------
+   fill-mode "backwards" so the transform is released after the entrance and
+   fixed-position descendants keep the viewport as their containing block. */
+.ds-page-enter {
+  animation: ds-rise-in var(--ds-dur-page) var(--ds-ease-out) backwards;
+}
+
+/* ---- Scroll reveal (components/ds/Reveal) --------------------------------- */
+[data-ds-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity var(--ds-dur-section) var(--ds-ease-out),
+    transform var(--ds-dur-section) var(--ds-ease-out);
+  transition-delay: calc(var(--ds-i, 0) * var(--ds-stagger));
+}
+
+[data-ds-reveal="fade"] {
+  transform: none;
+}
+
+[data-ds-reveal="scale"] {
+  transform: scale(0.97);
+}
+
+[data-ds-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Stagger children entering together (lists of cards) */
+.ds-stagger > * {
+  animation: ds-rise-in var(--ds-dur-card) var(--ds-ease-out) backwards;
+  animation-delay: calc(var(--ds-i, 0) * var(--ds-stagger));
+}
+
+/* Hero headline: each line rises out of a mask */
+.ds-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.ds-line-mask > span {
+  display: inline-block;
+  animation: ds-line-up var(--ds-dur-hero) var(--ds-ease-out) backwards;
+  animation-delay: calc(120ms + var(--ds-i, 0) * 90ms);
+}
+
+/* ---- Reduced motion -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .ds-app *,
+  .ds-app *::before,
+  .ds-app *::after,
+  .ds-portal *,
+  .ds-portal *::before,
+  .ds-portal *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-ds-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

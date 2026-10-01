@@ -20,6 +20,21 @@ import "../styles/aa-system.css";
 import "../styles/care.css";
 import "../styles/test-lab.css";
 import "../styles/tour.css";
+// Agents Assemble design system — loaded last so it owns the cascade.
+import "../styles/ds/tokens.css";
+import "../styles/ds/base.css";
+import "../styles/ds/motion.css";
+import "../styles/ds/components.css";
+import "../styles/ds/shell.css";
+import "../styles/ds/pages/dashboard.css";
+import "../styles/ds/pages/hub.css";
+import "../styles/ds/pages/disease.css";
+import "../styles/ds/pages/testlab.css";
+import "../styles/ds/pages/chat.css";
+import "../styles/ds/pages/report.css";
+import "../styles/ds/pages/history.css";
+import "../styles/ds/pages/about.css";
+import "../styles/ds/pages/ml.css";
 import type { ReactNode } from "react";
 import { Providers } from "../components/Providers";
 
@@ -27,23 +42,27 @@ import { Providers } from "../components/Providers";
 // production build never needs network access to fonts.gstatic.com. The
 // --font-* CSS variables are defined in globals.css.
 
-// Resolve the stored theme to the new two-mode model (dark default + light),
-// mapping any legacy palette id to the closest mode, before first paint.
-const themeInitScript = `(function(){try{var k=localStorage.getItem('aa-theme');var light={light:1,green:1,dawn:1,mist:1,canopy:1};k=light[k]?'light':'dark';document.documentElement.setAttribute('data-theme',k);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+// Resolve the stored theme before first paint. Light is the default; legacy
+// dark palette ids still map to dark so returning users keep their choice.
+const themeInitScript = `(function(){try{var k=localStorage.getItem('aa-theme');var dark={dark:1,lab:1,moonlit:1,interactive:1};document.documentElement.setAttribute('data-theme',dark[k]?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 
 export const metadata = {
-  title: "Agents Assemble — Doctor & Patient Platform",
-  description: "Sign in to the doctor/patient platform, consultations, and medical education tools."
+  title: {
+    default: "Agents Assemble — Medical Intelligence",
+    template: "%s · Agents Assemble"
+  },
+  description:
+    "Advanced technology with human care — AI disease detection, lab report intelligence, patient chat and the doctor & patient platform. Educational, synthetic data only."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
           rel="stylesheet"
         />
         <link

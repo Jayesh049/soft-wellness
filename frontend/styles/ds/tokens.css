@@ -1,0 +1,300 @@
+/* ============================================================================
+   Agents Assemble — Design tokens
+   "Advanced technology with human care."
+
+   Single source of truth for colour, type, space, radius, elevation, motion,
+   layering and breakpoints. Light is the primary expression; dark mirrors it
+   with the same roles so the two modes read as one product.
+
+   Every design-system class consumes --ds-* tokens only. Legacy stylesheets are
+   re-pointed to these roles inside the app shell (see the remap at the end).
+   ========================================================================== */
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---- Surfaces ---------------------------------------------------------- */
+  --ds-bg: #f7f7f3;               /* page canvas — warm paper */
+  --ds-bg-elevated: #fbfbf8;      /* sidebar / quiet bands */
+  --ds-surface: #ffffff;          /* cards */
+  --ds-surface-2: #fafaf7;        /* nested panels */
+  --ds-surface-sunken: #f1f3ee;   /* inputs, wells, code */
+  --ds-surface-hover: #f4f6f1;
+  --ds-sage: #e7efe8;             /* soft sage — selection, active nav */
+  --ds-sage-2: #dce8de;
+  --ds-overlay: rgba(23, 33, 27, 0.38);
+  --ds-glass: rgba(255, 255, 255, 0.72);
+
+  /* ---- Brand ------------------------------------------------------------- */
+  --ds-forest-900: #294936;       /* deep forest — primary */
+  --ds-forest-800: #31553f;
+  --ds-forest-700: #365a43;       /* forest */
+  --ds-forest-500: #6f8b78;       /* muted green */
+  --ds-forest-300: #c9d8c7;       /* accent */
+  --ds-forest-100: #e7efe8;
+
+  --ds-primary: var(--ds-forest-900);
+  --ds-primary-hover: var(--ds-forest-800);
+  --ds-primary-press: #22402f;
+  --ds-on-primary: #ffffff;
+  --ds-primary-soft: var(--ds-sage);
+  --ds-primary-ink: var(--ds-forest-700);   /* text-weight brand colour */
+
+  /* AI accent — used sparingly for model / inference moments */
+  --ds-ai: #5967c9;
+  --ds-ai-ink: #4a57b8;
+  --ds-ai-soft: #eef0ff;
+  --ds-ai-line: #d4d8fb;
+
+  /* ---- Text -------------------------------------------------------------- */
+  --ds-text: #1f2b24;
+  --ds-text-2: #66736a;           /* secondary (AA on bg + surface) */
+  --ds-text-3: #6e7970;           /* metadata (AA on surface) */
+  --ds-text-faint: #8b948d;       /* placeholders, decorative only */
+  --ds-text-inverse: #f6f8f4;
+
+  /* ---- Lines ------------------------------------------------------------- */
+  --ds-border: #dde3dd;
+  --ds-border-strong: #cbd4cc;
+  --ds-border-subtle: #e9ede8;
+  --ds-ring: #5967c9;
+
+  /* ---- Semantic ---------------------------------------------------------- */
+  --ds-success: #3e7d5a;
+  --ds-success-ink: #2f6b4a;
+  --ds-success-soft: #e5f0e8;
+  --ds-warning: #c59645;
+  --ds-warning-ink: #8a6420;
+  --ds-warning-soft: #f8efdd;
+  --ds-danger: #b85c5c;
+  --ds-danger-ink: #a04848;
+  --ds-danger-soft: #f7e6e4;
+  --ds-info: var(--ds-ai);
+  --ds-info-ink: var(--ds-ai-ink);
+  --ds-info-soft: var(--ds-ai-soft);
+
+  /* Media tiles (scans, luminous organ art) stay deep in both modes */
+  --ds-media-bg: #101412;
+  --ds-media-glow: #c9a24a;
+
+  /* ---- Elevation --------------------------------------------------------- */
+  --ds-shadow-xs: 0 1px 2px rgba(31, 43, 36, 0.05);
+  --ds-shadow-sm: 0 1px 2px rgba(31, 43, 36, 0.04), 0 2px 8px -3px rgba(31, 43, 36, 0.07);
+  --ds-shadow-md: 0 2px 4px rgba(31, 43, 36, 0.03), 0 14px 32px -16px rgba(31, 43, 36, 0.16);
+  --ds-shadow-lg: 0 4px 10px rgba(31, 43, 36, 0.04), 0 28px 64px -28px rgba(31, 43, 36, 0.26);
+  --ds-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ds-ring) 28%, transparent);
+  --ds-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html[data-theme="dark"],
+html[data-theme="lab"],
+html[data-theme="moonlit"],
+html[data-theme="interactive"] {
+  color-scheme: dark;
+
+  --ds-bg: #090b0a;
+  --ds-bg-elevated: #0d100e;
+  --ds-surface: #111512;
+  --ds-surface-2: #141915;
+  --ds-surface-sunken: #0c0f0d;
+  --ds-surface-hover: #171d19;
+  --ds-sage: #17221b;
+  --ds-sage-2: #1d2b22;
+  --ds-overlay: rgba(0, 0, 0, 0.56);
+  --ds-glass: rgba(17, 21, 18, 0.72);
+
+  --ds-forest-900: #8fae95;
+  --ds-forest-800: #9dbaa3;
+  --ds-forest-700: #a9c4ae;
+  --ds-forest-500: #6f8b78;
+  --ds-forest-300: #2d3d32;
+  --ds-forest-100: #17221b;
+
+  --ds-primary: #8fae95;
+  --ds-primary-hover: #a1bfa7;
+  --ds-primary-press: #7f9f86;
+  --ds-on-primary: #090b0a;
+  --ds-primary-soft: #17221b;
+  --ds-primary-ink: #a9c4ae;
+
+  --ds-ai: #858cff;
+  --ds-ai-ink: #a3a8ff;
+  --ds-ai-soft: #171a33;
+  --ds-ai-line: #2b2f57;
+
+  --ds-text: #f2f5f0;
+  --ds-text-2: #9da79f;
+  --ds-text-3: #7e887f;
+  --ds-text-faint: #5f6961;
+  --ds-text-inverse: #101412;
+
+  --ds-border: #273029;
+  --ds-border-strong: #344036;
+  --ds-border-subtle: #1c231e;
+  --ds-ring: #858cff;
+
+  --ds-success: #6fbf8e;
+  --ds-success-ink: #8fd3a8;
+  --ds-success-soft: #142a1d;
+  --ds-warning: #d8ae5f;
+  --ds-warning-ink: #e5c27f;
+  --ds-warning-soft: #2b2312;
+  --ds-danger: #df8a85;
+  --ds-danger-ink: #eba6a1;
+  --ds-danger-soft: #2e1817;
+
+  --ds-media-bg: #0b0e0c;
+
+  --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 8px -3px rgba(0, 0, 0, 0.5);
+  --ds-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.35), 0 14px 32px -16px rgba(0, 0, 0, 0.7);
+  --ds-shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.35), 0 28px 64px -28px rgba(0, 0, 0, 0.85);
+  --ds-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+:root {
+  /* ---- Typography -------------------------------------------------------- */
+  --ds-font-sans: "Inter", "Geist", "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ds-font-serif: "Cormorant Garamond", "Cormorant", "DM Serif Display", Georgia, "Times New Roman", serif;
+  --ds-font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ds-text-hero: clamp(2.75rem, 1.6rem + 3.4vw, 4.75rem);     /* 44 → 76 */
+  --ds-text-display: clamp(2.125rem, 1.7rem + 1.2vw, 2.75rem); /* 34 → 44 serif page titles */
+  --ds-text-h2: clamp(1.5rem, 1.25rem + 0.7vw, 1.875rem);      /* 24 → 30 */
+  --ds-text-h3: 1.25rem;     /* 20 */
+  --ds-text-h4: 1.0625rem;   /* 17 */
+  --ds-text-lg: 1rem;        /* 16 */
+  --ds-text-md: 0.9375rem;   /* 15 body */
+  --ds-text-sm: 0.875rem;    /* 14 */
+  --ds-text-xs: 0.8125rem;   /* 13 */
+  --ds-text-2xs: 0.75rem;    /* 12 */
+  --ds-text-3xs: 0.6875rem;  /* 11 eyebrow / overline */
+
+  --ds-leading-tight: 1.08;
+  --ds-leading-snug: 1.3;
+  --ds-leading-normal: 1.55;
+  --ds-leading-relaxed: 1.7;
+
+  --ds-tracking-tight: -0.022em;
+  --ds-tracking-snug: -0.012em;
+  --ds-tracking-wide: 0.08em;
+  --ds-tracking-caps: 0.14em;
+
+  /* ---- Space (4px grid) -------------------------------------------------- */
+  --ds-space-0: 0;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-7: 32px;
+  --ds-space-8: 40px;
+  --ds-space-9: 48px;
+  --ds-space-10: 64px;
+  --ds-space-11: 80px;
+  --ds-space-12: 96px;
+
+  --ds-page-max: 1380px;
+  --ds-page-pad: clamp(16px, 2.2vw, 40px);
+  --ds-sidebar-w: 264px;
+  --ds-rail-w: 76px;
+  --ds-topbar-h: 64px;
+
+  /* ---- Radius ------------------------------------------------------------ */
+  --ds-radius-xs: 6px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-xl: 20px;
+  --ds-radius-2xl: 28px;
+  --ds-radius-pill: 999px;
+
+  /* ---- Motion ------------------------------------------------------------ */
+  --ds-dur-instant: 90ms;
+  --ds-dur-micro: 180ms;      /* 150–220: hover, press, toggles */
+  --ds-dur-card: 300ms;       /* 250–350: cards, chips, popovers */
+  --ds-dur-page: 420ms;       /* 350–500: page entrance */
+  --ds-dur-section: 650ms;    /* 500–800: major sections */
+  --ds-dur-hero: 1100ms;      /* 800–1400: hero sequences */
+  --ds-stagger: 60ms;         /* 50–80: list / card stagger */
+
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ds-ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --ds-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+
+  /* ---- Layering ---------------------------------------------------------- */
+  --ds-z-base: 0;
+  --ds-z-raised: 10;
+  --ds-z-sticky: 30;
+  --ds-z-sidebar: 40;
+  --ds-z-dropdown: 60;
+  --ds-z-overlay: 80;
+  --ds-z-drawer: 90;
+  --ds-z-modal: 100;
+  --ds-z-toast: 120;
+  --ds-z-tooltip: 130;
+
+  /* ---- Breakpoints (reference — media queries use the literal values) ----
+     --ds-bp-sm: 640px   phones → large phones
+     --ds-bp-md: 900px   tablet: sidebar becomes a rail
+     --ds-bp-lg: 1200px  desktop: full sidebar
+     --ds-bp-xl: 1440px  wide
+  */
+}
+
+/* ============================================================================
+   Legacy token remap — components that still use the older token names
+   (care pages, organ wizard, yoga, journal widgets) adopt the new palette when
+   rendered inside the redesigned shell. Scoped so /platform and auth screens
+   are untouched in this pass.
+   ========================================================================== */
+.ds-app,
+.ds-portal {
+  --c1: var(--ds-bg);
+  --c2: var(--ds-surface);
+  --c3: var(--ds-surface);
+  --surface2: var(--ds-surface-sunken);
+  --gls: var(--ds-surface);
+  --bdr: var(--ds-border);
+  --bdr2: var(--ds-border-strong);
+  --ring: color-mix(in srgb, var(--ds-ring) 45%, transparent);
+  --txt: var(--ds-text);
+  --txt2: var(--ds-text-2);
+  --txt3: var(--ds-text-3);
+  --acc: var(--ds-primary-ink);
+  --acc2: var(--ds-primary-ink);
+  --acc3: var(--ds-forest-500);
+  --acc-soft: var(--ds-primary-soft);
+  --acc2-soft: var(--ds-primary-soft);
+  --on-acc: var(--ds-on-primary);
+  --gold: var(--ds-warning-ink);
+  --rose: var(--ds-danger-ink);
+  --lime: var(--ds-success);
+  --green: var(--ds-success);
+  --violet: var(--ds-ai-ink);
+  --risk-low: var(--ds-success);
+  --risk-med: var(--ds-warning);
+  --risk-high: var(--ds-danger);
+  --grad: linear-gradient(100deg, var(--ds-forest-900), var(--ds-forest-500));
+  --r: var(--ds-radius-md);
+  --r2: var(--ds-radius-sm);
+  --r3: var(--ds-radius-lg);
+  --shadow: var(--ds-shadow-md);
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --side-bg: var(--ds-bg-elevated);
+  --side-text: var(--ds-text-2);
+  --side-active-bg: var(--ds-sage);
+  --side-active: var(--ds-primary-ink);
+  --hero-bg: var(--ds-bg);
+  --void: var(--ds-bg);
+  --text: var(--ds-text);
+  --muted: var(--ds-text-2);
+  --border: var(--ds-border);
+  --accent: var(--ds-primary-ink);
+  --font-display: var(--ds-font-sans);
+  --font-body: var(--ds-font-sans);
+}

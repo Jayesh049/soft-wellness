@@ -1,94 +1,188 @@
 "use client";
 
-import { type ReactNode } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { metaForPath } from "../lib/page-meta";
-import { ThemeSwitcher } from "../lib/theme";
+import { useTheme } from "../lib/theme";
 import type { DiseaseSummary } from "../lib/types";
-import { SidebarDiseaseDropdowns } from "./SidebarDiseaseDropdowns";
+import { useModalA11y } from "../lib/use-modal-a11y";
+import { Sidebar } from "./shell/Sidebar";
+import { AccountMenu, TopBar } from "./shell/TopBar";
+import { CommandPalette } from "./shell/CommandPalette";
+import { crumbsFor } from "./shell/nav";
+import { useRecentActivity, useSessionUser, useSystemHealth } from "./shell/hooks";
+import { ToastProvider } from "./ds/Toast";
+import { Modal } from "./ds/Overlay";
+import { Button } from "./ds/Button";
+import { StatusBadge } from "./ds/Badge";
+import { Icon } from "./ds/icons";
+import { useDismiss } from "./ds/hooks";
+import { timeAgo } from "./ds/format";
 
-const MAIN_NAV = [
-  { href: "/platform", label: "Doctors & Patients", icon: "ti-stethoscope", match: (p: string) => p.startsWith("/platform") },
-  { href: "/hub", label: "Disease Hub", icon: "ti-layout-grid", match: (p: string) => p === "/hub" || p.startsWith("/diseases/") },
-  { href: "/test-lab", label: "Test Lab", icon: "ti-flask", match: (p: string) => p.startsWith("/test-lab") },
-  { href: "/chat", label: "Patient Chat", icon: "ti-message-2", match: (p: string) => p.startsWith("/chat") },
-  { href: "/report", label: "Report Analyzer", icon: "ti-file-analytics", match: (p: string) => p.startsWith("/report") },
-  { href: "/history", label: "History", icon: "ti-history", match: (p: string) => p.startsWith("/history") },
-  { href: "/about", label: "About & Sources", icon: "ti-info-circle", match: (p: string) => p.startsWith("/about") }
-];
-
-export function AppShell({
-  diseases,
-  children
-}: {
-  diseases: DiseaseSummary[];
-  children: ReactNode;
-}) {
+/**
+ * Agents Assemble application shell: sidebar · top context bar · content.
+ * Same props as before (diseases come from the server layout), so every route
+ * keeps working; only the chrome and navigation are new.
+ */
+export function AppShell({ diseases, children }: { diseases: DiseaseSummary[]; children: ReactNode }) {
   const pathname = usePathname() ?? "/";
-  const meta = metaForPath(pathname);
 
-  /* Full-bleed My Health Journal — no Agents Assemble chrome */
+  /* Full-bleed My Health Journal keeps its own chrome. */
   if (pathname.startsWith("/report/results")) {
     return <>{children}</>;
   }
 
   return (
-    <div className="stunning-app">
-      <div className="stunning-shell">
-        <aside className="stunning-sb" aria-label="Section navigation">
-          <div className="sb-logo">
-            <Link className="brand" href="/platform">
-              <span className="brand-mark" aria-hidden>
-                <i className="ti ti-activity-heartbeat" />
-              </span>
-              <span className="brand-text">
-                <span className="brand-name">Agents Assemble</span>
-                <span className="brand-tag">Medical Intelligence</span>
-              </span>
-            </Link>
-          </div>
+    <ToastProvider>
+      <ShellFrame diseases={diseases} pathname={pathname}>
+        {children}
+      </ShellFrame>
+    </ToastProvider>
+  );
+}
 
-          <nav className="sb-nav">
-            <div className="nav-sec">
-              <div className="nav-sec-lbl">Navigation</div>
-              {MAIN_NAV.map((item) => {
-                const on = item.match(pathname);
-                return (
-                  <Link key={item.href} href={item.href} className={`ni${on ? " on" : ""}`}>
-                    <i className={`ti ${item.icon} ni-ic`} aria-hidden />
-                    <span className="ni-label">{item.label}</span>
-                    {item.href === "/hub" ? <span className="ni-badge">{diseases.length || "—"}</span> : null}
-                  </Link>
-                );
-              })}
-            </div>
+function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary[]; pathname: string; children: ReactNode }) {
+  const { isDark, toggleTheme } = useTheme();
+  const health = useSystemHealth();
+  const { user } = useSessionUser();
 
-            <SidebarDiseaseDropdowns diseases={diseases} />
-          </nav>
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const sidebarWrapRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
 
-          <div className="sb-foot">
-            <div className="status-row">
-              <span className="status-dot" />
-              <span className="status-txt">All systems operational</span>
-            </div>
-          </div>
-        </aside>
+  const bySlug = useMemo(() => new Map(diseases.map((d) => [d.slug, d])), [diseases]);
+  const categoryOf = useCallback((slug: string) => bySlug.get(slug)?.category, [bySlug]);
+  const activity = useRecentActivity(categoryOf, 6);
+  const crumbs = useMemo(() => crumbsFor(pathname, (s) => bySlug.get(s)?.name), [pathname, bySlug]);
 
-        <div className="stunning-mn">
-          <header className="stunning-tb">
-            <div className="tb-head">
-              <div className="tb-title">{meta.title}</div>
-              <div className="tb-sub">{meta.subtitle}</div>
-            </div>
-            <div className="tb-actions">
-              <ThemeSwitcher />
-            </div>
-          </header>
+  // Close transient navigation whenever the route changes.
+  useEffect(() => {
+    setMobileOpen(false);
+    setRailOpen(false);
+    setAccountOpen(false);
+  }, [pathname]);
 
-          <main className="stunning-content">{children}</main>
+  useModalA11y(mobileOpen, () => setMobileOpen(false), sidebarWrapRef);
+  useDismiss(accountOpen, () => setAccountOpen(false), [accountRef]);
+
+  // ⌘K / Ctrl+K and "/" open search (not while typing in a field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+
+  return (
+    <div className="ds-app">
+      <a href="#ds-main" className="ds-skip-link">
+        Skip to content
+      </a>
+      <div className="ds-shell" data-mobile-open={mobileOpen ? "true" : undefined} data-rail-open={railOpen ? "true" : undefined}>
+        <div ref={sidebarWrapRef} style={{ display: "contents" }}>
+          <Sidebar
+            diseases={diseases}
+            pathname={pathname}
+            health={health}
+            user={user}
+            railOpen={railOpen}
+            onToggleRail={() => setRailOpen((v) => !v)}
+            onOpenStatus={() => setStatusOpen(true)}
+            onOpenProfile={() => setAccountOpen((v) => !v)}
+          />
+        </div>
+        {mobileOpen ? <div className="ds-mobile-scrim" onClick={() => setMobileOpen(false)} aria-hidden /> : null}
+
+        <div className="ds-main-col">
+          <TopBar
+            crumbs={crumbs}
+            onOpenMenu={() => setMobileOpen(true)}
+            onOpenSearch={() => setPaletteOpen(true)}
+            onToggleTheme={toggleTheme}
+            isDark={isDark}
+            user={user}
+            activity={activity.items}
+            activityLoading={activity.loading}
+            onOpenActivity={activity.reload}
+          />
+          <main id="ds-main" className="ds-content" tabIndex={-1}>
+            {children}
+          </main>
         </div>
       </div>
+
+      {/* Account menu opened from the sidebar profile row */}
+      {accountOpen ? (
+        <div
+          ref={accountRef}
+          className="ds-anchor ds-anchor--up"
+          style={{ position: "fixed", left: 12, bottom: 70, zIndex: 60 }}
+        >
+          <AccountMenu user={user} onClose={() => setAccountOpen(false)} />
+        </div>
+      ) : null}
+
+      <CommandPalette open={paletteOpen} onClose={closePalette} diseases={diseases} onToggleTheme={toggleTheme} isDark={isDark} />
+
+      <Modal
+        open={statusOpen}
+        onClose={() => setStatusOpen(false)}
+        title="System status"
+        description="Live checks against the Agents Assemble API. Results refresh every minute."
+        icon="activity"
+        footer={
+          <>
+            <Button variant="ghost" href="/ml/setup" onClick={() => setStatusOpen(false)}>
+              Setup guide
+            </Button>
+            <Button variant="secondary" iconLeft="refresh-cw" onClick={health.refresh}>
+              Check again
+            </Button>
+          </>
+        }
+      >
+        <div className="ds-status-rows">
+          <div className="ds-status-row">
+            <Icon name="server" size={17} />
+            <span className="ds-status-row__label">API service</span>
+            <StatusBadge status={health.api == null ? "checking" : health.api ? "online" : "offline"} />
+          </div>
+          <div className="ds-status-row">
+            <Icon name="database" size={17} />
+            <span className="ds-status-row__label">Postgres database</span>
+            <StatusBadge
+              status={health.db == null ? (health.api === false ? "offline" : "checking") : health.db ? "online" : "offline"}
+              label={health.db == null && health.api === false ? "Unknown" : undefined}
+            />
+          </div>
+          <div className="ds-status-row">
+            <Icon name="bot" size={17} />
+            <span className="ds-status-row__label">Chat language model</span>
+            {health.llmProvider ? (
+              <StatusBadge status="online" label={health.llmProvider[0]!.toUpperCase() + health.llmProvider.slice(1)} />
+            ) : (
+              <StatusBadge status={health.state === "checking" ? "checking" : "optional"} label={health.state === "checking" ? undefined : "Not configured"} />
+            )}
+          </div>
+        </div>
+        <p className="ds-tiny" style={{ marginTop: 12 }}>
+          {health.checkedAt ? `Last checked ${timeAgo(health.checkedAt)}.` : "Checking…"} {health.detail}
+        </p>
+      </Modal>
     </div>
   );
 }

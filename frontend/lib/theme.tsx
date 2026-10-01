@@ -29,13 +29,14 @@ export const THEMES: ThemeMeta[] = [
   { id: "light", label: "Light", dark: false, swatch: ACCENT, glyph: "ti-sun" }
 ];
 
-const DEFAULT_THEME: ThemeId = "dark";
+/** Light is the primary expression of the product; dark mirrors it. */
+const DEFAULT_THEME: ThemeId = "light";
 const STORAGE_KEY = "aa-theme";
 
 /** Map any stored value (incl. legacy palette ids) onto the two modes. */
 function normalizeThemeId(raw: string | null | undefined): ThemeId {
-  const light = new Set(["light", "green", "dawn", "mist", "canopy"]);
-  return raw && light.has(raw) ? "light" : "dark";
+  const dark = new Set(["dark", "lab", "moonlit", "interactive"]);
+  return raw && dark.has(raw) ? "dark" : "light";
 }
 
 export function themeMeta(id: ThemeId): ThemeMeta {
