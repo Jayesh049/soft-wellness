@@ -56,6 +56,9 @@ const NETWORK_ERROR =
 
 const QUICK_REPLIES = ["Yes, please", "Start with vitamin D", "Start with cholesterol", "Share tips"] as const;
 
+/** Composer grows with its text up to this height, then scrolls (matches max-height in chat.css). */
+const COMPOSER_MAX_PX = 168;
+
 function chipKey(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -120,12 +123,23 @@ export function PatientChat() {
     el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
   }, [messages, loading, reduced]);
 
-  // Auto-grow the composer.
+  // Auto-grow the composer. The textarea is border-box, so the borders are added
+  // back — otherwise the text overflows by a pixel or two and a scrollbar flashes.
+  // It only scrolls once it reaches the cap. Re-fits on resize (placeholder re-wraps).
   useEffect(() => {
     const ta = inputRef.current;
     if (!ta) return;
-    ta.style.height = "auto";
-    ta.style.height = `${Math.min(ta.scrollHeight, 168)}px`;
+    const fit = () => {
+      const cs = getComputedStyle(ta);
+      const borders = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+      ta.style.height = "auto";
+      const full = Math.ceil(ta.scrollHeight + borders);
+      ta.style.height = `${Math.min(full, COMPOSER_MAX_PX)}px`;
+      ta.style.overflowY = full > COMPOSER_MAX_PX ? "auto" : "hidden";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [input]);
 
   /** Sends one question. `appendUser` is false when retrying a failed turn. */

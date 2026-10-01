@@ -103,14 +103,14 @@ const PROVIDERS: Provider[] = [
     name: "OpenAI (optional)",
     icon: "brain-circuit",
     envKey: "OPENAI_API_KEY",
-    maskedExample: "sk_",
+    maskedExample: "sk-",
     freeUrl: "https://platform.openai.com/api-keys",
     freeTier: "Paid — skip if using Gemini + Groq",
     steps: [
       "Only needed if you want GPT-4o embeddings or chat.",
       "Gemini + Groq cover all features for free.",
       "If you want: platform.openai.com → API keys → Create.",
-      "Add to .env: OPENAI_API_KEY=sk_yourkey",
+      "Add to .env: OPENAI_API_KEY=sk-yourkey",
       "Set EMBEDDING_PROVIDER=openai to use for RAG."
     ],
     usedFor: "Alternative embeddings, GPT-4o chat (optional)",

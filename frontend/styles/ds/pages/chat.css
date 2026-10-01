@@ -418,6 +418,8 @@
   font-size: 14.5px;
   line-height: 1.45;
   resize: none;
+  /* Scrolls only once it reaches max-height (PatientChat toggles this). */
+  overflow-y: hidden;
   transition: border-color var(--ds-dur-micro), box-shadow var(--ds-dur-micro), background-color var(--ds-dur-micro);
 }
 
