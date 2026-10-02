@@ -17,6 +17,7 @@ import { StatusBadge } from "./ds/Badge";
 import { Icon } from "./ds/icons";
 import { useDismiss, useScrollLock } from "./ds/hooks";
 import { timeAgo } from "./ds/format";
+import { useGlowTracker } from "./ds/Ambient";
 
 /**
  * Agents Assemble application shell: sidebar · top context bar · content.
@@ -43,6 +44,7 @@ export function AppShell({ diseases, children }: { diseases: DiseaseSummary[]; c
 function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary[]; pathname: string; children: ReactNode }) {
   const { isDark, toggleTheme } = useTheme();
   const health = useSystemHealth();
+  useGlowTracker();
   const { user } = useSessionUser();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -117,6 +119,9 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
         <div className="ds-main-col">
           <TopBar
             crumbs={crumbs}
+            pathname={pathname}
+            health={health}
+            onOpenStatus={() => setStatusOpen(true)}
             onOpenMenu={() => setMobileOpen(true)}
             onOpenSearch={() => setPaletteOpen(true)}
             onToggleTheme={toggleTheme}

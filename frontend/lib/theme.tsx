@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode
 } from "react";
+import { flushSync } from "react-dom";
 
 export type ThemeId = "dark" | "light";
 
@@ -25,11 +26,11 @@ export type ThemeMeta = {
 const ACCENT = "#5e6ad2";
 
 export const THEMES: ThemeMeta[] = [
-  { id: "dark", label: "Dark", dark: true, swatch: ACCENT, glyph: "ti-moon" },
-  { id: "light", label: "Light", dark: false, swatch: ACCENT, glyph: "ti-sun" }
+  { id: "dark", label: "Night Garden", dark: true, swatch: ACCENT, glyph: "ti-moon" },
+  { id: "light", label: "Still Water", dark: false, swatch: ACCENT, glyph: "ti-sun" }
 ];
 
-/** Light is the primary expression of the product; dark mirrors it. */
+/** Still Water (light) is what a first-time visitor sees; Night Garden (dark) is one toggle away. */
 const DEFAULT_THEME: ThemeId = "light";
 const STORAGE_KEY = "aa-theme";
 
@@ -49,7 +50,8 @@ type ThemeContextValue = {
   themes: ThemeMeta[];
   isDark: boolean;
   setTheme: (t: ThemeId) => void;
-  toggleTheme: () => void;
+  /** Optional origin (viewport px) for the circular reveal between the two themes. */
+  toggleTheme: (origin?: { x: number; y: number }) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -86,12 +88,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyTheme(t);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: ThemeId = prev === "dark" ? "light" : "dark";
+  const toggleTheme = useCallback((origin?: { x: number; y: number }) => {
+    const root = document.documentElement;
+    const next: ThemeId = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    const commit = () => {
+      flushSync(() => setThemeState(next));
       applyTheme(next);
-      return next;
-    });
+    };
+    // The two themes have different layouts, so the switch is staged as one
+    // circular reveal from the toggle (View Transitions) instead of a jump.
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!doc.startViewTransition || reduce) {
+      commit();
+      return;
+    }
+    const x = typeof origin?.x === "number" ? origin.x : window.innerWidth - 72;
+    const y = typeof origin?.y === "number" ? origin.y : 32;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.style.setProperty("--ds-vt-x", `${x}px`);
+    root.style.setProperty("--ds-vt-y", `${y}px`);
+    root.style.setProperty("--ds-vt-r", `${Math.ceil(r)}px`);
+    root.setAttribute("data-theme-switch", next);
+    const vt = doc.startViewTransition(commit);
+    void vt.finished.finally(() => root.removeAttribute("data-theme-switch"));
   }, []);
 
   const value = useMemo<ThemeContextValue>(() => {
@@ -119,7 +141,7 @@ export function ThemeSwitcher() {
     <button
       type="button"
       className="theme-toggle"
-      onClick={toggleTheme}
+      onClick={() => toggleTheme()}
       title={`Switch to ${nextLabel} mode`}
       aria-label={`Switch to ${nextLabel} mode`}
     >

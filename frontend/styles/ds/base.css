@@ -14,7 +14,6 @@ html {
   line-height: var(--ds-leading-normal);
   color: var(--ds-text);
   letter-spacing: -0.006em;
-  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -98,29 +97,31 @@ html {
   background-clip: padding-box;
 }
 
-/* ---- Type styles ---------------------------------------------------------- */
+/* ---- Type styles ----------------------------------------------------------
+   Display faces are theme tokens: Figtree 600 in Still Water, Instrument Serif
+   in Night Garden. ".ds-serif" means "display face", whichever it is. */
 .ds-serif {
-  font-family: var(--ds-font-serif);
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-family: var(--ds-font-display);
+  font-weight: var(--ds-display-weight);
+  letter-spacing: var(--ds-heading-tracking);
 }
 
 .ds-hero-title {
-  font-family: var(--ds-font-serif);
+  font-family: var(--ds-font-display);
   font-size: var(--ds-text-hero);
-  font-weight: 500;
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  font-weight: var(--ds-display-weight);
+  line-height: var(--ds-display-leading);
+  letter-spacing: var(--ds-display-tracking);
   color: var(--ds-text);
   text-wrap: balance;
 }
 
 .ds-display {
-  font-family: var(--ds-font-serif);
+  font-family: var(--ds-font-display);
   font-size: var(--ds-text-display);
-  font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-weight: var(--ds-display-weight);
+  line-height: calc(var(--ds-display-leading) + 0.02);
+  letter-spacing: var(--ds-display-tracking);
   color: var(--ds-text);
   text-wrap: balance;
 }
@@ -133,9 +134,9 @@ html {
 }
 
 .ds-h2.ds-serif {
-  font-weight: 500;
-  font-size: calc(var(--ds-text-h2) * 1.12);
-  letter-spacing: -0.015em;
+  font-weight: var(--ds-display-weight);
+  font-size: calc(var(--ds-text-h2) * 1.12 * var(--ds-display-scale));
+  letter-spacing: var(--ds-heading-tracking);
 }
 
 .ds-h3 {
@@ -241,6 +242,15 @@ html {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+/* ---- Theme-specific markup --------------------------------------------------
+   Still Water and Night Garden have different layouts. Both are rendered and the
+   inactive one is hidden here, so the right layout paints first with no flash
+   (data-theme is set before first paint by the init script in app/layout.tsx). */
+html[data-theme="dark"] .ds-when-light,
+html:not([data-theme="dark"]) .ds-when-dark {
+  display: none !important;
 }
 
 /* ---- Layout helpers -------------------------------------------------------- */

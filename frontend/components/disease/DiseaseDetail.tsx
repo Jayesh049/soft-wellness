@@ -7,7 +7,7 @@ import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../lib/
 import { fetchCarePlan, predictDisease } from "../../lib/api";
 import { appendHistory } from "../../lib/history";
 import { trainingPill } from "../../lib/disease-training-pill";
-import { CATEGORY_META, diseaseIcon, diseaseOrganArt, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
+import { CATEGORY_META, diseaseIcon, diseaseOrgan, diseaseTitle, inputLabel, mistOrganUrl, modelKindLabel, organArtUrl, type OrganArt } from "../../lib/ds/disease-visuals";
 import { Icon, type IconName } from "../ds/icons";
 import { Badge } from "../ds/Badge";
 import { Button } from "../ds/Button";
@@ -425,7 +425,8 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
         </div>
 
         <DetailVisual
-          organSrc={diseaseOrganArt(disease.slug)}
+          organ={diseaseOrgan(disease.slug)}
+          icon={diseaseIcon(disease.slug, disease.category)}
           scan={scanForVisual}
           waitingForManifest={isImage && !loaded}
         />
@@ -728,7 +729,17 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
 
 /* ---- Pieces ------------------------------------------------------------------------------ */
 
-function DetailVisual({ organSrc, scan, waitingForManifest }: { organSrc: string; scan?: string; waitingForManifest: boolean }) {
+function DetailVisual({
+  organ,
+  icon,
+  scan,
+  waitingForManifest
+}: {
+  organ: OrganArt;
+  icon: IconName;
+  scan?: string;
+  waitingForManifest: boolean;
+}) {
   if (waitingForManifest) {
     return <div className="ds-detail__visual ds-detail__visual--loading ds-skeleton" aria-hidden />;
   }
@@ -754,8 +765,17 @@ function DetailVisual({ organSrc, scan, waitingForManifest }: { organSrc: string
         <circle cx="200" cy="200" r="186" />
         <circle cx="200" cy="200" r="150" strokeDasharray="2 7" />
       </svg>
+      {/* Night Garden: luminous art · Still Water: lake-blue line art (icon if none) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={organSrc} alt="" decoding="async" />
+      <img className="ds-when-dark" src={organArtUrl(organ)} alt="" decoding="async" loading="lazy" />
+      {mistOrganUrl(organ) ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="ds-detail__mist ds-when-light" src={mistOrganUrl(organ)!} alt="" decoding="async" loading="lazy" />
+      ) : (
+        <span className="ds-detail__mist-icon ds-when-light">
+          <Icon name={icon} size={72} strokeWidth={1.25} />
+        </span>
+      )}
     </figure>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GoldDust } from "./Ambient";
 
 /** Page-level header: eyebrow · serif title · description · meta/actions. */
 export function PageHeader({
@@ -20,6 +21,7 @@ export function PageHeader({
 }) {
   return (
     <header className="ds-page-header">
+      <GoldDust count={12} seed={11} className="ds-page-header__dust ds-when-dark" />
       <div className="ds-page-header__main">
         {media ? <div className="ds-page-header__media">{media}</div> : null}
         <div className="ds-page-header__text">

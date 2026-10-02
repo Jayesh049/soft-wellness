@@ -67,9 +67,9 @@
   gap: 8px;
   margin: 0 0 14px;
   font-family: var(--ds-font-serif);
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: calc(24px * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
+  letter-spacing: var(--ds-heading-tracking);
   color: var(--ds-text);
 }
 
@@ -305,8 +305,8 @@
 .ds-hist__q--serif {
   margin-bottom: 12px;
   font-family: var(--ds-font-serif);
-  font-size: 30px;
-  font-weight: 500;
+  font-size: calc(30px * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
   line-height: 1.1;
 }
 

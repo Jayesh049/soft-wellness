@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { DiseaseSummary } from "../../lib/types";
 import { trainingPill } from "../../lib/disease-training-pill";
-import { CATEGORY_META, diseaseIcon, diseaseImage, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
+import { CATEGORY_META, diseaseIcon, diseaseImage, diseaseOrgan, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
+import { OrganArt } from "../ds/OrganArt";
 import { Icon } from "../ds/icons";
 import { Badge } from "../ds/Badge";
 
@@ -30,10 +31,14 @@ export function DiseaseCard({
   const titleId = `dc-${d.slug}`;
 
   return (
-    <article className="ds-dcard" aria-labelledby={titleId} style={{ ["--ds-i" as string]: index }}>
+    <article className="ds-dcard" aria-labelledby={titleId} style={{ ["--ds-i" as string]: index }} data-glow="">
       <div className={`ds-dcard__media ds-media${img.kind === "organ" ? " ds-dcard__media--organ" : ""}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img.src} alt="" loading="lazy" decoding="async" width={480} height={300} />
+        {img.kind === "organ" ? (
+          <OrganArt organ={diseaseOrgan(d.slug)} icon={diseaseIcon(d.slug, d.category)} size={150} className="ds-dcard__organ" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img.src} alt="" loading="lazy" decoding="async" width={480} height={300} />
+        )}
         <div className="ds-dcard__over">
           <Badge tone="glass" size="sm" icon={CATEGORY_META[d.category].icon}>
             {CATEGORY_META[d.category].label}

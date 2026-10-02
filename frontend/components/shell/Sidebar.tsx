@@ -60,14 +60,21 @@ function NavGroup({
 
 function DiseaseLink({ d, path }: { d: DiseaseSummary; path: string }) {
   const href = `/diseases/${d.slug}`;
-  const acc = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
+  const raw = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
+  // Rule-based clinical/signal scoring is checked on synthetic cases; 100% there is
+  // formula agreement, not clinical accuracy — label it as rules instead.
+  const rules = raw === 100 && d.category !== "imaging";
+  const acc = rules ? null : raw;
   const pill = trainingPill(d);
-  const meta = acc != null ? `${acc}%` : pill.label;
+  const meta = rules ? "Rules" : acc != null ? `${acc}%` : pill.label;
   const metaTone = acc != null ? (acc >= 85 ? " ds-nav-sub__meta--good" : "") : pill.className === "tp-hf" ? " ds-nav-sub__meta--ai" : "";
   return (
     <Link href={href} className="ds-nav-sub" aria-current={path === href ? "page" : undefined} title={d.name}>
       <span className="ds-nav-sub__name">{diseaseTitle(d)}</span>
-      <span className={`ds-nav-sub__meta${metaTone}`} title={acc != null ? `${acc}% held-out test accuracy` : pill.label}>
+      <span
+        className={`ds-nav-sub__meta${metaTone}`}
+        title={rules ? "Rule-based scoring, checked on synthetic cases" : acc != null ? `${acc}% held-out test accuracy` : pill.label}
+      >
         {meta}
       </span>
     </Link>

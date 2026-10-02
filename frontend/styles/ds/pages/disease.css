@@ -855,10 +855,10 @@
 .ds-result__prediction {
   margin-top: 4px;
   font-family: var(--ds-font-serif);
-  font-size: clamp(1.9rem, 1.3rem + 1.4vw, 2.5rem);
-  font-weight: 500;
+  font-size: calc(clamp(1.9rem, 1.3rem + 1.4vw, 2.5rem) * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
   line-height: 1.08;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--ds-heading-tracking);
   color: var(--ds-text);
   text-wrap: balance;
   animation: ds-blur-in 700ms var(--ds-ease-out) 160ms backwards;
@@ -1271,7 +1271,7 @@
 .ds-careplan__aff blockquote {
   margin: 0;
   font-family: var(--ds-font-serif);
-  font-size: 19px;
+  font-size: calc(19px * var(--ds-display-scale));
   font-style: italic;
   line-height: 1.4;
   color: var(--ds-text);
@@ -1373,4 +1373,49 @@
   .ds-detail__report-go {
     margin-left: auto;
   }
+}
+
+/* ---- Detail visual per theme ------------------------------------------------------ */
+html[data-theme="dark"] .ds-detail__visual--organ {
+  background: radial-gradient(circle at 50% 44%, #1e2721 0%, #111815 62%, #0c110f 100%);
+}
+
+html:not([data-theme="dark"]) .ds-detail__visual {
+  box-shadow: 0 28px 60px -36px rgba(19, 36, 48, 0.45);
+}
+
+html:not([data-theme="dark"]) .ds-detail__visual--organ {
+  background: radial-gradient(circle at 50% 44%, #ffffff 0%, #eef6f9 55%, #e0edf3 100%);
+  border: 1px solid var(--ds-border);
+}
+
+html:not([data-theme="dark"]) .ds-detail__halo {
+  background: radial-gradient(circle, rgba(47, 102, 144, 0.16) 0%, rgba(47, 102, 144, 0.04) 50%, transparent 72%);
+}
+
+html:not([data-theme="dark"]) .ds-detail__rings {
+  stroke: rgba(47, 102, 144, 0.2);
+}
+
+.ds-detail__visual--organ img.ds-detail__mist {
+  width: 60%;
+  height: auto;
+  aspect-ratio: 1;
+  mix-blend-mode: normal;
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: drop-shadow(0 22px 34px rgba(19, 36, 48, 0.16));
+}
+
+.ds-detail__mist-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 54%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ds-tint-aqua);
+  color: var(--ds-tint-aqua-ink);
+  animation: ds-detail-float 9s ease-in-out infinite;
 }

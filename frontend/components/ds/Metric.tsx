@@ -57,7 +57,7 @@ export function MetricCard({
   style?: CSSProperties;
 }) {
   return (
-    <div className="ds-metric" style={style}>
+    <div className="ds-metric" style={style} data-glow="">
       <div className="ds-metric__top">
         <div className="ds-metric__value">
           {typeof value === "number" ? <CountUp value={value} decimals={decimals} /> : value}

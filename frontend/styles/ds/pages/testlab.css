@@ -479,10 +479,10 @@
 .ds-tl-lb__title {
   margin: 4px 0 0;
   font-family: var(--ds-font-serif);
-  font-size: 30px;
-  font-weight: 500;
+  font-size: calc(30px * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--ds-heading-tracking);
   color: var(--ds-text);
 }
 

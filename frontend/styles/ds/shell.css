@@ -61,9 +61,9 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: linear-gradient(150deg, #36604a, #1f3a2a);
-  color: #e7efe8;
-  box-shadow: 0 6px 14px -8px rgba(31, 58, 42, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: linear-gradient(150deg, #3d7fae, #22506f);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -10px rgba(34, 80, 111, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
   transition: transform var(--ds-dur-card) var(--ds-ease-spring);
 }
@@ -73,8 +73,9 @@
 }
 
 html[data-theme="dark"] .ds-brand__mark {
-  background: linear-gradient(150deg, #2f4a38, #18291e);
-  color: #a9c4ae;
+  background: radial-gradient(circle at 32% 26%, #2c3428, #121815 72%);
+  color: #e2c27f;
+  box-shadow: 0 0 0 1px #2f3a35, 0 0 26px -8px rgba(216, 178, 106, 0.55);
 }
 
 .ds-brand__text {
@@ -785,38 +786,38 @@ html[data-theme="dark"] .ds-brand__mark {
   gap: 6px;
 }
 
-/* ---- Tablet: icon rail ------------------------------------------------------------- */
+/* ---- Tablet: icon rail (Night Garden only — Still Water uses the top pill bar) ------------------------------------------------------------- */
 @media (max-width: 1199px) and (min-width: 900px) {
-  .ds-shell {
+  html[data-theme="dark"] .ds-shell {
     grid-template-columns: var(--ds-rail-w) minmax(0, 1fr);
   }
 
-  .ds-sidebar {
+  html[data-theme="dark"] .ds-sidebar {
     width: var(--ds-rail-w);
     transition: width var(--ds-dur-card) var(--ds-ease-out), box-shadow var(--ds-dur-card);
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar :is(.ds-brand__text, .ds-nav-label, .ds-nav-item__label, .ds-nav-item__badge, .ds-nav-item__ext, .ds-nav-item__chev, .ds-nav-group__region, .ds-status__text, .ds-profile__text) {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar :is(.ds-brand__text, .ds-nav-label, .ds-nav-item__label, .ds-nav-item__badge, .ds-nav-item__ext, .ds-nav-item__chev, .ds-nav-group__region, .ds-status__text, .ds-profile__text) {
     display: none;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-brand {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-brand {
     justify-content: center;
     padding: 18px 0;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-item {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-item {
     justify-content: center;
     padding: 0;
     width: 48px;
     margin: 0 auto;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-item[aria-current="page"]::before {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-item[aria-current="page"]::before {
     left: -14px;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-label {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-nav-label {
     display: block;
     height: 10px;
     padding: 0;
@@ -825,33 +826,33 @@ html[data-theme="dark"] .ds-brand__mark {
     font-size: 0;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-status,
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-profile {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-status,
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-profile {
     justify-content: center;
     padding: 10px 0;
   }
 
-  .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-profile > .ds-icon {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) .ds-sidebar .ds-profile > .ds-icon {
     display: none;
   }
 
-  .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:hover::after,
-  .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:focus-visible::after {
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:hover::after,
+  html[data-theme="dark"] .ds-shell:not([data-rail-open="true"]) [data-ds-tip]:focus-visible::after {
     opacity: 1;
     transform: translate3d(0, -50%, 0);
   }
 
-  .ds-sidebar__rail-toggle {
+  html[data-theme="dark"] .ds-sidebar__rail-toggle {
     display: grid;
     margin: 0 auto 6px;
   }
 
-  .ds-shell[data-rail-open="true"] .ds-sidebar {
+  html[data-theme="dark"] .ds-shell[data-rail-open="true"] .ds-sidebar {
     width: var(--ds-sidebar-w);
     box-shadow: var(--ds-shadow-lg);
   }
 
-  .ds-shell[data-rail-open="true"] .ds-sidebar__rail-toggle {
+  html[data-theme="dark"] .ds-shell[data-rail-open="true"] .ds-sidebar__rail-toggle {
     margin: 0 12px 6px auto;
   }
 }
@@ -1070,10 +1071,10 @@ html[data-theme="dark"] .ds-brand__mark {
 .ds-welcome__title {
   margin: 6px 0 0;
   font-family: var(--ds-font-serif);
-  font-size: clamp(2.4rem, 1.6rem + 2.2vw, 3.4rem);
-  font-weight: 500;
+  font-size: calc(clamp(2.4rem, 1.6rem + 2.2vw, 3.4rem) * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
   line-height: 1.02;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--ds-heading-tracking);
   color: var(--ds-text);
   animation: ds-rise-in-lg 700ms var(--ds-ease-out) 260ms backwards;
 }
@@ -1147,5 +1148,345 @@ html[data-theme="dark"] .ds-brand__mark {
 
   .ds-welcome__art {
     min-height: 200px;
+  }
+}
+
+/* ============================================================================
+   Still Water shell (light) — no sidebar; a floating pill bar carries the
+   navigation. The sidebar markup is reused as the drawer below 1100px.
+   ========================================================================== */
+html:not([data-theme="dark"]) {
+  --ds-page-max: 1240px;
+  --ds-topbar-h: 78px;
+}
+
+html:not([data-theme="dark"]) .ds-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html:not([data-theme="dark"]) .ds-sidebar__rail-toggle {
+  display: none;
+}
+
+/* Ambient art (ripples) may spread past the content; keep it to the viewport. */
+html:not([data-theme="dark"]) .ds-main-col {
+  overflow-x: clip;
+}
+
+html:not([data-theme="dark"]) .ds-topbar {
+  gap: 20px;
+  padding-inline: max(var(--ds-page-pad), calc((100% - var(--ds-page-max)) / 2 + var(--ds-page-pad)));
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html:not([data-theme="dark"]) .ds-topbar[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--ds-bg) 80%, transparent);
+  -webkit-backdrop-filter: saturate(1.5) blur(18px);
+  backdrop-filter: saturate(1.5) blur(18px);
+  border-bottom-color: var(--ds-border-subtle);
+  box-shadow: 0 10px 30px -26px rgba(19, 36, 48, 0.55);
+}
+
+html:not([data-theme="dark"]) .ds-topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 0;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+html:not([data-theme="dark"]) .ds-topbar__brand .ds-brand__name {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+html:not([data-theme="dark"]) .ds-topbar__brand .ds-brand__mark {
+  border-radius: 12px;
+}
+
+html:not([data-theme="dark"]) .ds-topbar__actions {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  margin-left: 0;
+}
+
+html:not([data-theme="dark"]) .ds-topbar__divider {
+  display: none;
+}
+
+html:not([data-theme="dark"]) .ds-search-trigger {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+html:not([data-theme="dark"]) .ds-search-trigger__label,
+html:not([data-theme="dark"]) .ds-search-trigger__keys {
+  display: none;
+}
+
+@media (min-width: 1520px) {
+  html:not([data-theme="dark"]) .ds-search-trigger {
+    width: 172px;
+    padding: 0 8px 0 14px;
+    justify-content: flex-start;
+  }
+
+  html:not([data-theme="dark"]) .ds-search-trigger__label {
+    display: block;
+  }
+
+  html:not([data-theme="dark"]) .ds-search-trigger__keys {
+    display: inline-flex;
+  }
+}
+
+html:not([data-theme="dark"]) .ds-avatar-btn {
+  padding: 0;
+}
+
+html:not([data-theme="dark"]) .ds-avatar-btn__name {
+  display: none;
+}
+
+.ds-topbar__status .ds-live-dot {
+  width: 9px;
+  height: 9px;
+}
+
+/* ---- Pill navigation ------------------------------------------------------- */
+.ds-topnav-wrap {
+  display: flex;
+  justify-content: center;
+  flex: none;
+}
+
+.ds-topnav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: var(--ds-radius-pill);
+  background: color-mix(in srgb, var(--ds-surface) 92%, transparent);
+  border: 1px solid var(--ds-border);
+  box-shadow: 0 12px 32px -24px rgba(19, 36, 48, 0.5), var(--ds-shadow-inset);
+}
+
+.ds-topnav > .ds-anchor {
+  display: flex;
+}
+
+.ds-topnav__pill {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 240ms var(--ds-ease-out) 40ms;
+}
+
+.ds-topnav__pill:hover {
+  color: var(--ds-text);
+}
+
+.ds-topnav__pill[aria-current="page"],
+.ds-topnav__pill[data-active="true"] {
+  color: var(--ds-text-inverse);
+}
+
+.ds-topnav__pill:focus-visible {
+  outline-offset: -2px;
+}
+
+.ds-topnav__chev {
+  transition: transform var(--ds-dur-card) var(--ds-ease-out);
+}
+
+.ds-topnav__more[aria-expanded="true"] .ds-topnav__chev {
+  transform: rotate(180deg);
+}
+
+.ds-topnav__ink,
+.ds-topnav__hover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: var(--ds-radius-pill);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ds-topnav__ink {
+  width: var(--ink-w, 0);
+  height: var(--ink-h, 38px);
+  transform: translate3d(var(--ink-x, 0), var(--ink-y, 5px), 0);
+  background: var(--ds-text);
+  box-shadow: 0 8px 18px -10px rgba(19, 36, 48, 0.7);
+  transition:
+    transform 520ms var(--ds-ease-spring),
+    width 520ms var(--ds-ease-spring),
+    opacity var(--ds-dur-micro);
+}
+
+.ds-topnav__hover {
+  width: var(--hover-w, 0);
+  height: var(--hover-h, 38px);
+  transform: translate3d(var(--hover-x, 0), var(--hover-y, 5px), 0);
+  background: var(--ds-surface-sunken);
+  transition:
+    transform 320ms var(--ds-ease-out),
+    width 320ms var(--ds-ease-out),
+    opacity var(--ds-dur-micro);
+}
+
+.ds-topnav[data-ink="on"] .ds-topnav__ink,
+.ds-topnav[data-hover="on"] .ds-topnav__hover {
+  opacity: 1;
+}
+
+.ds-topnav:not([data-ready]) .ds-topnav__ink {
+  transition: none;
+}
+
+.ds-topnav__menu {
+  top: calc(100% + 14px);
+  left: 50%;
+  right: auto;
+  min-width: 248px;
+  translate: -50% 0;
+  transform-origin: top center;
+}
+
+.ds-topnav__menu .ds-menu-item[aria-current="page"] {
+  background: var(--ds-sage);
+  color: var(--ds-primary-ink);
+  font-weight: 600;
+}
+
+/* Wide screens: the sidebar is not shown in Still Water, and the bar is a
+   three-column grid so the pill navigation sits exactly on the page's centre line. */
+@media (min-width: 1100px) {
+  html:not([data-theme="dark"]) .ds-sidebar {
+    display: none;
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar__menu {
+    display: none;
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar__brand {
+    justify-self: start;
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar__actions {
+    justify-self: end;
+  }
+}
+
+/* Below 1100px the pill bar collapses into the drawer (the sidebar markup). */
+@media (max-width: 1099px) {
+  html:not([data-theme="dark"]) .ds-topnav-wrap {
+    display: none;
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar__menu {
+    display: inline-grid;
+  }
+
+  html:not([data-theme="dark"]) .ds-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: var(--ds-z-drawer);
+    width: min(86vw, 320px);
+    box-shadow: var(--ds-shadow-lg);
+    transform: translate3d(-104%, 0, 0);
+    visibility: hidden;
+    transition: transform var(--ds-dur-card) var(--ds-ease-out), visibility 0s linear var(--ds-dur-card);
+  }
+
+  html:not([data-theme="dark"]) .ds-shell[data-mobile-open="true"] .ds-sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--ds-dur-card) var(--ds-ease-out), visibility 0s;
+  }
+
+  html:not([data-theme="dark"]) .ds-mobile-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--ds-z-drawer) - 1);
+    background: var(--ds-overlay);
+    animation: ds-fade-in var(--ds-dur-card) var(--ds-ease-out) both;
+  }
+
+  html:not([data-theme="dark"]) .ds-topbar__brand {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 899px) {
+  html:not([data-theme="dark"]) .ds-topbar {
+    height: 66px;
+    padding-inline: 10px 12px;
+    gap: 6px;
+  }
+}
+
+/* ============================================================================
+   Night Garden shell (dark) — gold accents on the forest-night sidebar
+   ========================================================================== */
+html[data-theme="dark"] .ds-sidebar {
+  background: linear-gradient(180deg, #111815 0%, #0e1412 100%);
+  border-right-color: #1d2622;
+}
+
+html[data-theme="dark"] .ds-nav-item[aria-current="page"],
+html[data-theme="dark"] .ds-nav-item[data-active="true"] {
+  background: linear-gradient(90deg, rgba(216, 178, 106, 0.13), rgba(216, 178, 106, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(216, 178, 106, 0.16);
+}
+
+html[data-theme="dark"] .ds-nav-item[aria-current="page"]::before,
+html[data-theme="dark"] .ds-nav-item[data-active="true"]::before {
+  box-shadow: 0 0 12px 1px rgba(216, 178, 106, 0.65);
+}
+
+html[data-theme="dark"] .ds-nav-sub[aria-current="page"] {
+  background: rgba(216, 178, 106, 0.1);
+}
+
+html[data-theme="dark"] .ds-topbar[data-scrolled="true"] {
+  box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.9);
+}
+
+@media (max-width: 480px) {
+  /* The home shows live status; the bar keeps room for the essentials on phones. */
+  .ds-topbar__status {
+    display: none;
   }
 }

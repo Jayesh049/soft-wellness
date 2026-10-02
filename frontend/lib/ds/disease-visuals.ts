@@ -78,6 +78,18 @@ export function organArtUrl(organ: OrganArt): string {
   return `/ds/organs/glow/${organ}.webp`;
 }
 
+/** Still Water line art (lake blue on mist) — not every organ has one. */
+const MIST_ORGANS = new Set<OrganArt>(["brain", "lungs", "heart", "kidney", "liver", "eyes", "bone", "blood", "pancreas", "immune", "muscles"]);
+
+export function mistOrganUrl(organ: OrganArt): string | null {
+  return MIST_ORGANS.has(organ) ? `/ds/organs/mist/${organ}.webp` : null;
+}
+
+/** Which organ illustrates a disease (both themes use the same organ). */
+export function diseaseOrgan(slug: string): OrganArt {
+  return VISUALS[slug]?.organ ?? "brain";
+}
+
 /** Luminous organ artwork for a disease, regardless of category. */
 export function diseaseOrganArt(slug: string): string {
   return organArtUrl(VISUALS[slug]?.organ ?? "brain");

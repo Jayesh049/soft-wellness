@@ -793,8 +793,8 @@
 
 .ds-hc__name {
   font-family: var(--ds-font-serif);
-  font-size: 23px;
-  font-weight: 500;
+  font-size: calc(23px * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;

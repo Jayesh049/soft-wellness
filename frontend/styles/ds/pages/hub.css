@@ -317,3 +317,33 @@
 .ds-dcard:hover .ds-dcard__go .ds-icon {
   transform: translateX(4px);
 }
+
+/* Organ tiles (non-imaging models): mist in Still Water, forest night in Night Garden */
+.ds-dcard__media--organ {
+  display: grid;
+  place-items: center;
+}
+
+.ds-dcard__organ {
+  transition: transform 700ms var(--ds-ease-out);
+}
+
+.ds-dcard:hover .ds-dcard__organ {
+  transform: scale(1.06) translateY(-2px);
+}
+
+html:not([data-theme="dark"]) .ds-dcard__media--organ {
+  background: radial-gradient(circle at 50% 46%, #ffffff 0%, #eef6f9 52%, #e1eef4 100%);
+}
+
+html:not([data-theme="dark"]) .ds-dcard__media--organ::after {
+  background: linear-gradient(180deg, transparent 60%, rgba(19, 36, 48, 0.06));
+}
+
+html[data-theme="dark"] .ds-dcard__media--organ {
+  background: radial-gradient(circle at 50% 46%, #1d2620 0%, #111815 60%, #0c110f 100%);
+}
+
+html[data-theme="dark"] .ds-dcard:hover {
+  border-color: rgba(216, 178, 106, 0.28);
+}

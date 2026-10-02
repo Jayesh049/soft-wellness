@@ -8,8 +8,10 @@ import { BrandMark } from "../ds/BrandMark";
 import { useDismiss } from "../ds/hooks";
 import { initials, timeAgo } from "../ds/format";
 import { Skeleton } from "../ds/States";
+import { LiveDot } from "../ds/Badge";
 import type { Crumb } from "./nav";
-import type { ActivityItem, SessionUser } from "./hooks";
+import type { ActivityItem, SessionUser, SystemHealth } from "./hooks";
+import { TopNav } from "./TopNav";
 
 const ACTIVITY_SEEN_KEY = "ds-activity-seen";
 
@@ -79,6 +81,9 @@ export function AccountMenu({
 
 export function TopBar({
   crumbs,
+  pathname,
+  health,
+  onOpenStatus,
   onOpenMenu,
   onOpenSearch,
   onToggleTheme,
@@ -89,9 +94,13 @@ export function TopBar({
   onOpenActivity
 }: {
   crumbs: Crumb[];
+  pathname: string;
+  health: SystemHealth;
+  onOpenStatus: () => void;
   onOpenMenu: () => void;
   onOpenSearch: () => void;
-  onToggleTheme: () => void;
+  /** Receives the click point so the theme change can reveal from the button. */
+  onToggleTheme: (origin?: { x: number; y: number }) => void;
   isDark: boolean;
   user: SessionUser;
   activity: ActivityItem[];
@@ -121,6 +130,15 @@ export function TopBar({
   }, []);
 
   const unread = activity.some((a) => a.at > seenAt);
+  const statusTone = health.state === "online" ? "success" : health.state === "degraded" ? "warning" : health.state === "offline" ? "danger" : "idle";
+  const statusLabel =
+    health.state === "online"
+      ? "All systems operational"
+      : health.state === "degraded"
+        ? "Partially available"
+        : health.state === "offline"
+          ? "API offline"
+          : "Checking status…";
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
   function openActivity() {
@@ -143,14 +161,19 @@ export function TopBar({
       <button type="button" className="ds-icon-btn ds-topbar__menu" onClick={onOpenMenu} aria-label="Open navigation">
         <Icon name="menu" size={20} />
       </button>
-      <Link href="/dashboard" className="ds-topbar__brand" aria-label="Agents Assemble — Dashboard">
-        <BrandMark size={32} />
+      <Link href="/dashboard" className="ds-topbar__brand" aria-label="Agents Assemble — Home">
+        <BrandMark size={34} />
         <span className="ds-brand__text">
           <span className="ds-brand__name">Agents Assemble</span>
         </span>
       </Link>
 
-      <nav className="ds-crumbs" aria-label="Breadcrumb">
+      {/* Still Water: pill navigation in the bar. Night Garden: breadcrumbs (the sidebar navigates). */}
+      <div className="ds-topnav-wrap ds-when-light">
+        <TopNav pathname={pathname} />
+      </div>
+
+      <nav className="ds-crumbs ds-when-dark" aria-label="Breadcrumb">
         <Link href="/dashboard" aria-label="Dashboard">
           <Icon name="house" size={15} />
         </Link>
@@ -167,6 +190,16 @@ export function TopBar({
       </nav>
 
       <div className="ds-topbar__actions">
+        <button
+          type="button"
+          className="ds-icon-btn ds-topbar__status ds-when-light"
+          onClick={onOpenStatus}
+          aria-label={`${statusLabel}. ${health.detail}`}
+          title={statusLabel}
+        >
+          <LiveDot tone={statusTone} still={health.state === "checking"} />
+        </button>
+
         <button type="button" className="ds-search-trigger" onClick={onOpenSearch} aria-label="Search diseases, models and pages" aria-keyshortcuts="Control+K Meta+K /">
           <Icon name="search" size={17} />
           <span className="ds-search-trigger__label">Search diseases, pages…</span>
@@ -240,10 +273,13 @@ export function TopBar({
 
         <button
           type="button"
-          className="ds-icon-btn"
-          onClick={onToggleTheme}
-          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          title={isDark ? "Light mode" : "Dark mode"}
+          className="ds-icon-btn ds-theme-btn"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+          }}
+          aria-label={isDark ? "Switch to Still Water (light)" : "Switch to Night Garden (dark)"}
+          title={isDark ? "Still Water · light" : "Night Garden · dark"}
         >
           <Icon name={isDark ? "sun" : "moon"} size={19} />
         </button>

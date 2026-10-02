@@ -1215,9 +1215,9 @@ html[data-theme="dark"] .ds-switch-row[aria-checked="true"] .ds-switch::after {
 
 .ds-state__title {
   font-family: var(--ds-font-serif);
-  font-size: 1.65rem;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-size: calc(1.65rem * var(--ds-display-scale));
+  font-weight: var(--ds-display-weight);
+  letter-spacing: var(--ds-heading-tracking);
   line-height: 1.15;
   color: var(--ds-text);
 }
@@ -2143,4 +2143,208 @@ html[data-theme="dark"] .ds-step[data-state="done"] .ds-step__marker {
   outline: 2px solid #8fae95;
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+/* ---- Theme-aware organ art (components/ds/OrganArt) -------------------------------- */
+.ds-organ {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--organ, 72px);
+  height: var(--organ, 72px);
+  flex-shrink: 0;
+}
+
+.ds-organ > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ds-organ__glow {
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(circle, #000 50%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 50%, transparent 70%);
+}
+
+.ds-organ__mist {
+  filter: drop-shadow(0 12px 22px rgba(19, 36, 48, 0.12));
+}
+
+.ds-organ__fallback {
+  display: grid;
+  place-items: center;
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  background: var(--ds-tint-aqua);
+  color: var(--ds-tint-aqua-ink);
+}
+
+/* ---- Page header: Still Water centres it under a soft ripple; Night Garden sets a
+        serif title under a gold rule ----------------------------------------------- */
+html:not([data-theme="dark"]) .ds-page-header {
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 6px auto var(--ds-space-8);
+  text-align: center;
+}
+
+html:not([data-theme="dark"]) .ds-page-header::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: -1;
+  width: 760px;
+  height: 760px;
+  max-width: 120vw;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 118px, color-mix(in srgb, var(--ds-primary) 9%, transparent) 118px 119px);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  pointer-events: none;
+  animation: ds-header-ripple 14s ease-in-out infinite alternate;
+}
+
+@keyframes ds-header-ripple {
+  from { transform: translate(-50%, -50%) scale(0.96); }
+  to { transform: translate(-50%, -50%) scale(1.06); }
+}
+
+html:not([data-theme="dark"]) .ds-page-header__main {
+  flex-direction: column;
+  align-items: center;
+  max-width: 780px;
+}
+
+html:not([data-theme="dark"]) .ds-page-header__text {
+  align-items: center;
+  gap: 14px;
+}
+
+html:not([data-theme="dark"]) .ds-page-header .ds-eyebrow--brand {
+  padding: 7px 14px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  box-shadow: var(--ds-shadow-xs);
+  letter-spacing: 0.12em;
+}
+
+html:not([data-theme="dark"]) .ds-page-header__desc {
+  margin-inline: auto;
+  max-width: 60ch;
+  font-size: 16.5px;
+}
+
+html:not([data-theme="dark"]) .ds-page-header__aside {
+  justify-content: center;
+}
+
+html[data-theme="dark"] .ds-page-header {
+  position: relative;
+  padding-bottom: 30px;
+  margin-bottom: 34px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+html[data-theme="dark"] .ds-page-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 120px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ds-primary), transparent);
+  box-shadow: 0 0 12px rgba(216, 178, 106, 0.5);
+  transform-origin: left;
+  animation: ds-grow-x 1.1s var(--ds-ease-out) 200ms both;
+}
+
+html[data-theme="dark"] .ds-page-header .ds-eyebrow--brand {
+  gap: 12px;
+  letter-spacing: 0.18em;
+}
+
+html[data-theme="dark"] .ds-page-header .ds-eyebrow--brand::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+}
+
+
+/* ---- Theme character for shared components --------------------------------------- */
+/* Still Water: rounder, airier, pill-shaped actions */
+html:not([data-theme="dark"]) .ds-btn {
+  border-radius: var(--ds-radius-pill);
+}
+
+html:not([data-theme="dark"]) .ds-btn--primary {
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--ds-primary) 85%, transparent);
+}
+
+html:not([data-theme="dark"]) :is(.ds-card, .ds-metric) {
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(19, 36, 48, 0.03), 0 14px 32px -28px rgba(19, 36, 48, 0.4);
+}
+
+html:not([data-theme="dark"]) .ds-metric:hover {
+  box-shadow: 0 22px 44px -30px rgba(19, 36, 48, 0.45);
+}
+
+/* Night Garden: hairline surfaces, serif figures, a gold glow on primary actions */
+html[data-theme="dark"] .ds-btn--primary {
+  box-shadow: 0 0 0 0 rgba(216, 178, 106, 0), 0 12px 26px -16px rgba(216, 178, 106, 0.75);
+}
+
+html[data-theme="dark"] .ds-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 5px rgba(216, 178, 106, 0.12), 0 16px 32px -16px rgba(216, 178, 106, 0.85);
+}
+
+html[data-theme="dark"] :is(.ds-card, .ds-metric) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+html[data-theme="dark"] .ds-metric:hover,
+html[data-theme="dark"] .ds-tl-card:hover {
+  border-color: rgba(216, 178, 106, 0.26);
+}
+
+html[data-theme="dark"] .ds-metric__value {
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-size: calc(2.5rem * var(--ds-display-scale));
+  line-height: 1;
+}
+
+/* Theme toggle: the glyph turns as the theme changes */
+.ds-theme-btn .ds-icon {
+  transition: transform 600ms var(--ds-ease-spring);
+}
+
+.ds-theme-btn:hover .ds-icon {
+  transform: rotate(-24deg) scale(1.08);
+}
+
+html[data-theme-switch] .ds-theme-btn .ds-icon {
+  transform: rotate(-200deg) scale(0.8);
+}
+
+html[data-theme="dark"] .ds-page-header {
+  isolation: isolate;
+}
+
+.ds-page-header__dust {
+  z-index: -1;
+  inset: -24px -12px 0 -12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
 }

@@ -211,6 +211,18 @@ export function PatientChat() {
     [ask, history, loading]
   );
 
+  // Hand-off from the home page's question box: /chat?q=… asks that question once,
+  // then drops the parameter so a refresh does not ask it again.
+  const handedOff = useRef(false);
+  useEffect(() => {
+    if (handedOff.current) return;
+    handedOff.current = true;
+    const q = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (!q) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    void sendText(q.slice(0, 1000));
+  }, [sendText]);
+
   const retry = useCallback(
     (m: Msg) => {
       if (!m.retryOf || loading) return;

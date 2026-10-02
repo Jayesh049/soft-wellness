@@ -166,7 +166,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
             const set = samples[d.slug] ?? [];
             const acc = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
             return (
-              <article key={d.slug} className="ds-tl-card" style={{ ["--ds-i" as string]: Math.min(i, 10) }} aria-labelledby={`tl-${d.slug}`}>
+              <article key={d.slug} className="ds-tl-card" style={{ ["--ds-i" as string]: Math.min(i, 10) }} aria-labelledby={`tl-${d.slug}`} data-glow="">
                 <header className="ds-tl-card__head">
                   <span className="ds-tl-card__ico" aria-hidden>
                     <Icon name={diseaseIcon(d.slug, d.category)} size={17} />
