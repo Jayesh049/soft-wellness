@@ -158,7 +158,7 @@ ${stepList([
   "<b>E</b>mbeddings — Xenova Transformers (local), Gemini, or OpenAI for RAG vectors",
   "<b>F</b>rontend — Next.js 16 UI on port 3001: chat, diseases, report analyzer, ML dashboards, doctor platform",
   "<b>G</b>roq / Gemini LLM — optional synthesis for RAG answers and report interpretation",
-  "<b>H</b>ealer — dev self-healing CLI that learns fix patterns from errors",
+  "<b>H</b>ealth journal — entries, notes and reminders tied to a patient's reports",
   "<b>I</b>maging classifiers — 11 diseases via Python Flask sidecar (HOG + sklearn)",
   "<b>J</b>oint doctor–patient platform — auth, consultations, DigiLocker verification, ratings",
   "<b>K</b>nowledge corpora — 37 MBBS textbooks + 7 Vedic Ayurveda texts indexed for RAG",
@@ -229,7 +229,6 @@ ${table(
     [code("src/ayurveda/"), "Yoga/pranayama knowledge + RAG recommendations"],
     [code("src/medical/"), "37 MBBS textbook ingest + lab element RAG"],
     [code("src/care/"), "Care gaps, care plans, doctor RAG queries"],
-    [code("src/healer/"), "Self-healing dev CLI"],
     [code("frontend/"), "Next.js 16 web application"],
     [code("ml/flask_disease/"), "Optional Python disease ML API"],
     [code("ml/diseases/"), "Per-disease Python MVC packages"],
@@ -302,9 +301,7 @@ ${table(
     ["GET", code("/api/rag/catalog"), "Full RAG question catalog"],
     ["POST", code("/api/rag/ask-bank"), "Ask a bank question by slug"],
     ["POST", code("/api/rag/ask"), "Ask free-form Wikipedia RAG question"],
-    ["GET", code("/api/questions"), "List stored questions"],
-    ["GET", code("/api/answers"), "List stored answers"],
-    ["DELETE", code("/api/answers"), "Clear all answers (demo)"],
+    ["GET", code("/api/answers"), "List your saved answers (signed in)"],
     ["GET", code("/api/ayurveda/yoga?disease="), "Yoga recommendation for disease"],
     ["POST", code("/api/report/analyze"), "Analyze PDF/text/XLSX lab report"],
     ["GET", code("/api/report/corpus/aggregate"), "Report corpus aggregate metadata"],
@@ -388,21 +385,16 @@ ${table(
     ["/(main)/ml/setup", "ML setup guide dashboard"],
     ["/(main)/ml/training-status", "Training status for models/corpora"],
     ["/(main)/ml/api-tokens", "API token management for ML services"],
-    ["/medical-hub", "Medical knowledge hub"],
-    ["/flashcards", "Health flashcards from report analysis"],
-    ["/mcp-tester", "MCP tool testing UI"],
-    ["/agents", "Agent integration page"],
   ]
 )}
 <h3>Key UI components</h3>
 ${table(
   ["Component", "Purpose"],
   [
-    ["StunningReportAnalyzer", "Primary report upload and analysis UI"],
-    ["MedicalAnalysisPanel", "MBBS RAG lab element interpretations"],
-    ["YogaPanel + YogaPoseIllustration", "Disease-specific yoga with pose diagrams"],
-    ["HealthFlashcardsReport", "Flashcard generation from lab findings"],
-    ["ReportAnalyzerPanel / ResultPanels", "Structured analysis result display"],
+    ["ReportAnalyzer", "Primary report upload and analysis UI"],
+    ["DiseaseDetail", "Per-disease input form, prediction result and care plan"],
+    ["PatientChat", "Grounded patient chat with sources and health card"],
+    ["HistoryTimeline", "Saved answers and on-device detections"],
     ["OrganHealthWizard", "Step-by-step organ system health check"],
     ["MlSetupGuide / MlTrainingStatus", "ML pipeline setup and status"],
     ["PlatformApp", "Doctor/patient platform shell"],
@@ -531,7 +523,6 @@ ${table(
     ["GEMINI_API_KEY / GROQ_API_KEY", "LLM and embedding APIs"],
     ["DISEASE_ML_URL", "Flask imaging sidecar URL"],
     ["JWT_SECRET", "Platform auth signing (≥16 chars in production)"],
-    ["HEALER_*", "Self-healer configuration"],
   ]
 )}`;
 

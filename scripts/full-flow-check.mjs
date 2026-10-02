@@ -301,8 +301,8 @@ await stage("3 · Frontend boot + route smoke", async () => {
   let hardFail = false;
   let themeSeen = false;
   let reportSeen = false;
-  // Skin markers: the Willow chat and Soft Wellness platform must actually render.
-  let willowSeen = false;
+  // Skin markers: the chat page and Soft Wellness platform must actually render.
+  let chatSeen = false;
   let softSeen = false;
   for (const route of routes) {
     try {
@@ -312,13 +312,13 @@ await stage("3 · Frontend boot + route smoke", async () => {
       if (!okStatus) hardFail = true;
       if (html.includes("data-theme=")) themeSeen = true;
       if (html.includes("Report Analyzer")) reportSeen = true;
-      if (route === "/chat" && html.includes("willow-root")) willowSeen = true;
+      if (route === "/chat" && html.includes("ds-chat-page")) chatSeen = true;
       if (route === "/platform" && html.includes('data-wellness="soft"')) softSeen = true;
       const tags = [
         html.includes("data-theme=") ? "theme" : "",
         html.includes("Report Analyzer") ? "report" : "",
         html.includes("dr-welcome") ? "splash" : "",
-        html.includes("willow-root") ? "willow" : "",
+        html.includes("ds-chat-page") ? "chat" : "",
         html.includes('data-wellness="soft"') ? "soft-wellness" : ""
       ].filter(Boolean).join(",");
       console.log(`  ${okStatus ? "ok " : "ERR"} ${route.padEnd(14)} → ${r.status}${tags ? "  [" + tags + "]" : ""}`);
@@ -327,7 +327,7 @@ await stage("3 · Frontend boot + route smoke", async () => {
       console.log(`  ERR ${route.padEnd(14)} → ${e.message}`);
     }
   }
-  if (!willowSeen) { hardFail = true; console.log("  ERR /chat did not render the Willow health-card shell (willow-root)"); }
+  if (!chatSeen) { hardFail = true; console.log("  ERR /chat did not render the chat page (ds-chat-page)"); }
   // /platform sits behind RequireAuth, so an anonymous smoke only ever sees the
   // auth gate — the Soft Wellness skin is asserted from the bundle instead.
   if (!softSeen) console.log("  note: /platform is auth-gated (skin checked via bundle below)");

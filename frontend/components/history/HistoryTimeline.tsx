@@ -5,13 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import {
-  clearAllAnswerHistory,
   deleteAnswerHistoryItem,
   extractQaFromRow,
   fetchAnswerHistory,
   type AnswerHistoryRow
 } from "../../lib/answer-history";
 import { clearHistory, loadHistory, removeHistoryItem, type HistoryItem } from "../../lib/history";
+import { getPlatformToken } from "../../lib/platform-client";
 import { loadReportOrganSession, type ReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseIcon, diseaseTitle } from "../../lib/ds/disease-visuals";
 import { PageHeader } from "../ds/PageHeader";
@@ -63,9 +63,11 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
   const [dets, setDets] = useState<HistoryItem[]>([]);
   const [rep, setRep] = useState<ReportOrganSession | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  /** null until the browser has been asked; saved answers need a session. */
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | { type: "one"; entry: Entry } | { type: "chat-all" } | { type: "local-all" }>(null);
+  const [confirm, setConfirm] = useState<null | { type: "one"; entry: Entry } | { type: "local-all" }>(null);
   const [busy, setBusy] = useState(false);
   const deepLinked = useRef(false);
 
@@ -81,6 +83,7 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
   }, []);
 
   useEffect(() => {
+    setSignedIn(Boolean(getPlatformToken()));
     setDets(loadHistory());
     setRep(loadReportOrganSession());
     void loadRows(PAGE);
@@ -178,10 +181,6 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
         }
         if (openId === e.id) setOpenId(null);
         toast({ tone: "success", title: "Entry deleted" });
-      } else if (confirm.type === "chat-all") {
-        const n = await clearAllAnswerHistory();
-        setRows([]);
-        toast({ tone: "success", title: "Chat history cleared", description: `${n} saved answer${n === 1 ? "" : "s"} removed from the database.` });
       } else {
         clearHistory();
         setDets([]);
@@ -195,7 +194,6 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
     }
   }
 
-  const chatCount = rows?.length ?? 0;
   const loading = rows === null;
   const canShowMore = !rowsError && (rows?.length ?? 0) >= limit;
 
@@ -204,7 +202,7 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
       <PageHeader
         eyebrow="History"
         title="Your health timeline"
-        description="Answers from Patient Chat (saved to the database), detections you ran on this device and your latest lab report — in one timeline."
+        description="Answers from Patient Chat (saved to your account when you are signed in), detections you ran on this device and your latest lab report — in one timeline."
         aside={
           <>
             <Badge tone="outline" icon="database" size="lg">
@@ -216,6 +214,16 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
           </>
         }
       />
+
+      {signedIn === false ? (
+        <p className="ds-hist__signin" role="note">
+          <Icon name="lock" size={14} /> Chat answers are saved to your account.{" "}
+          <Link className="ds-link" href="/login?next=%2Fhistory">
+            Sign in
+          </Link>{" "}
+          to see them here. Detections on this device are shown either way.
+        </p>
+      ) : null}
 
       <div className="ds-hist__toolbar" role="search">
         <Segmented<Filter>
@@ -385,23 +393,16 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
         </div>
       )}
 
-      {!loading && (chatCount > 0 || dets.length > 0) ? (
+      {!loading && dets.length > 0 ? (
         <div className="ds-hist__danger">
           <div>
             <div className="ds-hist__danger-t">Manage history</div>
-            <p>Deleting removes saved answers from the database or detections from this browser. It can’t be undone.</p>
+            <p>Clearing removes the detections stored in this browser. It can’t be undone. Saved answers are deleted one at a time from their entry.</p>
           </div>
           <div className="ds-row ds-row--wrap" style={{ gap: 8 }}>
-            {chatCount > 0 ? (
-              <Button variant="danger" size="sm" iconLeft="trash-2" onClick={() => setConfirm({ type: "chat-all" })}>
-                Clear chat history
-              </Button>
-            ) : null}
-            {dets.length > 0 ? (
-              <Button variant="ghost" size="sm" iconLeft="trash-2" onClick={() => setConfirm({ type: "local-all" })}>
-                Clear detections on this device
-              </Button>
-            ) : null}
+            <Button variant="ghost" size="sm" iconLeft="trash-2" onClick={() => setConfirm({ type: "local-all" })}>
+              Clear detections on this device
+            </Button>
           </div>
         </div>
       ) : null}
@@ -451,23 +452,15 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
       <ConfirmDialog
         open={confirm != null}
         busy={busy}
-        title={
-          confirm?.type === "chat-all"
-            ? "Delete all saved answers?"
-            : confirm?.type === "local-all"
-              ? "Clear detections on this device?"
-              : "Delete this entry?"
-        }
+        title={confirm?.type === "local-all" ? "Clear detections on this device?" : "Delete this entry?"}
         description={
-          confirm?.type === "chat-all"
-            ? `This permanently deletes ${chatCount}${canShowMore ? "+" : ""} saved Q&A from the database. This cannot be undone.`
-            : confirm?.type === "local-all"
-              ? `Removes ${dets.length} detection${dets.length === 1 ? "" : "s"} stored in this browser. The models and your saved answers are not affected.`
-              : confirm?.type === "one" && confirm.entry.kind === "chat"
-                ? "This permanently deletes the question and answer from the database."
-                : "This removes the detection from this browser."
+          confirm?.type === "local-all"
+            ? `Removes ${dets.length} detection${dets.length === 1 ? "" : "s"} stored in this browser. The models and your saved answers are not affected.`
+            : confirm?.type === "one" && confirm.entry.kind === "chat"
+              ? "This permanently deletes the question and answer from the database."
+              : "This removes the detection from this browser."
         }
-        confirmLabel={confirm?.type === "chat-all" ? "Delete all" : confirm?.type === "local-all" ? "Clear detections" : "Delete"}
+        confirmLabel={confirm?.type === "local-all" ? "Clear detections" : "Delete"}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setConfirm(null)}
       />

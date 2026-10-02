@@ -20,7 +20,7 @@ type Provider = {
   steps: string[];
   usedFor: string;
   required: boolean;
-  /** llmProvider id reported by /api/healer/status, when this provider powers chat. */
+  /** llmProvider id reported by /api/health, when this provider powers chat. */
   llmId?: string;
 };
 
@@ -146,7 +146,7 @@ export function MlApiTokens() {
 
       <div className="ds-ml__tok-top">
         <div className="ds-card ds-card--pad ds-ml__live">
-          <div className="ds-eyebrow">Live from /api/healer/status</div>
+          <div className="ds-eyebrow">Live from /api/health</div>
           <div className="ds-ml__live-row">
             <span className="ds-ml__live-ico" aria-hidden>
               <Icon name="bot" size={18} />

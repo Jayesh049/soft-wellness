@@ -38,6 +38,7 @@ services:
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
       HF_API_TOKEN: "${HF_API_TOKEN:-}"
+      FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-0}"
     ports:
       - "3333:3333"
     depends_on:
@@ -49,6 +50,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
+      args:
+        # Same switch as the api service above; the UI flag is fixed at build time.
+        FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-0}"
     environment:
       # Server-side rewrite target inside the compose network.
       MCP_API_BASE_URL: http://api:3333

@@ -14,6 +14,7 @@ import {
 import { useMinLoader } from "../../lib/use-min-loader";
 import { useTrackedLoading } from "../../lib/loading-gate";
 import { PANEL_LOADER_MIN_MS } from "../../lib/min-loader";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 type Reminder = {
   id: string;
@@ -235,7 +236,7 @@ export function SoftReminders({
           </SoftIconBadge>
           <div>
             <h2>Reminders</h2>
-            <p>Gentle nudges from your visits, billing, and personal care.</p>
+            <p>{MARKETPLACE_ENABLED ? "Gentle nudges from your visits, billing, and personal care." : "Gentle nudges for your personal care."}</p>
           </div>
         </div>
         <button type="button" className="sw-btn-primary" onClick={() => setShowNew((v) => !v)}>

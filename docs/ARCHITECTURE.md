@@ -138,7 +138,7 @@ flowchart TD
 `/api/diseases`, `/api/diseases/:slug/predict`, `/api/report/analyze`, `/api/ayurveda/yoga`,
 `/api/nutrition/sources`, `/api/rag/ask`, `/api/rag/ask-bank`, `/api/qa/ask`, `/api/chat/patient`,
 `/api/manual/q2|q3|q4`, `/api/ml/status`, `/api/platform/*`, `/api/doctor/*`, `/api/digilocker/*`,
-`/api/healer/*`, `/api/discovery` (advertises `/mcp`).
+`/api/discovery` (advertises `/mcp`).
 
 ---
 
@@ -191,7 +191,7 @@ flowchart LR
 | **Ayurveda corpus** | Charaka Samhita, Sushruta, Ashtanga Hridaya, Nighantus → yoga/foods citations | `src/ayurveda/sources.ts` |
 | **Medical books corpus** | Education text for RAG | `data/medical-books/` |
 | **FHIR server (synthetic)** | Patient facts for SHARP‑on‑MCP care gaps | care‑gap tools |
-| **DigiLocker** | Indian‑gov OAuth document verification (+ simulated demo) | `src/api/digilocker.ts` |
+| **DigiLocker** | Indian‑gov OAuth document verification | `src/api/digilocker.ts` |
 | **Razorpay** | Consultation payments | platform API |
 | **Google OAuth** | Sign‑in | `@react-oauth/google`, `google-auth-library` |
 | **Socket.IO** | Realtime doctor↔patient chat + emojis | `socket.io`, `src/realtime/*` |

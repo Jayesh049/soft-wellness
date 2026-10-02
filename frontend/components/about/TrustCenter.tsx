@@ -89,7 +89,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
     {
       icon: "database",
       name: "Postgres / Neon",
-      desc: "Q&A history, RAG embeddings, and the healer fix-pattern cache all live in Postgres.",
+      desc: "Q&A history and RAG embeddings live in Postgres.",
       tag: "Postgres · Neon"
     },
     {
@@ -97,12 +97,6 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
       name: "LLM providers",
       desc: "Chat uses whichever free or paid key you set: Anthropic Claude, Gemini Flash, Groq/Llama 70B, or OpenAI.",
       tag: "Anthropic · Gemini · Groq"
-    },
-    {
-      icon: "wand-sparkles",
-      name: "Auto-healer",
-      desc: "Runtime errors from backend and frontend are parsed, sent to an LLM, patched, and cached in Postgres.",
-      tag: "LLM-powered"
     },
     {
       icon: "network",
@@ -292,7 +286,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                       <Link className="ds-link" href="/history">
                         History
                       </Link>{" "}
-                      → delete one or clear all
+                      → delete entries one at a time
                     </td>
                   </tr>
                   <tr>
@@ -431,7 +425,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 {
                   icon: "database" as IconName,
                   name: "DATABASE_URL — required (history + RAG)",
-                  desc: "Patient chat history, embeddings, healer cache. Without it the history page stays empty.",
+                  desc: "Patient chat history and embeddings. Without it the history page stays empty.",
                   env: "DATABASE_URL=postgresql://…?sslmode=require",
                   link: { href: "https://neon.tech", label: "neon.tech (free Postgres)" }
                 },
@@ -505,11 +499,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 </li>
               </ol>
               <p>
-                Standalone tester UI: start the backend (<code className="ds-inline-code">npm run dev</code>) then open{" "}
-                <a className="ds-link" href="http://127.0.0.1:3333/tester">
-                  http://127.0.0.1:3333/tester
-                </a>
-                . Full walkthrough in the{" "}
+                Full walkthrough in the{" "}
                 <Link className="ds-link" href="/ml/setup">
                   Setup guide
                 </Link>

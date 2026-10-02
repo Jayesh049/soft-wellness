@@ -12,20 +12,12 @@ test.describe("auth form", () => {
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
   });
 
-  test("patient role is default on signup", async ({ page }) => {
+  // Doctor accounts belong to the marketplace, which is parked by default.
+  test("signup offers no doctor role while the marketplace is parked", async ({ page }) => {
     await page.goto("/signup");
-    const patient = page.locator("button.auth-role-btn", { hasText: /^Patient$/i });
-    const doctor = page.locator("button.auth-role-btn", { hasText: /^Doctor$/i });
-    await expect(patient).toBeVisible();
-    await expect(doctor).toBeVisible();
-    await expect(patient).toHaveClass(/on/);
-  });
-
-  test("doctor role reveals specialty fields", async ({ page }) => {
-    await page.goto("/signup");
-    await page.locator("button.auth-role-btn", { hasText: /^Doctor$/i }).click();
-    await expect(page.locator("button.auth-role-btn", { hasText: /^Doctor$/i })).toHaveClass(/on/);
-    await expect(page.getByLabel(/specialty/i)).toBeVisible();
-    await expect(page.getByLabel(/registration no/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /create account/i })).toBeVisible();
+    await expect(page.locator("button.auth-role-btn")).toHaveCount(0);
+    await expect(page.getByLabel(/specialty/i)).toHaveCount(0);
+    await expect(page.getByLabel(/registration no/i)).toHaveCount(0);
   });
 });

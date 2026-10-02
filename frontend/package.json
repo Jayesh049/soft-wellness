@@ -7,7 +7,6 @@
     "dev:webpack": "next dev -p 3001 --webpack",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "next lint",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",

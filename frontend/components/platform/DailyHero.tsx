@@ -36,12 +36,15 @@ export function DailyHero({
   signalCount,
   hydrated,
   onIntent,
+  allowIntent,
 }: {
   userName: string;
   botanicalSrc: string;
   signalCount: number;
   hydrated: boolean;
   onIntent: (intent: DailyHeroIntent) => void;
+  /** Hide the secondary action when its destination is not available. Default: all allowed. */
+  allowIntent?: (intent: DailyHeroIntent) => boolean;
 }) {
   const [hero, setHero] = useState<DailyHeroConfig>(() => getDailyHero());
   const [leaving, setLeaving] = useState(false);
@@ -96,9 +99,11 @@ export function DailyHero({
             {hero.primaryLabel}
             <span aria-hidden> →</span>
           </button>
-          <button type="button" className="sw-dh-secondary" onClick={() => onIntent(hero.secondaryIntent)}>
-            {hero.secondaryLabel}
-          </button>
+          {!allowIntent || allowIntent(hero.secondaryIntent) ? (
+            <button type="button" className="sw-dh-secondary" onClick={() => onIntent(hero.secondaryIntent)}>
+              {hero.secondaryLabel}
+            </button>
+          ) : null}
         </div>
         <button type="button" className="sw-dh-signal" onClick={() => onIntent("reminders")}>
           <span className="sw-dh-signal-k">Today's signal</span>

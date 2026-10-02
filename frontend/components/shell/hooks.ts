@@ -63,8 +63,8 @@ export function useSystemHealth(pollMs = 60_000, enabled = true): SystemHealth &
   const [h, setH] = useState<SystemHealth>({ state: "checking", api: null, db: null, llmProvider: null, detail: "Checking services…", checkedAt: null });
 
   const run = useCallback(async () => {
-    const [api, ready, healer] = await Promise.all([probe("/api/health"), probe("/api/ready"), probe("/api/healer/status")]);
-    const llm = typeof healer.body.llmProvider === "string" && healer.body.llmProvider !== "none" ? (healer.body.llmProvider as string) : null;
+    const [api, ready] = await Promise.all([probe("/api/health"), probe("/api/ready")]);
+    const llm = typeof api.body.llmProvider === "string" && api.body.llmProvider !== "none" ? (api.body.llmProvider as string) : null;
     if (!api.ok) {
       setH({ state: "offline", api: false, db: null, llmProvider: null, detail: "API unreachable — start the backend on :3333", checkedAt: Date.now() });
     } else if (!ready.ok) {

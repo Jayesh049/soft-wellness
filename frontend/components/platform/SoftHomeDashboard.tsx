@@ -11,6 +11,7 @@ import { useTrackedLoading } from "../../lib/loading-gate";
 import { botanicalForToday } from "../../lib/daily-quotes";
 import { DailyHero } from "./DailyHero";
 import type { DailyHeroIntent } from "../../lib/daily-heroes";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 export type HomeNotif = {
   id: string;
@@ -108,7 +109,10 @@ export function SoftHomeDashboard({
     try {
       if (showSpinner) setLoading(true);
       const [consults, rem] = await Promise.all([
-        platformApi<{ consultations?: ApptRow[] }>("/consultations"),
+        // Visits belong to the marketplace; while it is parked there is nothing to ask for.
+        MARKETPLACE_ENABLED
+          ? platformApi<{ consultations?: ApptRow[] }>("/consultations")
+          : Promise.resolve({ consultations: [] as ApptRow[] }),
         platformApi<{ reminders?: Reminder[] }>("/reminders").catch(() => ({ reminders: [] as Reminder[] })),
       ]);
       setRows(consults.consultations || []);
@@ -178,9 +182,11 @@ export function SoftHomeDashboard({
           signalCount={signalCount}
           hydrated={hydrated}
           onIntent={(intent: DailyHeroIntent) => onNav(intent)}
+          allowIntent={(intent) => intent === "reminders" || MARKETPLACE_ENABLED}
         />
 
         <aside className="sw-garden-rail">
+          {MARKETPLACE_ENABLED ? (
           <article className="sw-garden-card" aria-busy={loading || undefined}>
             <header className="sw-garden-card-h">
               <IconCalendar size={16} />
@@ -230,6 +236,7 @@ export function SoftHomeDashboard({
               </>
             )}
           </article>
+          ) : null}
 
           <article className="sw-garden-card">
             <header className="sw-garden-card-h">
@@ -240,7 +247,11 @@ export function SoftHomeDashboard({
               </button>
             </header>
             {reminderPreview.length === 0 ? (
-              <p className="sw-garden-empty">No reminders right now — they appear from visits and billing.</p>
+              <p className="sw-garden-empty">
+                {MARKETPLACE_ENABLED
+                  ? "No reminders right now — they appear from visits and billing."
+                  : "No reminders right now."}
+              </p>
             ) : (
               <ul className="sw-garden-rems">
                 {reminderPreview.map((r) => {

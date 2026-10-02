@@ -20,6 +20,7 @@ import type { Server as HttpServer } from "node:http";
 import { Server as SocketIOServer, type Socket } from "socket.io";
 import { verifyPlatformToken } from "../api/platformAuth.js";
 import { prisma } from "../lib/prisma.js";
+import { isMarketplaceEnabled } from "../lib/featureFlags.js";
 
 type SocketData = { userId: string; role: string; name: string };
 type AuthedSocket = Socket & { data: SocketData };
@@ -73,6 +74,9 @@ export function attachConsultSocket(httpServer: HttpServer): SocketIOServer {
   io.on("connection", (socket) => {
     const s = socket as AuthedSocket;
     socket.join(`user:${s.data.userId}`);
+
+    // Marketplace parked: the socket only carries notification pushes.
+    if (!isMarketplaceEnabled()) return;
 
     socket.on("consult:join", async (consultationId: string, ack?: (ok: boolean) => void) => {
       if (!consultationId || !(await isParticipant(consultationId, s.data.userId))) {

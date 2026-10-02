@@ -1,6 +1,6 @@
 /*
  * Doctor & Patient Platform styles ? ported verbatim from the legacy
- * public/platform/index.html <style> block, scoped under `.platform-root`
+ * former static platform page's <style> block, scoped under `.platform-root`
  * so the generic class names (.card, .badge, .toast, .modal-box, ?) and the
  * theme variables never leak into the rest of the React app. The wrapper
  * carries its own data-theme attribute (driven by the shared theme context).
@@ -6303,33 +6303,6 @@
   box-sizing: border-box;
   padding: 36px 42% 36px 40px;
   max-width: none;
-}
-.platform-root[data-wellness="soft"] .sw-garden-quote {
-  margin: 0;
-  max-width: 12ch;
-  font-family: var(--sw-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(1.55rem, 2.8vw, 2.2rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: #2c4633;
-}
-.platform-root[data-wellness="soft"] .sw-garden-rule {
-  display: block;
-  width: 56px;
-  height: 1px;
-  margin: 22px 0 20px;
-  background: #3a4f3c;
-}
-.platform-root[data-wellness="soft"] .sw-garden-note {
-  margin: 0;
-  max-width: 32ch;
-  padding: 0;
-  border: 0;
-  color: #5a6b58;
-  font-size: 14.5px;
-  line-height: 1.55;
-  font-family: var(--sw-ui, "DM Sans", system-ui, sans-serif);
 }
 .platform-root[data-wellness="soft"] .sw-garden-art {
   display: none;

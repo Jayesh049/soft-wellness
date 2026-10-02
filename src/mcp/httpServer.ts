@@ -1,7 +1,5 @@
 import http from "node:http";
 import type { ServerResponse } from "node:http";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -61,75 +59,6 @@ export async function startHttpTransport(
         res.statusCode = 200;
         res.end(JSON.stringify({ ok: true, role: "mcp-only", time: new Date().toISOString() }));
         return;
-      }
-
-      if (
-        includeRestApi &&
-        req.method === "GET" &&
-        (url.pathname === "/tester" || url.pathname === "/tester/")
-      ) {
-        try {
-          const html = await readFile(
-            path.join(process.cwd(), "public", "mcp-tester.html"),
-            "utf8"
-          );
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(html);
-        } catch {
-          res.statusCode = 404;
-          res.end("mcp-tester.html not found");
-        }
-        return;
-      }
-
-      if (
-        includeRestApi &&
-        req.method === "GET" &&
-        (url.pathname === "/platform" ||
-          url.pathname === "/platform/" ||
-          url.pathname === "/platform/index.html")
-      ) {
-        try {
-          const html = await readFile(
-            path.join(process.cwd(), "public", "platform", "index.html"),
-            "utf8"
-          );
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(html);
-        } catch {
-          res.statusCode = 404;
-          res.end("platform UI not found — copy public/platform/");
-        }
-        return;
-      }
-
-      if (
-        includeRestApi &&
-        req.method === "GET" &&
-        url.pathname.startsWith("/platform/")
-      ) {
-        const rel = url.pathname.replace(/^\/platform\//, "");
-        if (rel && !rel.includes("..")) {
-          try {
-            const filePath = path.join(process.cwd(), "public", "platform", rel);
-            const ext = path.extname(rel).toLowerCase();
-            const mime =
-              ext === ".js"
-                ? "application/javascript"
-                : ext === ".css"
-                  ? "text/css"
-                  : "application/octet-stream";
-            const body = await readFile(filePath);
-            res.statusCode = 200;
-            res.setHeader("Content-Type", mime);
-            res.end(body);
-            return;
-          } catch {
-            /* fall through */
-          }
-        }
       }
 
       if (includeRestApi && (await handleApiRequest(req, res))) return;
@@ -231,7 +160,7 @@ export async function startHttpTransport(
   await new Promise<void>((resolve) => httpServer.listen(port, host, resolve));
   const mode = includeRestApi ? "MCP Streamable HTTP + REST API" : "MCP Streamable HTTP only";
   const paths = includeRestApi
-    ? `(mcp at ${mcpPath}, api at /api/*, tester at /tester)`
+    ? `(mcp at ${mcpPath}, api at /api/*)`
     : `(mcp at ${mcpPath}, GET /health for probes)`;
   process.stderr.write(`${mode} listening on http://${host}:${port} ${paths}\n`);
   if (includeRestApi) {

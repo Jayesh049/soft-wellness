@@ -36,12 +36,18 @@ jobs:
         run: npm run lint
       - name: Typecheck server
         run: npm run typecheck
+      # Pure rule tests (no database): the marketplace guard, database resolution,
+      # removed routes. npm run test:all runs the full set locally.
+      - name: Rule tests
+        run: |
+          npx tsx tests/test-feature-flags.ts
+          npx tsx tests/test-env-resolution.ts
+          npx tsx tests/test-removed-routes.ts
       - name: Install frontend deps
         run: npm ci
         working-directory: frontend
-      - name: Lint frontend
-        run: npm run lint
-        working-directory: frontend
+      # No "Lint frontend" step: Next 16 dropped `next lint` and the frontend has no
+      # ESLint setup yet. Typecheck is the static gate until one is added.
       - name: Typecheck frontend
         run: npx tsc -p tsconfig.json --noEmit
         working-directory: frontend
@@ -143,6 +149,8 @@ jobs:
         run: docker compose up -d --build postgres api
         env:
           JWT_SECRET: ci-only-secret-not-used-in-production
+          # The platform flow script exercises marketplace routes, which are parked by default.
+          FEATURE_MARKETPLACE: "1"
 
       - name: Wait for API health
         run: |
@@ -163,6 +171,8 @@ jobs:
         run: npm run test:e2e
         env:
           BASE_URL: http://127.0.0.1:3333
+          # The flow script skips when the marketplace is parked; here it must run.
+          REQUIRE_MARKETPLACE: "1"
 
       - name: Dump logs on failure
         if: failure()
@@ -190,6 +200,23 @@ jobs:
       - run: npm ci
       - name: Install Chromium + OS deps
         run: npx playwright install --with-deps chromium
+      # The UI specs sign in and check the parked marketplace, so they need the
+      # real API with its default (parked) configuration.
+      - name: Start Postgres + API (default flags)
+        run: docker compose up -d --build postgres api
+        working-directory: .
+        env:
+          JWT_SECRET: ci-only-secret-not-used-in-production
+      - name: Wait for API health
+        working-directory: .
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3333/api/health >/dev/null 2>&1; then
+              echo "API is up"; exit 0
+            fi
+            sleep 5
+          done
+          echo "API did not become healthy"; docker compose logs api; exit 1
       - name: Build frontend
         run: npm run build
         env:
@@ -199,6 +226,16 @@ jobs:
         env:
           CI: "true"
           MCP_API_BASE_URL: http://127.0.0.1:3333
+          # Signed-in specs must run here, never skip.
+          E2E_REQUIRE_BACKEND: "1"
+      - name: Dump API logs on failure
+        if: failure()
+        working-directory: .
+        run: docker compose logs --tail=200 api
+      - name: Tear down
+        if: always()
+        working-directory: .
+        run: docker compose down -v
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

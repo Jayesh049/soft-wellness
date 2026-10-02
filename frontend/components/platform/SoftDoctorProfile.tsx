@@ -8,6 +8,7 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import type { ProfileData, ProfileStats, PlatformUser } from "./platform-api";
 import { platformApi, authorInitials } from "./platform-api";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 import {
   IconIdCard,
   IconShield,
@@ -55,6 +56,11 @@ export function SoftDoctorProfile({
   const [credLoaded, setCredLoaded] = useState(false);
 
   const loadCreds = useCallback(async () => {
+    // Credential checks are a marketplace route; skip the call while it is parked.
+    if (!MARKETPLACE_ENABLED) {
+      setCredLoaded(true);
+      return;
+    }
     try {
       const d = await platformApi<{
         verifications?: Array<{ id: string; provider: string; status: string; createdAt: string; documentUri?: string | null }>;
@@ -139,16 +145,20 @@ export function SoftDoctorProfile({
                         {profile.specialty || "General Physician"}
                         {profile.hospital ? ` · ${profile.hospital}` : ""}
                       </p>
-                      <div className="sw-doctor-badges">
-                        <span className={`sw-pill${verified ? "" : " muted"}`}>
-                          {verified ? "✓ Degree verified" : "Degree pending"}
-                        </span>
-                        <span className="sw-pill muted">● Online</span>
-                      </div>
-                      <div className="sw-hero-stats">
-                        {stats.consultations ?? "—"} consultations · {profile.experience ?? "—"} yrs exp. ·{" "}
-                        {profile.fee != null ? `₹${profile.fee}` : "—"} fee
-                      </div>
+                      {MARKETPLACE_ENABLED ? (
+                        <>
+                          <div className="sw-doctor-badges">
+                            <span className={`sw-pill${verified ? "" : " muted"}`}>
+                              {verified ? "✓ Degree verified" : "Degree pending"}
+                            </span>
+                            <span className="sw-pill muted">● Online</span>
+                          </div>
+                          <div className="sw-hero-stats">
+                            {stats.consultations ?? "—"} consultations · {profile.experience ?? "—"} yrs exp. ·{" "}
+                            {profile.fee != null ? `₹${profile.fee}` : "—"} fee
+                          </div>
+                        </>
+                      ) : null}
                     </>
                   )}
                 </div>
@@ -256,6 +266,7 @@ export function SoftDoctorProfile({
             <SprigCorner src={cornerTrSrc} corner="tr" className="sw-book-sprig-tr" />
             <SprigCorner src={cornerTrSrc} corner="br" className="sw-book-sprig-br" />
 
+            {MARKETPLACE_ENABLED ? (
             <section className="sw-card">
               <div className="sw-card-hd">
                 <h3>
@@ -287,6 +298,7 @@ export function SoftDoctorProfile({
                 <IconLock size={14} /> DigiLocker part is coming soon
               </p>
             </section>
+            ) : null}
 
             <div className="sw-bowl-wrap">
               <BowlStones />

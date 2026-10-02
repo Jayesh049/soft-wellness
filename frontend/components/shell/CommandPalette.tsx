@@ -9,6 +9,7 @@ import { Portal, usePresence } from "../ds/Overlay";
 import { useModalA11y } from "../../lib/use-modal-a11y";
 import { useScrollLock } from "../ds/hooks";
 import { CARE_NAV, MAIN_NAV, ML_NAV } from "./nav";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 type Option = {
   id: string;
@@ -60,7 +61,7 @@ export function CommandPalette({
       id: `p-${n.href}`,
       group: "Pages",
       title: n.label,
-      subtitle: n.external ? "Signed-in doctor & patient platform" : n.href,
+      subtitle: n.external ? (MARKETPLACE_ENABLED ? "Signed-in doctor & patient platform" : "Your signed-in profile and reminders") : n.href,
       icon: n.icon,
       haystack: `${n.label} ${n.keywords ?? ""} ${n.href}`.toLowerCase(),
       run: go(n.href)

@@ -11,10 +11,12 @@ import { answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynam
 import { getFullRagCatalog } from "../rag/fullCatalog.js";
 import {
   AnswerSource,
-  deleteAllAnswers,
   deleteAnswerById,
+  listAnswersForUser,
   persistAnswerSafe
 } from "../answers/persist.js";
+import { runWithRequestUser } from "../lib/requestContext.js";
+import { verifyTokenFromRequest } from "./platformAuth.js";
 import { MANUAL_QUESTIONS } from "../questions/catalogManual.js";
 import {
   answerQ2HomeRemediesThenDoctors,
@@ -22,10 +24,10 @@ import {
   answerQ4HealthReportDiseaseCureSolution
 } from "../answers/manualFlows.js";
 import { executeUnifiedAsk, getUnifiedAskApiInfo } from "./qaAsk.js";
-import { executePatientChat } from "./patientChat.js";
-import { handleHealerApiRequest } from "./healerApi.js";
+import { detectProvider, executePatientChat } from "./patientChat.js";
 import { handleDoctorPlatformRequest } from "./doctorPlatformApi.js";
 import { handleJournalRequest } from "./journalApi.js";
+import { isMarketplaceEnabled } from "../lib/featureFlags.js";
 import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
@@ -104,6 +106,20 @@ async function readJsonBody<T = unknown>(req: IncomingMessage): Promise<T | null
   }
 }
 
+/** Signed-in user of this request, or null. Never rejects: routes that need a session check it themselves. */
+function signedInUserId(req: IncomingMessage): string | null {
+  const auth = verifyTokenFromRequest(req);
+  return auth.ok ? auth.payload.userId : null;
+}
+
+/** Answer 401 and return null when the request has no valid session. */
+function requireUserId(req: IncomingMessage, res: ServerResponse): string | null {
+  const auth = verifyTokenFromRequest(req);
+  if (auth.ok) return auth.payload.userId;
+  sendJson(res, 401, { ok: false, error: auth.error, code: auth.code });
+  return null;
+}
+
 /**
  * Returns true if the request was handled by the API.
  */
@@ -124,6 +140,16 @@ export async function handleApiRequest(
     return handleJournalRequest(req, res);
   }
 
+  // Anything saved while handling this request (chat answers, report analyses)
+  // belongs to the signed-in user, if there is one.
+  return runWithRequestUser(signedInUserId(req), () => dispatchApiRequest(req, res, url));
+}
+
+async function dispatchApiRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL
+): Promise<boolean> {
   if (req.method === "OPTIONS") {
     setCors(res);
     res.statusCode = 204;
@@ -160,7 +186,10 @@ export async function handleApiRequest(
     sendJson(res, 200, {
       ok: true,
       service: "agents-assemble-sharp-mcp",
-      time: new Date().toISOString()
+      time: new Date().toISOString(),
+      // Which chat model answers right now (provider id only, never a key).
+      llmProvider: detectProvider(),
+      features: { marketplace: isMarketplaceEnabled() }
     });
     return true;
   }
@@ -325,6 +354,11 @@ export async function handleApiRequest(
     const organ = (url.searchParams.get("organ") || "").trim().toLowerCase();
     if (!organ) {
       sendJson(res, 400, { ok: false, error: "organ query param required" });
+      return true;
+    }
+    // The value becomes a file name below, so it must be a plain slug ("liver", "blood").
+    if (!/^[a-z0-9-]+$/.test(organ)) {
+      sendJson(res, 400, { ok: false, error: "invalid organ" });
       return true;
     }
     try {
@@ -637,9 +671,12 @@ export async function handleApiRequest(
 
   const answerIdMatch = url.pathname.match(/^\/api\/answers\/([^/]+)$/);
   if (req.method === "DELETE" && answerIdMatch) {
+    const userId = requireUserId(req, res);
+    if (!userId) return true;
     const id = decodeURIComponent(answerIdMatch[1] ?? "");
     try {
-      const removed = await deleteAnswerById(id);
+      // Someone else's row looks the same as a missing one.
+      const removed = await deleteAnswerById(id, userId);
       if (!removed) {
         sendJson(res, 404, { ok: false, error: "Answer not found." });
         return true;
@@ -652,65 +689,32 @@ export async function handleApiRequest(
     return true;
   }
 
-  if (req.method === "DELETE" && url.pathname === "/api/answers") {
-    try {
-      const deletedCount = await deleteAllAnswers();
-      sendJson(res, 200, { ok: true, deletedCount });
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Clear history failed.";
-      sendJson(res, 500, { ok: false, error: msg });
-    }
-    return true;
-  }
-
   if (req.method === "GET" && url.pathname === "/api/answers") {
+    const userId = requireUserId(req, res);
+    if (!userId) return true;
     const limit = Math.min(
       100,
       Math.max(1, Number.parseInt(url.searchParams.get("limit") ?? "40", 10) || 40)
     );
-    const rows = await prisma.answer.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        questionId: true,
-        source: true,
-        createdAt: true,
-        payload: true
-      }
-    });
-    sendJson(res, 200, { answers: rows });
+    sendJson(res, 200, { answers: await listAnswersForUser(userId, limit) });
     return true;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/questions") {
-    const rows = await prisma.question.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: {
-        slug: true,
-        title: true,
-        promptText: true,
-        kind: true,
-        createdAt: true
-      }
-    });
-    sendJson(res, 200, { questions: rows });
-    return true;
-  }
-
+  // Rebuilding a question's corpus (refresh) deletes and re-embeds trained chunks.
+  // That is a training job (npm run db:train-bank), never something a web caller can ask for.
   if (req.method === "POST" && url.pathname === "/api/rag/ask-bank") {
-    const body =
-      (await readJsonBody<{ slug?: string; refresh?: boolean }>(req)) ?? {};
+    const body = (await readJsonBody<{ slug?: string }>(req)) ?? {};
     try {
       const slug = body.slug?.trim();
       if (!slug) {
         sendJson(res, 400, { error: "Missing slug (e.g. qb_001)." });
         return true;
       }
-      const result = await answerQuestionByBankSlug(slug, {
-        refresh: body.refresh === true
-      });
+      if (!/^qb_\d{3}$/.test(slug)) {
+        sendJson(res, 400, { error: "Unknown bank slug (expected qb_001 to qb_100)." });
+        return true;
+      }
+      const result = await answerQuestionByBankSlug(slug, { refresh: false });
       sendJson(res, 200, result);
     } catch (e: any) {
       sendJson(res, 400, { error: e?.message ? String(e.message) : "RAG bank ask failed." });
@@ -719,15 +723,14 @@ export async function handleApiRequest(
   }
 
   if (req.method === "POST" && url.pathname === "/api/rag/ask") {
-    const body =
-      (await readJsonBody<{ question?: string; refresh?: boolean }>(req)) ?? {};
+    const body = (await readJsonBody<{ question?: string }>(req)) ?? {};
     try {
       const q = body.question?.trim();
       if (!q) {
         sendJson(res, 400, { error: "Missing question." });
         return true;
       }
-      const result = await answerQuestionWithWebRag(q, { refresh: body.refresh === true });
+      const result = await answerQuestionWithWebRag(q, { refresh: false });
       sendJson(res, 200, result);
     } catch (e: any) {
       const msg = e?.message ? String(e.message) : "RAG failed.";
@@ -971,9 +974,6 @@ export async function handleApiRequest(
     sendJson(res, 200, { models, checkedAt: new Date().toISOString() });
     return true;
   }
-
-  const healerHandled = await handleHealerApiRequest(req, res);
-  if (healerHandled) return true;
 
   sendJson(res, 404, { error: "Not Found" });
   return true;

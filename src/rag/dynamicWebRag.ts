@@ -67,7 +67,9 @@ export async function answerQuestionWithWebRag(
     question.length > 200 ? `${question.slice(0, 197)}…` : question;
 
   let row = await prisma.question.findUnique({ where: { slug } });
-  const refresh = options?.refresh === true;
+  // A trained bank corpus is only ever rebuilt by the training job (npm run db:train-bank).
+  // A caller asking for "refresh" must not be able to delete and re-embed it.
+  const refresh = options?.refresh === true && row?.kind !== QuestionKind.BANK;
 
   let indexedChunks = 0;
   let refreshed = false;

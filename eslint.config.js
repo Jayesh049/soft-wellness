@@ -20,7 +20,7 @@ export default tseslint.config(
       "Loader/**",
       "media/**",
       "public/**",
-      // The Next app has its own config (next lint) with the react-hooks and
+      // The Next app is not linted yet (Next 16 removed `next lint`); it has the react-hooks and
       // @next plugins that its inline disable comments refer to.
       "frontend/**",
       "ml/**",

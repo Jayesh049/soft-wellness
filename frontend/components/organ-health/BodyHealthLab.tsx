@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import type { OrganReport, OrganReportEntry, ElementStatus } from "../../lib/types";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { apiUrl } from "../../lib/api-base";
+import { sessionHeaders } from "../../lib/platform-client";
 import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
 import { ElementFoods } from "../report/ElementFoods";
@@ -147,7 +148,7 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
       try {
         const res = await fetch(apiUrl("/api/chat/patient"), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...sessionHeaders() },
           body: JSON.stringify({ message: prompt })
         });
         if (res.ok) {

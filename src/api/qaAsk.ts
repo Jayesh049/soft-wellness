@@ -97,8 +97,8 @@ export async function executeUnifiedAsk(raw: unknown): Promise<UnifiedAskResult>
   const slugRaw = typeof body.slug === "string" ? body.slug.trim() : "";
   if (slugRaw && /^qb_\d{3}$/.test(slugRaw)) {
     try {
-      const refresh = body.refresh === true;
-      const data = await answerQuestionByBankSlug(slugRaw, { refresh });
+      // Web callers can never trigger a corpus rebuild; that is a training job.
+      const data = await answerQuestionByBankSlug(slugRaw, { refresh: false });
       return { success: true, type: "bank_rag", data };
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Bank RAG failed.";
@@ -110,8 +110,7 @@ export async function executeUnifiedAsk(raw: unknown): Promise<UnifiedAskResult>
     typeof body.question === "string" ? body.question.trim() : "";
   if (question.length >= 3) {
     try {
-      const refresh = body.refresh === true;
-      const data = await answerQuestionWithWebRag(question, { refresh });
+      const data = await answerQuestionWithWebRag(question, { refresh: false });
       return { success: true, type: "web_rag", data };
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Web RAG failed.";
@@ -140,11 +139,11 @@ export function getUnifiedAskApiInfo() {
       examples: [
         {
           label: "Free-form Wikipedia RAG",
-          body: { question: "What is hypertension?", refresh: false }
+          body: { question: "What is hypertension?" }
         },
         {
           label: "Bank slug (train first: npm run db:train-bank)",
-          body: { slug: "qb_003", refresh: false }
+          body: { slug: "qb_003" }
         },
         {
           label: "Manual q2 — remedies + doctors",
@@ -163,7 +162,6 @@ export function getUnifiedAskApiInfo() {
     related: {
       catalog: "GET /api/rag/catalog",
       answersLog: "GET /api/answers",
-      questionsDb: "GET /api/questions",
       health: "GET /api/health"
     }
   };

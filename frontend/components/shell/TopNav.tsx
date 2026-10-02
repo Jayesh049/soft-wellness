@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Icon, type IconName } from "../ds/icons";
 import { useDismiss } from "../ds/hooks";
 import { ML_NAV } from "./nav";
+import { PLATFORM_LABEL } from "../../lib/features";
 
 /**
  * Still Water navigation — a floating pill bar (light theme only; the Night
@@ -25,7 +26,7 @@ const PILLS: Pill[] = [
 const MORE: Array<{ href: string; label: string; icon: IconName; external?: boolean }> = [
   { href: "/about", label: "About & Sources", icon: "info" },
   ...ML_NAV.map((n) => ({ href: n.href, label: n.label, icon: n.icon })),
-  { href: "/platform", label: "Doctors & Patients", icon: "users-round", external: true }
+  { href: "/platform", label: PLATFORM_LABEL, icon: "users-round", external: true }
 ];
 
 export function TopNav({ pathname }: { pathname: string }) {

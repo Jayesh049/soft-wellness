@@ -51,9 +51,16 @@ import {
   resolveDeskPropFile,
 } from "../desk-props/deskProps.js";
 import { dayKeyLocal } from "../care/careTipsDaily.js";
+import { isMarketplaceEnabled, isMarketplacePath } from "../lib/featureFlags.js";
 import fs from "node:fs";
 
 const SALT_ROUNDS = 10;
+
+/** Doctor accounts only exist for the marketplace, so sign-up as a doctor is refused while it is parked. */
+const DOCTOR_SIGNUP_CLOSED = "Doctor accounts are not open for sign-up right now.";
+
+/** Notification types that only marketplace code creates; their links point at parked panels. */
+const MARKETPLACE_NOTIFICATION_TYPES = ["tip", "consult", "message", "consult-closed"];
 const digilockerStateToUser = new Map<string, string>();
 
 // Simple in-memory rate limiter: max 10 attempts per IP per 15-minute window
@@ -773,6 +780,13 @@ export async function handleDoctorPlatformRequest(
 
   const path = url.pathname.replace("/api/platform", "");
 
+  // Parked routes look exactly like unknown ones. This runs before auth on purpose:
+  // a 401 here would log the user out, a 404 does not.
+  if (!isMarketplaceEnabled() && isMarketplacePath(path)) {
+    sendJson(res, 404, { ok: false, error: `Unknown platform route: ${path}` });
+    return true;
+  }
+
   try {
     // Always have a live query engine before any route hits Prisma.
     // Prevents "Engine is not yet connected" after DB restarts / recover races.
@@ -797,6 +811,10 @@ export async function handleDoctorPlatformRequest(
 
       if (!body?.email || !body.password || !body.name || !body.role) {
         sendJson(res, 400, { ok: false, error: "email, password, name, role required" });
+        return true;
+      }
+      if (body.role === "DOCTOR" && !isMarketplaceEnabled()) {
+        sendJson(res, 403, { ok: false, code: "MARKETPLACE_DISABLED", error: DOCTOR_SIGNUP_CLOSED });
         return true;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
@@ -935,6 +953,10 @@ export async function handleDoctorPlatformRequest(
             name: profile.name,
             googleId: profile.googleId,
           });
+          return true;
+        }
+        if (role === "DOCTOR" && !isMarketplaceEnabled()) {
+          sendJson(res, 403, { ok: false, code: "MARKETPLACE_DISABLED", error: DOCTOR_SIGNUP_CLOSED });
           return true;
         }
         const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), SALT_ROUNDS);
@@ -2213,13 +2235,22 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/reminders") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      try {
-        await ensurePatientReminders(auth.userId);
-      } catch (err) {
-        console.warn("[platform] reminder sync failed", err);
+      // Visit and payment reminders are generated from marketplace data, so they
+      // are neither created nor shown while the marketplace is parked.
+      const marketplace = isMarketplaceEnabled();
+      if (marketplace) {
+        try {
+          await ensurePatientReminders(auth.userId);
+        } catch (err) {
+          console.warn("[platform] reminder sync failed", err);
+        }
       }
       const reminders = await prisma.platformReminder.findMany({
-        where: { userId: auth.userId, dismissed: false },
+        where: {
+          userId: auth.userId,
+          dismissed: false,
+          ...(marketplace ? {} : { NOT: { body: { startsWith: REM_AUTO } } }),
+        },
         orderBy: [{ dueAt: "asc" }, { createdAt: "desc" }],
         take: 50,
       });
@@ -2773,6 +2804,26 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/dashboard") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      // Every stat here is a marketplace aggregate. While it is parked, answer with
+      // the same shape zeroed instead of running seven queries nobody will read.
+      if (!isMarketplaceEnabled()) {
+        sendJson(res, 200, {
+          ok: true,
+          stats: {
+            consultations: 0,
+            activeConsultations: 0,
+            posts: 0,
+            replies: 0,
+            tipsReceivedTotal: 0,
+            tipsReceivedCount: 0,
+            tipsGivenTotal: 0,
+            tipsGivenCount: 0,
+            rating: null,
+            ratingCount: 0
+          }
+        });
+        return true;
+      }
       const uid = auth.userId;
       const [consultations, active, posts, replies, tipsRecv, tipsGiven, rating] = await Promise.all([
         prisma.consultation.count({ where: { OR: [{ user1Id: uid }, { user2Id: uid }] } }),
@@ -2893,9 +2944,13 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/notifications") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      const visible = {
+        userId: auth.userId,
+        ...(isMarketplaceEnabled() ? {} : { type: { notIn: MARKETPLACE_NOTIFICATION_TYPES } }),
+      };
       const [rows, unread] = await Promise.all([
-        prisma.notification.findMany({ where: { userId: auth.userId }, orderBy: { createdAt: "desc" }, take: 50 }),
-        prisma.notification.count({ where: { userId: auth.userId, read: false } })
+        prisma.notification.findMany({ where: visible, orderBy: { createdAt: "desc" }, take: 50 }),
+        prisma.notification.count({ where: { ...visible, read: false } })
       ]);
       sendJson(res, 200, { ok: true, notifications: rows, unread });
       return true;
@@ -2907,11 +2962,24 @@ export async function handleDoctorPlatformRequest(
       if (!auth) return true;
       const b = await readBody<{ id?: string; all?: boolean }>(req);
       if (b?.all) {
-        await prisma.notification.updateMany({ where: { userId: auth.userId, read: false }, data: { read: true } });
+        await prisma.notification.updateMany({
+          where: {
+            userId: auth.userId,
+            read: false,
+            ...(isMarketplaceEnabled() ? {} : { type: { notIn: MARKETPLACE_NOTIFICATION_TYPES } }),
+          },
+          data: { read: true },
+        });
       } else if (b?.id) {
         await prisma.notification.updateMany({ where: { id: b.id, userId: auth.userId }, data: { read: true } });
       }
-      const unread = await prisma.notification.count({ where: { userId: auth.userId, read: false } });
+      const unread = await prisma.notification.count({
+        where: {
+          userId: auth.userId,
+          read: false,
+          ...(isMarketplaceEnabled() ? {} : { type: { notIn: MARKETPLACE_NOTIFICATION_TYPES } }),
+        },
+      });
       sendJson(res, 200, { ok: true, unread });
       return true;
     }
@@ -3320,32 +3388,6 @@ export async function handleDoctorPlatformRequest(
         degreeFiles: doctor.degreeFiles,
         verifications: doctor.verifications
       });
-      return true;
-    }
-
-    // ── POST /doctors/verification/simulate — demo verify (no DigiLocker keys) ──
-    if (req.method === "POST" && path === "/doctors/verification/simulate") {
-      const auth = requireAuth(req, res);
-      if (!auth) return true;
-      if (auth.role !== "DOCTOR") {
-        sendJson(res, 403, { ok: false, error: "Doctors only" });
-        return true;
-      }
-      const doctor = await prisma.platformDoctor.findUnique({ where: { userId: auth.userId } });
-      if (!doctor) {
-        sendJson(res, 404, { ok: false, error: "Doctor profile not found" });
-        return true;
-      }
-      const verification = await prisma.doctorVerification.create({
-        data: {
-          doctorId: doctor.id,
-          provider: "simulated",
-          status: "VERIFIED",
-          rawMeta: { simulated: true, note: "Demo verification — not a real DigiLocker check." } as Prisma.InputJsonValue
-        }
-      });
-      await prisma.platformDoctor.update({ where: { id: doctor.id }, data: { verified: true } });
-      sendJson(res, 201, { ok: true, simulated: true, verificationId: verification.id, verified: true });
       return true;
     }
 

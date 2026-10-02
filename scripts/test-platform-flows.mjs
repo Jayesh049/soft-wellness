@@ -13,6 +13,17 @@
 const baseRaw = process.env.BASE_URL ?? "http://127.0.0.1:3333";
 const base = baseRaw.endsWith("/") ? baseRaw.slice(0, -1) : baseRaw;
 
+// These flows are all doctor-marketplace routes, which are parked unless the API
+// runs with FEATURE_MARKETPLACE=1. Skip (and say so) instead of failing on 404s.
+{
+  const health = await fetch(`${base}/api/health`).then((r) => r.json()).catch(() => null);
+  if (health && health.features?.marketplace !== true) {
+    console.log("SKIP: marketplace is parked on this API (start it with FEATURE_MARKETPLACE=1 to run these flows).");
+    // REQUIRE_MARKETPLACE=1 (CI): a parked API here means the flag plumbing broke.
+    process.exit(process.env.REQUIRE_MARKETPLACE === "1" ? 1 : 0);
+  }
+}
+
 let passed = 0;
 let failed = 0;
 const failures = [];

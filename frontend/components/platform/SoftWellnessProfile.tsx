@@ -28,6 +28,7 @@ import {
   SoftIconBadge,
 } from "./SoftNavIcons";
 import { BowlStones, OpenJournalBook, SprigCorner, SprigThree, useDailyBotany } from "./botany/LeafProps";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 type SectionKey = "hero" | "personal" | "health" | "lifestyle" | "goals" | "allergies" | "notes";
 
@@ -259,10 +260,12 @@ export function SoftWellnessProfile({
                       </li>
                     </ul>
                   )}
-                  <div className="sw-hero-stats">
-                    {stats.consultations ?? 0} consultations · {stats.posts ?? 0} posts · {stats.tipsGivenCount ?? 0}{" "}
-                    tips sent
-                  </div>
+                  {MARKETPLACE_ENABLED ? (
+                    <div className="sw-hero-stats">
+                      {stats.consultations ?? 0} consultations · {stats.posts ?? 0} posts · {stats.tipsGivenCount ?? 0}{" "}
+                      tips sent
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </section>

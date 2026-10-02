@@ -9,6 +9,7 @@ import { Button } from "../ds/Button";
 import { Steps, type StepState } from "../ds/Steps";
 import { Skeleton } from "../ds/States";
 import type { CardUser } from "./useCareProfile";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 type Step = 0 | 1 | 2;
 
@@ -315,9 +316,11 @@ export function HealthCard({
               </span>
             </p>
           ) : null}
-          <Button variant="secondary" block href="/platform" iconLeft="calendar-check">
-            Book an appointment
-          </Button>
+          {MARKETPLACE_ENABLED ? (
+            <Button variant="secondary" block href="/platform" iconLeft="calendar-check">
+              Book an appointment
+            </Button>
+          ) : null}
         </>
       )}
 

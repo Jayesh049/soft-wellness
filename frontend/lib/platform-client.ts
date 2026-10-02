@@ -8,6 +8,12 @@ export function getPlatformToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+/** Authorization header for the signed-in user; empty when signed out. */
+export function sessionHeaders(): Record<string, string> {
+  const token = getPlatformToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export function setPlatformToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
 }

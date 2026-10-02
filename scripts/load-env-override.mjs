@@ -2,7 +2,9 @@
  * Load `.env` with override so project vars win over global/shell.
  *
  * USE_PRODUCTION_DB:
- *   0 → DEV (local / Prisma Postgres) — app users in development
+ *   0 → DEV (local / Prisma Postgres) — app users in development.
+ *       Needs DATABASE_URL_DEV (or a DATABASE_URL that is not production).
+ *       Never falls back to DATABASE_URL_PRODUCTION.
  *   1 → PRODUCTION users Neon (DATABASE_URL_PRODUCTION) — Soft Wellness + medical
  *   2 → AYURVEDA Neon (DATABASE_URL_AYURVEDA) — classical books RAG only
  *
@@ -15,12 +17,21 @@ import dotenv from "dotenv";
 import { resolve } from "node:path";
 import { reconcileLocalPrismaDevUrl } from "./prisma-dev-state.mjs";
 
-const shellUseProductionDb = process.env.USE_PRODUCTION_DB;
+// Trimmed: on cmd.exe `set USE_PRODUCTION_DB=0 && npm run …` passes "0 " with a trailing space.
+const shellUseProductionDb = process.env.USE_PRODUCTION_DB?.trim();
 const shellForceDatabaseUrl = process.env.FORCE_DATABASE_URL;
 const shellDatabaseUrl = process.env.DATABASE_URL;
 
+/** Operational switches where a value given on the command line beats the .env files. */
+const SHELL_WINS = ["FEATURE_MARKETPLACE", "PORT", "MCP_HTTP_PORT", "MCP_TRANSPORT"];
+const shellValues = SHELL_WINS.map((key) => [key, process.env[key]]);
+
 dotenv.config({ path: resolve(process.cwd(), ".env"), override: true });
 dotenv.config({ path: resolve(process.cwd(), ".env.local"), override: true });
+
+for (const [key, value] of shellValues) {
+  if (value !== undefined) process.env[key] = value;
+}
 
 if (
   shellUseProductionDb === "0" ||
@@ -50,6 +61,19 @@ function withLocalDevPort(url) {
     );
   }
   return fixed.url;
+}
+
+/** Same database, ignoring Neon's "-pooler" host variant and query string. */
+function sameDatabase(a, b) {
+  try {
+    const key = (raw) => {
+      const u = new URL(raw);
+      return `${u.hostname.replace("-pooler", "")}${u.pathname}`;
+    };
+    return key(a) === key(b);
+  } catch {
+    return false;
+  }
 }
 
 function maskDbHost(url) {
@@ -104,10 +128,27 @@ if (shellForceDatabaseUrl === "1" && shellDatabaseUrl?.trim()) {
       `[env] USE_PRODUCTION_DB=1 (users) → Soft Wellness / medical Neon ${maskDbHost(process.env.DATABASE_URL)}\n`
     );
   } else {
-    const chosen = dev || users;
-    if (chosen) process.env.DATABASE_URL = withLocalDevPort(withNeonTimeouts(chosen));
-    else if (explicit) process.env.DATABASE_URL = withLocalDevPort(withNeonTimeouts(explicit));
-    process.stderr.write(`[env] USE_PRODUCTION_DB=0 (dev) → ${maskDbHost(process.env.DATABASE_URL)}\n`);
+    const chosen = dev || explicit;
+    if (chosen && users && sameDatabase(chosen, users)) {
+      process.stderr.write(
+        "[env] USE_PRODUCTION_DB=0 (dev) but the only database URL available is the production database.\n" +
+          "[env] Add DATABASE_URL_DEV=<your local database URL> to .env.local (npm run db:dev:status prints it),\n" +
+          "[env] start the local database with `npm run db:dev`, or set USE_PRODUCTION_DB=1 on purpose.\n"
+      );
+      // The local database lifecycle commands must still run, or there would be
+      // no way to start the dev database that this message asks for.
+      const startingDevDb = /prisma-dev\.mjs$/.test(process.argv[1] ?? "");
+      // Exiting is the only safe answer for everything else: leaving DATABASE_URL
+      // unset would let Prisma re-read the production URL from .env by itself.
+      if (!startingDevDb) process.exit(1);
+    }
+    if (chosen) {
+      process.env.DATABASE_URL = withLocalDevPort(withNeonTimeouts(chosen));
+      process.stderr.write(`[env] USE_PRODUCTION_DB=0 (dev) → ${maskDbHost(process.env.DATABASE_URL)}\n`);
+    } else {
+      // Nothing configured (for example `prisma generate` during an image build): warn only.
+      process.stderr.write("[env] USE_PRODUCTION_DB=0 (dev): no DATABASE_URL_DEV or DATABASE_URL set.\n");
+    }
   }
 }
 

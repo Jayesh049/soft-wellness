@@ -17,8 +17,6 @@ COPY prisma ./prisma
 COPY tsconfig.json ./
 COPY scripts ./scripts
 COPY src ./src
-COPY public ./public
-# platform/ includes index.html + platform-bridge.js
 
 # Small static KBs (Ayurveda book embeddings live in Neon when AYURVEDA_STORE=pg).
 COPY data/organ-evidence ./data/organ-evidence
@@ -42,8 +40,6 @@ ENV NODE_ENV=production
 ENV PORT=3333
 ENV MCP_TRANSPORT=http
 ENV IMAGING_ML_PYTHON=python3
-# Show every trained imaging disease in production demos (educational; not clinical).
-ENV IMAGING_SHOW_ALL=1
 # Ayurveda Evidence reads ayu_src_* RagChunks from Neon (train with AYURVEDA_STORE=pg).
 ENV AYURVEDA_STORE=pg
 # Cap corpus scan so Evidence stays under Render free timeouts/memory.

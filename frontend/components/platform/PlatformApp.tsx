@@ -68,6 +68,7 @@ import {
 } from "../../lib/consult-socket";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForReport, foodsSummaryText } from "../../lib/nutrition-kb";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 
 type NotifRow = {
   id: string;
@@ -168,6 +169,20 @@ const PATIENT_PANEL_PATH: Record<PanelName, string> = {
   reminders: "/platform/reminders",
   records: "/platform/health-records",
 };
+
+/** Marketplace panels. While parked they stay mounted but can never become active. */
+const MARKETPLACE_PANELS: ReadonlySet<PanelName> = new Set<PanelName>([
+  "board",
+  "doctors",
+  "consult",
+  "earnings",
+  "billing",
+  "messages",
+]);
+
+function isParked(name: PanelName): boolean {
+  return !MARKETPLACE_ENABLED && MARKETPLACE_PANELS.has(name);
+}
 
 function panelFromPathname(pathname: string): PanelName | null {
   if (pathname === "/platform" || pathname === "/platform/dashboard") return "dashboard";
@@ -397,9 +412,10 @@ function PlatformAppInner() {
     });
   }, []);
 
-  const [panel, setPanel] = useState<PanelName>(
-    () => panelFromPathname(pathname) ?? "dashboard"
-  );
+  const [panel, setPanel] = useState<PanelName>(() => {
+    const fromPath = panelFromPathname(pathname);
+    return fromPath && !isParked(fromPath) ? fromPath : "dashboard";
+  });
   /** Latest panel, readable inside pathname-driven effects without re-running them. */
   const panelRef = useRef<PanelName>("dashboard");
   useEffect(() => {
@@ -513,6 +529,7 @@ function PlatformAppInner() {
   }, [user, loadNotifications]);
 
   const loadDashboard = useCallback(async () => {
+    if (!MARKETPLACE_ENABLED) return;
     try {
       const d = await platformApi<{ stats: DashStats }>("/dashboard");
       setDashStats(d.stats);
@@ -522,6 +539,7 @@ function PlatformAppInner() {
   }, []);
 
   const loadEarningsAgg = useCallback(async () => {
+    if (!MARKETPLACE_ENABLED) return;
     try {
       const d = await platformApi<EarningsAgg>("/earnings");
       setEarnings({ total: d.total, thisMonth: d.thisMonth, count: d.count, avg: d.avg });
@@ -548,6 +566,7 @@ function PlatformAppInner() {
   }, []);
 
   const loadPosts = useCallback(async () => {
+    if (!MARKETPLACE_ENABLED) return;
     try {
       const data = await platformApi<{ posts: BoardPost[] }>("/posts");
       setPostsError(null);
@@ -558,6 +577,7 @@ function PlatformAppInner() {
   }, [applyPosts]);
 
   const loadDoctorsOrPatients = useCallback(async (r: Role) => {
+    if (!MARKETPLACE_ENABLED) return;
     try {
       setListError(null);
       if (r === "patient") {
@@ -577,6 +597,7 @@ function PlatformAppInner() {
   }, [loadDoctorsOrPatients]);
 
   const loadEarnings = useCallback(async () => {
+    if (!MARKETPLACE_ENABLED) return;
     try {
       setTipsError(null);
       const data = await platformApi<{ tips: ReceivedTip[]; total?: number }>("/tips/received");
@@ -653,7 +674,7 @@ function PlatformAppInner() {
 
   /* Stripe return from Checkout (invoices + tips) */
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !MARKETPLACE_ENABLED) return;
     const params = new URLSearchParams(window.location.search);
     const billing = params.get("billing");
     const panelParam = params.get("panel");
@@ -735,7 +756,8 @@ function PlatformAppInner() {
   );
 
   const goPanel = useCallback(
-    (name: PanelName) => {
+    (requested: PanelName) => {
+      const name: PanelName = isParked(requested) ? "dashboard" : requested;
       setPanel(name);
       if (name === "board" || name === "messages") loadPosts();
       if (name === "profile") loadProfile();
@@ -1023,6 +1045,14 @@ function PlatformAppInner() {
 
   /* sync URL → panel (+ appointments sub-state) */
   useEffect(() => {
+    // A direct URL to a parked panel falls back to home.
+    const urlPanel = panelFromPathname(pathname);
+    if (urlPanel && isParked(urlPanel)) {
+      setPanel("dashboard");
+      router.replace("/platform");
+      return;
+    }
+
     const appt = parseAppointmentsRoute(pathname);
     if (appt) {
       setPanel("consult");
@@ -1054,7 +1084,7 @@ function PlatformAppInner() {
     if (fromPath === "messages" || fromPath === "board") loadPosts();
     if (fromPath === "profile") loadProfile();
     if (fromPath === "doctors") loadDoctorsOrPatients(role);
-  }, [pathname, routeBusy, loadConsultById, loadPosts, loadProfile, loadDoctorsOrPatients, role]);
+  }, [pathname, routeBusy, loadConsultById, loadPosts, loadProfile, loadDoctorsOrPatients, role, router]);
 
   const openConsultChat = useCallback(
     async (id: string) => {
@@ -1249,7 +1279,7 @@ function PlatformAppInner() {
       setNotifs((arr) => arr.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       if (!n.read) setUnread((u) => Math.max(0, u - 1));
       void platformApi("/notifications/read", { method: "POST", body: JSON.stringify({ id: n.id }) }).catch(() => {});
-      if (n.link?.startsWith("consult:")) {
+      if (MARKETPLACE_ENABLED && n.link?.startsWith("consult:")) {
         const cid = n.link.slice("consult:".length);
         if (cid) void loadConsultById(cid);
         else setPanel("consult");
@@ -2029,13 +2059,15 @@ function Sidebar({
         ) : (
           <>
             {softNav("dashboard", "dashboard", "Dashboard")}
-            {softNav("consult", "appointments", "Appointments")}
+            {MARKETPLACE_ENABLED ? softNav("consult", "appointments", "Appointments") : null}
             {SHOW_HEALTH_RECORDS_NAV && role === "patient"
               ? softNav("records", "records", "Health Records")
               : null}
-            {softNav("doctors", "careTeam", role === "doctor" ? "My Patients" : "Care Team")}
-            {softNav("billing", "billing", "Billing")}
-            {softNav("messages", "messages", "Messages", boardCount)}
+            {MARKETPLACE_ENABLED
+              ? softNav("doctors", "careTeam", role === "doctor" ? "My Patients" : "Care Team")
+              : null}
+            {MARKETPLACE_ENABLED ? softNav("billing", "billing", "Billing") : null}
+            {MARKETPLACE_ENABLED ? softNav("messages", "messages", "Messages", boardCount) : null}
             {softNav("reminders", "reminders", "Reminders")}
             {softNav("settings", "settings", "Settings")}
             <button type="button" className="sni" onClick={onLogout}>
@@ -2178,20 +2210,22 @@ function Topbar({
             <button type="button" className="topbar-hub-btn" onClick={onOpenHub} title="Disease Hub & MCP tools">
               <IconHub size={14} /> Medical Hub
             </button>
-            <div className="topbar-role-switch" role="group" aria-label="Doctor or Patient view">
-              {trsBtn(
-                "doctor",
-                <>
-                  <IconStethoscope size={14} /> Doctor
-                </>
-              )}
-              {trsBtn(
-                "patient",
-                <>
-                  <IconUser size={14} /> Patient
-                </>
-              )}
-            </div>
+            {MARKETPLACE_ENABLED ? (
+              <div className="topbar-role-switch" role="group" aria-label="Doctor or Patient view">
+                {trsBtn(
+                  "doctor",
+                  <>
+                    <IconStethoscope size={14} /> Doctor
+                  </>
+                )}
+                {trsBtn(
+                  "patient",
+                  <>
+                    <IconUser size={14} /> Patient
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="sw-notif-wrap" style={{ position: "relative" }}>
               <button type="button" className="notif-btn" title="Notifications" onClick={onToggleNotif}>
                 <IconBell size={18} />

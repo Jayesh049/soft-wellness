@@ -398,3 +398,14 @@
     max-width: none;
   }
 }
+
+.ds-hist__signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 900px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--ds-text-muted);
+}

@@ -12,6 +12,7 @@ import { LiveDot } from "../ds/Badge";
 import type { Crumb } from "./nav";
 import type { ActivityItem, SessionUser, SystemHealth } from "./hooks";
 import { TopNav } from "./TopNav";
+import { PLATFORM_LABEL } from "../../lib/features";
 
 const ACTIVITY_SEEN_KEY = "ds-activity-seen";
 
@@ -49,7 +50,7 @@ export function AccountMenu({
       </div>
       <div className="ds-menu-sep" />
       <Link role="menuitem" href="/platform" className="ds-menu-item" onClick={onClose}>
-        <Icon name="users-round" size={16} /> Doctors &amp; Patients platform
+        <Icon name="users-round" size={16} /> {PLATFORM_LABEL}
       </Link>
       <Link role="menuitem" href="/history" className="ds-menu-item" onClick={onClose}>
         <Icon name="history" size={16} /> Your history

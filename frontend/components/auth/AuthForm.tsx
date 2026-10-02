@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AuthTabs } from "./AuthTabs";
 import { RedirectIfAuthed } from "./AuthGate";
 import { GoogleAuthButton } from "./GoogleAuthButton";
+import { MARKETPLACE_ENABLED } from "../../lib/features";
 import {
   completeAuth,
   loginEmail,
@@ -214,7 +215,11 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           </div>
           <p className="auth-kick">Soft Wellness</p>
           <h1>{isSignup ? "Create account" : "Welcome back"}</h1>
-          <p>Doctor &amp; patient platform · sign in with your registered account</p>
+          <p>
+            {MARKETPLACE_ENABLED
+              ? "Doctor & patient platform · sign in with your registered account"
+              : "Your health companion · sign in with your registered account"}
+          </p>
         </div>
 
         {!googleRoleFinish ? <AuthTabs /> : null}
@@ -230,7 +235,8 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           </div>
         ) : null}
 
-        {(isSignup || googleRoleFinish) && (
+        {/* Doctor accounts are a marketplace feature; new sign-ups are patients while it is parked. */}
+        {MARKETPLACE_ENABLED && (isSignup || googleRoleFinish) && (
           <div className="auth-role-toggle">
             <button
               type="button"

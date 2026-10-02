@@ -25,15 +25,3 @@ SQL migrations live in [`prisma/migrations/`](migrations/).
 
 - **Prisma CLI version:** This repo pins **Prisma 6.18.x** (`schema.prisma` uses `url = env("DATABASE_URL")`). If bare `npx prisma` on your machine resolves to **Prisma 7**, it will error on `url`. Prefer **`npm run db:migrate:deploy`** (uses the local `prisma` binary) or **`.\node_modules\.bin\prisma migrate deploy`** after `npm ci`.
 
-## Promote DEV data → Neon (full mirror)
-
-To migrate **every application row** from `DATABASE_URL_DEV` to `DATABASE_URL_PRODUCTION`, use the gated promote pipeline (wipe Neon app tables, copy, verify):
-
-See **[docs/db-promote-neon.md](../docs/db-promote-neon.md)**.
-
-```bash
-npm run db:promote:neon:dry
-npm run db:promote:neon -- --confirm-promote
-```
-
-Seeds alone (`db:seed`, `db:train-*`) do **not** replace this when you need real user/consult/RAG data moved.

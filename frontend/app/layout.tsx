@@ -7,18 +7,12 @@ import "../styles/health-journal.css";
 import "../styles/welcome.css";
 import "../styles/leaf-loader.css";
 import "../styles/calm-loader.css";
-import "../styles/health-flashcards.css";
 import "../styles/auth.css";
 import "../styles/platform.css";
-import "../styles/medical-hub-standalone.css";
-import "../styles/agents-assemble.css";
-import "../styles/mcp-tester.css";
-import "../styles/flashcard-deck.css";
 import "../styles/organ-bodymap.css";
 import "../styles/body-lab.css";
 import "../styles/aa-system.css";
 import "../styles/care.css";
-import "../styles/test-lab.css";
 import "../styles/tour.css";
 // Agents Assemble design system — loaded last so it owns the cascade.
 import "../styles/ds/tokens.css";
@@ -52,7 +46,7 @@ export const metadata = {
     template: "%s · Agents Assemble"
   },
   description:
-    "Advanced technology with human care — AI disease detection, lab report intelligence, patient chat and the doctor & patient platform. Educational, synthetic data only."
+    "Advanced technology with human care — AI disease detection, lab report intelligence, patient chat and a personal health space. Educational, synthetic data only."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

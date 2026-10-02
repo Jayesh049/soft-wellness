@@ -1,0 +1,154 @@
+import { expect, test } from "./fixtures";
+import { API, sharedPatientToken, signIn } from "./platform-session";
+
+/**
+ * Phase 1 of the hardening roadmap removed or parked several surfaces.
+ * These tests keep them gone: a later change that brings one back fails here.
+ */
+
+const REMOVED_PAGES = ["/agents", "/mcp-tester", "/medical-hub", "/flashcards"];
+
+const PARKED_API_ROUTES = [
+  "/doctors",
+  "/care-team/organs",
+  "/posts",
+  "/consultations",
+  "/billing/config",
+  "/earnings",
+  "/tips/received",
+  "/doctors/verification-status",
+];
+
+const PARKED_PLATFORM_URLS = [
+  "/platform/appointments",
+  "/platform/appointments/book",
+  "/platform/messages",
+  "/platform/billing",
+  "/platform/care-team",
+];
+
+test.describe("removed pages", () => {
+  for (const path of REMOVED_PAGES) {
+    test(`${path} is gone (404)`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+    });
+  }
+});
+
+test.describe("removed and parked API routes", () => {
+  test.beforeEach(async ({ request }) => {
+    const health = await request.get(`${API}/api/health`).catch(() => null);
+    test.skip(!health || !health.ok(), "Backend API not available");
+  });
+
+  test("health reports the chat model and the parked marketplace", async ({ request }) => {
+    const body = await (await request.get(`${API}/api/health`)).json();
+    expect(body.ok).toBe(true);
+    expect(typeof body.llmProvider).toBe("string");
+    expect(body.features).toEqual({ marketplace: false });
+  });
+
+  test("healer API is gone", async ({ request }) => {
+    expect((await request.get(`${API}/api/healer/status`)).status()).toBe(404);
+    expect((await request.post(`${API}/api/healer/fix`, { data: { logText: "x" } })).status()).toBe(404);
+    expect((await request.post(`${API}/api/healer/plan`, { data: { logText: "x" } })).status()).toBe(404);
+  });
+
+  test("backend tester page is gone", async ({ request }) => {
+    expect((await request.get(`${API}/tester`)).status()).toBe(404);
+  });
+
+  // The wipe-all DELETE /api/answers route is checked from the source in
+  // tests/test-removed-routes.ts: probing it live would wipe every saved answer
+  // on an API that still had it.
+
+  test("verification simulator is gone", async ({ request }) => {
+    const res = await request.post(`${API}/api/platform/doctors/verification/simulate`, { data: {} });
+    expect(res.status()).toBe(404);
+  });
+
+  for (const route of PARKED_API_ROUTES) {
+    // 404 and never 401: a 401 from the platform API signs the user out.
+    test(`parked marketplace route ${route} answers 404`, async ({ request }) => {
+      expect((await request.get(`${API}/api/platform${route}`)).status()).toBe(404);
+    });
+  }
+
+  test("core platform routes still ask for a session", async ({ request }) => {
+    for (const route of ["/auth/me", "/reminders", "/profile", "/settings", "/care-tips/daily"]) {
+      expect((await request.get(`${API}/api/platform${route}`)).status(), route).toBe(401);
+    }
+  });
+});
+
+test.describe("platform shell with the marketplace parked", () => {
+  test.beforeEach(async ({ page }) => {
+    const token = sharedPatientToken();
+    test.skip(!token, "Backend API not available for the shared test patient");
+    await signIn(page, token!);
+  });
+
+  test("home shows the daily hero and reminders, and nothing from the marketplace", async ({ page }) => {
+    const failedCalls: string[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/") && response.status() >= 400) {
+        failedCalls.push(`${response.status()} ${new URL(response.url()).pathname}`);
+      }
+    });
+
+    await page.goto("/platform");
+    const hero = page.getByRole("region", { name: "Today" });
+    await expect(hero).toBeVisible({ timeout: 30_000 });
+    await expect(hero.getByRole("heading", { level: 2 })).toContainText(/good (morning|afternoon|evening), PW/i);
+    await expect(hero.locator(".sw-dh-primary")).toBeVisible();
+    await expect(hero.locator(".sw-dh-secondary")).toHaveCount(0);
+    await expect(hero.locator(".sw-dh-signal")).toContainText(/nothing waiting on your list/i, { timeout: 30_000 });
+
+    await expect(page.getByText("Next visit")).toHaveCount(0);
+    await expect(page.getByText("No reminders right now.")).toBeVisible();
+
+    const nav = page.locator(".sni");
+    await expect(nav.filter({ hasText: /^Dashboard$/ })).toBeVisible();
+    await expect(nav.filter({ hasText: /^Reminders$/ })).toBeVisible();
+    await expect(nav.filter({ hasText: /^Settings$/ })).toBeVisible();
+    for (const label of ["Appointments", "Care Team", "My Patients", "Billing", "Messages"]) {
+      await expect(nav.filter({ hasText: label })).toHaveCount(0);
+    }
+    await expect(page.locator(".topbar-role-switch")).toHaveCount(0);
+
+    // The parked shell must not even ask the API for marketplace data.
+    expect(failedCalls, `failed API calls: ${failedCalls.join(", ")}`).toEqual([]);
+  });
+
+  test("hero button opens reminders", async ({ page }) => {
+    await page.goto("/platform");
+    const hero = page.getByRole("region", { name: "Today" });
+    await expect(hero).toBeVisible({ timeout: 30_000 });
+    await hero.locator(".sw-dh-primary").click();
+    await expect(page).toHaveURL(/\/platform\/reminders$/, { timeout: 30_000 });
+  });
+
+  for (const url of PARKED_PLATFORM_URLS) {
+    test(`direct URL ${url} falls back to platform home`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page).toHaveURL(/\/platform$/, { timeout: 30_000 });
+      await expect(page.getByRole("region", { name: "Today" })).toBeVisible({ timeout: 30_000 });
+    });
+  }
+});
+
+test.describe("pages that referenced removed features", () => {
+  test("history no longer offers to clear all saved answers", async ({ page }) => {
+    await page.goto("/history");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /clear chat history/i })).toHaveCount(0);
+  });
+
+  test("trust center has no tester link and no auto-healer card", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('a[href*="/tester"]')).toHaveCount(0);
+    await expect(page.getByText(/auto-healer/i)).toHaveCount(0);
+  });
+});

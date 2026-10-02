@@ -1,4 +1,5 @@
 import type { IconName } from "../ds/icons";
+import { MARKETPLACE_ENABLED, PLATFORM_LABEL } from "../../lib/features";
 
 export type NavItem = {
   href: string;
@@ -15,11 +16,13 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "layout-dashboard", match: (p) => p === "/dashboard", keywords: "home overview today" },
   {
     href: "/platform",
-    label: "Doctors & Patients",
+    label: PLATFORM_LABEL,
     icon: "users-round",
     external: true,
     match: (p) => p.startsWith("/platform"),
-    keywords: "appointments care team consult doctors patients sign in"
+    keywords: MARKETPLACE_ENABLED
+      ? "appointments care team consult doctors patients sign in"
+      : "profile reminders settings account sign in"
   },
   { href: "/hub", label: "Disease Hub", icon: "layout-grid", match: (p) => p === "/hub" || p.startsWith("/diseases/"), keywords: "models detectors diseases" },
   { href: "/test-lab", label: "Test Lab", icon: "flask-conical", match: (p) => p.startsWith("/test-lab"), keywords: "validation samples test images reports" },

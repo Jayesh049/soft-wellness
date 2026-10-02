@@ -1896,15 +1896,6 @@
     linear-gradient(180deg, #252A2E 0%, rgba(37, 42, 46, 0.55) 18%, rgba(37, 42, 46, 0) 42%);
 }
 
-.platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-quote {
-  color: #E6E8E3;
-}
-
-.platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-rule {
-  background: #7D8B6A;
-}
-
-.platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-note,
 .platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-empty,
 .platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-when,
 .platform-root[data-wellness="soft"][data-sw-mode="dark"] .sw-garden-visit span,

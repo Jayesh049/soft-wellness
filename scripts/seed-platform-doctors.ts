@@ -4,7 +4,8 @@
  *
  * Run: npm run db:seed-platform-doctors
  *
- * Login (default password SoftWellness1! — override with PLATFORM_SEED_DOCTOR_PASSWORD):
+ * Local dev databases only. The password comes from PLATFORM_SEED_DOCTOR_PASSWORD
+ * (required, no default) and is applied to new and existing seed accounts. Login emails:
  *   dr.ananya@softwellness.test
  *   dr.vikram@softwellness.test
  *   dr.meera@softwellness.test
@@ -14,7 +15,6 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma.js";
 
 const SALT_ROUNDS = 10;
-const DEFAULT_PASSWORD = "SoftWellness1!";
 
 /** Minutes from midnight — Mon–Sat office hours (matches API ensureDoctorAvailability). */
 const DEFAULT_SLOT_STARTS = [540, 570, 600, 630, 660, 690, 720, 810, 840, 900, 930, 960, 990, 1020, 1050];
@@ -155,10 +155,30 @@ async function upsertDoctor(doc: SeedDoctor, passwordHash: string) {
   return { email: doc.email, action: "created" as const };
 }
 
+/**
+ * Verified doctor accounts with a shared password must never be created on a
+ * shared or hosted database, so only a database on this machine is accepted.
+ */
+function assertDevDatabase() {
+  let host = "";
+  try {
+    host = new URL(process.env.DATABASE_URL ?? "").hostname;
+  } catch {
+    /* unparseable or missing URL is rejected below */
+  }
+  const local = host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  if (process.env.NODE_ENV === "production" || process.env.USE_PRODUCTION_DB === "1" || !local) {
+    throw new Error(
+      "seed-platform-doctors only runs against a database on this machine (USE_PRODUCTION_DB=0 and a localhost DATABASE_URL_DEV)."
+    );
+  }
+}
+
 async function main() {
-  const password = (process.env.PLATFORM_SEED_DOCTOR_PASSWORD || DEFAULT_PASSWORD).trim();
+  assertDevDatabase();
+  const password = (process.env.PLATFORM_SEED_DOCTOR_PASSWORD ?? "").trim();
   if (password.length < 8) {
-    throw new Error("PLATFORM_SEED_DOCTOR_PASSWORD must be at least 8 characters");
+    throw new Error("Set PLATFORM_SEED_DOCTOR_PASSWORD (at least 8 characters) before seeding doctors.");
   }
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
@@ -168,7 +188,7 @@ async function main() {
     process.stdout.write(`  ${result.action}: ${result.email} (${doc.name})\n`);
   }
   process.stdout.write(
-    `[seed-platform-doctors] Done. Sign in with any of the emails above (password from PLATFORM_SEED_DOCTOR_PASSWORD or default SoftWellness1!).\n`
+    `[seed-platform-doctors] Done. All three accounts now use the password from PLATFORM_SEED_DOCTOR_PASSWORD.\n`
   );
 }
 

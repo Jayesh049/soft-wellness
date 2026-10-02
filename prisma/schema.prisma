@@ -59,9 +59,13 @@ model Answer {
   source     AnswerSource
   payload    Json
   createdAt  DateTime      @default(now())
+  /// Signed-in person who asked. NULL (asked while signed out, or older rows) is listed to no one.
+  userId     String?
+  user       PlatformUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
   @@index([source])
+  @@index([userId, createdAt])
 }
 
 /// One row per training/indexing batch (e.g. 100-question bank job).
@@ -293,6 +297,7 @@ model PlatformUser {
   journalNotes     JournalNote[]
   journalReminders JournalReminder[]
   healthRecords    HealthRecord[]
+  answers          Answer[]
 
   @@map("PlatformUser")
 }

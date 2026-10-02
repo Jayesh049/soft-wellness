@@ -1,4 +1,5 @@
 import { apiUrl } from "./api-base";
+import { getPlatformToken, sessionHeaders } from "./platform-client";
 
 export type AnswerHistoryRow = {
   id: string;
@@ -7,8 +8,14 @@ export type AnswerHistoryRow = {
   payload?: Record<string, unknown>;
 };
 
+/**
+ * Saved answers of the signed-in user. Signed out (or with an expired session)
+ * there is nothing to show, which is an empty list rather than an error.
+ */
 export async function fetchAnswerHistory(limit = 25): Promise<AnswerHistoryRow[]> {
-  const res = await fetch(`/api/answers?limit=${limit}`, { cache: "no-store" });
+  if (!getPlatformToken()) return [];
+  const res = await fetch(`/api/answers?limit=${limit}`, { cache: "no-store", headers: sessionHeaders() });
+  if (res.status === 401) return [];
   if (!res.ok) throw new Error(`Failed to load history (${res.status})`);
   const data = (await res.json()) as { answers?: AnswerHistoryRow[] };
   return data.answers ?? [];
@@ -16,22 +23,13 @@ export async function fetchAnswerHistory(limit = 25): Promise<AnswerHistoryRow[]
 
 export async function deleteAnswerHistoryItem(id: string): Promise<void> {
   const res = await fetch(apiUrl(`/api/answers/${encodeURIComponent(id)}`), {
-    method: "DELETE"
+    method: "DELETE",
+    headers: sessionHeaders()
   });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `Delete failed (${res.status})`);
   }
-}
-
-export async function clearAllAnswerHistory(): Promise<number> {
-  const res = await fetch(apiUrl("/api/answers"), { method: "DELETE" });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Clear failed (${res.status})`);
-  }
-  const data = (await res.json()) as { deletedCount?: number };
-  return data.deletedCount ?? 0;
 }
 
 export function extractQaFromRow(row: AnswerHistoryRow): { question: string; answer: string } {

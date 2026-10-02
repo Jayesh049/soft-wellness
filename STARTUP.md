@@ -45,20 +45,13 @@ npm install
 npm run db:migrate:deploy
 ```
 
-To **copy all DEV data into production Neon** (full mirror), see **[docs/db-promote-neon.md](docs/db-promote-neon.md)**:
-
-```powershell
-npm run db:promote:neon:dry
-npm run db:promote:neon -- --confirm-promote
-```
-
 If `db:migrate:deploy` fails on a fresh dev DB, try once:
 
 ```powershell
 npm run db:migrate
 ```
 
-Optional: seed RAG bank (platform doctor test accounts via seed-platform-doctors):
+Optional: seed RAG bank (platform doctor test accounts via seed-platform-doctors, dev database only; set `PLATFORM_SEED_DOCTOR_PASSWORD` first):
 
 ```powershell
 npm run db:seed

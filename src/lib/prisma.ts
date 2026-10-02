@@ -27,8 +27,21 @@ function withConnectionLimit(url: string | undefined, limit: number): string | u
   }
 }
 
+/** The local `prisma dev` server runs queries one at a time and wedges when too many connections pile up. */
+function isLocalDatabaseUrl(url: string | undefined): boolean {
+  try {
+    const host = new URL(url ?? "").hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+const LOCAL_DEV_POOL_SIZE = 3;
+
 function createPrismaClient(url?: string, connectionLimit = 5): PrismaClient {
-  const resolved = withConnectionLimit(url, connectionLimit) ?? url;
+  const limit = isLocalDatabaseUrl(url) ? Math.min(connectionLimit, LOCAL_DEV_POOL_SIZE) : connectionLimit;
+  const resolved = withConnectionLimit(url, limit) ?? url;
   return new PrismaClient({
     log: process.env.PRISMA_LOG_QUERIES === "1" ? ["error", "warn"] : ["error"],
     ...(resolved
@@ -47,13 +60,17 @@ function getClient(): PrismaClient {
     globalForPrisma.prismaVersion !== PRISMA_CLIENT_VERSION
   ) {
     const old = globalForPrisma.prisma;
-    // Main Soft Wellness Neon — keep pool small (Neon Free + second Ayurveda client).
-    globalForPrisma.prisma = createPrismaClient(process.env.DATABASE_URL, 8);
+    globalForPrisma.prisma = createMainClient();
     globalForPrisma.prismaVersion = PRISMA_CLIENT_VERSION;
     globalForPrisma.prismaReady = undefined;
     void old?.$disconnect().catch(() => undefined);
   }
   return globalForPrisma.prisma;
+}
+
+/** Main Soft Wellness database. Keep the pool small (Neon Free, plus the second Ayurveda client). */
+function createMainClient(): PrismaClient {
+  return createPrismaClient(process.env.DATABASE_URL, 8);
 }
 
 /**
@@ -147,7 +164,8 @@ export async function ensurePrismaReady(): Promise<void> {
 export async function recoverPrismaConnection(): Promise<boolean> {
   const old = globalForPrisma.prisma;
   globalForPrisma.prismaReady = undefined;
-  globalForPrisma.prisma = createPrismaClient();
+  // Same URL and pool tuning as the client it replaces.
+  globalForPrisma.prisma = createMainClient();
   globalForPrisma.prismaVersion = PRISMA_CLIENT_VERSION;
   void old?.$disconnect().catch(() => undefined);
   try {

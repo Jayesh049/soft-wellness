@@ -116,7 +116,7 @@ function patientChatProviderChain(): PatientChatLlmProvider[] {
 }
 
 /** First provider in chain (for badges / metadata). */
-function detectProvider(): PatientChatLlmProvider | "none" {
+export function detectProvider(): PatientChatLlmProvider | "none" {
   const chain = patientChatProviderChain();
   return chain[0] ?? "none";
 }

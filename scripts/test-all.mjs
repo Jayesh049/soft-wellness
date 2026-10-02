@@ -40,7 +40,9 @@ for (const file of tests) {
       cwd: ROOT,
       encoding: "utf8",
       timeout: TIMEOUT_MS,
-      env: { ...process.env, USE_PRODUCTION_DB: "0" },
+      // NODE_ENV=production in the shell would select the production database
+      // regardless of USE_PRODUCTION_DB, so it is pinned here as well.
+      env: { ...process.env, USE_PRODUCTION_DB: "0", NODE_ENV: "test" },
     },
   );
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
