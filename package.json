@@ -41,6 +41,7 @@
     "db:train-ranges": "node scripts/run-env-cmd.mjs npx tsx scripts/train-reference-ranges.ts",
     "db:extract-evidence": "node scripts/run-env-cmd.mjs npx tsx scripts/extract-organ-evidence.ts",
     "db:seed-yoga": "node scripts/run-env-cmd.mjs npx tsx scripts/seed-disease-yoga.ts",
+    "test:all": "node scripts/test-all.mjs",
     "test:semen": "node scripts/run-env-cmd.mjs npx tsx tests/test-semen-report.ts",
     "test:protocol": "node scripts/run-env-cmd.mjs npx tsx tests/test-protocol.ts",
     "test:plan-ui": "node scripts/run-env-cmd.mjs npx tsx frontend/tests/probe-plan-view.tsx",

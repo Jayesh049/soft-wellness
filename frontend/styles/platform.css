@@ -6348,6 +6348,179 @@
   object-position: right bottom;
   pointer-events: none;
   z-index: 1;
+  display: block;
+}
+.platform-root[data-wellness="soft"] .sw-dh-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.platform-root[data-wellness="soft"] .sw-daily-hero .sw-garden-copy {
+  justify-content: center;
+  padding: 32px 40% 28px 36px;
+}
+.platform-root[data-wellness="soft"] .sw-dh-kicker {
+  margin: 0 0 14px;
+  font-family: var(--sw-ui, "DM Sans", system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5a6b58;
+}
+.platform-root[data-wellness="soft"] .sw-dh-greet {
+  margin: 0;
+  max-width: 14ch;
+  font-family: var(--sw-display, "Playfair Display", Georgia, serif);
+  font-size: clamp(1.7rem, 2.6vw, 2.35rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #2c4633;
+}
+.platform-root[data-wellness="soft"] .sw-dh-headline {
+  margin: 14px 0 0;
+  max-width: 28ch;
+  font-family: var(--sw-ui, "DM Sans", system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.45;
+  color: #3e563c;
+}
+.platform-root[data-wellness="soft"] .sw-dh-desc {
+  margin: 8px 0 0;
+  max-width: 36ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #5a6b58;
+}
+.platform-root[data-wellness="soft"] .sw-dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 18px;
+}
+.platform-root[data-wellness="soft"] .sw-dh-primary,
+.platform-root[data-wellness="soft"] .sw-dh-secondary,
+.platform-root[data-wellness="soft"] .sw-dh-signal {
+  font-family: var(--sw-ui, "DM Sans", system-ui, sans-serif);
+}
+.platform-root[data-wellness="soft"] .sw-dh-primary {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 16px;
+  background: #6366f1;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.platform-root[data-wellness="soft"] .sw-dh-primary:hover {
+  transform: translateY(-1px);
+}
+.platform-root[data-wellness="soft"] .sw-dh-primary:active {
+  transform: scale(0.98);
+}
+.platform-root[data-wellness="soft"] .sw-dh-secondary {
+  border: 0;
+  background: transparent;
+  padding: 8px 2px;
+  color: #3e563c;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.platform-root[data-wellness="soft"] .sw-dh-primary:focus-visible,
+.platform-root[data-wellness="soft"] .sw-dh-secondary:focus-visible,
+.platform-root[data-wellness="soft"] .sw-dh-signal:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+.platform-root[data-wellness="soft"] .sw-dh-signal {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: min(240px, 100%);
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid rgba(62, 86, 60, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #2c4633;
+  cursor: pointer;
+}
+.platform-root[data-wellness="soft"] .sw-dh-signal-k {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b8580;
+}
+.platform-root[data-wellness="soft"] .sw-dh-signal strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.platform-root[data-wellness="soft"] .sw-dh-signal-go {
+  font-size: 12px;
+  font-weight: 650;
+  color: #6366f1;
+}
+@keyframes swDhFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes swDhRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-kicker,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-greet,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-headline,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-desc,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-primary,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-secondary,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-signal,
+  .platform-root[data-wellness="soft"] .sw-daily-hero:not(.is-in) .sw-dh-art {
+    opacity: 0;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-art {
+    animation: swDhRise 700ms 300ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-kicker {
+    animation: swDhFade 500ms 450ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-greet {
+    animation: swDhRise 650ms 600ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-headline {
+    animation: swDhRise 600ms 680ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-desc {
+    animation: swDhRise 550ms 750ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-primary {
+    animation: swDhRise 450ms 900ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-secondary {
+    animation: swDhFade 450ms 1000ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-in .sw-dh-signal {
+    animation: swDhRise 450ms 1100ms both;
+  }
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-leaving .sw-dh-headline,
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-leaving .sw-dh-desc,
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-leaving .sw-dh-actions,
+  .platform-root[data-wellness="soft"] .sw-daily-hero.is-leaving .sw-dh-art {
+    /* The entrance animation's fill would otherwise pin opacity at 1. */
+    animation: none;
+    opacity: 0.15;
+    transition: opacity 400ms ease;
+  }
 }
 .platform-root[data-wellness="soft"] .sw-garden-rail {
   display: flex;
@@ -6489,10 +6662,11 @@
     height: min(320px, 42vh);
     max-height: min(320px, 42vh);
   }
-  .platform-root[data-wellness="soft"] .sw-garden-copy {
+  .platform-root[data-wellness="soft"] .sw-garden-copy,
+  .platform-root[data-wellness="soft"] .sw-daily-hero .sw-garden-copy {
     justify-content: flex-start;
     height: auto;
-    padding: 24px 24px 140px;
+    padding: 24px 24px 150px;
   }
   .platform-root[data-wellness="soft"] .sw-garden-branch {
     height: 58%;

@@ -2,36 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set USE_PRODUCTION_DB=0&& npm run dev"],
+      "port": 3333
+    },
+    {
       "name": "frontend",
-      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": [
-        "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\frontend\\node_modules\\next\\dist\\bin\\next",
-        "dev",
-        "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\frontend",
-        "-p",
-        "3020"
-      ],
-      "port": 3020
-    },
-    {
-      "name": "forher",
-      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": [
-        "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\forher\\node_modules\\vite\\bin\\vite.js",
-        "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\forher",
-        "--port",
-        "5180",
-        "--strictPort"
-      ],
-      "port": 5180
-    },
-    {
-      "name": "forher-5001",
-      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": [
-        "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\forher\\server.mjs"
-      ],
-      "port": 5001
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "npm run dev --prefix frontend"],
+      "port": 3001
     }
   ]
 }

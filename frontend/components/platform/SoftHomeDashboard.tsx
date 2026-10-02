@@ -8,7 +8,9 @@ import { authorInitials, platformApi, type DoctorCard } from "./platform-api";
 import type { ApptRow } from "./SoftAppointments";
 import { IconBell, IconCalendar, IconClock } from "./SoftNavIcons";
 import { useTrackedLoading } from "../../lib/loading-gate";
-import { botanicalForToday, quoteForToday } from "../../lib/daily-quotes";
+import { botanicalForToday } from "../../lib/daily-quotes";
+import { DailyHero } from "./DailyHero";
+import type { DailyHeroIntent } from "../../lib/daily-heroes";
 
 export type HomeNotif = {
   id: string;
@@ -98,7 +100,6 @@ export function SoftHomeDashboard({
   const hydratedRef = useRef(false);
   const loadedOnceRef = useRef(false);
 
-  const quote = useMemo(() => quoteForToday(), []);
   const botanical = useMemo(() => botanicalForToday(), []);
   useTrackedLoading(active && loading && !hydrated);
 
@@ -150,7 +151,7 @@ export function SoftHomeDashboard({
   const when = nextVisit ? apptWhen(nextVisit) : null;
   const photo = nextOther?.doctor?.avatarUrl || "";
 
-  const reminderPreview = useMemo(() => {
+  const uniqueReminders = useMemo(() => {
     const seen = new Set<string>();
     const unique: Reminder[] = [];
     for (const r of reminders) {
@@ -158,22 +159,26 @@ export function SoftHomeDashboard({
       if (seen.has(key)) continue;
       seen.add(key);
       unique.push(r);
-      if (unique.length >= 3) break;
     }
     return unique;
   }, [reminders]);
+  const reminderPreview = uniqueReminders.slice(0, 3);
+
+  // Auto-created visit reminders describe the same visit as the Next visit card, so count it once.
+  const visitReminders = uniqueReminders.filter((r) => reminderKind(r.body) === "visit").length;
+  const signalCount =
+    uniqueReminders.length - visitReminders + (nextVisit ? 1 : visitReminders);
 
   return (
     <div className={`panel${active ? " active" : ""}`}>
       <div className="sw-garden">
-        <section className="sw-garden-story">
-          <div className="sw-garden-copy">
-            <blockquote className="sw-garden-quote">{quote.line}</blockquote>
-            <span className="sw-garden-rule" aria-hidden />
-            <p className="sw-garden-note">{quote.note}</p>
-          </div>
-          <img className="sw-garden-branch" src={botanical} alt="" />
-        </section>
+        <DailyHero
+          userName={userName}
+          botanicalSrc={botanical}
+          signalCount={signalCount}
+          hydrated={hydrated}
+          onIntent={(intent: DailyHeroIntent) => onNav(intent)}
+        />
 
         <aside className="sw-garden-rail">
           <article className="sw-garden-card" aria-busy={loading || undefined}>

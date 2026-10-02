@@ -14,7 +14,7 @@ test.describe("public smoke", () => {
     await expect(page.getByLabel(/^email$/i)).toBeVisible();
     await expect(page.getByLabel(/^password$/i)).toBeVisible();
     await expect(page.locator("form").getByRole("button", { name: /^sign in$/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /sign up/i })).toBeVisible();
+    await expect(page.locator(".auth-tab", { hasText: /^Sign up$/i })).toBeVisible();
   });
 
   test("signup page renders create-account form", async ({ page }) => {
@@ -26,11 +26,11 @@ test.describe("public smoke", () => {
     await expect(page.locator("form").getByRole("button", { name: /^sign up$/i })).toBeVisible();
   });
 
-  test("login ↔ signup tabs switch without reload", async ({ page }) => {
+  test("login ↔ signup tabs switch between the two forms", async ({ page }) => {
     await page.goto("/login");
-    await page.locator("button.auth-tab", { hasText: /^Sign up$/i }).click();
+    await page.locator(".auth-tab", { hasText: /^Sign up$/i }).click();
     await expect(page.getByRole("heading", { name: /create account/i })).toBeVisible();
-    await page.locator("button.auth-tab", { hasText: /^Sign in$/i }).click();
+    await page.locator(".auth-tab", { hasText: /^Sign in$/i }).click();
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
   });
 });

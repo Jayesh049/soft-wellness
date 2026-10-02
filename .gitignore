@@ -102,3 +102,8 @@ data/medical-books/
 /playwright/.cache/
 /playwright/.auth/
 .neon
+
+# Local-only material that must never be committed (work files, roadmap PDFs, dataset stub)
+Loader/
+PhaseWiseImplementation/
+iq.bin
