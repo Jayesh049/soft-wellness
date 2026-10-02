@@ -55,10 +55,10 @@ const PROVIDERS: Provider[] = [
       "Settings → Access Tokens → New token → Read.",
       "Copy the token (starts with hf_...).",
       "Add to .env: HF_API_TOKEN=hf_yourtoken",
-      "Used for pneumonia (ViT) and TB chest-X-ray models."
+      "Optional text fallback only. Imaging predictions never use it: they come from the TorchScript sidecar (IMAGING_ML_URL)."
     ],
-    usedFor: "Pneumonia ViT model, TB chest X-ray model",
-    required: true
+    usedFor: "Optional hosted text models. Not used for imaging.",
+    required: false
   },
   {
     id: "gemini",
@@ -179,8 +179,8 @@ export function MlApiTokens() {
         <div className="ds-callout ds-callout--sage ds-ml__min">
           <Icon name="circle-check" size={17} />
           <div>
-            <strong>Minimum setup for full functionality:</strong> HuggingFace (imaging models) + Groq (patient chat, free) + Xenova
-            (already built-in for RAG embeddings).
+            <strong>Minimum setup for full functionality:</strong> the imaging sidecar (IMAGING_ML_URL, no token) + Groq (patient
+            chat, free) + Xenova (already built-in for RAG embeddings).
           </div>
         </div>
       </div>

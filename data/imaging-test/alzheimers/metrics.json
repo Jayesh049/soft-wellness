@@ -1,0 +1,20 @@
+{
+  "slug": "alzheimers",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "278a379b5442bd2d84f8439f54cce4e2dfe5eeeb6cb0711b03be12e074c47b29",
+  "evaluatedAt": "2026-10-02T13:02:07+00:00",
+  "samples": 286,
+  "accuracy": 0.8881,
+  "metadataOnlyAccuracy": 0.5982,
+  "sourceFingerprintRisk": "ok",
+  "precision": 0.9512,
+  "recall": 0.8182,
+  "confusion": {
+    "tn": 137,
+    "fp": 6,
+    "fn": 26,
+    "tp": 117
+  },
+  "note": "held-out"
+}

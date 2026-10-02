@@ -6,6 +6,7 @@ import { Badge } from "../ds/Badge";
 import { ProgressRing } from "../ds/Metric";
 import { humanize } from "../ds/format";
 import { modelKindLabel } from "../../lib/ds/disease-visuals";
+import { evaluationOf } from "../../lib/evaluation";
 
 export const RISK: Record<RiskLevel, { label: string; tone: "success" | "warning" | "danger"; icon: IconName; ring: string }> = {
   low: { label: "Low risk", tone: "success", icon: "circle-check", ring: "var(--ds-success)" },
@@ -85,11 +86,8 @@ export function ResultView({
           <dd>{inputDescription}</dd>
         </div>
         <div>
-          <dt>Test accuracy</dt>
-          <dd>
-            {disease.accuracy != null ? `${Math.round(disease.accuracy * 100)}% held-out` : "Not reported"}
-            {disease.cvAuc != null ? ` · CV-AUC ${disease.cvAuc.toFixed(2)}` : ""}
-          </dd>
+          <dt>{disease.evaluation.kind === "held-out" ? "Test accuracy" : "Evaluation"}</dt>
+          <dd title={evaluationOf(disease).detail}>{evaluationOf(disease).headline}</dd>
         </div>
         <div>
           <dt>Processed</dt>

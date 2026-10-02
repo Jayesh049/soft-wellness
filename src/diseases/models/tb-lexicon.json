@@ -7,7 +7,7 @@
     "Layer 1 — Curated lexicon from PDF sections: pathogen, traditional diagnostics (smear, culture, CXR), latent/active TB, molecular tests (Xpert/AFB), MDR-TB, symptoms, BCG, and AI methods (CNN/SVM/RF) cited in the review.",
     "Layer 2 — Frequency mining on full PDF text for recurring diagnostic phrases (tubercul*, sputum/smear, latent/active TB, MDR-TB).",
     "Scoring (report analyzer): score = min(1, 0.2 + sum matched term weights); require ≥2 hits OR one term with weight ≥0.4; map score to low/medium/high risk.",
-    "Imaging MCP path unchanged: chest X-ray still uses imagingRiskPredict unless DISEASE_ML_URL provides a trained image model."
+    "Chest X-ray scoring is separate from this lexicon: the TorchScript model is served only when data/imaging-test/metrics-summary.json marks it servable, and the current tuberculosis model is not served (its accuracy is explained by image metadata)."
   ],
   "weightedTerms": [
     {

@@ -72,7 +72,7 @@ export function NightGardenHome({
             </span>
           </h1>
           <p className="ds-garden__lede">
-            {diseases.length || "Twenty"} AI models in one calm place — each with the accuracy it measured, and the sources behind every answer.
+            {diseases.length || "Twenty"} models in one calm place — each showing only what was actually measured, and the sources behind every answer.
           </p>
           <div className="ds-garden__actions">
             <Link href="/hub" className="ds-garden__btn ds-garden__btn--gold">

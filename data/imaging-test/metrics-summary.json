@@ -1,95 +1,292 @@
 {
-  "note": "Source-level held-out metrics from eval_imaging.py --test-root data/imaging-test. Entries marked SUSPECT have metadata-only accuracy close to model accuracy.",
-  "readThisFirst": "metadataOnlyAccuracy is the accuracy a decision tree reaches from image metadata alone. When it approaches model accuracy, classes came from different source archives. Run ml/scripts/check_shortcut_leakage.py to reproduce.",
+  "generatedAt": "2026-10-02T13:06:04+00:00",
+  "generator": "ml/scripts/build_metrics_summary.py",
+  "readThisFirst": "Every number comes from eval_imaging.py on data/imaging-test (held-out images never used for training), and only from a run whose artifactSha256 equals the model file on disk. ci95 is a Wilson interval. metadataOnlyAccuracy is what a decision tree reaches from file size and dimensions alone; 'leakage' is the worse of the training-set and held-out verdicts. Only 'servable' models answer predictions.",
   "diseases": {
-    "pneumonia": {
-      "status": "measured",
-      "sourceFingerprintRisk": "suspect",
-      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
-      "model": "torchscript:resnet18",
-      "accuracy": 0.9563,
-      "precision": 0.9932,
-      "recall": 0.9187,
-      "metadataOnlyAccuracy": 0.806
-    },
-    "lung-cancer": {
-      "status": "measured",
-      "sourceFingerprintRisk": "bytes-signal",
-      "dataset": "Alwaly/Lung_and_Colon_Cancer",
-      "model": "torchscript:mobilenet_v3_small",
-      "accuracy": 0.9646,
-      "precision": 1.0,
-      "recall": 0.9292,
-      "metadataOnlyAccuracy": 0.6271
-    },
-    "cataract": {
-      "status": "measured-but-confounded",
-      "sourceFingerprintRisk": "suspect",
-      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
-      "model": "torchscript:mobilenet_v3_small",
-      "accuracy": 0.9742,
-      "precision": 0.982,
-      "recall": 0.965,
-      "metadataOnlyAccuracy": 0.884
-    },
-    "skin-cancer": {
-      "status": "measured",
-      "sourceFingerprintRisk": "ok",
-      "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
-      "model": "torchscript:resnet18",
-      "accuracy": 0.9156,
-      "precision": 0.876,
-      "recall": 0.9688,
-      "metadataOnlyAccuracy": 0.6,
-      "caveat": "Still below 95% held-out target; retrain in progress."
-    },
-    "glaucoma": {
-      "status": "measured-but-confounded",
-      "sourceFingerprintRisk": "suspect",
-      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
-      "model": "torchscript:resnet18",
-      "accuracy": 0.9254,
-      "precision": 0.896,
-      "recall": 0.954,
-      "metadataOnlyAccuracy": 0.873,
-      "caveat": "Still below 95% held-out target."
-    },
     "alzheimers": {
       "status": "measured",
-      "sourceFingerprintRisk": "ok",
-      "dataset": "Falah/Alzheimer_MRI",
       "model": "torchscript:resnet18",
+      "artifactSha256": "278a379b5442bd2d84f8439f54cce4e2dfe5eeeb6cb0711b03be12e074c47b29",
+      "trainedAt": "2026-09-01T10:51:13.787397+00:00",
+      "dataset": "Falah/Alzheimer_MRI",
+      "servable": true,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:02:07+00:00",
+      "samples": 286,
       "accuracy": 0.8881,
-      "precision": 0.905,
-      "recall": 0.867,
-      "metadataOnlyAccuracy": 0.598,
-      "caveat": "Still below 95% held-out target."
+      "ci95": [
+        0.8463,
+        0.9196
+      ],
+      "precision": 0.9512,
+      "recall": 0.8182,
+      "confusion": {
+        "tn": 137,
+        "fp": 6,
+        "fn": 26,
+        "tp": 117
+      },
+      "metadataOnlyAccuracy": 0.5982,
+      "trainingMetadataOnlyAccuracy": 0.4895,
+      "leakage": "ok",
+      "leakageHeldOut": "ok",
+      "leakageTraining": "ok",
+      "note": null
     },
     "bone-fracture": {
       "status": "measured",
-      "sourceFingerprintRisk": "ok",
-      "dataset": "JishnuSatwik/BoneFractureDataset + Hemg/bone-fracture-detection",
       "model": "torchscript:resnet18",
+      "artifactSha256": "ec473d1b697309f30810856749d1ca9a3109d95f41b485c90af5a94a0086a74f",
+      "trainedAt": "2026-09-04T14:18:50.864395+00:00",
+      "dataset": "JishnuSatwik/BoneFractureDataset, Hemg/bone-fracture-detection",
+      "servable": true,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:03:42+00:00",
+      "samples": 2138,
       "accuracy": 0.7058,
+      "ci95": [
+        0.6861,
+        0.7247
+      ],
       "precision": 0.7562,
       "recall": 0.5823,
+      "confusion": {
+        "tn": 904,
+        "fp": 195,
+        "fn": 434,
+        "tp": 605
+      },
       "metadataOnlyAccuracy": 0.5308,
-      "caveat": "Held-out 70.6% after max-data ResNet18 (early stop epoch 18). Improved from 57.2% Hemg-only and 55.5% sklearn; still below 95% target. Leakage status ok."
+      "trainingMetadataOnlyAccuracy": 0.569,
+      "leakage": "ok",
+      "leakageHeldOut": "ok",
+      "leakageTraining": "ok",
+      "note": null
     },
-    "tuberculosis": {
-      "status": "measured-but-invalid",
-      "sourceFingerprintRisk": "suspect",
-      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
-      "model": "torchscript:mobilenet_v3_small",
-      "accuracy": 0.9385,
-      "precision": 1.0,
-      "recall": 0.798,
-      "metadataOnlyAccuracy": 0.997
+    "brain-tumor": {
+      "status": "no-model",
+      "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
+      "note": "No transfer-learned model artifact exists."
     },
     "breast-cancer": {
-      "status": "unevaluated",
-      "reason": "download complete (420 malignant / 618 benign); training queued",
-      "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound"
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "fdc45809174f127544c484e45cf11b0edf6476ed23e9a9bea8c4cf7460670eb7",
+      "trainedAt": "2026-09-01T10:53:36.675535+00:00",
+      "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
+      "servable": true,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:03:54+00:00",
+      "samples": 207,
+      "accuracy": 0.9227,
+      "ci95": [
+        0.8781,
+        0.9519
+      ],
+      "precision": 0.9359,
+      "recall": 0.869,
+      "confusion": {
+        "tn": 118,
+        "fp": 5,
+        "fn": 11,
+        "tp": 73
+      },
+      "metadataOnlyAccuracy": 0.5988,
+      "trainingMetadataOnlyAccuracy": 0.7064,
+      "leakage": "bytes-signal",
+      "leakageHeldOut": "ok",
+      "leakageTraining": "bytes-signal",
+      "note": null
+    },
+    "cataract": {
+      "status": "measured",
+      "model": "torchscript:mobilenet_v3_small",
+      "artifactSha256": "ca4cc899de520a85b71dc84e46cbcf7f281dece639adf8b3ff91579bb36da63b",
+      "trainedAt": "2026-08-30T16:19:05.355450+00:00",
+      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+      "servable": false,
+      "evaluatedModel": "torchscript:mobilenet_v3_small",
+      "evaluatedAt": "2026-10-02T13:04:03+00:00",
+      "samples": 233,
+      "accuracy": 0.9742,
+      "ci95": [
+        0.9449,
+        0.9881
+      ],
+      "precision": 0.982,
+      "recall": 0.9646,
+      "confusion": {
+        "tn": 118,
+        "fp": 2,
+        "fn": 4,
+        "tp": 109
+      },
+      "metadataOnlyAccuracy": 0.884,
+      "trainingMetadataOnlyAccuracy": 0.8964,
+      "leakage": "suspect",
+      "leakageHeldOut": "suspect",
+      "leakageTraining": "suspect",
+      "note": null
+    },
+    "covid-19": {
+      "status": "no-model",
+      "dataset": "hawking32/covid_chestXray",
+      "note": "No transfer-learned model artifact exists."
+    },
+    "diabetic-retinopathy": {
+      "status": "no-model",
+      "dataset": "Rami/Diabetic_Retinopathy_Preprocessed_Dataset_256x256",
+      "note": "No transfer-learned model artifact exists."
+    },
+    "glaucoma": {
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "4e07825b4ae20a01df53b07aa792c43ab7277ffbb7145a57049e5e899d1a9d25",
+      "trainedAt": "2026-09-01T10:27:51.002997+00:00",
+      "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+      "servable": false,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:04:15+00:00",
+      "samples": 228,
+      "accuracy": 0.9254,
+      "ci95": [
+        0.8838,
+        0.9529
+      ],
+      "precision": 0.8957,
+      "recall": 0.9537,
+      "confusion": {
+        "tn": 108,
+        "fp": 12,
+        "fn": 5,
+        "tp": 103
+      },
+      "metadataOnlyAccuracy": 0.8728,
+      "trainingMetadataOnlyAccuracy": 0.8437,
+      "leakage": "suspect",
+      "leakageHeldOut": "suspect",
+      "leakageTraining": "suspect",
+      "note": null
+    },
+    "lung-cancer": {
+      "status": "measured",
+      "model": "torchscript:mobilenet_v3_small",
+      "artifactSha256": "f0f6cd79352a0a4c19a0cd29ebba1e9df7b16c288970fee3cc62e0f1ddcb0a7d",
+      "trainedAt": "2026-08-30T18:19:14.169670+00:00",
+      "dataset": "Alwaly/Lung_and_Colon_Cancer",
+      "servable": true,
+      "evaluatedModel": "torchscript:mobilenet_v3_small",
+      "evaluatedAt": "2026-10-02T13:04:28+00:00",
+      "samples": 480,
+      "accuracy": 0.9646,
+      "ci95": [
+        0.944,
+        0.9778
+      ],
+      "precision": 1.0,
+      "recall": 0.9292,
+      "confusion": {
+        "tn": 240,
+        "fp": 0,
+        "fn": 17,
+        "tp": 223
+      },
+      "metadataOnlyAccuracy": 0.6271,
+      "trainingMetadataOnlyAccuracy": 0.6557,
+      "leakage": "bytes-signal",
+      "leakageHeldOut": "bytes-signal",
+      "leakageTraining": "bytes-signal",
+      "note": null
+    },
+    "pneumonia": {
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "87aa3b80cba90ad0e38538c995b33e1f7da9bf9ac4d213af355676903e679883",
+      "trainedAt": "2026-09-01T07:55:19.329150+00:00",
+      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+      "servable": false,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:04:44+00:00",
+      "samples": 320,
+      "accuracy": 0.9563,
+      "ci95": [
+        0.928,
+        0.9738
+      ],
+      "precision": 0.9932,
+      "recall": 0.9187,
+      "confusion": {
+        "tn": 159,
+        "fp": 1,
+        "fn": 13,
+        "tp": 147
+      },
+      "metadataOnlyAccuracy": 0.8063,
+      "trainingMetadataOnlyAccuracy": 0.8477,
+      "leakage": "suspect",
+      "leakageHeldOut": "bytes-signal",
+      "leakageTraining": "suspect",
+      "note": "The training-set check found the classes separable by image geometry (metadata alone 0.8477); the held-out verdict 'bytes-signal' does not remove that confound."
+    },
+    "skin-cancer": {
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "34f1075051a9e0f80c28cab0ea197baef8dc3fb435c0fd8b70c6eb7dbdba22f3",
+      "trainedAt": "2026-09-01T10:23:33.849494+00:00",
+      "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
+      "servable": true,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-02T13:04:58+00:00",
+      "samples": 320,
+      "accuracy": 0.9156,
+      "ci95": [
+        0.88,
+        0.9413
+      ],
+      "precision": 0.8757,
+      "recall": 0.9688,
+      "confusion": {
+        "tn": 138,
+        "fp": 22,
+        "fn": 5,
+        "tp": 155
+      },
+      "metadataOnlyAccuracy": 0.6,
+      "trainingMetadataOnlyAccuracy": 0.6562,
+      "leakage": "bytes-signal",
+      "leakageHeldOut": "ok",
+      "leakageTraining": "bytes-signal",
+      "note": null
+    },
+    "tuberculosis": {
+      "status": "measured",
+      "model": "torchscript:mobilenet_v3_small",
+      "artifactSha256": "58044fd7ac30bd44d95935c7bb9c4ad2305ab84d0526bf632598b118315f8b2d",
+      "trainedAt": "2026-08-30T16:21:35.919898+00:00",
+      "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+      "servable": false,
+      "evaluatedModel": "torchscript:mobilenet_v3_small",
+      "evaluatedAt": "2026-10-02T13:05:08+00:00",
+      "samples": 309,
+      "accuracy": 0.9385,
+      "ci95": [
+        0.906,
+        0.9603
+      ],
+      "precision": 1.0,
+      "recall": 0.7979,
+      "confusion": {
+        "tn": 215,
+        "fp": 0,
+        "fn": 19,
+        "tp": 75
+      },
+      "metadataOnlyAccuracy": 0.9968,
+      "trainingMetadataOnlyAccuracy": 1.0,
+      "leakage": "invalid",
+      "leakageHeldOut": "suspect",
+      "leakageTraining": "suspect",
+      "note": "Image metadata alone reaches the model's accuracy, so the score is a provenance artifact."
     }
   }
 }

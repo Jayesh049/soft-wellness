@@ -58,7 +58,7 @@ export const CATEGORY_META: Record<
     label: "Clinical",
     plural: "Clinical models",
     icon: "stethoscope",
-    description: "Validated formula and logistic scoring on lab and vital-sign fields",
+    description: "Published clinical formulas on lab and vital-sign fields",
     inputs: "Clinical form"
   },
   signal: {
@@ -126,7 +126,7 @@ export function diseaseTitle(d: Pick<DiseaseSummary, "name">): string {
 export function modelKindLabel(kind: ModelKind): string {
   if (kind === "open-source-pretrained") return "Pretrained · open source";
   if (kind === "self-trained") return "Self-trained";
-  return "Stub fallback";
+  return "Rule-based";
 }
 
 /** Average of measured held-out accuracies (only models that report one). */

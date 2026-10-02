@@ -164,8 +164,8 @@ One-time training prerequisites (already produced in this repo):
 
 ```powershell
 pip install -r ml/requirements-imaging.txt   # numpy/pandas/scikit-learn/Pillow/huggingface_hub/pypdf
-npm run train:imaging:download                # downloads chest X-ray / MRI / fundus datasets
-python ml/scripts/train_imaging_classifier.py # trains all imaging sklearn models -> ml/artifacts/imaging/<slug>/pipeline.joblib
+npm run imaging:download                      # downloads chest X-ray / MRI / fundus datasets
+npm run imaging:pipeline                      # split, transfer-train, evaluate, leakage checks, metrics summary
 npm run db:train-ayurveda                     # indexes classical yoga texts (local embeddings)
 npm run db:train-bank                         # indexes Wikipedia-backed bank questions (qb_*)
 ```

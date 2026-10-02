@@ -1,9 +1,8 @@
 import { buildCarePlan } from "../care/carePlan.js";
 import type { CarePlan } from "../care/types.js";
-import { isTbSklearnModelAvailable, predictTbSklearnText } from "../diseases/predictors/tuberculosisSklearn.js";
 import { detectDiseasesFromText, type DiseaseHit } from "./detectDiseasesFromText.js";
 import { inferDiseasesFromLabs } from "./inferDiseasesFromLabs.js";
-import { clinicalRisksFromLabs } from "./labsToClinicalForm.js";
+import { clinicalRisksAndGaps, type ClinicalRiskGap } from "./labsToClinicalForm.js";
 import { listDiseases } from "../diseases/registry.js";
 import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
 import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
@@ -27,6 +26,8 @@ export type ReportAnalysis = {
   labCatalog: LabCatalogRow[];
   /** Named reproductive-health findings (semen analysis / female fertility). */
   reproductiveFindings: ReproductiveFinding[];
+  /** Clinical formulas that had a marker in the report but not every input they need, so they were not run. */
+  formulaGaps: ClinicalRiskGap[];
   reportLexicon?: ReturnType<typeof getReportLexiconMeta>;
   /** Yoga/asana recommendations for the primary detected disease. */
   yogaRecommendation?: AyurvedaYogaRecommendation | null;
@@ -98,7 +99,11 @@ function scoreToRiskLevel(score: number): DiseaseHit["riskLevel"] {
  * only contribute slugs that exist in the disease registry. Scores are combined
  * (max), evidence concatenated; sorted, top 5.
  */
-function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof buildLabCatalog>, patient: Patient): DiseaseHit[] {
+function mergeLabSignals(
+  keywordHits: DiseaseHit[],
+  labRows: ReturnType<typeof buildLabCatalog>,
+  patient: Patient
+): { hits: DiseaseHit[]; gaps: ClinicalRiskGap[] } {
   const nameBySlug = new Map(listDiseases().map((d) => [d.slug, d.name]));
   const bySlug = new Map<string, DiseaseHit>();
   for (const h of keywordHits) bySlug.set(h.slug, { ...h, evidence: [...h.evidence], evidenceSnippets: [...h.evidenceSnippets] });
@@ -129,7 +134,10 @@ function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof b
 
   // Validated clinical formulas (NAFLD-FS, CKD-EPI, Framingham, ADA) on the
   // parsed labs — a calibrated band that complements the threshold rules above.
-  for (const c of clinicalRisksFromLabs(labRows, patient)) {
+  // A formula that lacks an input is skipped and reported as a gap, never fed
+  // an assumed value.
+  const { risks, gaps } = clinicalRisksAndGaps(labRows, patient);
+  for (const c of risks) {
     if (c.riskLevel === "low") continue;
     const name = nameBySlug.get(c.slug);
     if (!name) continue;
@@ -145,68 +153,18 @@ function mergeLabSignals(keywordHits: DiseaseHit[], labRows: ReturnType<typeof b
     existing.riskLevel = scoreToRiskLevel(existing.score);
   }
 
-  return [...bySlug.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+  return { hits: [...bySlug.values()].sort((a, b) => b.score - a.score).slice(0, 5), gaps };
 }
 
-/** Merge TB2-trained sklearn probability into disease hits when model is present. */
-export async function enhanceTbMlDetection(
-  text: string,
-  hits: DiseaseHit[]
-): Promise<{ hits: DiseaseHit[]; mlNote?: string }> {
-  if (!isTbSklearnModelAvailable()) {
-    return { hits };
-  }
-  const ml = await predictTbSklearnText(text);
-  if (!ml.ok || ml.tbProbability === undefined) {
-    return { hits, mlNote: ml.error };
-  }
+const FORMULA_NAME: Record<string, string> = {
+  "heart-disease": "Framingham 10-year risk",
+  "kidney-disease": "CKD-EPI eGFR",
+  "liver-disease": "NAFLD fibrosis score",
+  diabetes: "ADA glucose thresholds"
+};
 
-  const p = ml.tbProbability;
-  const mlScore = Math.min(1, 0.15 + p * 0.85);
-  const idx = hits.findIndex((h) => h.slug === "tuberculosis");
-  const evidence = [
-    `sklearn_tb2_ml:p=${p.toFixed(3)}`,
-    ...(ml.meta?.metrics?.formulaKey ? [`model:${ml.meta.metrics.formulaKey}`] : []),
-    ...(ml.meta?.metrics?.cvAuc !== undefined
-      ? [`cv_auc:${ml.meta.metrics.cvAuc.toFixed(3)}`]
-      : [])
-  ];
-
-  let next: DiseaseHit[];
-  if (idx >= 0) {
-    const prev = hits[idx]!;
-    const mergedScore = Math.min(1, Math.max(prev.score, mlScore));
-    next = [...hits];
-    next[idx] = {
-      ...prev,
-      score: mergedScore,
-      riskLevel: scoreToRiskLevel(mergedScore),
-      evidence: [...prev.evidence, ...evidence]
-    };
-  } else if (p >= 0.45) {
-    next = [
-      ...hits,
-      {
-        slug: "tuberculosis",
-        name: "Tuberculosis (chest X-ray)",
-        score: mlScore,
-        riskLevel: scoreToRiskLevel(mlScore),
-        evidence,
-        evidenceSnippets: []
-      }
-    ];
-  } else {
-    return {
-      hits,
-      mlNote: `sklearn TB probability ${p.toFixed(3)} below report threshold`
-    };
-  }
-
-  next.sort((a, b) => b.score - a.score);
-  return {
-    hits: next.slice(0, 5),
-    mlNote: `TB2 sklearn merged (P(TB)=${p.toFixed(3)}, CV AUC≈${ml.meta?.metrics?.cvAuc?.toFixed(3) ?? "n/a"})`
-  };
+function gapNotes(gaps: ClinicalRiskGap[]): string[] {
+  return gaps.map((g) => `${FORMULA_NAME[g.slug] ?? g.slug} not computed from this report: ${g.reason}`);
 }
 
 const AGE_WORD = "(?:years?|yrs?|y|yo)";
@@ -308,16 +266,7 @@ export async function analyzeReportTextAsync(text: string, pages?: number): Prom
     ? analyzeElementsDeterministic(base.labCatalog, patient)
     : [];
 
-  // TB-ML enhancement (optional sklearn model).
-  let hits = base.detectedDiseases;
-  let mlNote: string | undefined;
-  try {
-    const r = await enhanceTbMlDetection(text, hits);
-    hits = r.hits;
-    mlNote = r.mlNote;
-  } catch {
-    /* keep keyword/lab hits */
-  }
+  const hits = base.detectedDiseases;
 
   const primary = hits[0] ?? null;
   const carePlan = primary ? await buildCarePlan(primary.slug) : null;
@@ -347,13 +296,7 @@ export async function analyzeReportTextAsync(text: string, pages?: number): Prom
     yogaRecommendation,
     medicalAnalysis,
     medicalAnalysisNote: undefined,
-    notes: [
-      ...base.notes,
-      ...(mlNote ? [mlNote] : []),
-      ...(isTbSklearnModelAvailable()
-        ? ["TB detection uses real sklearn ML trained from TB2.pdf (TF-IDF + LR/RF)."]
-        : [])
-    ]
+    notes: [...base.notes]
   };
 }
 
@@ -375,6 +318,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       organReport: buildOrganReport(text, parsePatient(text)),
       labCatalog: buildLabCatalog(text),
       reproductiveFindings: [],
+      formulaGaps: [],
       reportLexicon: getReportLexiconMeta(),
       notes: [
         "Blocked: this document does not look like a medical report (e.g., resume/letter).",
@@ -386,7 +330,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
   const labCatalog = buildLabCatalog(text);
   const patient = parsePatient(text);
   // Disease detection = keyword matches MERGED with value-based lab inference.
-  const hits = mergeLabSignals(detectDiseasesFromText(text), labCatalog, patient);
+  const { hits, gaps } = mergeLabSignals(detectDiseasesFromText(text), labCatalog, patient);
   const primary = hits[0] ?? null;
   const carePlan: CarePlan | null = null; // populated by analyzeReportTextAsync
 
@@ -402,8 +346,10 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     organReport: buildOrganReport(text, patient),
     labCatalog,
     reproductiveFindings: inferReproductiveFindings(labCatalog, text, patient),
+    formulaGaps: gaps,
     reportLexicon: getReportLexiconMeta(),
     notes: [
+      ...gapNotes(gaps),
       ...(tooShort
         ? [
             "No/very little text was extracted. This usually means the PDF is scanned (image-only). Add OCR or upload a searchable PDF."

@@ -1,0 +1,20 @@
+{
+  "slug": "tuberculosis",
+  "status": "ok",
+  "model": "torchscript:mobilenet_v3_small",
+  "artifactSha256": "58044fd7ac30bd44d95935c7bb9c4ad2305ab84d0526bf632598b118315f8b2d",
+  "evaluatedAt": "2026-10-02T13:05:08+00:00",
+  "samples": 309,
+  "accuracy": 0.9385,
+  "metadataOnlyAccuracy": 0.9968,
+  "sourceFingerprintRisk": "suspect",
+  "precision": 1.0,
+  "recall": 0.7979,
+  "confusion": {
+    "tn": 215,
+    "fp": 0,
+    "fn": 19,
+    "tp": 75
+  },
+  "note": "held-out"
+}

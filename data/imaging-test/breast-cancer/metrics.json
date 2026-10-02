@@ -1,0 +1,20 @@
+{
+  "slug": "breast-cancer",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "fdc45809174f127544c484e45cf11b0edf6476ed23e9a9bea8c4cf7460670eb7",
+  "evaluatedAt": "2026-10-02T13:03:54+00:00",
+  "samples": 207,
+  "accuracy": 0.9227,
+  "metadataOnlyAccuracy": 0.5988,
+  "sourceFingerprintRisk": "ok",
+  "precision": 0.9359,
+  "recall": 0.869,
+  "confusion": {
+    "tn": 118,
+    "fp": 5,
+    "fn": 11,
+    "tp": 73
+  },
+  "note": "held-out"
+}

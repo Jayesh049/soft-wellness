@@ -1,9 +1,10 @@
 # MCP + HTTP API (Node 22). DATABASE_URL required at runtime for Prisma.
+#
+# Image predictions are not computed here: the API calls the imaging sidecar
+# (Dockerfile.imaging-ml, IMAGING_ML_URL), which serves the TorchScript models
+# that data/imaging-test/metrics-summary.json marks servable. Without the
+# sidecar every imaging upload answers 503 model_unavailable.
 FROM node:22-bookworm-slim
-
-# Set to 1 to install the Python imaging runtime so predictImaging.ts can spawn
-# the local sklearn pipeline. Leave 0 and run the imaging-ml service instead.
-ARG WITH_IMAGING_ML=0
 
 RUN apt-get update && apt-get install -y openssl ca-certificates curl && rm -rf /var/lib/apt/lists/*
 
@@ -16,30 +17,23 @@ RUN npm ci
 COPY prisma ./prisma
 COPY tsconfig.json ./
 COPY scripts ./scripts
+# src/ stays in the image: the compiled build reads
+# src/diseases/models/clinical-fidelity-meta.json (rule implementation tests).
 COPY src ./src
 
 # Small static KBs (Ayurveda book embeddings live in Neon when AYURVEDA_STORE=pg).
 COPY data/organ-evidence ./data/organ-evidence
 COPY data/reference-ranges ./data/reference-ranges
 COPY data/care ./data/care
-
-# Imaging inference reads ml/artifacts/imaging/<slug>/pipeline.joblib and spawns
-# ml/scripts/imaging_sklearn_predict.py, so both must be present in the image.
-COPY ml/scripts ./ml/scripts
-COPY ml/artifacts ./ml/artifacts
-COPY ml/requirements-imaging.txt ./ml/requirements-imaging.txt
-
-RUN if [ "$WITH_IMAGING_ML" = "1" ]; then \
-      apt-get update && apt-get install -y python3 python3-pip && rm -rf /var/lib/apt/lists/* && \
-      pip3 install --no-cache-dir --break-system-packages -r ml/requirements-imaging.txt; \
-    fi
+# Held-out evaluation of the imaging models: what the API reports as accuracy
+# and the artifact hash it requires from the sidecar.
+COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.json
 
 RUN npx prisma generate && npx tsc -p tsconfig.json
 
 ENV NODE_ENV=production
 ENV PORT=3333
 ENV MCP_TRANSPORT=http
-ENV IMAGING_ML_PYTHON=python3
 # Ayurveda Evidence reads ayu_src_* RagChunks from Neon (train with AYURVEDA_STORE=pg).
 ENV AYURVEDA_STORE=pg
 # Cap corpus scan so Evidence stays under Render free timeouts/memory.

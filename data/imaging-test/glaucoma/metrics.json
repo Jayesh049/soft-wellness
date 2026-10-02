@@ -1,0 +1,20 @@
+{
+  "slug": "glaucoma",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "4e07825b4ae20a01df53b07aa792c43ab7277ffbb7145a57049e5e899d1a9d25",
+  "evaluatedAt": "2026-10-02T13:04:15+00:00",
+  "samples": 228,
+  "accuracy": 0.9254,
+  "metadataOnlyAccuracy": 0.8728,
+  "sourceFingerprintRisk": "suspect",
+  "precision": 0.8957,
+  "recall": 0.9537,
+  "confusion": {
+    "tn": 108,
+    "fp": 12,
+    "fn": 5,
+    "tp": 103
+  },
+  "note": "held-out"
+}

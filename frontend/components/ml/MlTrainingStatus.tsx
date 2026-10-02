@@ -26,7 +26,7 @@ type StatusResponse = {
 };
 
 const CATS: Array<{ id: string; label: string; icon: IconName; blurb: string }> = [
-  { id: "clinical", label: "Clinical models", icon: "stethoscope", blurb: "Formula and logistic models, lexicons used by the report analyzer" },
+  { id: "clinical", label: "Clinical models", icon: "stethoscope", blurb: "Published formulas and the lexicons used by the report analyzer" },
   { id: "signal", label: "Signal models", icon: "activity", blurb: "Acoustic and questionnaire scoring" },
   { id: "imaging", label: "Imaging models", icon: "scan-line", blurb: "Datasets and classifiers for image uploads" },
   { id: "corpus", label: "Corpus enrichment", icon: "library", blurb: "Optional — pre-aggregated report data" }

@@ -24,8 +24,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        WITH_IMAGING_ML: "${WITH_IMAGING_ML:-0}"
     environment:
       DATABASE_URL: *db-url
       PORT: "3333"
@@ -33,6 +31,7 @@ services:
       NODE_ENV: production
       DISEASE_ML_URL: http://disease-ml:8090
       IMAGING_ML_URL: http://imaging-ml:8091
+      IMAGING_ML_SECRET: "${IMAGING_ML_SECRET:-}"
       JWT_SECRET: "${JWT_SECRET:-dev-only-insecure-secret-change-me}"
       PLATFORM_PUBLIC_URL: "${PLATFORM_PUBLIC_URL:-http://localhost:3001}"
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
@@ -85,6 +84,8 @@ services:
       dockerfile: Dockerfile.imaging-ml
     environment:
       PORT: "8091"
+      # Same value as the api service; when set, every route except /health needs it.
+      IMAGING_ML_SECRET: "${IMAGING_ML_SECRET:-}"
     ports:
       - "8091:8091"
     volumes:
@@ -104,7 +105,6 @@ services:
     volumes:
       - ./ml:/app/ml
       - ./data:/app/data
-      - ./src/diseases/models:/app/src/diseases/models
     command: ["bash", "ml/scripts/run_imaging_pipeline.sh"]
 
 volumes:

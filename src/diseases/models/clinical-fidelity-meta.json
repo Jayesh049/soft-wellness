@@ -1,36 +1,36 @@
 {
-  "updatedAt": "2026-08-30T16:36:51.465Z",
-  "methodology": "labeled fixture fidelity (report + form + signal rules)",
+  "updatedAt": "2026-10-02T13:18:57.839Z",
+  "methodology": "rule implementation tests on labeled fixtures (form + signal cases; report cases are run but not counted here)",
   "bySlug": {
-    "liver-disease": {
+    "hypertension": {
       "accuracy": 1,
       "pass": 2,
       "total": 2
     },
     "diabetes": {
       "accuracy": 1,
+      "pass": 1,
+      "total": 1
+    },
+    "kidney-disease": {
+      "accuracy": 1,
+      "pass": 1,
+      "total": 1
+    },
+    "stroke": {
+      "accuracy": 1,
       "pass": 2,
       "total": 2
     },
-    "kidney-disease": {
+    "liver-disease": {
       "accuracy": 1,
       "pass": 2,
       "total": 2
     },
     "heart-disease": {
       "accuracy": 1,
-      "pass": 1,
-      "total": 1
-    },
-    "hypertension": {
-      "accuracy": 1,
       "pass": 2,
       "total": 2
-    },
-    "stroke": {
-      "accuracy": 1,
-      "pass": 1,
-      "total": 1
     },
     "parkinsons": {
       "accuracy": 1,

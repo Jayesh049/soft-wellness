@@ -1,0 +1,20 @@
+{
+  "slug": "cataract",
+  "status": "ok",
+  "model": "torchscript:mobilenet_v3_small",
+  "artifactSha256": "ca4cc899de520a85b71dc84e46cbcf7f281dece639adf8b3ff91579bb36da63b",
+  "evaluatedAt": "2026-10-02T13:04:03+00:00",
+  "samples": 233,
+  "accuracy": 0.9742,
+  "metadataOnlyAccuracy": 0.884,
+  "sourceFingerprintRisk": "suspect",
+  "precision": 0.982,
+  "recall": 0.9646,
+  "confusion": {
+    "tn": 118,
+    "fp": 2,
+    "fn": 4,
+    "tp": 109
+  },
+  "note": "held-out"
+}

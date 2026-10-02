@@ -1,9 +1,5 @@
 import type { DiseasePredictInput, Prediction } from "./types.js";
-import {
-  calculateClinicalRisk,
-  calculateImagingRisk,
-  type RiskResult
-} from "./riskCalculator.js";
+import { calculateClinicalRisk, type RiskResult } from "./riskCalculator.js";
 
 function riskResultToPrediction(r: RiskResult): Prediction {
   return {
@@ -15,25 +11,7 @@ function riskResultToPrediction(r: RiskResult): Prediction {
   };
 }
 
-/** Clinical form diseases (Framingham, CKD-EPI, etc.). */
+/** Form-based diseases scored by a published rule (ADA, Framingham, CKD-EPI, ...). */
 export function clinicalRiskPredict(slug: string) {
-  return (input: DiseasePredictInput) =>
-    riskResultToPrediction(calculateClinicalRisk(slug, input.form ?? {}));
-}
-
-/** Imaging diseases — content-aware stub or Flask ML sidecar. */
-export function imagingRiskPredict(
-  slug: string,
-  positiveLabel: string,
-  negativeLabel: string,
-  rationaleBase: string
-) {
-  return async (input: DiseasePredictInput) => {
-    const r = await calculateImagingRisk(slug, positiveLabel, negativeLabel, input);
-    const pred = riskResultToPrediction(r);
-    if (r.isStub) {
-      pred.rationale = `${rationaleBase} ${r.rationale}`;
-    }
-    return pred;
-  };
+  return (input: DiseasePredictInput) => riskResultToPrediction(calculateClinicalRisk(slug, input.form ?? {}));
 }

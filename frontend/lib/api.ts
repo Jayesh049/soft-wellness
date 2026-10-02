@@ -8,6 +8,18 @@ export async function fetchDiseases(): Promise<DiseaseSummary[]> {
   return data.diseases;
 }
 
+/** An API refusal with its stable code, for example "model_unavailable" or "invalid_input". */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function predictDisease(
   slug: string,
   body: {
@@ -24,7 +36,13 @@ export async function predictDisease(
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `Request failed (${res.status})`);
+    let body: { error?: string; code?: string } = {};
+    try {
+      body = JSON.parse(text) as { error?: string; code?: string };
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(body.error || text || `Request failed (${res.status})`, res.status, body.code ?? null);
   }
   return (await res.json()) as DiseasePipelineResult;
 }

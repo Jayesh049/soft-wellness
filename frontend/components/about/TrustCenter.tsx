@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { trainingPill } from "../../lib/disease-training-pill";
+import { evaluationOf, modelLabelOf } from "../../lib/evaluation";
 import { CATEGORY_META, diseaseIcon, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
 import { PageHeader } from "../ds/PageHeader";
 import { Badge } from "../ds/Badge";
@@ -59,7 +60,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
   const imaging = diseases.filter((d) => d.category === "imaging");
   const clinical = diseases.filter((d) => d.category === "clinical");
   const signal = diseases.filter((d) => d.category === "signal");
-  const measured = diseases.filter((d) => d.accuracy != null || d.cvAuc != null).length;
+  const measured = diseases.filter((d) => d.accuracy != null).length;
 
   const dataSources: Array<{ icon: IconName; name: string; desc: string; tag: string }> = [
     {
@@ -173,11 +174,11 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
             id="models"
             eyebrow="02 · AI models"
             title="Every model, its input and its measured accuracy"
-            lede="Pulled live from /api/diseases. Accuracy is shown only where a held-out test (or cross-validated ROC-AUC) was actually measured."
+            lede="Pulled live from /api/diseases. A number appears only for an imaging model that was measured on a held-out test set and is actually served; rule-based diseases show their implementation tests instead."
           >
             <div className="ds-trust__metrics">
               <MetricCard value={imaging.length} label="Imaging" caption={CATEGORY_META.imaging.description} icon="scan-line" />
-              <MetricCard value={clinical.length} label="Clinical" caption="Validated formulas and logistic scoring" icon="stethoscope" />
+              <MetricCard value={clinical.length} label="Clinical" caption="Published formulas: ADA, Framingham, CKD-EPI, NAFLD, ACC/AHA, CHA₂DS₂-VASc" icon="stethoscope" />
               <MetricCard value={signal.length} label="Signal" caption="Voice features and questionnaires" icon="activity" tone="ai" />
               <MetricCard value={measured} label="With measured accuracy" caption="Others report none — never invented" icon="target" tone="warning" />
             </div>
@@ -189,7 +190,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                       <th>Model</th>
                       <th>Input</th>
                       <th>Method</th>
-                      <th style={{ textAlign: "right" }}>Held-out accuracy</th>
+                      <th style={{ textAlign: "right" }}>Evaluation</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -205,15 +206,24 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                         </td>
                         <td className="ds-muted">{inputLabel(d)}</td>
                         <td>
-                          {modelKindLabel(d.modelKind)} <span className="ds-faint">· {trainingPill(d).label}</span>
+                          {modelLabelOf(d, modelKindLabel(d.modelKind))} <span className="ds-faint">· {trainingPill(d).label}</span>
                         </td>
-                        <td className="ds-num" style={{ textAlign: "right" }}>
-                          {d.accuracy != null ? (
-                            `${Math.round(d.accuracy * 100)}%`
-                          ) : d.cvAuc != null ? (
-                            <span title="Cross-validated ROC-AUC">AUC {d.cvAuc.toFixed(2)}</span>
+                        <td className="ds-num" style={{ textAlign: "right" }} title={evaluationOf(d).detail}>
+                          {d.evaluation.kind === "held-out" && d.evaluation.servable ? (
+                            <>
+                              {(d.evaluation.accuracy * 100).toFixed(1)}%{" "}
+                              <span className="ds-faint">
+                                n={d.evaluation.n} · CI {(d.evaluation.ci95[0] * 100).toFixed(0)}–{(d.evaluation.ci95[1] * 100).toFixed(0)}%
+                              </span>
+                            </>
+                          ) : d.evaluation.kind === "held-out" ? (
+                            <span className="ds-faint">Not served · {evaluationOf(d).blockedBy}</span>
+                          ) : d.evaluation.kind === "rule-tests" ? (
+                            <span className="ds-faint">
+                              {d.evaluation.passed}/{d.evaluation.total} rule tests
+                            </span>
                           ) : (
-                            <span className="ds-faint">Not reported</span>
+                            <span className="ds-faint">{evaluationOf(d).headline}</span>
                           )}
                         </td>
                       </tr>
@@ -361,7 +371,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 { t: "Not a diagnosis", d: "Everything here is educational decision support. Confirm any finding with a qualified clinician." },
                 { t: "Confidence isn’t likelihood", d: "Model confidence is the probability a model assigns to its own prediction — not the chance a condition is present." },
                 { t: "Accuracy can drop on new data", d: "Held-out accuracy is measured on validation sets. Different scanners, labs or populations can perform worse." },
-                { t: "Fallbacks are labeled", d: "Models without trained files fall back to labeled stubs; their outputs aren’t meaningful predictions." },
+                { t: "No model, no answer", d: "An imaging model that is not served (no trained file, no held-out evaluation, or a leakage verdict) answers 503 instead of a substitute score. Nothing falls back to a stub." },
                 { t: "Language models make mistakes", d: "Answers can be incomplete or wrong even with sources. Check anything important with a professional." },
                 { t: "Reports can be misread", d: "Scanned or unusual PDFs may have values missed or misread. Compare flags with your original report." }
               ].map((l) => (
@@ -394,8 +404,9 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                   <Icon name="target" size={17} /> Accuracy
                 </h3>
                 <ol>
-                  <li>Imaging and clinical models report held-out test accuracy where measured.</li>
-                  <li>Some imaging models also report cross-validated ROC-AUC.</li>
+                  <li>Imaging models report held-out accuracy with the sample size and a Wilson 95% interval, only while the served file is the evaluated one (SHA-256 checked on every answer).</li>
+                  <li>A model whose accuracy is explained by image metadata (file size, dimensions) is not served and shows no number.</li>
+                  <li>Rule-based diseases report implementation tests against the published formula, never an accuracy.</li>
                   <li>Lab-report reading is scored on a labeled gold corpus.</li>
                 </ol>
                 <ReportAccuracyBanner />
@@ -431,10 +442,9 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 },
                 {
                   icon: "scan-line" as IconName,
-                  name: "HF_API_TOKEN — Pneumonia + TB X-ray",
-                  desc: "Real ViT chest X-ray for pneumonia (~30k free requests/month). Optional TB CXR model.",
-                  env: `HF_API_TOKEN=hf_${MASK}`,
-                  link: { href: "https://huggingface.co/settings/tokens", label: "huggingface.co/settings/tokens" }
+                  name: "IMAGING_ML_URL — imaging sidecar",
+                  desc: "Every image prediction comes from the TorchScript sidecar (docker compose up -d imaging-ml). It serves only models marked servable in the held-out evaluation summary and reports the hash of the file it loaded; the API refuses any other file. No token.",
+                  env: "IMAGING_ML_URL=http://localhost:8091"
                 },
                 {
                   icon: "zap" as IconName,
@@ -452,9 +462,9 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 },
                 {
                   icon: "microscope" as IconName,
-                  name: "Imaging sklearn — no token",
-                  desc: "10 imaging diseases: npm run train:imaging:setup then npm run train:imaging:all. Python and disk space only.",
-                  env: "IMAGING_ML_PYTHON=python"
+                  name: "Retrain or re-evaluate — no token",
+                  desc: "npm run imaging:setup, then npm run imaging:pipeline: download, held-out split, transfer training, evaluation, leakage checks and the metrics summary. Python, torch and disk space only.",
+                  env: "npm run imaging:pipeline"
                 },
                 {
                   icon: "server" as IconName,
@@ -483,7 +493,8 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
               <h3>Quick priority</h3>
               <ol>
                 <li>
-                  <strong>Minimum demo:</strong> nothing optional required — clinical formulas and the imaging stub still work.
+                  <strong>Minimum demo:</strong> nothing optional required for the rule-based diseases and lab reports. Imaging uploads
+                  answer 503 until the sidecar runs.
                 </li>
                 <li>
                   <strong>Chat + history:</strong> <code className="ds-inline-code">DATABASE_URL</code> +{" "}
@@ -491,11 +502,11 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                   <code className="ds-inline-code">GEMINI_API_KEY</code>.
                 </li>
                 <li>
-                  <strong>Real pneumonia X-ray:</strong> <code className="ds-inline-code">HF_API_TOKEN</code>.
+                  <strong>Imaging uploads:</strong> <code className="ds-inline-code">IMAGING_ML_URL</code> pointing at the sidecar (
+                  <code className="ds-inline-code">docker compose up -d imaging-ml</code>).
                 </li>
                 <li>
-                  <strong>10 imaging uploads:</strong> <code className="ds-inline-code">npm run train:imaging:all</code> (no API
-                  key).
+                  <strong>Retrain a model:</strong> <code className="ds-inline-code">npm run imaging:pipeline</code> (no API key).
                 </li>
               </ol>
               <p>

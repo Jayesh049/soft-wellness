@@ -20,10 +20,14 @@ RUN pip install --no-cache-dir -r ml/requirements-imaging.txt
 FROM base AS server
 
 RUN pip install --no-cache-dir flask==3.1.0 gunicorn==23.0.0
+# The sidecar serves the TorchScript models, so it needs torch (CPU build, no CUDA).
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
 COPY ml/scripts ./ml/scripts
 COPY ml/serve_imaging ./ml/serve_imaging
 COPY ml/artifacts ./ml/artifacts
+# Which models may be served, and the hash of each evaluated artifact.
+COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.json
 
 ENV PORT=8091
 EXPOSE 8091

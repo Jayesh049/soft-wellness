@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { listDiseases, runDiseasePipeline } from "../diseases/registry.js";
+import { getDiseaseBySlug, listDiseases, runDiseasePipeline } from "../diseases/registry.js";
+import { imagingEvaluation, imagingModelStatus } from "../diseases/evaluation.js";
+import { ModelUnavailableError, ValidationError } from "../diseases/errors.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
 import { analyzeReportText, analyzeReportTextAsync } from "../report/analyzeReport.js";
@@ -32,7 +34,6 @@ import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
 import { loadReportAccuracyBaselines, reportAccuracyDetail, reportAccuracySummary } from "../report/loadReportBaselines.js";
-import { isTbSklearnModelAvailable, loadTbSklearnMeta } from "../diseases/predictors/tuberculosisSklearn.js";
 import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
 import { retrieveNutritionPassages } from "./nutrition.js";
 
@@ -167,7 +168,6 @@ async function dispatchApiRequest(
     sendJson(res, 200, {
       ok: true,
       keywordLexicon: getTbLexiconMeta(),
-      sklearnMl: isTbSklearnModelAvailable() ? loadTbSklearnMeta() : null,
       lexicon: model
         ? {
             trainedAt: model.trainedAt,
@@ -916,6 +916,10 @@ async function dispatchApiRequest(
       sendJson(res, 400, { error: "Missing disease slug." });
       return true;
     }
+    if (!getDiseaseBySlug(slug)) {
+      sendJson(res, 404, { ok: false, code: "unknown_disease", error: `Unknown disease: ${slug}` });
+      return true;
+    }
     const body =
       (await readJsonBody<{
         imageBase64?: string;
@@ -941,37 +945,52 @@ async function dispatchApiRequest(
         }
       }
       sendJson(res, 200, { ...result, carePlan });
-    } catch (e: any) {
-      sendJson(res, 400, { error: e?.message ? String(e.message) : "Prediction failed." });
+    } catch (e: unknown) {
+      // No model, no answer: an unavailable model is a 503 with the reason, never a substitute score.
+      if (e instanceof ModelUnavailableError || e instanceof ValidationError) {
+        sendJson(res, e.status, { ok: false, code: e.code, error: e.message, disease: slug });
+        return true;
+      }
+      console.error("[predict]", slug, e);
+      sendJson(res, 500, { ok: false, code: "prediction_failed", error: "Prediction failed.", disease: slug });
     }
     return true;
   }
 
   if (req.method === "GET" && url.pathname === "/api/ml/status") {
     const root = process.cwd();
-    const MODEL_SPECS = [
-      { id: "diabetes-lr", label: "Diabetes LR (logistic regression)", category: "clinical", path: "src/diseases/models/diabetes-lr.json", trainCmd: "npm run train:diabetes", notes: "Trains on synthetic data (~10 sec). Required for diabetes risk scoring." },
-      { id: "tb-sklearn", label: "Tuberculosis sklearn pipeline", category: "clinical", path: "ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib", trainCmd: "npm run train:tb2-ml", notes: "sklearn pipeline for TB detection. Falls back to keyword lexicon if absent." },
-      { id: "tb-lexicon", label: "TB keyword lexicon (fast fallback)", category: "clinical", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run train:tb", notes: "Keyword weights from TB.pdf. Used as fallback when sklearn pipeline is absent." },
+    const imagingSlugs = listDiseases().filter((d) => d.category === "imaging");
+    const imagingModels = imagingSlugs.map((d) => {
+      const e = imagingEvaluation(d.slug);
+      const artifact = `ml/artifacts/imaging/${d.slug}/model.torchscript`;
+      // The artifacts live with the sidecar, not on the API host; the summary says whether one exists.
+      const trained = imagingModelStatus(d.slug) !== "no-model";
+      const notes =
+        e.kind === "held-out"
+          ? `Held-out accuracy ${(e.accuracy * 100).toFixed(1)}% on ${e.n} images (95% CI ${(e.ci95[0] * 100).toFixed(1)}–${(e.ci95[1] * 100).toFixed(1)}%), leakage check: ${e.leakage}. ${e.servable ? "Served." : "Not served until retrained on a single-source dataset."}`
+          : e.kind === "not-evaluated"
+            ? e.reason
+            : "Not evaluated.";
+      return {
+        id: `imaging-${d.slug}`,
+        label: `${d.name} (TorchScript)`,
+        category: "imaging",
+        trained,
+        path: artifact,
+        trainCmd: "npm run imaging:pipeline",
+        notes
+      };
+    });
+    const OTHER = [
+      { id: "tb-lexicon", label: "TB keyword lexicon (display only)", category: "corpus", path: "data/tuberculosis/tb-lexicon.json", trainCmd: "npm run train:tb", notes: "Weighted terms from TB.pdf, shown on the tuberculosis page. Not used for prediction." },
       { id: "report-lexicon", label: "Report lab lexicon", category: "clinical", path: "data/report/report-lexicon.json", trainCmd: "npm run train:report:corpus", notes: "Enables organ-element detection from uploaded lab reports." },
       { id: "corpus-aggregate", label: "Corpus organ aggregate", category: "corpus", path: "data/report/corpus-organ-aggregate.json", trainCmd: "npm run train:report:corpus", notes: "Pre-aggregated organ data for instant report analysis. Optional enrichment." },
-      { id: "corpus-index", label: "Report corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Per-document lab summaries from lawful de-id NidaanKosha rows — lexicon/aggregate only, not RAG parsing." },
-      { id: "imaging-download", label: "Imaging datasets (COVID/pneumonia)", category: "imaging", path: "data/imaging/download_summary.json", trainCmd: "npm run train:imaging:download", notes: "Chest X-ray datasets for pneumonia and COVID detection." },
-      { id: "parkinson-signal", label: "Parkinson's acoustic predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "Heuristic acoustic feature scoring. Always available." },
-      { id: "sleep-apnea-signal", label: "Sleep apnea STOP-BANG predictor", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "STOP-BANG questionnaire scoring. Always available." }
-    ];
+      { id: "corpus-index", label: "Report corpus index", category: "corpus", path: "data/report/corpus-index.json", trainCmd: "npm run train:report:corpus", notes: "Per-document lab summaries from lawful de-id NidaanKosha rows." },
+      { id: "clinical-rules", label: "Clinical rules (ADA, Framingham, CKD-EPI, NAFLD, ACC/AHA, CHA₂DS₂-VASc)", category: "clinical", path: "", trainCmd: "(built-in — no training needed)", notes: "Published formulas. Checked by implementation tests (npm run eval:disease), never reported as accuracy." },
+      { id: "signal-rules", label: "Questionnaire and signal rules (STOP-BANG, voice heuristic)", category: "signal", path: "", trainCmd: "(built-in — no training needed)", notes: "Rule-based scoring. Always available." }
+    ].map((m) => ({ ...m, trained: m.path === "" ? true : existsSync(join(root, m.path)), path: m.path || "(built-in)" }));
 
-    const models = MODEL_SPECS.map((m) => ({
-      id: m.id,
-      label: m.label,
-      category: m.category,
-      trained: m.path === "" ? true : existsSync(join(root, m.path)),
-      path: m.path || "(built-in)",
-      trainCmd: m.trainCmd,
-      notes: m.notes
-    }));
-
-    sendJson(res, 200, { models, checkedAt: new Date().toISOString() });
+    sendJson(res, 200, { models: [...imagingModels, ...OTHER], checkedAt: new Date().toISOString() });
     return true;
   }
 

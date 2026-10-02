@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { CATEGORY_META, diseaseIcon, diseaseTitle } from "../../lib/ds/disease-visuals";
+import { evaluationOf } from "../../lib/evaluation";
 import { Icon, type IconName } from "../ds/icons";
 import { Portal, usePresence } from "../ds/Overlay";
 import { useModalA11y } from "../../lib/use-modal-a11y";
@@ -70,7 +71,7 @@ export function CommandPalette({
       id: `d-${d.slug}`,
       group: "Disease models",
       title: diseaseTitle(d),
-      subtitle: `${CATEGORY_META[d.category].label} · ${d.accuracy != null ? `${Math.round(d.accuracy * 100)}% accuracy` : "open detector"}`,
+      subtitle: `${CATEGORY_META[d.category].label} · ${d.accuracy != null ? `${Math.round(d.accuracy * 100)}% held-out` : evaluationOf(d).headline}`,
       icon: diseaseIcon(d.slug, d.category),
       haystack: `${d.name} ${d.slug} ${d.category} ${d.description}`.toLowerCase(),
       run: go(`/diseases/${d.slug}`)

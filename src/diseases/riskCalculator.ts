@@ -1,45 +1,21 @@
 /**
  * riskCalculator.ts
  *
- * FIXED version of disease risk calculation.
+ * Clinical risk formulas for the form-based diseases. Each one mirrors a
+ * published scoring rule (ADA thresholds, Framingham, CKD-EPI with KDIGO
+ * staging, NAFLD fibrosis score, ACC/AHA blood-pressure stages, CHA₂DS₂-VASc),
+ * simplified for education. Nothing here is a validated clinical tool and the
+ * rationale of every result says so.
  *
- * THE BUG (original):
- *   All imaging diseases used `deterministicScoreFromImage()` — a hash of raw
- *   image bytes. This is completely unrelated to the image content. A 400x400
- *   black JPEG gets a completely different score from a 400x400 white JPEG even
- *   though both have no medical finding. The score is meaningless.
- *
- * THIS FIX:
- *   1. For CLINICAL diseases (diabetes, heart, kidney, liver, hypertension etc.)
- *      → Real logistic regression / scoring rules on form fields (same approach
- *        as the existing diabetesLR.ts, now extended to all clinical diseases).
- *
- *   2. For IMAGING diseases (MRI, X-ray, retinal, skin etc.)
- *      → We cannot run a real CNN in the browser/Node without a model file.
- *        So we:
- *        (a) Try to call the Flask ML sidecar at DISEASE_ML_URL if available.
- *        (b) Fall back to a CONTENT-AWARE stub: extract EXIF/basic image stats
- *            (brightness, entropy approximation, aspect ratio) and use those
- *            as minimal features — still synthetic but at least *image-content-
- *            aware* rather than byte-hash-based.
- *        (c) Make it CLEARLY labelled as "synthetic stub" so no one mistakes
- *            it for a real diagnostic output.
- *
- * HOW TO USE:
- *   Replace imports of `deterministicScoreFromImage` and `bandToRiskLevel`
- *   in src/diseases/helpers.ts with this module, or call directly:
- *
- *     import { calculateClinicalRisk, calculateImagingRisk } from "./riskCalculator.js";
- *
- * INTEGRATION (src/diseases/registry.ts):
- *   For each clinical DiseaseConfig, replace:
- *     predict: (input) => { ... deterministicScore ... }
- *   with:
- *     predict: (input) => calculateClinicalRisk("diabetes", input.form)
- *
- *   The registry already does this correctly for diabetes (diabetesLR.ts).
- *   This file extends that to all other clinical diseases.
+ * Honesty rules:
+ *   - A value the formula needs is never invented. When it is missing the
+ *     function throws ValidationError naming the field, and the API answers 400.
+ *   - Optional factors (smoking, diabetes, family history) only count when they
+ *     were given; a missing boolean means "not reported", not "no".
+ *   - Imaging has no formula and no fallback here. Image predictions come only
+ *     from the evaluated model served by the sidecar (predictors/predictImaging.ts).
  */
+import { ValidationError } from "./errors.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -50,164 +26,220 @@ export type RiskSignal = { label: string; value: number | string };
 
 export type RiskResult = {
   classification: string;
-  confidence: number;   // 0..1
+  confidence: number; // 0..1
   riskLevel: RiskLevel;
   signals: RiskSignal[];
   rationale: string;
-  isStub: boolean;       // true = synthetic/educational, false = real model
 };
 
-// ---------------------------------------------------------------------------
-// Utility: logistic sigmoid
-// ---------------------------------------------------------------------------
-function sigmoid(x: number): number {
-  return 1 / (1 + Math.exp(-x));
-}
+type FormFields = Record<string, string | number | boolean | undefined>;
 
+// ---------------------------------------------------------------------------
+// Input helpers
+// ---------------------------------------------------------------------------
 function bandToRiskLevel(score: number): RiskLevel {
   if (score < 0.35) return "low";
   if (score < 0.65) return "medium";
   return "high";
 }
 
-// ---------------------------------------------------------------------------
-// CLINICAL RISK CALCULATORS
-// Each function mirrors a real validated scoring rule, simplified for
-// educational/demo purposes. All output is ILLUSTRATIVE only.
-// ---------------------------------------------------------------------------
-
-type FormFields = Record<string, string | number | boolean | undefined>;
+/** First finite number found under any of the given keys, else undefined. */
+function optionalNumber(form: FormFields, keys: string[]): number | undefined {
+  for (const key of keys) {
+    const v = form[key];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string" && v.trim() !== "") {
+      const n = Number(v);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return undefined;
+}
 
 /**
- * Diabetes risk — Logistic regression on clinical indicators.
- * Features: glucose, hba1c, bmi, age, familyHistory, pregnancies (gestational)
+ * Like optionalNumber, but a missing value is a validation error, never a default.
+ * With `positive`, zero or a negative number is refused too: the formulas take
+ * logarithms and ratios of these inputs, and a non-positive value would turn
+ * the score into NaN or infinity instead of an answer.
+ */
+function requireNumber(form: FormFields, keys: string[], label: string, opts?: { positive?: boolean }): number {
+  const v = optionalNumber(form, keys);
+  if (v === undefined) throw new ValidationError(`${label} is required.`);
+  if (opts?.positive && v <= 0) throw new ValidationError(`${label} must be greater than zero.`);
+  return v;
+}
+
+function optionalSex(form: FormFields): "male" | "female" | undefined {
+  const raw = form.sex ?? form.gender;
+  if (typeof raw !== "string") return undefined;
+  const s = raw.trim().toLowerCase();
+  if (s === "male" || s === "m") return "male";
+  if (s === "female" || s === "f") return "female";
+  return undefined;
+}
+
+function requireSex(form: FormFields): "male" | "female" {
+  const s = optionalSex(form);
+  if (!s) throw new ValidationError("Sex (male or female) is required.");
+  return s;
+}
+
+/** True only when the caller said yes; absent means "not reported" and counts as no. */
+function flag(form: FormFields, keys: string[]): 0 | 1 {
+  for (const key of keys) {
+    const v = form[key];
+    if (v === true || v === 1 || v === "1") return 1;
+    if (typeof v === "string" && ["yes", "true"].includes(v.trim().toLowerCase())) return 1;
+  }
+  return 0;
+}
+
+// ---------------------------------------------------------------------------
+// CLINICAL RISK CALCULATORS
+// ---------------------------------------------------------------------------
+
+/**
+ * Diabetes: ADA 2024 diagnostic thresholds. Needs fasting glucose, HbA1c, or both.
+ * BMI, age and family history only nudge the confidence, never the band.
  */
 export function calcDiabetesRisk(form: FormFields): RiskResult {
-  const glucose = Number(form.glucose ?? form.FastingGlucose ?? 100);
-  const hba1c = Number(form.hba1c ?? form.HbA1c ?? 5.7);
-  const bmi = Number(form.bmi ?? form.BMI ?? 25);
-  const age = Number(form.age ?? form.Age ?? 40);
-  const familyHistory = form.familyHistory === true || form.FamilyHistory === 1 ? 1 : 0;
+  const glucose = optionalNumber(form, ["fastingGlucose", "glucose", "FastingGlucose"]);
+  const hba1c = optionalNumber(form, ["a1c", "hba1c", "HbA1c"]);
+  if (glucose === undefined && hba1c === undefined) {
+    throw new ValidationError("Fasting glucose or HbA1c is required.");
+  }
+  const bmi = optionalNumber(form, ["bmi", "BMI"]);
+  const age = optionalNumber(form, ["age", "Age"]);
+  const familyHistory = flag(form, ["familyHistory", "FamilyHistory"]);
 
-  // ADA 2024 diagnostic thresholds drive the band (deterministic & exact):
   //   HbA1c ≥6.5% or FPG ≥126 mg/dL → diabetes
   //   HbA1c 5.7–6.4% or FPG 100–125 → prediabetes
-  // BMI / age / family history only nudge the confidence, never the band.
   let level: RiskLevel;
   let classification: string;
-  if (hba1c >= 6.5 || glucose >= 126) {
+  if ((hba1c ?? 0) >= 6.5 || (glucose ?? 0) >= 126) {
     level = "high";
     classification = "diabetes_likely";
-  } else if (hba1c >= 5.7 || glucose >= 100) {
+  } else if ((hba1c ?? 0) >= 5.7 || (glucose ?? 0) >= 100) {
     level = "medium";
     classification = "prediabetes_risk";
   } else {
     level = "low";
     classification = "normal_glucose";
   }
-  const score = level === "high" ? 0.85 : level === "medium" ? 0.5 : 0.15;
-  const riskFactors = (bmi >= 30 ? 1 : 0) + (age >= 45 ? 1 : 0) + familyHistory;
+  const riskFactors = (bmi !== undefined && bmi >= 30 ? 1 : 0) + (age !== undefined && age >= 45 ? 1 : 0) + familyHistory;
+  // The band is a deterministic threshold, so "confidence" is a fixed figure
+  // per band (the prediabetes band is the one the ADA calls borderline), with a
+  // small nudge for each extra risk factor. It is not a per-value probability.
+  const baseConfidence = level === "medium" ? 0.7 : 0.85;
 
   return {
     classification,
-    confidence: Math.min(1, Math.abs(score - 0.5) * 2 + riskFactors * 0.03),
+    confidence: Math.min(1, baseConfidence + riskFactors * 0.03),
     riskLevel: level,
-    isStub: false,
     signals: [
-      { label: "Fasting glucose (mg/dL)", value: glucose },
-      { label: "HbA1c (%)", value: hba1c },
-      { label: "BMI", value: bmi },
-      { label: "ADA band", value: classification.replace(/_/g, " ") },
+      { label: "Fasting glucose (mg/dL)", value: glucose ?? "not provided" },
+      { label: "HbA1c (%)", value: hba1c ?? "not provided" },
+      { label: "BMI", value: bmi ?? "not provided" },
+      { label: "ADA band", value: classification.replace(/_/g, " ") }
     ],
     rationale:
-      `ADA 2024 thresholds — HbA1c ≥6.5% or FPG ≥126 = diabetes; 5.7–6.4% / 100–125 = prediabetes. ` +
-      `glucose=${glucose}, HbA1c=${hba1c}%. Educational only.`,
+      `ADA 2024 thresholds: HbA1c ≥6.5% or fasting glucose ≥126 mg/dL = diabetes; 5.7–6.4% or 100–125 = prediabetes. ` +
+      `Given: glucose=${glucose ?? "n/a"}, HbA1c=${hba1c ?? "n/a"}%. Educational only, not a diagnosis.`
   };
 }
 
 /**
- * Heart disease risk — Framingham-inspired simplified score.
- * Features: age, sex, totalCholesterol, hdl, systolicBP, smoker, diabetic
+ * Heart disease: Framingham-style 10-year risk.
+ * Needs age, sex, total cholesterol, HDL and systolic blood pressure.
  */
 export function calcHeartDiseaseRisk(form: FormFields): RiskResult {
-  const age = Number(form.age ?? 55);
-  const sex = String(form.sex ?? form.gender ?? "male").toLowerCase();
-  const totalChol = Number(form.totalCholesterol ?? form.chol ?? 200);
-  const hdl = Number(form.hdl ?? 50);
-  const sbp = Number(form.systolicBP ?? form.systolicBp ?? form.systolic ?? form.trestbps ?? 130);
-  const smoker = form.smoker === true || form.smoker === 1 || form.smoker === "yes" ? 1 : 0;
-  const diabetic = form.diabetic === true || form.diabetic === 1 ? 1 : 0;
-  const cp = Number(form.chestPain ?? form.cp ?? 0); // 0-3
+  const age = requireNumber(form, ["age"], "Age", { positive: true });
+  const sex = requireSex(form);
+  const totalChol = requireNumber(form, ["totalCholesterol", "chol"], "Total cholesterol", { positive: true });
+  const hdl = requireNumber(form, ["hdl"], "HDL cholesterol", { positive: true });
+  const sbp = requireNumber(form, ["systolicBP", "systolicBp", "systolic", "trestbps"], "Systolic blood pressure", { positive: true });
+  const smoker = flag(form, ["smoker"]);
+  const diabetic = flag(form, ["diabetic"]);
+  const cp = optionalNumber(form, ["chestPain", "cp"]) ?? 0; // 0-3
 
-  // Simplified Framingham-style log-risk
-  let z = -10.0;
+  let z: number;
   if (sex === "male") {
-    z = 3.06117 * Math.log(age)
-      + 1.12370 * Math.log(totalChol)
-      - 0.93263 * Math.log(hdl)
-      + 1.99881 * Math.log(sbp)
-      + 0.65451 * smoker
-      + 0.57367 * diabetic
-      - 23.9802;
+    z =
+      3.06117 * Math.log(age) +
+      1.1237 * Math.log(totalChol) -
+      0.93263 * Math.log(hdl) +
+      1.99881 * Math.log(sbp) +
+      0.65451 * smoker +
+      0.57367 * diabetic -
+      23.9802;
   } else {
-    z = 2.32888 * Math.log(age)
-      + 1.20904 * Math.log(totalChol)
-      - 0.70833 * Math.log(hdl)
-      + 2.76157 * Math.log(sbp)
-      + 0.52873 * smoker
-      + 0.69154 * diabetic
-      - 26.1931;
+    z =
+      2.32888 * Math.log(age) +
+      1.20904 * Math.log(totalChol) -
+      0.70833 * Math.log(hdl) +
+      2.76157 * Math.log(sbp) +
+      0.52873 * smoker +
+      0.69154 * diabetic -
+      26.1931;
   }
 
   const tenYearRisk = 1 - Math.pow(sex === "male" ? 0.9402 : 0.9827, Math.exp(z));
   const score = Math.max(0, Math.min(1, tenYearRisk * 5)); // scale to 0-1
-  const level = bandToRiskLevel(score);
 
-  // Chest pain modifier
+  // Chest pain modifier. The label and the band come from the same final score.
   const cpBoost = cp >= 2 ? 0.1 : 0;
   const finalScore = Math.min(1, score + cpBoost);
+  const level = bandToRiskLevel(finalScore);
 
   return {
     classification: level === "high" ? "heart_disease_likely" : level === "medium" ? "elevated_cardiac_risk" : "low_cardiac_risk",
     confidence: Math.abs(finalScore - 0.5) * 2,
-    riskLevel: bandToRiskLevel(finalScore),
-    isStub: false,
+    riskLevel: level,
     signals: [
       { label: "Age", value: age },
       { label: "Systolic BP (mmHg)", value: sbp },
       { label: "Total Cholesterol", value: totalChol },
-      { label: "10-yr risk (Framingham)", value: `${(tenYearRisk * 100).toFixed(1)}%` },
+      { label: "10-yr risk (Framingham)", value: `${(tenYearRisk * 100).toFixed(1)}%` }
     ],
     rationale:
       `Simplified Framingham Heart Study scoring. 10-year risk: ${(tenYearRisk * 100).toFixed(1)}%. ` +
-      `Educational model only — not a validated clinical tool.`,
+      `Educational model only, not a validated clinical tool.`
   };
 }
 
 /**
- * Kidney disease risk — eGFR + proteinuria based (KDIGO staging).
+ * Kidney disease: KDIGO staging from eGFR and proteinuria.
+ * Needs a measured eGFR, or creatinine with age and sex for CKD-EPI 2021.
  */
 export function calcKidneyDiseaseRisk(form: FormFields): RiskResult {
-  const creatinine = Number(form.creatinine ?? 1.1);
-  const age = Number(form.age ?? 50);
-  const sex = String(form.sex ?? form.gender ?? "male").toLowerCase();
-  const proteinuria = form.proteinuria === true || Number(form.uacr ?? 0) > 30 ? 1 : 0;
-  const diabetic = form.diabetic === true || form.diabetic === 1 ? 1 : 0;
-  const hypertensive = form.hypertension === true || form.hypertension === 1 ? 1 : 0;
+  const providedEgfr = optionalNumber(form, ["egfr", "eGFR"]);
+  const creatinine = optionalNumber(form, ["creatinine"]);
+  const proteinuria = flag(form, ["proteinuria"]) === 1 || (optionalNumber(form, ["uacr"]) ?? 0) > 30 ? 1 : 0;
+  const diabetic = flag(form, ["diabetic"]);
+  const hypertensive = flag(form, ["hypertension"]);
 
-  // CKD-EPI eGFR estimation
-  const kappa = sex === "female" ? 0.7 : 0.9;
-  const alpha = sex === "female" ? -0.241 : -0.302;
-  const creatRatio = creatinine / kappa;
-  const computedEgfr =
-    142 *
-    Math.pow(Math.min(creatRatio, 1), alpha) *
-    Math.pow(Math.max(creatRatio, 1), -1.200) *
-    Math.pow(0.9938, age) *
-    (sex === "female" ? 1.012 : 1.0);
-  // Honor a directly-provided eGFR (registry exposes it); otherwise derive from creatinine.
-  const providedEgfr = Number(form.egfr ?? form.eGFR ?? 0);
-  const eGFR = providedEgfr > 0 ? providedEgfr : computedEgfr;
+  let eGFR: number;
+  let basis: string;
+  if (providedEgfr !== undefined && providedEgfr > 0) {
+    eGFR = providedEgfr;
+    basis = "measured eGFR as reported";
+  } else {
+    if (creatinine === undefined) throw new ValidationError("eGFR, or serum creatinine with age and sex, is required.");
+    if (creatinine <= 0) throw new ValidationError("Serum creatinine must be greater than zero.");
+    const age = requireNumber(form, ["age"], "Age (needed to estimate eGFR from creatinine)", { positive: true });
+    const sex = requireSex(form);
+    // CKD-EPI 2021 eGFR estimation
+    const kappa = sex === "female" ? 0.7 : 0.9;
+    const alpha = sex === "female" ? -0.241 : -0.302;
+    const creatRatio = creatinine / kappa;
+    eGFR =
+      142 *
+      Math.pow(Math.min(creatRatio, 1), alpha) *
+      Math.pow(Math.max(creatRatio, 1), -1.2) *
+      Math.pow(0.9938, age) *
+      (sex === "female" ? 1.012 : 1.0);
+    basis = "CKD-EPI 2021 from creatinine, age and sex";
+  }
 
   // KDIGO risk: eGFR + proteinuria
   let score: number;
@@ -223,296 +255,169 @@ export function calcKidneyDiseaseRisk(form: FormFields): RiskResult {
     classification: eGFR < 60 ? "ckd_likely" : eGFR < 90 ? "reduced_kidney_function" : "normal_kidney_function",
     confidence: Math.abs(score - 0.5) * 2,
     riskLevel: bandToRiskLevel(score),
-    isStub: false,
     signals: [
-      { label: "Creatinine (mg/dL)", value: creatinine },
-      { label: "Estimated eGFR (mL/min/1.73m²)", value: Math.round(eGFR) },
+      { label: "Creatinine (mg/dL)", value: creatinine ?? "not provided" },
+      { label: "eGFR (mL/min/1.73m²)", value: Math.round(eGFR) },
       { label: "Proteinuria", value: proteinuria ? "Yes" : "No" },
-      { label: "KDIGO stage", value: eGFR >= 90 ? "G1" : eGFR >= 60 ? "G2" : eGFR >= 45 ? "G3a" : eGFR >= 30 ? "G3b" : "G4+" },
+      { label: "KDIGO stage", value: eGFR >= 90 ? "G1" : eGFR >= 60 ? "G2" : eGFR >= 45 ? "G3a" : eGFR >= 30 ? "G3b" : "G4+" }
     ],
-    rationale:
-      `CKD-EPI 2021 eGFR formula. Estimated eGFR = ${Math.round(eGFR)} mL/min/1.73m². ` +
-      `KDIGO risk category determined by eGFR + proteinuria. Educational only.`,
+    rationale: `eGFR = ${Math.round(eGFR)} mL/min/1.73m² (${basis}). KDIGO category from eGFR and proteinuria. Educational only.`
   };
 }
 
+/** Upper limits of normal for ALT and AST (U/L), the same ones the lab-report reader uses. */
+export const ALT_ULN = 56;
+export const AST_ULN = 48;
+
 /**
- * Liver disease risk — based on NAFLD fibrosis score simplified.
- * Features: alt, ast, bilirubin, albumin, platelets
+ * Liver disease. Needs ALT and AST. The enzyme elevation always sets a floor on
+ * the band: an ALT several times the upper limit is never "normal liver
+ * function". The NAFLD fibrosis score, computed only when age, BMI, platelets
+ * and albumin are also given, can raise the band further; it estimates the
+ * probability of advanced fibrosis and says nothing about enzyme levels.
  */
 export function calcLiverDiseaseRisk(form: FormFields): RiskResult {
-  const alt = Number(form.alt ?? form.ALT ?? 35);
-  const ast = Number(form.ast ?? form.AST ?? 30);
-  const bilirubin = Number(form.bilirubin ?? 1.0);
-  const albumin = Number(form.albumin ?? 4.0);
-  const platelets = Number(form.platelets ?? 220);
-  const age = Number(form.age ?? 50);
-  const diabetic = form.diabetic === true || form.diabetic === 1 ? 1 : 0;
-  const bmi = Number(form.bmi ?? 26);
+  const alt = requireNumber(form, ["alt", "ALT"], "ALT", { positive: true });
+  const ast = requireNumber(form, ["ast", "AST"], "AST", { positive: true });
+  const bilirubin = optionalNumber(form, ["bilirubin"]);
+  const albumin = optionalNumber(form, ["albumin"]);
+  const platelets = optionalNumber(form, ["platelets"]);
+  const age = optionalNumber(form, ["age"]);
+  const bmi = optionalNumber(form, ["bmi"]);
+  const diabetic = flag(form, ["diabetic"]);
 
   // AST/ALT ratio (> 2 suggests advanced disease)
   const astAltRatio = ast / Math.max(alt, 1);
 
-  // NAFLD fibrosis score
-  const nfs = -1.675
-    + 0.037 * age
-    + 0.094 * bmi
-    + 1.13 * diabetic
-    + 0.99 * astAltRatio
-    - 0.013 * platelets
-    - 0.66 * albumin;
+  // Enzyme band: how far above the upper limit of normal the worse enzyme sits.
+  const elevation = Math.max(alt / ALT_ULN, ast / AST_ULN);
+  const enzymeBand = elevation > 3 ? 0.75 : elevation > 1 ? 0.45 : 0.15;
 
-  let score: number;
-  if (nfs < -1.455) score = 0.15; // low probability of advanced fibrosis
-  else if (nfs > 0.676) score = 0.82; // high probability
-  else score = 0.45; // indeterminate
+  const canScoreFibrosis = age !== undefined && bmi !== undefined && platelets !== undefined && albumin !== undefined;
+  let nfs: number | null = null;
+  let score = enzymeBand;
+  let basis: string;
+  if (canScoreFibrosis) {
+    nfs = -1.675 + 0.037 * age + 0.094 * bmi + 1.13 * diabetic + 0.99 * astAltRatio - 0.013 * platelets - 0.66 * albumin;
+    const fibrosisBand = nfs < -1.455 ? 0.15 : nfs > 0.676 ? 0.82 : 0.45; // low / high / indeterminate
+    score = Math.max(enzymeBand, fibrosisBand);
+    basis =
+      `ALT ${alt}, AST ${ast} U/L (${elevation.toFixed(1)}x the upper limit of normal). ` +
+      `NAFLD Fibrosis Score = ${nfs.toFixed(2)} (< -1.455 low, > 0.676 high probability of advanced fibrosis` +
+      `${diabetic ? "" : "; diabetes not reported, counted as absent"}); it estimates fibrosis, not enzyme elevation, so the higher of the two bands applies`;
+  } else {
+    basis = `enzyme elevation only (ALT ${alt}, AST ${ast} U/L, ${elevation.toFixed(1)}x the upper limit of normal); the NAFLD fibrosis score needs age, BMI, platelets and albumin`;
+  }
 
   // Bilirubin modifier
-  if (bilirubin > 2.0) score = Math.min(1, score + 0.15);
-  if (alt > 80 || ast > 80) score = Math.min(1, score + 0.1);
+  if (bilirubin !== undefined && bilirubin > 2.0) score = Math.min(1, score + 0.15);
 
   return {
     classification: score > 0.65 ? "liver_disease_likely" : score > 0.35 ? "liver_risk_moderate" : "normal_liver_function",
     confidence: Math.abs(score - 0.5) * 2,
     riskLevel: bandToRiskLevel(score),
-    isStub: false,
     signals: [
       { label: "ALT (U/L)", value: alt },
       { label: "AST (U/L)", value: ast },
       { label: "AST/ALT ratio", value: astAltRatio.toFixed(2) },
-      { label: "Bilirubin (mg/dL)", value: bilirubin },
-      { label: "NAFLD fibrosis score", value: nfs.toFixed(3) },
+      { label: "Bilirubin (mg/dL)", value: bilirubin ?? "not provided" },
+      { label: "NAFLD fibrosis score", value: nfs !== null ? nfs.toFixed(3) : "not computed" }
     ],
-    rationale:
-      `NAFLD Fibrosis Score = ${nfs.toFixed(2)}. ` +
-      `Thresholds: < -1.455 = low risk, > 0.676 = high risk. Educational only.`,
+    rationale: `${basis}. Educational only.`
   };
 }
 
 /**
- * Hypertension risk — based on BP stage + risk factors.
+ * Hypertension: ACC/AHA 2017 blood-pressure stages. Needs systolic and diastolic.
  */
 export function calcHypertensionRisk(form: FormFields): RiskResult {
-  const sbp = Number(
-    form.systolicBP ?? form.systolicBp ?? form.systolic ?? form.sbp ?? 125
-  );
-  const dbp = Number(form.diastolicBP ?? form.diastolic ?? form.dbp ?? 82);
-  // Accept the registry's `ageOver60` boolean as an alias for a numeric age band.
-  const ageOver60 = form.ageOver60 === true || form.ageOver60 === 1 || form.ageOver60 === "yes";
-  const age = Number(form.age ?? (ageOver60 ? 65 : 50));
-  const smoker = form.smoker ? 1 : 0;
-  const diabetic = form.diabetic ? 1 : 0;
-  const familyHistory = form.familyHistory ? 1 : 0;
+  const sbp = requireNumber(form, ["systolicBP", "systolicBp", "systolic", "sbp"], "Systolic blood pressure");
+  const dbp = requireNumber(form, ["diastolicBP", "diastolic", "dbp"], "Diastolic blood pressure");
+  const ageOver60 = flag(form, ["ageOver60"]) === 1 || (optionalNumber(form, ["age"]) ?? 0) > 60;
+  const smoker = flag(form, ["smoker"]);
+  const diabetic = flag(form, ["diabetic"]);
+  const familyHistory = flag(form, ["familyHistory"]);
 
   // ACC/AHA 2017 staging
   let stageScore: number;
-  if (sbp >= 180 || dbp >= 120) stageScore = 0.95;       // Crisis
-  else if (sbp >= 140 || dbp >= 90) stageScore = 0.75;   // Stage 2
-  else if (sbp >= 130 || dbp >= 80) stageScore = 0.5;    // Stage 1
-  else if (sbp >= 120) stageScore = 0.25;                 // Elevated
-  else stageScore = 0.1;                                  // Normal
+  if (sbp >= 180 || dbp >= 120) stageScore = 0.95; // Crisis
+  else if (sbp >= 140 || dbp >= 90) stageScore = 0.75; // Stage 2
+  else if (sbp >= 130 || dbp >= 80) stageScore = 0.5; // Stage 1
+  else if (sbp >= 120) stageScore = 0.25; // Elevated
+  else stageScore = 0.1; // Normal
 
-  const riskBoost = (age > 60 ? 0.05 : 0) + smoker * 0.05 + diabetic * 0.05 + familyHistory * 0.03;
+  const riskBoost = (ageOver60 ? 0.05 : 0) + smoker * 0.05 + diabetic * 0.05 + familyHistory * 0.03;
   const score = Math.min(1, stageScore + riskBoost);
 
   const stageLabel =
-    sbp >= 180 ? "hypertensive_crisis" :
-    sbp >= 140 ? "stage_2_hypertension" :
-    sbp >= 130 ? "stage_1_hypertension" :
-    sbp >= 120 ? "elevated_bp" : "normal_bp";
+    sbp >= 180 || dbp >= 120
+      ? "hypertensive_crisis"
+      : sbp >= 140 || dbp >= 90
+        ? "stage_2_hypertension"
+        : sbp >= 130 || dbp >= 80
+          ? "stage_1_hypertension"
+          : sbp >= 120
+            ? "elevated_bp"
+            : "normal_bp";
 
   return {
     classification: stageLabel,
     confidence: Math.abs(score - 0.5) * 2,
     riskLevel: bandToRiskLevel(score),
-    isStub: false,
     signals: [
       { label: "Systolic BP (mmHg)", value: sbp },
       { label: "Diastolic BP (mmHg)", value: dbp },
-      { label: "ACC/AHA Stage", value: stageLabel.replace(/_/g, " ") },
+      { label: "ACC/AHA Stage", value: stageLabel.replace(/_/g, " ") }
     ],
-    rationale:
-      `ACC/AHA 2017 BP classification. SBP=${sbp}, DBP=${dbp}. ` +
-      `Classified as: ${stageLabel.replace(/_/g, " ")}. Educational only.`,
+    rationale: `ACC/AHA 2017 BP classification. SBP=${sbp}, DBP=${dbp}. Classified as: ${stageLabel.replace(/_/g, " ")}. Educational only.`
   };
 }
 
 /**
- * Stroke risk — CHA₂DS₂-VASc-inspired simplified score.
+ * Stroke: CHA₂DS₂-VASc. Needs age and sex; the other factors count when reported.
  */
 export function calcStrokeRisk(form: FormFields): RiskResult {
-  const age = Number(form.age ?? 60);
-  const sex = String(form.sex ?? "male").toLowerCase();
-  const heartFailure = form.heartFailure ? 1 : 0;
-  // Registry stroke form exposes afib/diabetes/smoker — honor them additively so toggling them
-  // actually changes the score (previously afib/diabetes/smoker were silently ignored).
-  const afib = form.afib ? 1 : 0;
-  const hypertension = form.hypertension ? 1 : 0;
-  const diabetic = form.diabetic || form.diabetes ? 1 : 0;
-  const priorStroke = form.priorStroke ? 2 : 0;
-  const vascularDisease = form.vascularDisease ? 1 : 0;
-  const smoker = form.smoker ? 1 : 0;
+  const age = requireNumber(form, ["age"], "Age");
+  const sex = requireSex(form);
+  const heartFailure = flag(form, ["heartFailure"]);
+  const afib = flag(form, ["afib"]);
+  const hypertension = flag(form, ["hypertension"]);
+  const diabetic = flag(form, ["diabetic", "diabetes"]);
+  const priorStroke = flag(form, ["priorStroke"]) * 2;
+  const vascularDisease = flag(form, ["vascularDisease"]);
+  const smoker = flag(form, ["smoker"]);
 
+  // The published score (0-9). Smoking is not one of its components, so it is
+  // reported separately and never moves the band.
   let score = 0;
   if (age >= 75) score += 2;
   else if (age >= 65) score += 1;
   if (sex === "female") score += 1;
-  score += heartFailure + afib + hypertension + diabetic + priorStroke + vascularDisease + smoker;
-
-  const maxScore = 11;
-  const normalized = score / maxScore;
+  score += heartFailure + afib + hypertension + diabetic + priorStroke + vascularDisease;
+  const maxScore = 9;
 
   return {
     classification: score >= 4 ? "high_stroke_risk" : score >= 2 ? "moderate_stroke_risk" : "low_stroke_risk",
-    confidence: normalized,
+    confidence: score / maxScore,
     riskLevel: score >= 4 ? "high" : score >= 2 ? "medium" : "low",
-    isStub: false,
     signals: [
       { label: "CHA₂DS₂-VASc score", value: score },
       { label: "Age", value: age },
       { label: "Risk category", value: score >= 4 ? "High" : score >= 2 ? "Moderate" : "Low" },
+      { label: "Current smoker (not part of the score)", value: smoker ? "Yes" : "No" }
     ],
     rationale:
-      `CHA₂DS₂-VASc score = ${score}/9. Used for stroke risk stratification. Educational only.`,
+      `CHA₂DS₂-VASc score = ${score} of ${maxScore}. Used for stroke risk stratification. ` +
+      `${smoker ? "Smoking was reported; it raises stroke risk but is not part of this score. " : ""}Educational only.`
   };
 }
 
 // ---------------------------------------------------------------------------
-// IMAGING RISK — content-aware stub + Flask ML sidecar fallback
+// Router: the right calculator for a disease slug
 // ---------------------------------------------------------------------------
-
-/**
- * Basic image statistics from raw bytes.
- * These are crude proxies — brightness distribution, size — not real features.
- * But they're at least tied to image content rather than byte-order hash.
- */
-function extractImageStats(imageBytes: Uint8Array | null): {
-  estimatedBrightness: number;
-  estimatedContrast: number;
-  sizeKB: number;
-} {
-  if (!imageBytes || imageBytes.length === 0) {
-    return { estimatedBrightness: 0.5, estimatedContrast: 0.5, sizeKB: 0 };
-  }
-  // Sample every 100th byte as a proxy for brightness
-  let sum = 0;
-  let count = 0;
-  for (let i = 0; i < imageBytes.length; i += 100) {
-    sum += imageBytes[i]! / 255;
-    count++;
-  }
-  const brightness = count > 0 ? sum / count : 0.5;
-
-  // Variance proxy for contrast
-  let varSum = 0;
-  for (let i = 0; i < imageBytes.length; i += 100) {
-    const v = imageBytes[i]! / 255 - brightness;
-    varSum += v * v;
-  }
-  const contrast = Math.sqrt(varSum / Math.max(count, 1));
-
-  return {
-    estimatedBrightness: brightness,
-    estimatedContrast: contrast,
-    sizeKB: Math.round(imageBytes.length / 1024),
-  };
-}
-
-export async function calculateImagingRisk(
-  slug: string,
-  positiveLabel: string,
-  negativeLabel: string,
-  input: {
-    imageBase64?: string;
-    imageByteLength?: number;
-    imageMimeType?: string;
-  }
-): Promise<RiskResult> {
-  const imagingUrl = (process.env.IMAGING_ML_URL || "").trim().replace(/\/$/, "");
-  if (imagingUrl && input.imageBase64) {
-    try {
-      const secret = process.env.IMAGING_ML_SECRET || process.env.DISEASE_ML_SECRET || "";
-      const res = await fetch(`${imagingUrl}/v1/imaging/${encodeURIComponent(slug)}/predict`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(secret ? { "X-Disease-ML-Secret": secret } : {}),
-        },
-        body: JSON.stringify({ imageBase64: input.imageBase64 }),
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          positiveProbability?: number;
-          predictedClass?: number;
-          mode?: string;
-        };
-        const score = data.positiveProbability ?? 0.5;
-        return {
-          classification: score >= 0.5 ? positiveLabel : negativeLabel,
-          confidence: Math.abs(score - 0.5) * 2,
-          riskLevel: bandToRiskLevel(score),
-          isStub: false,
-          signals: [
-            { label: "Imaging model score", value: Number(score.toFixed(3)) },
-            { label: "Source", value: data.mode ?? "imaging-ml" },
-          ],
-          rationale: `Prediction from the imaging sidecar at ${imagingUrl} (${data.mode ?? "unknown"}). Educational triage only.`,
-        };
-      }
-    } catch {
-      // Fall through to stub
-    }
-  }
-
-  // Content-aware stub
-  let imageBytes: Uint8Array | null = null;
-  if (input.imageBase64) {
-    try {
-      const clean = input.imageBase64.replace(/^data:[^;]+;base64,/, "");
-      imageBytes = new Uint8Array(Buffer.from(clean, "base64"));
-    } catch {
-      imageBytes = null;
-    }
-  }
-
-  const { estimatedBrightness, estimatedContrast, sizeKB } = extractImageStats(imageBytes);
-
-  // Low brightness + high contrast (common in MRI/X-ray with pathology) → higher score
-  // This is still a stub but at least responds to image content
-  const baseScore = 0.3 + estimatedContrast * 0.4 + (1 - estimatedBrightness) * 0.3;
-  const score = Math.max(0, Math.min(1, baseScore));
-  const positive = score >= 0.5;
-
-  return {
-    classification: positive ? positiveLabel : negativeLabel,
-    confidence: Math.abs(score - 0.5) * 2,
-    riskLevel: bandToRiskLevel(score),
-    isStub: true,
-    signals: [
-      { label: "Content-aware stub score", value: Number(score.toFixed(3)) },
-      { label: "Est. brightness", value: Number(estimatedBrightness.toFixed(3)) },
-      { label: "Est. contrast", value: Number(estimatedContrast.toFixed(3)) },
-      { label: "Image size (KB)", value: sizeKB },
-    ],
-    rationale:
-      `⚠ SYNTHETIC STUB. No real ${slug} classification model is loaded. ` +
-      `Score is derived from basic image statistics (brightness/contrast). ` +
-      `Set IMAGING_ML_URL to enable real imaging predictions. ` +
-      `Do NOT use for any clinical decision.`,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Router — call the right calculator for any disease slug
-// ---------------------------------------------------------------------------
-export function calculateClinicalRisk(
-  slug: string,
-  form: FormFields = {}
-): RiskResult {
+export function calculateClinicalRisk(slug: string, form: FormFields = {}): RiskResult {
   switch (slug) {
     case "diabetes":
-    case "diabetic-retinopathy":
       return calcDiabetesRisk(form);
     case "heart-disease":
       return calcHeartDiseaseRisk(form);
@@ -524,16 +429,7 @@ export function calculateClinicalRisk(
       return calcHypertensionRisk(form);
     case "stroke":
       return calcStrokeRisk(form);
-    default: {
-      // Unknown clinical disease — return a conservative medium risk
-      return {
-        classification: "risk_unknown",
-        confidence: 0.1,
-        riskLevel: "medium",
-        isStub: true,
-        signals: [{ label: "Note", value: "No specific model for this disease" }],
-        rationale: `No clinical risk model implemented for ${slug}. Medium risk returned as conservative default.`,
-      };
-    }
+    default:
+      throw new Error(`No clinical risk formula is implemented for ${slug}.`);
   }
 }

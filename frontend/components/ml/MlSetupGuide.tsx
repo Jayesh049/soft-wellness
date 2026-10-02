@@ -108,42 +108,47 @@ const SECTIONS: Section[] = [
   },
   {
     id: "ml",
-    title: "ML Sidecar (Tuberculosis sklearn)",
-    subtitle: "Needs a trained model file",
+    title: "Imaging models (TorchScript sidecar)",
+    subtitle: "Served only when evaluated",
     icon: "server",
     steps: [
       {
-        title: "Check if TB sklearn model exists",
-        commands: ["ls data/tuberculosis/"],
-        note: "Look for ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib. If missing, the system falls back to the keyword lexicon model."
+        title: "See which imaging models are evaluated and served",
+        commands: ["npm run imaging:summary"],
+        note: "Rebuilds data/imaging-test/metrics-summary.json from the held-out evaluation. Only models marked servable answer predictions."
       },
       {
-        title: "Train the TB sklearn model (one-time)",
-        commands: ["npm run train:tb2-ml"],
-        tip: "Uses the public TB symptom dataset from WHO + Indian literature. Saved to ml/artifacts/tuberculosis/tb2_sklearn_pipeline.joblib."
+        title: "Re-evaluate after training",
+        commands: ["npm run imaging:eval:holdout", "npm run imaging:summary"],
+        tip: "The sidecar reports the SHA-256 of the model file it serves, and the API refuses a file that differs from the evaluated one."
       },
       {
-        title: "Start ML sidecar (optional — for live inference)",
-        commands: ["docker compose up -d disease-ml imaging-ml"],
-        note: "Starts Flask sidecars on ports 8090 (disease) and 8091 (imaging). Only needed for live sklearn inference. The main server auto-detects them via DISEASE_ML_URL / IMAGING_ML_URL."
+        title: "Start the imaging sidecar (required for any image prediction)",
+        commands: ["docker compose up -d imaging-ml"],
+        note: "Serves the TorchScript models on port 8091. Set IMAGING_ML_URL=http://localhost:8091 (and the same IMAGING_ML_SECRET on both sides). Without it every imaging upload answers 503 model_unavailable. The separate disease-ml sidecar (8090) is for text corpora only."
       }
     ]
   },
   {
     id: "imaging",
-    title: "Medical Imaging",
-    subtitle: "Pneumonia + COVID chest X-ray models",
+    title: "Retrain an imaging model",
+    subtitle: "Public datasets, held-out evaluation, leakage gate",
     icon: "scan-line",
     steps: [
       {
-        title: "Download imaging models (free HuggingFace models)",
-        commands: ["npm run train:imaging:download"],
-        note: "Downloads microsoft/resnet-50 (pneumonia ViT) from HuggingFace. ~100MB. Requires HF_API_TOKEN in .env."
+        title: "Install the training requirements (torch included)",
+        commands: ["npm run imaging:setup"],
+        note: "Python 3.11+ with pip. No API token: the datasets are public."
       },
       {
-        title: "Test imaging pipeline",
-        commands: ["npx tsx tests/test-report-analyzer.ts --imaging"],
-        note: "Runs imaging inference on a sample chest X-ray from tests/fixtures/."
+        title: "Run the pipeline end to end",
+        commands: ["npm run imaging:pipeline", "SLUG=pneumonia npm run imaging:pipeline"],
+        note: "Download, held-out split, transfer training, held-out evaluation, metadata-leakage and duplicate checks, then the metrics summary. A model is served only if the summary marks it servable; the number shown is whatever the held-out set measured."
+      },
+      {
+        title: "Check the summary is what the files produce",
+        commands: ["npm run imaging:summary:check", "npx tsx tests/test-evaluation.ts"],
+        note: "CI runs both: the reported accuracy must equal metrics.json and the served file must be the evaluated one."
       }
     ]
   },

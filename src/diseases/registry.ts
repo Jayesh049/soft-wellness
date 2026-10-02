@@ -6,69 +6,10 @@ import {
   getTreatmentSteps,
   num
 } from "./helpers.js";
-import { predictPneumonia } from "./predictors/pneumoniaHF.js";
-import { predictDiabetesLR } from "./predictors/diabetesLR.js";
 import { clinicalRiskPredict } from "./riskBridge.js";
 import { imagingMlPredict } from "./predictors/predictImaging.js";
-import { loadImagingSklearnMeta } from "./predictors/imagingSklearn.js";
-import { loadTbSklearnMeta } from "./predictors/tuberculosisSklearn.js";
-import { predictTuberculosis } from "./predictors/predictTuberculosis.js";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const __registryDir = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__registryDir, "..", "..");
-
-/** Strict UI gate (legacy): only imaging models ≥95% held-out and not source-suspect. */
-const IMAGING_PASS_ACCURACY = 0.95;
-
-type ImagingMetricsDisease = {
-  status?: string;
-  sourceFingerprintRisk?: string;
-  accuracy?: number;
-};
-
-type ImagingMetricsSummary = {
-  diseases?: Record<string, ImagingMetricsDisease>;
-};
-
-function loadImagingMetricsSummary(): ImagingMetricsSummary | null {
-  const candidates = [
-    path.join(REPO_ROOT, "data", "imaging-test", "metrics-summary.json"),
-    path.join(process.cwd(), "data", "imaging-test", "metrics-summary.json")
-  ];
-  for (const p of candidates) {
-    try {
-      if (!fs.existsSync(p)) continue;
-      return JSON.parse(fs.readFileSync(p, "utf8")) as ImagingMetricsSummary;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
-/**
- * Portfolio / demo default: list every trained imaging disease.
- * Metrics (when present) still surface via `accuracy` on the API summary.
- * Set IMAGING_STRICT_GATE=1 to hide models below 95% or with suspect leakage.
- * Set IMAGING_SHOW_ALL=1 to force-show even under the strict gate.
- */
-export function imagingDiseasePassesGate(slug: string): boolean {
-  if (process.env.IMAGING_SHOW_ALL === "1") return true;
-  const strict = process.env.IMAGING_STRICT_GATE === "1";
-  if (!strict) return true;
-  const summary = loadImagingMetricsSummary();
-  const row = summary?.diseases?.[slug];
-  if (!row) return false;
-  const status = String(row.status || "");
-  const risk = String(row.sourceFingerprintRisk || "");
-  if (status !== "measured") return false;
-  if (risk === "suspect") return false;
-  const acc = row.accuracy;
-  return typeof acc === "number" && acc >= IMAGING_PASS_ACCURACY;
-}
+import { imagingEvaluation, ruleTestsEvaluation, type Evaluation } from "./evaluation.js";
+import { ValidationError } from "./errors.js";
 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -89,7 +30,7 @@ export const diseases: DiseaseConfig[] = [
       "Detect likely tumor-vs-no-tumor patterns from a brain MRI image (synthetic test only).",
     modelKind: "self-trained",
     modelNotes:
-      "Sklearn HOG+histogram classifier on downloaded MRI images (npm run train:imaging:download && train:imaging).",
+      "No evaluated model yet: the transfer-learning pipeline (npm run imaging:pipeline) has not been run for brain MRI. Predictions are unavailable until it is.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "brain-tumor",
@@ -135,12 +76,16 @@ export const diseases: DiseaseConfig[] = [
     category: "imaging",
     modality: "imaging",
     description: "Identify likely pneumonia patterns from a chest X-ray image.",
-    modelKind: "open-source-pretrained",
+    modelKind: "self-trained",
     modelNotes:
-      "Hugging Face ViT (default: lxyuan/vit-xray-pneumonia-classification) when HF_API_TOKEN is set; " +
-      "optional DISEASE_ML_URL Flask sidecar; otherwise content-aware brightness/contrast stub (isStub: true).",
+      "TorchScript ResNet18 transfer model on chest X-rays, evaluated on a held-out set. Image geometry alone separates the training classes (the two classes came from different archives), so the score is partly a source artifact; not served until retrained on a single-source dataset.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
-    predict: predictPneumonia,
+    predict: imagingMlPredict({
+      slug: "pneumonia",
+      positiveLabel: "pneumonia_likely",
+      negativeLabel: "no_pneumonia_detected",
+      rationaleBase: "Pneumonia screening from chest X-ray."
+    }),
     treatments: [
       { forRiskLevel: "low", steps: ["No active infiltrates suggested. Routine care."] },
       {
@@ -175,9 +120,14 @@ export const diseases: DiseaseConfig[] = [
     description: "Screen chest X-ray for findings suggestive of tuberculosis.",
     modelKind: "self-trained",
     modelNotes:
-      "TB2.pdf sklearn TF-IDF+LR/RF on report text (npm run train:tb2-ml). CXR: HF_TB_MODEL_ID if HF_API_TOKEN set; else imaging stub / DISEASE_ML_URL.",
+      "TorchScript MobileNetV3 transfer model. On the held-out set, image metadata alone predicts the class as well as the model does, so it is not served until it is retrained on a single-source dataset.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
-    predict: predictTuberculosis,
+    predict: imagingMlPredict({
+      slug: "tuberculosis",
+      positiveLabel: "tb_findings_likely",
+      negativeLabel: "no_tb_findings",
+      rationaleBase: "Tuberculosis screening from chest X-ray."
+    }),
     treatments: [
       { forRiskLevel: "low", steps: ["No findings suggesting TB. Routine follow-up."] },
       {
@@ -212,7 +162,7 @@ export const diseases: DiseaseConfig[] = [
     description: "Identify radiographic findings suggestive of COVID-19 pneumonia.",
     modelKind: "self-trained",
     modelNotes:
-      "Sklearn CXR classifier (npm run train:imaging:download && train:imaging). Falls back to stub if not trained.",
+      "No evaluated model yet: the transfer-learning pipeline has not been run for COVID-19 chest X-rays. Predictions are unavailable until it is.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "covid-19",
@@ -253,7 +203,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Classify a dermatology image as benign vs likely malignant.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn skin lesion classifier (train:imaging pipeline).",
+    modelNotes: "TorchScript ResNet18 transfer model on dermoscopy images, evaluated on a held-out set.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "skin-cancer",
@@ -288,7 +238,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Grade diabetic retinopathy severity from a retinal image.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn fundus classifier (train:imaging pipeline).",
+    modelNotes: "No evaluated model yet: the transfer-learning pipeline has not been run for retinal fundus images. Predictions are unavailable until it is.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "diabetic-retinopathy",
@@ -335,7 +285,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Identify optic-disc patterns suggestive of glaucoma.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn glaucoma fundus classifier (train:imaging pipeline).",
+    modelNotes: "TorchScript ResNet18 transfer model. Image metadata alone separates the training classes, so the score is partly a source artifact; not served until retrained on a single-source dataset.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "glaucoma",
@@ -370,7 +320,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Detect cataract findings from an external eye / fundus image.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn cataract eye-image classifier (train:imaging pipeline).",
+    modelNotes: "TorchScript MobileNetV3 transfer model. Image metadata alone separates the training classes, so the score is partly a source artifact; not served until retrained on a single-source dataset.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "cataract",
@@ -397,15 +347,15 @@ export const diseases: DiseaseConfig[] = [
       ])
   },
 
-  // ---------- 9. Breast cancer (mammogram) ----------
+  // ---------- 9. Breast cancer (ultrasound) ----------
   {
     slug: "breast-cancer",
-    name: "Breast cancer (mammogram)",
+    name: "Breast cancer (ultrasound)",
     category: "imaging",
     modality: "imaging",
-    description: "Classify mammogram regions as benign vs likely malignant.",
+    description: "Classify breast ultrasound images as benign vs likely malignant.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn mammography classifier (train:imaging pipeline).",
+    modelNotes: "TorchScript ResNet18 transfer model on breast ultrasound images (not mammography), evaluated on a held-out set.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "breast-cancer",
@@ -477,7 +427,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Detect fractures on extremity X-rays.",
     modelKind: "self-trained",
-    modelNotes: "Sklearn fracture X-ray classifier (train:imaging pipeline).",
+    modelNotes: "TorchScript ResNet18 transfer model on bone X-rays, evaluated on a held-out set. Accuracy is modest; treat the output as a weak signal.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "bone-fracture",
@@ -514,7 +464,7 @@ export const diseases: DiseaseConfig[] = [
       "Identify atrophy patterns suggestive of Alzheimer's disease from brain MRI.",
     modelKind: "self-trained",
     modelNotes:
-      "Sklearn Alzheimer's MRI classifier (Falah/Alzheimer_MRI via train:imaging:download).",
+      "TorchScript ResNet18 transfer model on brain MRI slices, evaluated on a held-out set.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "alzheimers",
@@ -548,21 +498,20 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Risk-stratify type-2 diabetes from clinical features.",
-    modelKind: "self-trained",
+    modelKind: "rule-based",
     modelNotes:
-      "Self-trained logistic regression in pure TypeScript on a synthetic dataset. " +
-      "Run `npm run train:diabetes` to (re)build `src/diseases/models/diabetes-lr.json`.",
+      "ADA 2024 diagnostic thresholds on fasting glucose and HbA1c (rule, not trained). BMI, age and family history only adjust the confidence.",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "age", label: "Age", kind: "number", min: 1, max: 120, required: true },
-        { name: "bmi", label: "BMI", kind: "number", min: 10, max: 60, required: true },
-        { name: "fastingGlucose", label: "Fasting glucose", kind: "number", unit: "mg/dL" },
-        { name: "a1c", label: "HbA1c", kind: "number", unit: "%", helpText: "Optional" },
+        { name: "fastingGlucose", label: "Fasting glucose", kind: "number", unit: "mg/dL", min: 20, max: 800, helpText: "Give this or HbA1c" },
+        { name: "a1c", label: "HbA1c", kind: "number", unit: "%", min: 3, max: 20, helpText: "Give this or fasting glucose" },
+        { name: "age", label: "Age", kind: "number", min: 1, max: 120 },
+        { name: "bmi", label: "BMI", kind: "number", min: 10, max: 60 },
         { name: "familyHistory", label: "Family history of diabetes", kind: "boolean" }
       ]
     },
-    predict: predictDiabetesLR,
+    predict: clinicalRiskPredict("diabetes"),
     treatments: [
       { forRiskLevel: "low", steps: ["Lifestyle counseling; rescreen in 3 years."] },
       { forRiskLevel: "medium", steps: ["Initiate intensive lifestyle program; rescreen in 1 year."] },
@@ -589,16 +538,16 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Estimate ASCVD-style heart disease risk from clinical inputs.",
-    modelKind: "self-trained",
-    modelNotes: "Self-trained logistic-style scoring on synthetic features.",
+    modelKind: "rule-based",
+    modelNotes: "Framingham-style 10-year risk formula with published coefficients (rule, not trained).",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "age", label: "Age", kind: "number", required: true },
-        { name: "sex", label: "Sex", kind: "select", options: ["male", "female"] },
-        { name: "totalCholesterol", label: "Total cholesterol", kind: "number", unit: "mg/dL" },
-        { name: "hdl", label: "HDL", kind: "number", unit: "mg/dL" },
-        { name: "systolicBp", label: "Systolic BP", kind: "number", unit: "mmHg" },
+        { name: "age", label: "Age", kind: "number", min: 1, max: 120, required: true },
+        { name: "sex", label: "Sex", kind: "select", options: ["male", "female"], required: true },
+        { name: "totalCholesterol", label: "Total cholesterol", kind: "number", unit: "mg/dL", min: 50, max: 600, required: true },
+        { name: "hdl", label: "HDL", kind: "number", unit: "mg/dL", min: 5, max: 200, required: true },
+        { name: "systolicBp", label: "Systolic BP", kind: "number", unit: "mmHg", min: 50, max: 300, required: true },
         { name: "smoker", label: "Current smoker", kind: "boolean" },
         { name: "diabetic", label: "Diabetic", kind: "boolean" }
       ]
@@ -636,14 +585,16 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Stage CKD from creatinine, eGFR, and proteinuria signals.",
-    modelKind: "self-trained",
-    modelNotes: "Synthetic CKD staging based on KDIGO categories.",
+    modelKind: "rule-based",
+    modelNotes: "CKD-EPI 2021 eGFR with KDIGO staging (rule, not trained). Give a measured eGFR, or creatinine with age and sex.",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "egfr", label: "eGFR", kind: "number", unit: "mL/min/1.73m²" },
-        { name: "creatinine", label: "Serum creatinine", kind: "number", unit: "mg/dL" },
-        { name: "uacr", label: "Urine ACR", kind: "number", unit: "mg/g" }
+        { name: "egfr", label: "eGFR", kind: "number", unit: "mL/min/1.73m²", min: 1, max: 200, helpText: "Give this, or creatinine with age and sex" },
+        { name: "creatinine", label: "Serum creatinine", kind: "number", unit: "mg/dL", min: 0.1, max: 30 },
+        { name: "age", label: "Age", kind: "number", min: 1, max: 120, helpText: "Needed to estimate eGFR from creatinine" },
+        { name: "sex", label: "Sex", kind: "select", options: ["male", "female"] },
+        { name: "uacr", label: "Urine ACR", kind: "number", unit: "mg/g", min: 0, max: 20000 }
       ]
     },
     predict: clinicalRiskPredict("kidney-disease"),
@@ -679,15 +630,20 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Detect concerning liver-function patterns from labs.",
-    modelKind: "self-trained",
-    modelNotes: "Synthetic rule-based scoring on AST/ALT/Bilirubin/Albumin.",
+    modelKind: "rule-based",
+    modelNotes:
+      "Enzyme elevation over the upper limit of normal sets the band; the NAFLD fibrosis score (when age, BMI, platelets and albumin are given) can raise it (rule, not trained).",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "alt", label: "ALT", kind: "number", unit: "U/L" },
-        { name: "ast", label: "AST", kind: "number", unit: "U/L" },
-        { name: "bilirubin", label: "Total bilirubin", kind: "number", unit: "mg/dL" },
-        { name: "albumin", label: "Albumin", kind: "number", unit: "g/dL" }
+        { name: "alt", label: "ALT", kind: "number", unit: "U/L", min: 1, max: 5000, required: true },
+        { name: "ast", label: "AST", kind: "number", unit: "U/L", min: 1, max: 5000, required: true },
+        { name: "bilirubin", label: "Total bilirubin", kind: "number", unit: "mg/dL", min: 0, max: 60 },
+        { name: "albumin", label: "Albumin", kind: "number", unit: "g/dL", min: 0.5, max: 7, helpText: "Needed for the fibrosis score" },
+        { name: "platelets", label: "Platelets", kind: "number", unit: "×10⁹/L", min: 5, max: 2000, helpText: "Needed for the fibrosis score" },
+        { name: "age", label: "Age", kind: "number", min: 1, max: 120, helpText: "Needed for the fibrosis score" },
+        { name: "bmi", label: "BMI", kind: "number", min: 10, max: 60, helpText: "Needed for the fibrosis score" },
+        { name: "diabetic", label: "Diabetes or impaired fasting glucose", kind: "boolean", helpText: "Part of the fibrosis score" }
       ]
     },
     predict: clinicalRiskPredict("liver-disease"),
@@ -723,12 +679,13 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Estimate stroke risk from age/AFib/BP/smoking.",
-    modelKind: "self-trained",
-    modelNotes: "CHA2DS2-VASc-style synthetic scoring.",
+    modelKind: "rule-based",
+    modelNotes: "CHA₂DS₂-VASc point score (rule, not trained).",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "age", label: "Age", kind: "number", required: true },
+        { name: "age", label: "Age", kind: "number", min: 1, max: 120, required: true },
+        { name: "sex", label: "Sex", kind: "select", options: ["male", "female"], required: true },
         { name: "afib", label: "Atrial fibrillation", kind: "boolean" },
         { name: "hypertension", label: "Hypertension", kind: "boolean" },
         { name: "diabetes", label: "Diabetes", kind: "boolean" },
@@ -769,13 +726,13 @@ export const diseases: DiseaseConfig[] = [
     category: "clinical",
     modality: "clinical",
     description: "Assess BP control level using recent systolic/diastolic readings.",
-    modelKind: "self-trained",
-    modelNotes: "Rule-based per JNC8/ACC-AHA stages.",
+    modelKind: "rule-based",
+    modelNotes: "ACC/AHA 2017 blood-pressure stages (rule, not trained).",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "systolic", label: "Systolic BP", kind: "number", unit: "mmHg", required: true },
-        { name: "diastolic", label: "Diastolic BP", kind: "number", unit: "mmHg", required: true },
+        { name: "systolic", label: "Systolic BP", kind: "number", unit: "mmHg", min: 50, max: 300, required: true },
+        { name: "diastolic", label: "Diastolic BP", kind: "number", unit: "mmHg", min: 30, max: 200, required: true },
         { name: "ageOver60", label: "Age >60", kind: "boolean" }
       ]
     },
@@ -812,19 +769,22 @@ export const diseases: DiseaseConfig[] = [
     category: "signal",
     modality: "signal",
     description: "Predict Parkinson's risk from synthetic voice-feature inputs.",
-    modelKind: "self-trained",
-    modelNotes: "Synthetic logistic-style scoring on jitter/shimmer/HNR.",
+    modelKind: "rule-based",
+    modelNotes: "Heuristic on voice jitter, shimmer and HNR plus reported tremor (rule, not trained, not validated).",
     inputSpec: {
       kind: "form",
       fields: [
-        { name: "jitter", label: "Voice jitter (%)", kind: "number" },
-        { name: "shimmer", label: "Voice shimmer (%)", kind: "number" },
-        { name: "hnr", label: "Harmonics-to-noise ratio (dB)", kind: "number" },
+        { name: "jitter", label: "Voice jitter (%)", kind: "number", required: true },
+        { name: "shimmer", label: "Voice shimmer (%)", kind: "number", required: true },
+        { name: "hnr", label: "Harmonics-to-noise ratio (dB)", kind: "number", required: true },
         { name: "tremorReported", label: "Resting tremor reported", kind: "boolean" }
       ]
     },
     predict: (input) => {
       const f = input.form ?? {};
+      for (const key of ["jitter", "shimmer", "hnr"]) {
+        if (f[key] === undefined || f[key] === "") throw new ValidationError(`${key} is required.`);
+      }
       let score = 0;
       score += Math.min(0.4, num(f, "jitter") / 5);
       score += Math.min(0.3, num(f, "shimmer") / 10);
@@ -875,8 +835,8 @@ export const diseases: DiseaseConfig[] = [
     category: "signal",
     modality: "signal",
     description: "STOP-BANG-style questionnaire risk estimate for OSA.",
-    modelKind: "self-trained",
-    modelNotes: "Rule-based STOP-BANG scoring.",
+    modelKind: "rule-based",
+    modelNotes: "STOP-BANG questionnaire score (rule, not trained).",
     inputSpec: {
       kind: "form",
       fields: [
@@ -934,113 +894,65 @@ export const diseases: DiseaseConfig[] = [
   }
 ];
 
-type FidelityMeta = {
-  bySlug?: Record<string, { accuracy?: number; pass?: number; total?: number }>;
+/** The published rule behind each form-based disease, for the evaluation note. */
+const RULE_NAMES: Record<string, string> = {
+  diabetes: "ADA 2024 thresholds",
+  "heart-disease": "Framingham-style 10-year risk",
+  "kidney-disease": "CKD-EPI 2021 with KDIGO staging",
+  "liver-disease": "NAFLD fibrosis score and enzyme thresholds",
+  stroke: "CHA₂DS₂-VASc",
+  hypertension: "ACC/AHA 2017 blood-pressure stages",
+  parkinsons: "Voice-feature heuristic",
+  "sleep-apnea": "STOP-BANG"
 };
 
-function loadDiabetesHoldoutAccuracy(): number | null {
-  const candidates = [
-    path.join(__registryDir, "models", "diabetes-lr.json"),
-    path.join(process.cwd(), "src", "diseases", "models", "diabetes-lr.json")
-  ];
-  for (const p of candidates) {
-    try {
-      if (!fs.existsSync(p)) continue;
-      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
-        metrics?: { holdoutAccuracy?: number };
-      };
-      const v = raw.metrics?.holdoutAccuracy;
-      return typeof v === "number" ? v : null;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
-function loadClinicalFidelityAccuracy(slug: string): number | null {
-  const candidates = [
-    path.join(__registryDir, "models", "clinical-fidelity-meta.json"),
-    path.join(process.cwd(), "src", "diseases", "models", "clinical-fidelity-meta.json")
-  ];
-  for (const p of candidates) {
-    try {
-      if (!fs.existsSync(p)) continue;
-      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as FidelityMeta;
-      const v = raw.bySlug?.[slug]?.accuracy;
-      return typeof v === "number" ? v : null;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
-/** Read held-out / fidelity accuracy + CV-AUC from trained model metadata. */
-function diseaseAccuracy(d: DiseaseConfig): { accuracy: number | null; cvAuc: number | null } {
-  // TB is category "imaging" but uses text-ML meta — check slug first.
-  if (d.slug === "tuberculosis") {
-    const m = loadTbSklearnMeta() as unknown as {
-      metrics?: { testAccuracy?: number; cvAuc?: number };
-    } | null;
-    return {
-      accuracy: m?.metrics?.testAccuracy ?? null,
-      cvAuc: m?.metrics?.cvAuc ?? null
-    };
-  }
-  if (d.category === "imaging") {
-    const summary = loadImagingMetricsSummary()?.diseases?.[d.slug];
-    // Prefer source-held-out numbers from metrics-summary when present.
-    if (summary) {
-      if (summary.sourceFingerprintRisk === "suspect" || summary.status !== "measured") {
-        return { accuracy: null, cvAuc: null };
-      }
-      if (typeof summary.accuracy === "number") {
-        return { accuracy: summary.accuracy, cvAuc: null };
-      }
-    }
-    const m = loadImagingSklearnMeta(d.slug) as unknown as {
-      metrics?: { testAccuracy?: number; cvAuc?: number };
-      sourceFingerprintRisk?: string;
-    } | null;
-    // Suppress the score when image metadata alone separates the training classes:
-    // it measures which source archive an image came from, not the pathology.
-    // See ml/scripts/check_shortcut_leakage.py and data/imaging-test/metrics-summary.json.
-    if (m?.sourceFingerprintRisk === "suspect") {
-      return { accuracy: null, cvAuc: null };
-    }
-    return {
-      accuracy: m?.metrics?.testAccuracy ?? null,
-      cvAuc: m?.metrics?.cvAuc ?? null
-    };
-  }
-  if (d.slug === "diabetes") {
-    return { accuracy: loadDiabetesHoldoutAccuracy(), cvAuc: null };
-  }
-  if (d.category === "clinical" || d.category === "signal") {
-    return { accuracy: loadClinicalFidelityAccuracy(d.slug), cvAuc: null };
-  }
-  return { accuracy: null, cvAuc: null };
+function diseaseEvaluation(d: DiseaseConfig): Evaluation {
+  if (d.category === "imaging") return imagingEvaluation(d.slug);
+  return ruleTestsEvaluation(d.slug, RULE_NAMES[d.slug] ?? "Rule-based scoring");
 }
 
 export function listDiseases(): DiseaseSummary[] {
-  return diseases
-    .filter((d) => d.category !== "imaging" || imagingDiseasePassesGate(d.slug))
-    .map((d) => {
-      const { accuracy, cvAuc } = diseaseAccuracy(d);
-      return {
-        slug: d.slug,
-        name: d.name,
-        category: d.category,
-        modality: d.modality,
-        description: d.description,
-        modelKind: d.modelKind,
-        modelNotes: d.modelNotes,
-        inputSpec: d.inputSpec,
-        accuracy,
-        cvAuc
-      };
-    });
+  return diseases.map((d) => {
+    const evaluation = diseaseEvaluation(d);
+    return {
+      slug: d.slug,
+      name: d.name,
+      category: d.category,
+      modality: d.modality,
+      description: d.description,
+      modelKind: d.modelKind,
+      modelNotes: d.modelNotes,
+      inputSpec: d.inputSpec,
+      evaluation,
+      accuracy: evaluation.kind === "held-out" && evaluation.servable ? evaluation.accuracy : null
+    };
+  });
+}
+
+/**
+ * Required form fields must be present and in range. A missing value is a 400,
+ * never something the formula silently fills in.
+ */
+function validateFormInput(config: DiseaseConfig, input: Parameters<DiseaseConfig["predict"]>[0]): void {
+  if (config.inputSpec.kind !== "form") return;
+  const form = input.form ?? {};
+  for (const field of config.inputSpec.fields) {
+    const raw = form[field.name];
+    const missing = raw === undefined || raw === null || raw === "";
+    if (missing) {
+      if (field.required) throw new ValidationError(`${field.label} is required.`);
+      continue;
+    }
+    if (field.kind === "number") {
+      const n = typeof raw === "number" ? raw : Number(raw);
+      if (!Number.isFinite(n)) throw new ValidationError(`${field.label} must be a number.`);
+      if (field.min !== undefined && n < field.min) throw new ValidationError(`${field.label} must be at least ${field.min}.`);
+      if (field.max !== undefined && n > field.max) throw new ValidationError(`${field.label} must be at most ${field.max}.`);
+    }
+    if (field.kind === "select" && field.options && !field.options.includes(String(raw))) {
+      throw new ValidationError(`${field.label} must be one of: ${field.options.join(", ")}.`);
+    }
+  }
 }
 
 export function getDiseaseBySlug(slug: string): DiseaseConfig | undefined {
@@ -1053,6 +965,7 @@ export async function runDiseasePipeline(
 ) {
   const config = getDiseaseBySlug(slug);
   if (!config) throw new Error(`Unknown disease slug: ${slug}`);
+  validateFormInput(config, input);
   const prediction = await Promise.resolve(config.predict(input));
   const resolutionSteps = getTreatmentSteps(config.treatments, prediction.riskLevel);
   const solution = config.buildSolution(prediction);

@@ -37,8 +37,8 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
   const imaging = diseases.filter((d) => d.category === "imaging");
   const clinical = diseases.filter((d) => d.category === "clinical");
   const signal = diseases.filter((d) => d.category === "signal");
-  const realFormulas = clinical.filter((d) => d.modelKind !== "stub").length;
-  const trainedImaging = imaging.filter((d) => d.modelKind === "self-trained").length;
+  const realFormulas = clinical.filter((d) => d.modelKind === "rule-based").length;
+  const trainedImaging = imaging.filter((d) => d.accuracy != null).length;
 
   const reportCount = useMemo(() => {
     const m: Record<string, number> = {};
@@ -95,7 +95,7 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
       <PageHeader
         eyebrow="Disease Hub"
         title="Explore AI models"
-        description={`Browse and run detection models across ${diseases.length} diseases. Every model shows its input, how it was trained, its validation samples and — where measured — its held-out accuracy.`}
+        description={`Browse and run detection models across ${diseases.length} diseases. Every model shows its input, how it is scored, example images and — where measured on a held-out set — its accuracy.`}
         aside={
           <>
             <Badge tone="ai" icon="zap" size="lg">
@@ -112,8 +112,8 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
           caption={`${imaging.length} imaging · ${clinical.length} clinical · ${signal.length} signal`}
           icon="layout-grid"
         />
-        <MetricCard value={realFormulas} label="Real formula models" caption="Framingham · CKD-EPI · NAFLD · CHA₂DS₂-VASc" icon="stethoscope" />
-        <MetricCard value={trainedImaging} label="Trained imaging models" caption="train:imaging pipeline · HF ViT for pneumonia" icon="scan-line" tone="ai" />
+        <MetricCard value={realFormulas} label="Published formulas" caption="ADA · Framingham · CKD-EPI · NAFLD · ACC/AHA · CHA₂DS₂-VASc" icon="stethoscope" />
+        <MetricCard value={trainedImaging} label="Served imaging models" caption={`of ${imaging.length} · evaluated on held-out images`} icon="scan-line" tone="ai" />
         <MetricCard value="Daily" label="Care plan refresh" caption="Synthetic plans, date-seeded" icon="calendar-days" tone="warning" />
       </div>
 
@@ -196,13 +196,14 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
         <div className="ds-callout ds-callout--info">
           <Icon name="scan-line" size={17} />
           <div>
-            <strong>Imaging models.</strong> Run <code className="ds-inline-code">npm run train:imaging:all</code> for real
-            upload predictions. Pneumonia uses <code className="ds-inline-code">HF_API_TOKEN</code> (ViT) or a labeled
-            brightness stub. See{" "}
+            <strong>Imaging models.</strong> Image predictions come only from the TorchScript sidecar (
+            <code className="ds-inline-code">IMAGING_ML_URL</code>), and only for models whose held-out evaluation passed the
+            metadata-leakage check. A model marked “Not served” answers 503 instead of a guess. Retrain with{" "}
+            <code className="ds-inline-code">npm run imaging:pipeline</code>. See{" "}
             <a className="ds-link" href="/about#credentials">
               About &amp; Sources
             </a>{" "}
-            for every credential.
+            for setup.
           </div>
         </div>
         <div className="ds-callout ds-callout--sage">

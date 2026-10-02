@@ -1,0 +1,20 @@
+{
+  "slug": "skin-cancer",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "34f1075051a9e0f80c28cab0ea197baef8dc3fb435c0fd8b70c6eb7dbdba22f3",
+  "evaluatedAt": "2026-10-02T13:04:58+00:00",
+  "samples": 320,
+  "accuracy": 0.9156,
+  "metadataOnlyAccuracy": 0.6,
+  "sourceFingerprintRisk": "ok",
+  "precision": 0.8757,
+  "recall": 0.9688,
+  "confusion": {
+    "tn": 138,
+    "fp": 22,
+    "fn": 5,
+    "tp": 155
+  },
+  "note": "held-out"
+}

@@ -107,3 +107,9 @@ data/medical-books/
 Loader/
 PhaseWiseImplementation/
 iq.bin
+
+# Held-out evaluation results per imaging model: small JSON, tracked so the
+# metrics summary can be rebuilt and checked in CI (the images stay out).
+!data/imaging-test/*/
+data/imaging-test/*/*
+!data/imaging-test/*/metrics.json

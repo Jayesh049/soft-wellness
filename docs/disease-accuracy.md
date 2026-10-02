@@ -114,10 +114,10 @@ measured run are marked `unevaluated` rather than given a placeholder number.
 
 ### Improving imaging accuracy
 - Train on more labeled data per class (`download_imaging_datasets.py`).
-- Use a pretrained model: set `HF_API_TOKEN` (e.g. pneumonia ViT) — see
-  `src/diseases/predictors/*HF.ts`.
-- Run the Python ML sidecar and point the server at it via `DISEASE_ML_URL`
-  (`Dockerfile.disease-ml`, `ml/flask_disease/`).
+- Retrain with `npm run imaging:pipeline`; a model is served only when
+  `data/imaging-test/metrics-summary.json` marks it servable (held-out, not
+  explained by image metadata) and the sidecar serves the evaluated file
+  (`IMAGING_ML_URL`, `Dockerfile.imaging-ml`).
 
 ## Why clinical/lab can be exact but imaging can't
 Clinical/signal/lab decisions are **closed‑form**: given the inputs, the

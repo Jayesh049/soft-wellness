@@ -27,7 +27,6 @@ from imaging_common import IMAGE_EXTS, REPO, disease_dir, load_config
 from PIL import Image
 
 ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
-META_ROOT = REPO / "src" / "diseases" / "models" / "imaging"
 LIVE_STATUS_PATH = REPO / ".tools" / "imaging-task-status.json"
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -428,7 +427,6 @@ def train_one(
 
     art = ART_ROOT / slug
     art.mkdir(parents=True, exist_ok=True)
-    META_ROOT.mkdir(parents=True, exist_ok=True)
 
     scripted = torch.jit.script(model)
     ts_path = art / "model.torchscript"
@@ -505,7 +503,6 @@ def train_one(
         "metadataOnlyAccuracy": leak.get("metadataOnlyAccuracy"),
         "disclaimer": "Educational triage signal only — not a clinical diagnosis.",
     }
-    (META_ROOT / f"{slug}-meta.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"  wrote {ts_path}  val_auc={best_auc:.3f}")
     return summary
 

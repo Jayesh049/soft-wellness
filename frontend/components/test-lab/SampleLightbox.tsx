@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { useModalA11y } from "../../lib/use-modal-a11y";
 import { diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
+import { accuracyPercent, evaluationOf } from "../../lib/evaluation";
 import { Portal, usePresence } from "../ds/Overlay";
 import { usePrefersReducedMotion, useScrollLock } from "../ds/hooks";
 import { Button } from "../ds/Button";
@@ -81,7 +82,7 @@ export function SampleLightbox({
   const src = samples[index];
   const label = sampleLabel(index, n);
   const title = diseaseTitle(disease);
-  const acc = disease.accuracy != null ? Math.round(disease.accuracy * 100) : null;
+  const acc = accuracyPercent(disease);
 
   return (
     <Portal>
@@ -98,7 +99,7 @@ export function SampleLightbox({
           <div className="ds-lightbox__side">
             <div className="ds-row ds-row--between" style={{ alignItems: "flex-start" }}>
               <span className="ds-eyebrow ds-eyebrow--brand">
-                <Icon name="flask-conical" size={13} /> Validation sample
+                <Icon name="flask-conical" size={13} /> Example image (training pool)
               </span>
               <button type="button" className="ds-icon-btn" onClick={onClose} aria-label="Close preview" style={{ margin: "-8px -8px 0 0" }}>
                 <Icon name="x" size={18} />
@@ -115,7 +116,7 @@ export function SampleLightbox({
             <dl className="ds-tl-lb__facts">
               <div>
                 <dt>Held-out accuracy</dt>
-                <dd className="ds-num">{acc != null ? `${acc}%` : "Not reported"}</dd>
+                <dd className="ds-num" title={evaluationOf(disease).detail}>{acc != null ? `${acc}%` : evaluationOf(disease).headline}</dd>
               </div>
               <div>
                 <dt>Model</dt>
@@ -128,7 +129,7 @@ export function SampleLightbox({
             </dl>
 
             {n > 1 ? (
-              <div className="ds-tl-lb__strip" role="group" aria-label="All validation samples">
+              <div className="ds-tl-lb__strip" role="group" aria-label="All example images">
                 {samples.map((s, i) => (
                   <button
                     key={s}
@@ -163,7 +164,7 @@ export function SampleLightbox({
           <div className="ds-lightbox__img">
             {src ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} src={src} alt={`${title} validation sample — ${label}`} className="ds-tl-lb__img" />
+              <img key={src} src={src} alt={`${title} example image — ${label}`} className="ds-tl-lb__img" />
             ) : null}
             <span className="ds-tl-lb__counter ds-num" aria-hidden>
               {index + 1} / {n}

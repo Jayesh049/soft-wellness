@@ -1,0 +1,20 @@
+{
+  "slug": "pneumonia",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "87aa3b80cba90ad0e38538c995b33e1f7da9bf9ac4d213af355676903e679883",
+  "evaluatedAt": "2026-10-02T13:04:44+00:00",
+  "samples": 320,
+  "accuracy": 0.9563,
+  "metadataOnlyAccuracy": 0.8063,
+  "sourceFingerprintRisk": "bytes-signal",
+  "precision": 0.9932,
+  "recall": 0.9187,
+  "confusion": {
+    "tn": 159,
+    "fp": 1,
+    "fn": 13,
+    "tp": 147
+  },
+  "note": "held-out"
+}

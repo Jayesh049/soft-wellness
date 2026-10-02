@@ -10,7 +10,7 @@
  */
 
 import { calculateClinicalRisk } from "../src/diseases/riskCalculator.js";
-import { clinicalRisksFromLabs } from "../src/report/labsToClinicalForm.js";
+import { clinicalRiskGaps, clinicalRisksFromLabs } from "../src/report/labsToClinicalForm.js";
 import { buildLabCatalog } from "../src/report/buildLabCatalog.js";
 
 let failed = 0;
@@ -48,7 +48,7 @@ check(r.riskLevel === "medium" && r.classification === "prediabetes_risk", `HbA1
 r = calculateClinicalRisk("diabetes", { glucose: 90, hba1c: 5.2 });
 check(r.riskLevel === "low", `HbA1c 5.2% → normal/low (got ${r.riskLevel})`);
 
-r = calculateClinicalRisk("stroke", { age: 80, afib: true, hypertension: true, diabetic: true });
+r = calculateClinicalRisk("stroke", { age: 80, sex: "male", afib: true, hypertension: true, diabetic: true });
 check(r.riskLevel === "high", `CHA2DS2-VASc (age80+afib+htn+dm) → high (got ${r.riskLevel})`);
 
 r = calculateClinicalRisk("heart-disease", { age: 66, sex: "male", totalCholesterol: 280, hdl: 30, systolicBp: 170, smoker: true, diabetic: true });
@@ -67,10 +67,15 @@ const text = [
 const catalog = buildLabCatalog(text);
 const risks = clinicalRisksFromLabs(catalog);
 const liver = risks.find((x) => x.slug === "liver-disease");
-// No albumin in this report → NAFLD-FS uses the normal default, so the band is
-// medium (abnormal but not "advanced fibrosis"). The point is it's flagged, not low.
+// No age, BMI, platelets or albumin in this report, so the fibrosis score is not
+// computed; the enzyme band still flags it (not low) and says what was missing.
 check(!!liver && liver.riskLevel !== "low", `labs → liver-disease formula flagged (got ${liver?.riskLevel ?? "none"})`);
-check(risks.some((x) => x.slug === "heart-disease"), "labs → heart-disease formula evaluated");
+check(!!liver && liver.rationale.includes("fibrosis score needs"), "labs → liver rationale says the fibrosis score was not computed");
+// Lipids alone cannot feed Framingham (it needs age, sex and blood pressure):
+// the formula is skipped and reported as a gap, never scored on assumed values.
+check(!risks.some((x) => x.slug === "heart-disease"), "labs → heart-disease is not scored without age, sex and blood pressure");
+const gaps = clinicalRiskGaps(catalog);
+check(gaps.some((g) => g.slug === "heart-disease" && /required/.test(g.reason)), `labs → heart-disease gap is explained (${gaps.map((g) => g.reason).join("; ")})`);
 
 console.log("");
 if (failed > 0) {

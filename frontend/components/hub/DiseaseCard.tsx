@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { DiseaseSummary } from "../../lib/types";
 import { trainingPill } from "../../lib/disease-training-pill";
+import { accuracyPercent, evaluationOf } from "../../lib/evaluation";
 import { CATEGORY_META, diseaseIcon, diseaseImage, diseaseOrgan, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
 import { OrganArt } from "../ds/OrganArt";
 import { Icon } from "../ds/icons";
@@ -25,7 +26,8 @@ export function DiseaseCard({
 }) {
   const img = diseaseImage(d, samples);
   const pill = trainingPill(d);
-  const acc = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
+  const acc = accuracyPercent(d);
+  const evaluation = evaluationOf(d);
   const sampleCount = samples?.[d.slug]?.length ?? 0;
   const href = `/diseases/${d.slug}`;
   const titleId = `dc-${d.slug}`;
@@ -44,12 +46,12 @@ export function DiseaseCard({
             {CATEGORY_META[d.category].label}
           </Badge>
           {acc != null ? (
-            <Badge tone="glass" size="sm" icon="target" title={d.cvAuc != null ? `CV ROC-AUC ${d.cvAuc.toFixed(2)}` : "Held-out test accuracy"}>
-              {acc}% accuracy
+            <Badge tone="glass" size="sm" icon="target" title={evaluation.detail}>
+              {acc}% held-out
             </Badge>
-          ) : d.cvAuc != null ? (
-            <Badge tone="glass" size="sm" icon="chart-line" title="Cross-validated ROC-AUC">
-              AUC {d.cvAuc.toFixed(2)}
+          ) : d.category === "imaging" ? (
+            <Badge tone="glass" size="sm" icon={evaluation.servable ? "chart-line" : "circle-x"} title={evaluation.detail}>
+              {evaluation.headline}
             </Badge>
           ) : null}
         </div>
@@ -84,7 +86,7 @@ export function DiseaseCard({
             <dd>
               {d.category === "imaging"
                 ? sampleCount
-                  ? `${sampleCount} validation images`
+                  ? `${sampleCount} example images`
                   : "No image set staged"
                 : reportCount
                   ? `${reportCount} lab report${reportCount === 1 ? "" : "s"}`

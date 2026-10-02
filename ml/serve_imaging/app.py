@@ -2,26 +2,34 @@
 """
 Imaging inference sidecar.
 
-Exposes the imaging classifiers over HTTP so the Node API does not have to spawn
-Python per request (and so a container built without the Python runtime can still
-serve predictions).
+Serves the transfer-learned TorchScript classifiers over HTTP so the Node API
+never fabricates an image result. It only serves a model that
+data/imaging-test/metrics-summary.json marks as servable (measured on a
+held-out set and not explained by image metadata), and every answer carries
+the SHA-256 of the artifact file so the API can check it is the evaluated one.
 
 Routes:
-  GET  /health
-  GET  /v1/imaging/models
-  POST /v1/imaging/<slug>/predict   {"imageBase64": "..."}  ->  probability + label
+  GET  /health                       liveness only (no model details)
+  GET  /v1/imaging/models            which artifacts are served and why not (shared secret)
+  POST /v1/imaging/<slug>/predict   {"imageBase64": "..."}  ->  probability + label + modelSha256
 
-Prefers a TorchScript model (transfer-learned) and falls back to the sklearn
-pipeline. Never fabricates a result: if no artifact exists the response is 404 so
-the caller can fall back to its clearly-labelled non-diagnostic stub.
+Anything that cannot be served answers 503 with the reason. There is no
+fallback model and no stub. A model is served only when the file on disk is
+the exact artifact the summary evaluated (SHA-256), so a retrained file is
+refused until it is re-evaluated. IMAGING_ML_SECRET, when set, gates every
+route except /health.
+
+IMAGING_SERVE_UNVALIDATED=1 serves every artifact regardless of the summary.
+It exists for the research lab only and must never be set in production.
 """
 from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
+import io
 import json
 import os
-import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -30,9 +38,7 @@ from flask import Flask, jsonify, request
 
 REPO = Path(__file__).resolve().parents[2]
 ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
-META_ROOT = REPO / "src" / "diseases" / "models" / "imaging"
-
-sys.path.insert(0, str(REPO / "ml" / "scripts"))
+SUMMARY_PATH = REPO / "data" / "imaging-test" / "metrics-summary.json"
 
 app = Flask(__name__)
 
@@ -51,77 +57,85 @@ def _decode_image(raw: str) -> bytes:
         raise ValueError(f"invalid base64: {exc}") from exc
 
 
-def _read_meta(slug: str) -> dict[str, Any]:
-    path = META_ROOT / f"{slug}-meta.json"
-    if path.exists():
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return {}
-    return {}
+def _summary_row(slug: str) -> dict[str, Any]:
+    try:
+        summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return (summary.get("diseases") or {}).get(slug) or {}
+
+
+def _why_not_served(slug: str) -> str | None:
+    """None when the model may be served, otherwise the reason."""
+    if os.getenv("IMAGING_SERVE_UNVALIDATED") == "1":
+        return None
+    row = _summary_row(slug)
+    if not row:
+        return "no evaluation on record for this model (run build_metrics_summary.py)"
+    if row.get("status") != "measured":
+        return row.get("note") or "the model has not been evaluated on a held-out set"
+    if not row.get("servable"):
+        return f"the evaluation flags leakage '{row.get('leakage')}': image metadata explains part or all of the accuracy, so it is not a disease-detection rate"
+    model_path = ART_ROOT / slug / "model.torchscript"
+    if not model_path.exists():
+        return "no model artifact on disk"
+    if row.get("artifactSha256") != _sha256(model_path):
+        return "the artifact on disk is not the file that was evaluated; re-run the evaluation and the summary"
+    return None
+
+
+@lru_cache(maxsize=64)
+def _sha256_cached(path: str, size: int, mtime_ns: int) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _sha256(path: Path) -> str:
+    """SHA-256 of a file, hashed once per (path, size, mtime) per worker."""
+    st = path.stat()
+    return _sha256_cached(str(path), st.st_size, st.st_mtime_ns)
+
+
+def _authorized() -> bool:
+    return not SHARED_SECRET or request.headers.get("X-Disease-ML-Secret") == SHARED_SECRET
 
 
 @lru_cache(maxsize=32)
 def _load_torch(slug: str):
+    """(model, meta, sha256) for an artifact on disk, or None when it does not exist."""
     model_path = ART_ROOT / slug / "model.torchscript"
     meta_path = ART_ROOT / slug / "torch-meta.json"
     if not model_path.exists() or not meta_path.exists():
         return None
-    try:
-        import torch
-    except ImportError:
-        return None
+    import torch  # noqa: PLC0415
+
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-
-    # Refuse models whose training classes were separable from image metadata alone.
-    # Their accuracy comes from recognising which archive an image came from, so on a
-    # real upload they predict close to nothing. See ml/scripts/check_shortcut_leakage.py.
-    if meta.get("sourceFingerprintRisk") == "suspect" and os.getenv("IMAGING_ALLOW_SUSPECT_MODELS") != "1":
-        print(
-            f"[imaging] refusing to serve '{slug}': training classes are separable from "
-            f"image metadata alone (metadata-only accuracy "
-            f"{meta.get('metadataOnlyAccuracy')}). Retrain on a single-source dataset, or "
-            f"set IMAGING_ALLOW_SUSPECT_MODELS=1 to override for testing.",
-            flush=True,
-        )
-        return None
-
-    if not _imaging_passes_gate(slug):
-        print(
-            f"[imaging] refusing to serve '{slug}': held-out accuracy below 95% gate "
-            f"(or not honestly measured). Set IMAGING_SHOW_ALL=1 to override for testing.",
-            flush=True,
-        )
-        return None
-
     model = torch.jit.load(str(model_path), map_location="cpu")
     model.eval()
-    return model, meta
+    return model, meta, _sha256(model_path)
 
 
-@lru_cache(maxsize=32)
-def _load_sklearn(slug: str):
-    path = ART_ROOT / slug / "pipeline.joblib"
-    if not path.exists():
-        return None
-    import joblib
-
-    return joblib.load(path)
+def _torch_available() -> bool:
+    try:
+        import torch  # noqa: F401, PLC0415
+    except ImportError:
+        return False
+    return True
 
 
-def _predict_torch(slug: str, image: bytes) -> dict[str, Any] | None:
-    loaded = _load_torch(slug)
-    if loaded is None:
-        return None
-    import numpy as np
-    import torch
-    from PIL import Image
-    import io
+def _predict(slug: str, image: bytes) -> dict[str, Any]:
+    import numpy as np  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    from PIL import Image  # noqa: PLC0415
 
-    model, meta = loaded
+    model, meta, sha = _load_torch(slug)
     size = int(meta.get("imageSize", 224))
     mean = np.array(meta.get("mean", [0.485, 0.456, 0.406]), dtype=np.float32)
     std = np.array(meta.get("std", [0.229, 0.224, 0.225]), dtype=np.float32)
+    threshold = float(meta.get("threshold", 0.5))
 
     img = Image.open(io.BytesIO(image)).convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
     arr = (np.asarray(img, dtype=np.float32) / 255.0 - mean) / std
@@ -129,95 +143,58 @@ def _predict_torch(slug: str, image: bytes) -> dict[str, Any] | None:
 
     with torch.no_grad():
         logits = model(tensor)
-        prob = torch.sigmoid(logits).flatten()[0].item() if logits.shape[-1] == 1 else torch.softmax(logits, dim=-1).flatten()[1].item()
+        if logits.shape[-1] == 1:
+            prob = torch.sigmoid(logits).flatten()[0].item()
+        else:
+            prob = torch.softmax(logits, dim=-1).flatten()[1].item()
 
     return {
         "mode": "torch_transfer",
         "positiveProbability": float(prob),
-        "predictedClass": int(prob >= float(meta.get("threshold", 0.5))),
+        "predictedClass": int(prob >= threshold),
+        "threshold": threshold,
         "positiveLabel": meta.get("positiveLabel", "positive"),
         "negativeLabel": meta.get("negativeLabel", "negative"),
         "backbone": meta.get("backbone"),
-        "heldOutMetrics": meta.get("heldOut"),
-    }
-
-
-def _predict_sklearn(slug: str, image: bytes) -> dict[str, Any] | None:
-    bundle = _load_sklearn(slug)
-    if bundle is None:
-        return None
-    from imaging_common import features_from_bytes  # noqa: PLC0415
-
-    pipe = bundle["pipeline"]
-    size = int(bundle.get("imageSize", 128))
-    feat = features_from_bytes(image, size=size).reshape(1, -1)
-    proba = pipe.predict_proba(feat)[0]
-    p_pos = float(proba[1]) if len(proba) >= 2 else float(proba[0])
-    return {
-        "mode": "sklearn_imaging_ml",
-        "positiveProbability": p_pos,
-        "predictedClass": int(pipe.predict(feat)[0]),
-        "positiveLabel": bundle.get("positiveLabel", "positive"),
-        "negativeLabel": bundle.get("negativeLabel", "negative"),
+        "modelSha256": sha,
     }
 
 
 @app.get("/health")
 def health():
-    return jsonify({"ok": True, "service": "imaging-ml", "artifacts": str(ART_ROOT)})
-
-
-def _imaging_passes_gate(slug: str) -> bool:
-    """Match Node registry: only serve/list imaging models that clear held-out 95% honestly."""
-    if os.getenv("IMAGING_SHOW_ALL") == "1":
-        return True
-    summary_path = REPO / "data" / "imaging-test" / "metrics-summary.json"
-    if not summary_path.exists():
-        return False
-    try:
-        summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return False
-    row = (summary.get("diseases") or {}).get(slug) or {}
-    if row.get("status") != "measured":
-        return False
-    if row.get("sourceFingerprintRisk") == "suspect":
-        return False
-    acc = row.get("accuracy")
-    return isinstance(acc, (int, float)) and float(acc) >= 0.95
+    # Liveness for the container health check: no model names, no numbers.
+    return jsonify({"ok": True, "service": "imaging-ml", "torch": _torch_available()})
 
 
 @app.get("/v1/imaging/models")
 def models():
+    if not _authorized():
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
     out = []
     if ART_ROOT.is_dir():
         for d in sorted(p for p in ART_ROOT.iterdir() if p.is_dir()):
-            if not _imaging_passes_gate(d.name):
+            model_path = d / "model.torchscript"
+            if not model_path.exists():
                 continue
+            reason = _why_not_served(d.name)
+            row = _summary_row(d.name)
+            # The accuracy of a model that is not served is not quoted anywhere, this listing included.
+            keys = ("status", "samples", "accuracy", "ci95", "leakage", "evaluatedAt") if reason is None else ("status", "leakage", "evaluatedAt")
             out.append(
                 {
                     "slug": d.name,
-                    "torch": (d / "model.torchscript").exists(),
-                    "sklearn": (d / "pipeline.joblib").exists(),
-                    "meta": _read_meta(d.name),
+                    "served": reason is None,
+                    "reason": reason,
+                    "modelSha256": _sha256(model_path),
+                    "evaluation": {k: row.get(k) for k in keys},
                 }
             )
     return jsonify({"ok": True, "models": out})
 
 
-@app.post("/predict")
-def predict_legacy():
-    """Backward-compatible alias: { slug, imageBase64 } → same as /v1/imaging/<slug>/predict."""
-    payload = request.get_json(silent=True) or {}
-    slug = str(payload.get("slug") or "").strip()
-    if not slug:
-        return jsonify({"ok": False, "error": "slug required"}), 400
-    return predict(slug)
-
-
 @app.post("/v1/imaging/<slug>/predict")
 def predict(slug: str):
-    if SHARED_SECRET and request.headers.get("X-Disease-ML-Secret") != SHARED_SECRET:
+    if not _authorized():
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
     payload = request.get_json(silent=True) or {}
@@ -226,29 +203,24 @@ def predict(slug: str):
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
 
-    try:
-        result = _predict_torch(slug, image) or _predict_sklearn(slug, image)
-    except Exception as exc:  # noqa: BLE001 - surface as 500 with the reason
-        return jsonify({"ok": False, "error": f"inference failed: {exc}"}), 500
+    reason = _why_not_served(slug)
+    if reason is not None:
+        return jsonify({"ok": False, "code": "model_unavailable", "error": f"'{slug}' is not served: {reason}"}), 503
+    if not _torch_available():
+        return jsonify({"ok": False, "code": "model_unavailable", "error": "torch is not installed in this service"}), 503
+    if _load_torch(slug) is None:
+        return jsonify({"ok": False, "code": "model_unavailable", "error": f"no trained model artifact for '{slug}'"}), 503
 
-    if result is None:
-        return (
-            jsonify(
-                {
-                    "ok": False,
-                    "error": f"no trained model for '{slug}'",
-                    "hint": "run npm run imaging:pipeline",
-                }
-            ),
-            404,
-        )
+    try:
+        result = _predict(slug, image)
+    except Exception as exc:  # noqa: BLE001 - surface the reason, never a substitute score
+        return jsonify({"ok": False, "error": f"inference failed: {exc}"}), 500
 
     result["ok"] = True
     result["slug"] = slug
-    result["meta"] = _read_meta(slug)
-    result["disclaimer"] = "Educational triage signal only — not a clinical diagnosis."
+    result["disclaimer"] = "Educational triage signal only, not a clinical diagnosis."
     return jsonify(result)
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8091")))
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8091")))

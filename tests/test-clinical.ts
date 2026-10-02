@@ -41,18 +41,18 @@ const CASES: TestCase[] = [
     description: "Severe uncontrolled T2DM — report: severe-diabetes.txt"
   },
   {
-    name: "Diabetes — LOW (prediabetes HbA1c 6.1)",
+    name: "Diabetes — MEDIUM (prediabetes HbA1c 6.1)",
     fn: calcDiabetesRisk,
     input: { glucose: 108, hba1c: 6.1, bmi: 27.4, age: 34, familyHistory: false },
-    expectedLevel: "low",
-    description: "Prediabetes — LR scores HbA1c 6.1 as low (medium requires HbA1c ~11+ in this model)"
+    expectedLevel: "medium",
+    description: "Prediabetes — ADA: HbA1c 5.7–6.4% or fasting glucose 100–125 mg/dL"
   },
   {
-    name: "Diabetes — MEDIUM (HbA1c 11.5, glucose 280)",
+    name: "Diabetes — HIGH (HbA1c 11.5, glucose 280)",
     fn: calcDiabetesRisk,
     input: { glucose: 280, hba1c: 11.5, bmi: 30, age: 55, familyHistory: true },
-    expectedLevel: "medium",
-    description: "Borderline uncontrolled T2DM — z ≈ 0 → sigmoid ≈ 0.5 → medium band"
+    expectedLevel: "high",
+    description: "Uncontrolled T2DM — ADA: HbA1c ≥6.5% or fasting glucose ≥126 mg/dL"
   },
   {
     name: "Diabetes — LOW (normal)",

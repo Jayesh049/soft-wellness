@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Evaluation } from "./evaluation.js";
 
 export const RiskLevelSchema = z.enum(["low", "medium", "high"]);
 export type RiskLevel = z.infer<typeof RiskLevelSchema>;
@@ -9,7 +10,7 @@ export type Modality = z.infer<typeof ModalitySchema>;
 export const ModelKindSchema = z.enum([
   "open-source-pretrained",
   "self-trained",
-  "stub"
+  "rule-based"
 ]);
 export type ModelKind = z.infer<typeof ModelKindSchema>;
 
@@ -89,8 +90,11 @@ export type DiseaseSummary = {
   modelKind: ModelKind;
   modelNotes: string;
   inputSpec: DiseaseInputSpec;
-  /** Held-out test accuracy (0..1) for ML-backed diseases; null for rule-based. */
-  accuracy?: number | null;
-  /** Cross-validated ROC-AUC (0..1) when available. */
-  cvAuc?: number | null;
+  /** What is honestly known about this model (held-out numbers, rule tests, or nothing). */
+  evaluation: Evaluation;
+  /**
+   * Held-out accuracy (0..1) when the model is measured and servable; otherwise null.
+   * Convenience view of `evaluation` for lists and sorting. Never set for rule-based diseases.
+   */
+  accuracy: number | null;
 };

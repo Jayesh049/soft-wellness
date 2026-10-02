@@ -165,13 +165,13 @@ flowchart LR
 
 | # | Algorithm / method | Used for | Where | Source/lib |
 |---|---|---|---|---|
-| 1 | **HOG + colour histogram + LogisticRegression/RandomForest** (StandardScaler, CV ROC‑AUC) | Imaging disease detection (brain‑tumor, pneumonia, COVID, etc.) | `ml/scripts/train_imaging_classifier.py`, `imaging_common.py`, `src/diseases/predictors/imagingSklearn.ts` | scikit‑learn |
-| 2 | **Logistic Regression (pure TypeScript)** — sigmoid + gradient descent | Diabetes risk | `src/diseases/predictors/diabetesLR.ts`, `src/diseases/models/diabetes-lr.json` | hand‑written |
-| 3 | **TF‑IDF + LR / TF‑IDF+SVD+LR / Hashing+LinearSVC** | Tuberculosis (TB2.pdf text) + the MCP “disease‑corpus ML” sidecar | `tuberculosisSklearn.ts`, `ml/scripts/train_tuberculosis_tb2_sklearn.py`, Flask sidecar | scikit‑learn |
-| 4 | **Logistic‑style deterministic risk scoring** | Heart, kidney, liver, hypertension, stroke, sleep‑apnea | `src/diseases/riskCalculator.ts`, `riskBridge.ts` | rules |
+| 1 | **Transfer-learned CNN (ResNet-18 / MobileNetV3), TorchScript** served by the imaging sidecar; held-out accuracy with Wilson CI and a metadata-leakage gate | Imaging disease detection (alzheimers, bone fracture, breast, lung, skin; others not served) | `ml/scripts/train_imaging_transfer.py`, `eval_imaging.py`, `build_metrics_summary.py`, `ml/serve_imaging/app.py`, `src/diseases/predictors/predictImaging.ts` | PyTorch |
+| 2 | **ADA 2024 thresholds** on fasting glucose and HbA1c | Diabetes risk | `src/diseases/riskCalculator.ts` | rules |
+| 3 | **TF‑IDF + LR / TF‑IDF+SVD+LR / Hashing+LinearSVC** | The MCP “disease‑corpus ML” sidecar (text corpora only) | Flask sidecar (`ml/flask_disease/`) | scikit‑learn |
+| 4 | **Published clinical formulas** (Framingham, CKD-EPI 2021 + KDIGO, NAFLD fibrosis score, ACC/AHA 2017, CHA₂DS₂-VASc, STOP-BANG) | Heart, kidney, liver, hypertension, stroke, sleep‑apnea | `src/diseases/riskCalculator.ts`, `riskBridge.ts` | rules |
 | 5 | **Sentence embeddings (all‑MiniLM‑L6‑v2) + cosine similarity** | Web‑RAG, Ayurveda‑yoga RAG, nutrition sources, 100‑question bank | `src/rag/*`, `@xenova/transformers` | Transformers.js |
 | 6 | **LLM chat** — **Claude `claude-haiku-4-5` (preferred)** → Groq `llama-3.3-70b` → Gemini, with Wikipedia fallback | Patient chat / Q&A + the `ask_medical_assistant` MCP tool | `src/llm/freeLlm.ts` | Anthropic / Groq / Gemini |
-| 7 | **Hugging Face image classification** (inference API) | Optional chest‑X‑ray models (pneumonia, TB) | `pneumoniaHF.ts`, `tuberculosisHF.ts` | Hugging Face |
+| 7 | **No model, no answer** | An imaging model that is not served (no artifact, no held-out evaluation, or a leakage verdict) answers `503 model_unavailable` | `src/diseases/evaluation.ts`, `src/api/httpApi.ts` | — |
 | 8 | **Reference‑range parser + keyword/value disease inference + deterministic interpretation** | Lab‑report analysis | `src/report/*` | pdf‑parse, OCR |
 | 9 | **LLM‑style extractor + deterministic scoring** | SHARP‑on‑MCP care‑gap detection (FHIR) | `src/mcp/toolHandlers.ts`, care‑gap tools | FHIR |
 | 10 | **OCR (Tesseract)** fallback for scanned PDFs | Report text extraction | report pipeline | tesseract |

@@ -301,7 +301,8 @@
   50% { opacity: 1; transform: scale(1.04); }
 }
 
-.ds-detail__method {
+.ds-detail__method,
+.ds-detail__not-served {
   margin-top: 16px;
 }
 

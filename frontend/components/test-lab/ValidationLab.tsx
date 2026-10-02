@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { diseaseIcon, diseaseTitle, inputLabel, modelKindLabel } from "../../lib/ds/disease-visuals";
+import { accuracyPercent, evaluationOf } from "../../lib/evaluation";
 import { PageHeader } from "../ds/PageHeader";
 import { Badge } from "../ds/Badge";
 import { Button } from "../ds/Button";
@@ -107,11 +108,11 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       <PageHeader
         eyebrow="Test Lab"
         title="Model Validation Lab"
-        description="The exact images and lab reports we test every disease model with. Open any one to run it live and compare the prediction with the model’s measured accuracy."
+        description="Example images and lab reports for every disease model. Open any one to run it live. The images are drawn from the training pool, so a single prediction here says nothing about the held-out accuracy."
         aside={
           <>
             <Badge tone="outline" icon="images" size="lg">
-              {loaded ? totalImages : "…"} validation images
+              {loaded ? totalImages : "…"} example images
             </Badge>
             <Badge tone="outline" icon="file-text" size="lg">
               {loaded ? reports.length : "…"} lab reports
@@ -127,7 +128,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
           caption={loaded ? `${withSets.length} with a staged test set` : "Loading test sets…"}
           icon="scan-line"
         />
-        <MetricCard value={totalImages} label="Validation images" caption="Run any image straight in its detector" icon="images" tone="ai" />
+        <MetricCard value={totalImages} label="Example images" caption="From the training pool · run any one in its detector" icon="images" tone="ai" />
         <MetricCard
           value={reports.length}
           label="Lab-report tests"
@@ -140,8 +141,9 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       <div className="ds-callout ds-callout--sage ds-tl__note">
         <Icon name="shield-check" size={17} />
         <div>
-          <strong>Educational validation set.</strong> Non-PHI samples only. Held-out accuracy comes from each model’s training
-          run — a single sample’s prediction can differ from it, and no result here is a diagnosis.
+          <strong>Example set, not the test set.</strong> Non-PHI samples only, drawn from the training download pool. Held-out
+          accuracy was measured on a separate test set (data/imaging-test) that is not shown here, so one prediction on these
+          images neither confirms nor contradicts it, and no result here is a diagnosis.
         </div>
       </div>
 
@@ -164,7 +166,8 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
         <div className="ds-tl__grid ds-stagger">
           {imaging.map((d, i) => {
             const set = samples[d.slug] ?? [];
-            const acc = d.accuracy != null ? Math.round(d.accuracy * 100) : null;
+            const acc = accuracyPercent(d);
+            const evaluation = evaluationOf(d);
             return (
               <article key={d.slug} className="ds-tl-card" style={{ ["--ds-i" as string]: Math.min(i, 10) }} aria-labelledby={`tl-${d.slug}`} data-glow="">
                 <header className="ds-tl-card__head">
@@ -180,14 +183,14 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
                     </div>
                   </div>
                   {acc != null ? (
-                    <Badge tone="forest" size="sm" icon="target" title={d.cvAuc != null ? `CV ROC-AUC ${d.cvAuc.toFixed(2)}` : "Held-out test accuracy"}>
+                    <Badge tone="forest" size="sm" icon="target" title={evaluation.detail}>
                       {acc}%
                     </Badge>
-                  ) : d.cvAuc != null ? (
-                    <Badge tone="outline" size="sm" icon="chart-line" title="Cross-validated ROC-AUC">
-                      AUC {d.cvAuc.toFixed(2)}
+                  ) : (
+                    <Badge tone="outline" size="sm" icon={evaluation.servable ? "chart-line" : "circle-x"} title={evaluation.detail}>
+                      {evaluation.headline}
                     </Badge>
-                  ) : null}
+                  )}
                 </header>
 
                 {!loaded ? (
@@ -226,7 +229,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
                 )}
 
                 <footer className="ds-tl-card__foot">
-                  <span className="ds-tl-card__count">{set.length ? `${set.length} test images` : "No test images"}</span>
+                  <span className="ds-tl-card__count">{set.length ? `${set.length} example images` : "No example images"}</span>
                   <Link href={`/diseases/${d.slug}`} className="ds-tl-card__go">
                     Open detector <Icon name="arrow-right" size={14} />
                   </Link>

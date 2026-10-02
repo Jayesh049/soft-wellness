@@ -81,7 +81,7 @@ export function WelcomeSplash() {
             </p>
             <ul className="ds-welcome__points">
               <li>
-                <Icon name="scan-line" size={15} /> Imaging, clinical and signal models with measured accuracy
+                <Icon name="scan-line" size={15} /> Imaging, clinical and signal models that show only what was measured
               </li>
               <li>
                 <Icon name="file-search" size={15} /> Lab reports mapped organ by organ

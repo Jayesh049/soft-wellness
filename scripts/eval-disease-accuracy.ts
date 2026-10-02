@@ -83,7 +83,7 @@ const formCases: Array<{
   {
     name: "Stroke — age 80 + AFib",
     slug: "stroke",
-    form: { age: 80, afib: true, hypertension: true, diabetic: true },
+    form: { age: 80, sex: "male", afib: true, hypertension: true, diabetic: true },
     expectLevel: "high"
   },
   {
@@ -91,6 +91,34 @@ const formCases: Array<{
     slug: "liver-disease",
     form: { alt: 130, ast: 160, bilirubin: 2.5, albumin: 3.0 },
     expectLevel: "high"
+  },
+  {
+    name: "Liver — ALT 200 (3.6x ULN) with a low fibrosis score",
+    slug: "liver-disease",
+    form: { alt: 200, ast: 60, age: 30, bmi: 22, platelets: 300, albumin: 4.5 },
+    expectClass: "liver_disease_likely",
+    expectLevel: "high"
+  },
+  {
+    name: "Heart — 66M, TC 280, HDL 30, SBP 170, smoker, diabetic",
+    slug: "heart-disease",
+    form: { age: 66, sex: "male", totalCholesterol: 280, hdl: 30, systolicBp: 170, smoker: true, diabetic: true },
+    expectClass: "heart_disease_likely",
+    expectLevel: "high"
+  },
+  {
+    name: "Heart — 35F, TC 170, HDL 65, SBP 110",
+    slug: "heart-disease",
+    form: { age: 35, sex: "female", totalCholesterol: 170, hdl: 65, systolicBp: 110 },
+    expectClass: "low_cardiac_risk",
+    expectLevel: "low"
+  },
+  {
+    name: "Stroke — 60M smoker with hypertension (smoking not scored)",
+    slug: "stroke",
+    form: { age: 60, sex: "male", smoker: true, hypertension: true },
+    expectClass: "low_stroke_risk",
+    expectLevel: "low"
   }
 ];
 
@@ -152,10 +180,15 @@ const signalCases: Array<{
 
 let total = 0;
 let passed = 0;
+// Per-disease counts cover only the rule implementation cases (form + signal).
+// Report cases exercise the lab-report reader on top of the rule, so they are
+// counted in the overall total but not in what the Trust Center shows as
+// "implementation tests".
 const byDisease = new Map<string, { pass: number; total: number }>();
-function tally(slug: string, ok: boolean) {
+function tally(slug: string, ok: boolean, kind: "rule" | "report" = "rule") {
   total++;
   if (ok) passed++;
+  if (kind !== "rule") return;
   const d = byDisease.get(slug) ?? { pass: 0, total: 0 };
   d.total++;
   if (ok) d.pass++;
@@ -168,7 +201,7 @@ for (const c of reportCases) {
   const res = analyzeReportText(c.text);
   const hit = res.detectedDiseases.find((h) => h.slug === c.slug);
   const ok = !!hit && RANK[(hit.riskLevel ?? "low") as Level] >= RANK[c.minLevel];
-  tally(c.slug, ok);
+  tally(c.slug, ok, "report");
   console.log(
     `${ok ? "✓" : "✗"} [report] ${c.name} → ${hit ? `${c.slug}/${hit.riskLevel}` : "not detected"}`
   );
@@ -204,7 +237,7 @@ for (const c of signalCases) {
 }
 
 console.log("-".repeat(60));
-console.log("Per-disease:");
+console.log("Per-disease rule implementation tests (what the Trust Center reports):");
 for (const [slug, d] of [...byDisease.entries()].sort()) {
   console.log(`  ${slug.padEnd(20)} ${d.pass}/${d.total}  ${((d.pass / d.total) * 100).toFixed(0)}%`);
 }
@@ -224,7 +257,7 @@ for (const [slug, d] of byDisease.entries()) {
 }
 const fidelity = {
   updatedAt: new Date().toISOString(),
-  methodology: "labeled fixture fidelity (report + form + signal rules)",
+  methodology: "rule implementation tests on labeled fixtures (form + signal cases; report cases are run but not counted here)",
   bySlug
 };
 fs.writeFileSync(outPath, JSON.stringify(fidelity, null, 2) + "\n", "utf8");

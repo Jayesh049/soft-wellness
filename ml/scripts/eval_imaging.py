@@ -2,38 +2,47 @@
 """
 Per-disease imaging accuracy harness.
 
-Scores each imaging disease against labeled images and reports accuracy +
-confusion matrix. Writes metrics to data/imaging/<slug>/metrics.json.
-
-Prefers the TorchScript model from train_imaging_transfer.py and falls back to the
-legacy HOG+sklearn pipeline only when no TorchScript export exists. The reported
-`model` field says which one produced the numbers.
+Scores each TorchScript model (from train_imaging_transfer.py) against labeled
+images and writes <root>/<slug>/metrics.json with accuracy, a confusion matrix,
+the metadata-only leakage baseline, the SHA-256 of the artifact that was scored
+and the time of the run. build_metrics_summary.py only accepts a metrics.json
+whose artifactSha256 equals the artifact on disk, so a retrained model never
+inherits an old number.
 
 IMPORTANT — honest expectations:
-  These are lightweight HOG+histogram classifiers. Accuracy is *measured*, not
-  guaranteed; medical-image AI cannot reach 100%. Evaluate on a HELD-OUT set
-  (--test-root) for an honest number — evaluating on data/imaging (the training
-  data) gives an optimistic in-sample score.
+  Accuracy is *measured*, not guaranteed; medical-image AI cannot reach 100%.
+  Evaluate on the HELD-OUT set (--test-root data/imaging-test) for an honest
+  number — evaluating on data/imaging (the training data) gives an optimistic
+  in-sample score, and the summary builder ignores in-sample runs.
 
 Usage:
-  python ml/scripts/eval_imaging.py                      # all slugs, in-sample
-  python ml/scripts/eval_imaging.py --slug pneumonia
-  python ml/scripts/eval_imaging.py --test-root data/imaging-test
+  python ml/scripts/eval_imaging.py --test-root data/imaging-test            # all slugs
+  python ml/scripts/eval_imaging.py --test-root data/imaging-test --slug pneumonia
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-import joblib
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from imaging_common import build_matrix  # noqa: E402
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
+
+
+def sha256_of(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def discover_slugs(data_root: Path) -> list[str]:
@@ -42,13 +51,8 @@ def discover_slugs(data_root: Path) -> list[str]:
     return sorted(d.name for d in data_root.iterdir() if d.is_dir())
 
 
-def predict_torchscript(slug: str, data_root: Path) -> tuple[np.ndarray, np.ndarray, str] | None:
-    """Score the TorchScript model from train_imaging_transfer.py, if one exists.
-
-    Preferred over the legacy HOG+sklearn pipeline: the transfer trainer is what the
-    pipeline actually trains, so evaluating the sklearn artifact would report a stale
-    model's accuracy instead of the current one.
-    """
+def predict_torchscript(slug: str, data_root: Path) -> tuple[np.ndarray, np.ndarray, dict] | None:
+    """Score the TorchScript model, returning (preds, labels, meta) or None without a model or images."""
     art_dir = ART_ROOT / slug
     ts_path = art_dir / "model.torchscript"
     meta_path = art_dir / "torch-meta.json"
@@ -74,7 +78,7 @@ def predict_torchscript(slug: str, data_root: Path) -> tuple[np.ndarray, np.ndar
         if not folder.is_dir():
             continue
         for p in sorted(folder.rglob("*")):
-            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}:
+            if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES:
                 paths.append(p)
                 labels.append(y)
     if not paths:
@@ -97,27 +101,22 @@ def predict_torchscript(slug: str, data_root: Path) -> tuple[np.ndarray, np.ndar
     if not kept:
         return None
     preds = (np.array(probs) >= threshold).astype(int)
-    return preds, np.array(kept), f"torchscript:{meta.get('backbone', 'unknown')}"
+    return preds, np.array(kept), meta
 
 
 def evaluate(slug: str, data_root: Path) -> dict | None:
+    art_dir = ART_ROOT / slug
+    ts_path = art_dir / "model.torchscript"
+    if not ts_path.exists():
+        return {"slug": slug, "status": "no-model", "hint": "run npm run imaging:train:transfer"}
+    if not (data_root / slug).is_dir():
+        return {"slug": slug, "status": "no-data", "hint": f"no images under {data_root / slug}"}
+
     torch_result = predict_torchscript(slug, data_root)
-    if torch_result is not None:
-        preds, y, model_kind = torch_result
-    else:
-        art = ART_ROOT / slug / "pipeline.joblib"
-        if not art.exists():
-            return {"slug": slug, "status": "no-model", "hint": "run npm run train:imaging"}
-
-        bundle = joblib.load(art)
-        pipe = bundle["pipeline"]
-        size = int(bundle.get("imageSize", 128))
-
-        X, y, _paths = build_matrix(slug, data_root, size=size)
-        if X.size == 0:
-            return {"slug": slug, "status": "no-data", "hint": f"no images under {data_root / slug}"}
-        preds = pipe.predict(X)
-        model_kind = "sklearn:hog"
+    if torch_result is None:
+        return {"slug": slug, "status": "no-data", "hint": f"no images under {data_root / slug}"}
+    preds, y, meta = torch_result
+    model_kind = f"torchscript:{meta.get('backbone', 'unknown')}"
 
     acc = float((preds == y).mean())
     # 2x2 confusion: rows = actual (neg, pos), cols = predicted (neg, pos)
@@ -140,6 +139,10 @@ def evaluate(slug: str, data_root: Path) -> dict | None:
         "slug": slug,
         "status": "ok",
         "model": model_kind,
+        # The file that produced these numbers. The summary builder refuses a
+        # metrics.json whose hash is not the artifact on disk.
+        "artifactSha256": sha256_of(ts_path),
+        "evaluatedAt": datetime.now(tz=timezone.utc).isoformat(timespec="seconds"),
         "samples": int(len(y)),
         "accuracy": round(acc, 4),
         "metadataOnlyAccuracy": meta_acc,
@@ -151,18 +154,14 @@ def evaluate(slug: str, data_root: Path) -> dict | None:
     }
     out_path = data_root / slug / "metrics.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-    # Always publish a copy under data/imaging/<slug> so CI artifacts have a stable path.
-    published = REPO / "data" / "imaging" / slug / "metrics.json"
-    published.parent.mkdir(parents=True, exist_ok=True)
-    published.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    out_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     return metrics
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slug", default="")
-    ap.add_argument("--test-root", default="data/imaging")
+    ap.add_argument("--test-root", default="data/imaging-test")
     args = ap.parse_args()
 
     data_root = (REPO / args.test_root) if not Path(args.test_root).is_absolute() else Path(args.test_root)
@@ -202,7 +201,8 @@ def main() -> None:
         "\nReminder: imaging ML is measured, not 100%. The 'meta' column is the accuracy\n"
         "reachable from image metadata alone (size, greyscale, bytes). When it is close to\n"
         "the model's accuracy the model is likely separating data sources, not pathology —\n"
-        "those rows are marked SUSPECT and must not be quoted as disease-detection rates."
+        "those rows are marked SUSPECT and must not be quoted as disease-detection rates.\n"
+        "Next: python ml/scripts/build_metrics_summary.py"
     )
 
 

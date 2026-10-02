@@ -17,11 +17,13 @@ frontend/node_modules
 frontend/.next
 frontend/out
 
-# ml/: scripts and trained artifacts must ship (imagingSklearn.ts spawns them),
-# but datasets, caches and virtualenvs must not.
+# ml/: the imaging sidecar image (Dockerfile.imaging-ml) copies the scripts and
+# the TorchScript artifacts; datasets, caches and virtualenvs never ship.
 ml/**/__pycache__
 ml/.venv
 ml/venv
 data/imaging
 data/imaging-test
+# ...except the generated evaluation summary, which both the API and the sidecar read.
+!data/imaging-test/metrics-summary.json
 data/report-corpus/corpus.json

@@ -7,12 +7,15 @@
  * Framingham, ADA logistic) and surface a calibrated risk band — so a PDF upload
  * computes the same answer as filling the clinical form by hand.
  *
- * A disease is only evaluated when at least one of its markers is present, so we
- * never emit a spurious "normal" risk from all-default inputs.
+ * A disease is only evaluated when at least one of its markers is present, and
+ * only when the formula has every input it needs: a report with lipids but no
+ * age, sex or blood pressure gets no Framingham score rather than one built on
+ * assumed values. clinicalRiskGaps() lists what was skipped and why.
  */
 
 import type { LabCatalogRow } from "./buildLabCatalog.js";
 import type { Patient } from "./interpretLab.js";
+import { ValidationError } from "../diseases/errors.js";
 import { calculateClinicalRisk, type RiskLevel } from "../diseases/riskCalculator.js";
 
 export type ClinicalRiskSignal = {
@@ -93,27 +96,47 @@ export function labsToClinicalForm(
   const v = valueMap(rows);
   if (!b.markers.some((k) => v.has(k))) return null;
   const form = b.form(v, patient);
-  // Drop undefined keys so the formula uses its own defaults where needed.
+  // Drop undefined keys; the formula decides whether what is left is enough.
   return Object.fromEntries(Object.entries(form).filter(([, val]) => val !== undefined));
 }
 
-/** Run every clinical formula that has enough lab data; return calibrated bands. */
-export function clinicalRisksFromLabs(
-  rows: LabCatalogRow[],
-  patient?: Patient
-): ClinicalRiskSignal[] {
-  const out: ClinicalRiskSignal[] = [];
+export type ClinicalRiskGap = { slug: string; reason: string };
+
+function runFormulas(rows: LabCatalogRow[], patient?: Patient): { risks: ClinicalRiskSignal[]; gaps: ClinicalRiskGap[] } {
+  const risks: ClinicalRiskSignal[] = [];
+  const gaps: ClinicalRiskGap[] = [];
   for (const slug of Object.keys(BUILDERS)) {
     const form = labsToClinicalForm(slug, rows, patient);
     if (!form) continue;
-    const r = calculateClinicalRisk(slug, form);
-    out.push({
-      slug,
-      riskLevel: r.riskLevel,
-      score: LEVEL_SCORE[r.riskLevel] ?? 0.3,
-      classification: r.classification,
-      rationale: r.rationale
-    });
+    try {
+      const r = calculateClinicalRisk(slug, form);
+      risks.push({
+        slug,
+        riskLevel: r.riskLevel,
+        score: LEVEL_SCORE[r.riskLevel] ?? 0.3,
+        classification: r.classification,
+        rationale: r.rationale
+      });
+    } catch (e) {
+      // Not enough for the published formula: say so instead of assuming a value.
+      if (e instanceof ValidationError) gaps.push({ slug, reason: e.message });
+      else throw e;
+    }
   }
-  return out;
+  return { risks, gaps };
+}
+
+/** Every clinical formula that has all the lab data it needs, and the ones that had a marker but not every input. */
+export function clinicalRisksAndGaps(rows: LabCatalogRow[], patient?: Patient): { risks: ClinicalRiskSignal[]; gaps: ClinicalRiskGap[] } {
+  return runFormulas(rows, patient);
+}
+
+/** Run every clinical formula that has all the lab data it needs; return calibrated bands. */
+export function clinicalRisksFromLabs(rows: LabCatalogRow[], patient?: Patient): ClinicalRiskSignal[] {
+  return runFormulas(rows, patient).risks;
+}
+
+/** Formulas that had a marker in the report but not every input they need. */
+export function clinicalRiskGaps(rows: LabCatalogRow[], patient?: Patient): ClinicalRiskGap[] {
+  return runFormulas(rows, patient).gaps;
 }

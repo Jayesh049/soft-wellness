@@ -43,6 +43,12 @@ jobs:
           npx tsx tests/test-feature-flags.ts
           npx tsx tests/test-env-resolution.ts
           npx tsx tests/test-removed-routes.ts
+          npx tsx tests/test-evaluation.ts
+          npx tsx tests/test-predict-honesty.ts
+          npx tsx tests/test-clinical.ts
+      # The imaging metrics summary must be exactly what the tracked evaluation files produce.
+      - name: Imaging metrics summary is fresh
+        run: python3 ml/scripts/build_metrics_summary.py --check
       - name: Install frontend deps
         run: npm ci
         working-directory: frontend
@@ -112,6 +118,9 @@ jobs:
 
       - name: Per-disease report card
         run: npm run eval:disease
+      # The counts the Trust Center shows are the ones this script just produced.
+      - name: Rule-test counts are committed
+        run: git diff --exit-code -I '"updatedAt"' -- src/diseases/models/clinical-fidelity-meta.json
 
       - name: Reference-range unit asserts
         run: npm run test:report-accuracy

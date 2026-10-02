@@ -1,6 +1,27 @@
 export type Modality = "imaging" | "clinical" | "signal";
 export type RiskLevel = "low" | "medium" | "high";
-export type ModelKind = "open-source-pretrained" | "self-trained" | "stub";
+export type ModelKind = "open-source-pretrained" | "self-trained" | "rule-based";
+
+/** Mirrors src/diseases/evaluation.ts on the backend. */
+export type Evaluation =
+  | {
+      kind: "held-out";
+      model: string;
+      n: number;
+      accuracy: number;
+      ci95: [number, number];
+      precision: number | null;
+      recall: number | null;
+      metadataOnlyAccuracy: number | null;
+      leakage: "ok" | "bytes-signal" | "suspect" | "invalid" | "unknown";
+      servable: boolean;
+      artifactSha256: string | null;
+      evaluatedAt: string | null;
+      dataset: string | null;
+      note: string | null;
+    }
+  | { kind: "rule-tests"; passed: number; total: number; note: string }
+  | { kind: "not-evaluated"; reason: string; hasModel: boolean };
 
 export type DiseaseInputField = {
   name: string;
@@ -27,8 +48,10 @@ export type DiseaseSummary = {
   modelKind: ModelKind;
   modelNotes: string;
   inputSpec: DiseaseInputSpec;
-  accuracy?: number | null;
-  cvAuc?: number | null;
+  /** What is honestly known about the model. */
+  evaluation: Evaluation;
+  /** Held-out accuracy (0..1) only when measured and served; null otherwise (and always for rules). */
+  accuracy: number | null;
 };
 
 export type Prediction = {

@@ -9,7 +9,7 @@ npm run train:imaging
 npm run dev
 ```
 
-Upload an image on `/diseases/<slug>` — the app uses `ml/artifacts/imaging/<slug>/pipeline.joblib`.
+Upload an image on `/diseases/<slug>` — the sidecar serves `ml/artifacts/imaging/<slug>/model.torchscript` when `data/imaging-test/metrics-summary.json` marks it servable.
 
 ## Folder layout
 
@@ -115,7 +115,5 @@ npm run train:imaging -- --slug brain-tumor
   reader — `pyarrow` has no 3.14 wheel and its source build needs cmake + MSVC.
   `pandas` + `pyarrow` are still used when present (`ml/requirements-imaging-parquet.txt`).
 - Avoid `datasets.load_dataset` on 3.14; the download script uses `huggingface_hub` directly.
-- `pip install -r ml/requirements-imaging.txt` for download/eval, plus `torch` and
-  `torchvision` for `train_imaging_transfer.py`.
-- Env: `IMAGING_ML_PYTHON=python` in `.env` if needed.
-- Env: `IMAGING_ML_PYTHON=python` in `.env` if needed.
+- `npm run imaging:setup` installs the download, training and evaluation requirements (torch included).
+- Env: `IMAGING_ML_URL` points the API at the sidecar; nothing runs Python from the API process.
