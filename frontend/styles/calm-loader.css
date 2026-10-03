@@ -1,14 +1,58 @@
-/* Willow Still Water — global calm loader */
+/* ==========================================================================
+   Willow — the app-wide loader (components/ui/CalmLoader.tsx)
 
+   A leaf floats, falls with a slight sway, meets its reflection, touches the
+   water with a small splash; the ripples spread, the water turns to face the
+   viewer and settles into clean concentric rings that breathe in a loop.
+
+   One timeline. CalmLoader sets --wl-t (a negative offset) on each loader so a
+   loader that takes over from another continues the same moment.
+     0 – 2.1s  opening scene (--wl-intro)
+     2.1s →    breathing loop (--wl-loop)
+   html.wl-seen (head script) starts server-painted loaders at the loop; in-panel
+   loaders always start there.
+
+   Opening animations all run for var(--wl-intro) with fill "both", so keyframe
+   percentages are timeline positions (1% = 21ms): 16.67% the fall starts,
+   50% touch, 61.9% → 95.24% the water turns from a tilted pool to face-on.
+
+   Base styles are the settled frame — also the reduced-motion frame. Only
+   transform and opacity animate, so the scene stays smooth on the compositor
+   while the main thread is busy booting the app.
+   ========================================================================== */
+
+/* ---- Tokens: day water (Still Water, Nordic Morning, Sage Journal) -------- */
 .calm-loader {
-  --calm-bg-top: #d9ebe8;
-  --calm-bg-mid: #e4efe6;
-  --calm-bg-bot: #edf2ea;
-  --calm-ink: #3e5245;
-  --calm-mist: #8ca093;
-  --calm-ripple: rgba(94, 122, 102, 0.42);
-  --calm-drop: #8daa78;
-  --calm-ripple-size: clamp(160px, 34vw, 220px);
+  --wl-intro: 2.1s;
+  --wl-loop: 4.8s;
+  --wl-t: 0s;
+  --calm-ripple-size: clamp(170px, 34vw, 230px);
+  --wl-stroke: max(1px, 0.14em);
+
+  --wl-bg: linear-gradient(180deg, #d9ebe8 0%, #e4efe6 55%, #edf2ea 100%);
+  --wl-ink: #3e5245;
+  --wl-mist: #566b5e;
+  --wl-status: #4a5f52;
+  --wl-pool: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.74),
+    rgba(255, 255, 255, 0.32) 58%,
+    rgba(255, 255, 255, 0)
+  );
+  --wl-shade: rgba(44, 70, 54, 0.5);
+  --wl-ring: rgba(78, 110, 90, 0.62);
+  --wl-wave: rgba(78, 110, 90, 0.58);
+  --wl-drop: radial-gradient(circle at 35% 30%, #ffffff 0 20%, #a6c6b6 55%, #7aa290 100%);
+  --wl-flash: rgba(255, 255, 255, 0.95);
+  --wl-spark: #ffffff;
+  --wl-spark-glow: rgba(255, 255, 255, 0.95);
+  --wl-leaf-a: #c4dcaa;
+  --wl-leaf-b: #8fb47b;
+  --wl-leaf-c: #5b8656;
+  --wl-leaf-edge: #527a4d;
+  --wl-leaf-vein: rgba(255, 255, 255, 0.52);
+  --wl-leaf-stem: #6b915f;
+  --wl-leaf-filter: drop-shadow(0 0.08em 0.12em rgba(44, 70, 54, 0.18));
 
   width: 100%;
   min-height: 280px;
@@ -16,11 +60,79 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(20px, 3.5vw, 32px);
-  background: linear-gradient(180deg, var(--calm-bg-top) 0%, var(--calm-bg-mid) 55%, var(--calm-bg-bot) 100%);
+  gap: clamp(10px, 2vw, 18px);
+  background: var(--wl-bg);
+  color: var(--wl-ink);
   padding: 32px 20px;
   font-family: "DM Sans", "Jost", system-ui, sans-serif;
 }
+
+/* ---- Night water: Night Garden (forest night, gold dust) ------------------
+   Overlays and in-page loaders follow the dark themes; the Health Journal's
+   panels stay paper-light in every theme, so their loaders stay day. */
+html.wl-night .calm-loader:not(.hj-module-loader *) {
+  --wl-bg: radial-gradient(120% 85% at 50% 16%, #1b2721 0%, #111a16 46%, #0b100e 100%);
+  --wl-ink: #ecf1ed;
+  --wl-mist: #a3b2a9;
+  --wl-status: #c5d0c9;
+  --wl-pool: radial-gradient(
+    closest-side,
+    rgba(178, 212, 190, 0.17),
+    rgba(178, 212, 190, 0.06) 58%,
+    rgba(178, 212, 190, 0)
+  );
+  --wl-shade: rgba(0, 0, 0, 0.62);
+  --wl-ring: rgba(200, 224, 208, 0.5);
+  --wl-wave: rgba(200, 224, 208, 0.5);
+  --wl-drop: radial-gradient(circle at 35% 30%, #ffffff 0 20%, #bcd9c6 55%, #86ab95 100%);
+  --wl-flash: rgba(230, 245, 235, 0.55);
+  --wl-spark: #f4dfaa;
+  --wl-spark-glow: rgba(226, 194, 127, 0.7);
+  --wl-leaf-a: #a9d0ad;
+  --wl-leaf-b: #73a37f;
+  --wl-leaf-c: #456d56;
+  --wl-leaf-edge: #3b5f4a;
+  --wl-leaf-vein: rgba(236, 245, 238, 0.4);
+  --wl-leaf-stem: #5d8769;
+  --wl-leaf-filter: drop-shadow(0 0 0.35em rgba(190, 225, 200, 0.28));
+}
+
+/* ---- Night water: Deep Harbor (navy, mint moonlight) ---------------------- */
+html.wl-night.wl-harbor .calm-loader:not(.hj-module-loader *) {
+  --wl-bg: radial-gradient(120% 85% at 50% 16%, #193450 0%, #112436 46%, #0c1824 100%);
+  --wl-ink: #e8f0f6;
+  --wl-mist: #a9bacb;
+  --wl-status: #c4d2de;
+  --wl-pool: radial-gradient(
+    closest-side,
+    rgba(124, 196, 255, 0.16),
+    rgba(124, 196, 255, 0.05) 58%,
+    rgba(124, 196, 255, 0)
+  );
+  --wl-shade: rgba(2, 10, 18, 0.62);
+  --wl-ring: rgba(168, 222, 232, 0.5);
+  --wl-wave: rgba(168, 222, 232, 0.5);
+  --wl-drop: radial-gradient(circle at 35% 30%, #ffffff 0 20%, #b4e3f0 55%, #7ab6cc 100%);
+  --wl-flash: rgba(214, 240, 250, 0.55);
+  --wl-spark: #d8fff2;
+  --wl-spark-glow: rgba(110, 231, 200, 0.6);
+  --wl-leaf-a: #a8e5cd;
+  --wl-leaf-b: #6dbea2;
+  --wl-leaf-c: #3c8572;
+  --wl-leaf-edge: #2f6c5d;
+  --wl-leaf-vein: rgba(232, 248, 244, 0.4);
+  --wl-leaf-stem: #4f9984;
+  --wl-leaf-filter: drop-shadow(0 0 0.35em rgba(110, 231, 200, 0.24));
+}
+
+/* The opening plays once per tab, on the full-screen loader only. In-panel
+   loaders, and server-painted loaders once it has played, start settled. */
+html.wl-seen .calm-loader,
+.calm-loader:not(.calm-loader--overlay) {
+  --wl-t: calc(var(--wl-intro) * -1);
+}
+
+/* ---- Modes ---------------------------------------------------------------- */
 
 /* Full-screen overlay — portaled to body */
 .calm-loader--overlay {
@@ -32,117 +144,299 @@
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  padding: clamp(32px, 5vw, 56px);
-  gap: clamp(28px, 5vw, 44px);
-  --calm-ripple-size: clamp(240px, 44vw, 360px);
-  background: linear-gradient(
-    180deg,
-    #d9ebe8 0%,
-    #e4efe6 55%,
-    #edf2ea 100%
-  );
+  padding: clamp(24px, 5vw, 56px);
+  gap: clamp(12px, 2.6vw, 24px);
+  --calm-ripple-size: clamp(250px, 58vw, 380px);
 }
 
 .calm-loader--compact {
   min-height: 160px;
-  padding: 20px 12px;
+  padding: 16px 12px;
   background: transparent;
-  gap: 14px;
-  --calm-ripple-size: clamp(108px, 24vw, 140px);
+  gap: 4px;
+  --calm-ripple-size: clamp(120px, 26vw, 150px);
 }
 
-.calm-loader--compact .calm-loader__name {
-  font-size: 18px;
+/* Fresh loaders fade in; overlays fade out over the page (a detached copy). */
+.calm-loader[data-wl-enter] {
+  animation: wl-enter 0.26s ease-out both;
 }
 
-.calm-loader__ripples {
+.calm-loader.calm-loader--leaving {
+  animation: wl-leave 0.34s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  pointer-events: none;
+}
+
+/* ---- Stage: a 32em square, so 1em = a 32nd of the loader ------------------ */
+.wl-stage {
   position: relative;
-  width: var(--calm-ripple-size);
-  height: var(--calm-ripple-size);
   flex-shrink: 0;
+  width: 32em;
+  height: 32em;
+  font-size: calc(var(--calm-ripple-size) / 32);
+  pointer-events: none;
 }
 
-/* Quiet center ring — stays visible between ripple pulses */
-.calm-loader__ripples::before {
+.wl-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.wl-stage span {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+}
+
+/* The water surface. Tilted (seen from the side) while the leaf falls, then
+   it turns to face the viewer as the rings form. */
+.wl-plane {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  animation: wl-plane var(--wl-intro) linear var(--wl-t) both;
+}
+
+.wl-pool {
+  left: 1em;
+  top: 1em;
+  width: 30em;
+  height: 30em;
+  border-radius: 50%;
+  background: var(--wl-pool);
+  animation: wl-pool-in var(--wl-intro) linear var(--wl-t) both;
+}
+
+/* Soft contact shadow under the leaf (light from the upper left). */
+.wl-shadow {
+  left: 13.7em;
+  top: 12.2em;
+  width: 4.6em;
+  height: 7.6em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wl-shade), transparent);
+  opacity: 0.36;
+  transform: translate(0.45em, 0.65em) rotate(38deg) scale(1);
+  animation:
+    wl-shadow-in var(--wl-intro) linear var(--wl-t) both,
+    wl-shadow-bob var(--wl-loop) ease-in-out calc(var(--wl-intro) + var(--wl-t)) infinite;
+}
+
+/* Touch ripples (opening only) */
+.wl-ripple,
+.wl-wave {
+  left: 1em;
+  top: 1em;
+  width: 30em;
+  height: 30em;
+  border-radius: 50%;
+  border: var(--wl-stroke) solid var(--wl-wave);
+  opacity: 0;
+}
+
+.wl-ripple {
+  transform: scale(0.05);
+  animation: wl-ripple 0.9s cubic-bezier(0.2, 0.6, 0.35, 1) calc(1.05s + var(--k) * 0.13s + var(--wl-t)) forwards;
+}
+.wl-ripple--1 { --k: 0; }
+.wl-ripple--2 { --k: 1; }
+.wl-ripple--3 { --k: 2; }
+
+/* The settled rings: form after the touch, then breathe outward in a soft wave. */
+.wl-ring {
+  width: var(--d);
+  height: var(--d);
+  left: calc(16em - var(--d) / 2);
+  top: calc(16em - var(--d) / 2);
+  border-radius: 50%;
+  border: var(--wl-stroke) solid var(--wl-ring);
+  opacity: var(--o);
+  animation:
+    wl-ring-in 0.52s cubic-bezier(0.2, 0.7, 0.3, 1) calc(1.38s + var(--k) * 0.08s + var(--wl-t)) backwards,
+    wl-ring-breathe var(--wl-loop) ease-in-out calc(var(--wl-intro) + var(--k) * 0.24s + var(--wl-t)) infinite;
+}
+.wl-ring--1 { --d: 8.8em; --o: 0.92; --k: 0; }
+.wl-ring--2 { --d: 14.2em; --o: 0.7; --k: 1; }
+.wl-ring--3 { --d: 19.8em; --o: 0.48; --k: 2; }
+.wl-ring--4 { --d: 25.6em; --o: 0.3; --k: 3; }
+
+/* A ripple leaves the leaf every half breath. */
+.wl-wave {
+  transform: scale(0.18);
+  animation: wl-wave var(--wl-loop) cubic-bezier(0.25, 0.55, 0.4, 1)
+    calc(var(--wl-intro) + 0.1s + var(--k) * 2.4s + var(--wl-t)) infinite;
+}
+.wl-wave--1 { --k: 0; }
+.wl-wave--2 { --k: 1; }
+
+/* Sparkles resting on the rings */
+.wl-spark {
+  width: 1.5em;
+  height: 1.5em;
+  left: calc(var(--x) - 0.75em);
+  top: calc(var(--y) - 0.75em);
+  opacity: 0;
+  animation: wl-spark var(--wl-loop) ease-in-out calc(var(--wl-intro) + var(--sd) + var(--wl-t)) infinite;
+}
+.wl-spark::before,
+.wl-spark::after {
   content: "";
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 22%;
-  height: 22%;
-  border-radius: 50%;
-  border: 2px solid rgba(94, 122, 102, 0.28);
-  pointer-events: none;
 }
+.wl-spark::before {
+  inset: -0.45em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wl-spark-glow), transparent);
+  opacity: 0.7;
+}
+.wl-spark::after {
+  inset: 0;
+  background: var(--wl-spark);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+.wl-spark--1 { --x: 20.56em; --y: 10.56em; --sd: -0.35s; }
+.wl-spark--2 { --x: 7.03em; --y: 11.82em; --sd: 1.1s; }
+.wl-spark--3 { --x: 10.59em; --y: 27.6em; --sd: 2.3s; }
+.wl-spark--4 { --x: 25.3em; --y: 19.4em; --sd: 3.5s; }
 
-.calm-loader__ripple {
+/* Reflection: the leaf mirrored in the surface line (y = 22.6em while tilted). */
+.wl-refl {
   position: absolute;
   inset: 0;
-  margin: auto;
-  width: 20%;
-  height: 20%;
-  border-radius: 50%;
-  border: 2px solid var(--calm-ripple);
+  transform-origin: 50% 50%;
+  transform: translateY(13.2em) scaleY(-1);
   opacity: 0;
-  animation: calm-ripple 6.5s ease-out infinite;
-  pointer-events: none;
-  will-change: transform, opacity, width, height;
+  visibility: hidden;
+  animation: wl-refl var(--wl-intro) linear var(--wl-t) both;
+}
+.wl-refl .wl-leaf__bob {
+  animation: none;
 }
 
-.calm-loader--overlay .calm-loader__ripple {
-  border-width: 2.5px;
+/* Splash at the touch point */
+.wl-splash {
+  position: absolute;
+  left: 16em;
+  top: 22.6em;
+  width: 0;
+  height: 0;
 }
 
-.calm-loader__ripple:nth-child(1) {
-  animation-delay: 0s;
-}
-.calm-loader__ripple:nth-child(2) {
-  animation-delay: 1.6s;
-}
-.calm-loader__ripple:nth-child(3) {
-  animation-delay: 3.2s;
-}
-.calm-loader__ripple:nth-child(4) {
-  animation-delay: 4.8s;
+.wl-flash {
+  left: -1.9em;
+  top: -0.75em;
+  width: 3.8em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wl-flash), transparent);
+  opacity: 0;
+  animation: wl-flash 0.42s ease-out calc(1.05s + var(--wl-t)) forwards;
 }
 
-.calm-loader__drop {
+.wl-drop {
+  width: var(--s);
+  height: var(--s);
+  left: calc(var(--s) / -2);
+  top: calc(var(--s) / -2);
+  border-radius: 50%;
+  background: var(--wl-drop);
+  opacity: 0;
+  animation: wl-drop 0.58s linear calc(1.05s + var(--dd) + var(--wl-t)) forwards;
+}
+.wl-drop--1 { --dx: -2.7em; --h: 3.1em; --l: 0.5em; --s: 0.6em; --dd: 0s; }
+.wl-drop--2 { --dx: -1.25em; --h: 4.4em; --l: 0.2em; --s: 0.5em; --dd: 0.02s; }
+.wl-drop--3 { --dx: 0.3em; --h: 5.1em; --l: -0.1em; --s: 0.66em; --dd: 0s; }
+.wl-drop--4 { --dx: 1.65em; --h: 4.1em; --l: 0.3em; --s: 0.55em; --dd: 0.03s; }
+.wl-drop--5 { --dx: 3em; --h: 2.8em; --l: 0.6em; --s: 0.46em; --dd: 0.01s; }
+.wl-drop--6 { --dx: -0.45em; --h: 2.2em; --l: 0.45em; --s: 0.42em; --dd: 0.05s; }
+
+/* The leaf: fall (y) → lie flat (squash) → sway (x + turn) → breathe */
+.wl-leaf {
+  position: absolute;
+  left: 12em;
+  top: 12em;
+  width: 8em;
+  height: 8em;
+  animation: wl-leaf-fall var(--wl-intro) linear var(--wl-t) both;
+}
+
+.wl-leaf__flat,
+.wl-leaf__sway,
+.wl-leaf__bob {
   position: absolute;
   inset: 0;
-  margin: auto;
-  width: clamp(32px, 5vw, 48px);
-  height: clamp(32px, 5vw, 48px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: calm-dropBreath 6.5s ease-in-out infinite;
-  will-change: transform, opacity;
+  transform-origin: 50% 50%;
 }
 
-.calm-loader--overlay .calm-loader__drop {
-  width: clamp(44px, 6.5vw, 64px);
-  height: clamp(44px, 6.5vw, 64px);
+.wl-leaf__flat {
+  animation: wl-leaf-flat var(--wl-intro) linear var(--wl-t) both;
 }
 
-.calm-loader__drop svg {
+.wl-leaf__sway {
+  transform: translateX(0) rotate(38deg);
+  animation: wl-leaf-sway var(--wl-intro) linear var(--wl-t) both;
+}
+
+.wl-leaf__bob {
+  animation: wl-leaf-bob var(--wl-loop) ease-in-out calc(var(--wl-intro) + var(--wl-t)) infinite;
+}
+
+.wl-leaf__svg {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
-  filter: drop-shadow(0 2px 8px rgba(94, 122, 102, 0.18));
+  overflow: visible;
+  filter: var(--wl-leaf-filter);
 }
 
+.wl-stop-a { stop-color: var(--wl-leaf-a); }
+.wl-stop-b { stop-color: var(--wl-leaf-b); }
+.wl-stop-c { stop-color: var(--wl-leaf-c); }
+
+.wl-leaf__body {
+  stroke: var(--wl-leaf-edge);
+  stroke-width: 0.7;
+  stroke-opacity: 0.5;
+}
+
+.wl-leaf__rib {
+  fill: none;
+  stroke: var(--wl-leaf-vein);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+.wl-leaf__veins {
+  fill: none;
+  stroke: var(--wl-leaf-vein);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.wl-leaf__stem {
+  fill: none;
+  stroke: var(--wl-leaf-stem);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/* ---- Wordmark ------------------------------------------------------------- */
 .calm-loader__wordmark {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   text-align: center;
+  animation: wl-word-in var(--wl-intro) linear var(--wl-t) both;
 }
 
 .calm-loader__name {
   font-family: "Playfair Display", "Marcellus", Georgia, serif;
   font-size: clamp(1.6rem, 4vw, 2.2rem);
-  color: var(--calm-ink);
+  color: var(--wl-ink);
   letter-spacing: 0.02em;
   line-height: 1.1;
   font-weight: 500;
@@ -152,27 +446,41 @@
   font-size: clamp(2.25rem, 5.5vw, 3.25rem);
 }
 
+.calm-loader--compact .calm-loader__name {
+  font-size: 18px;
+}
+
 .calm-loader__tagline {
   font-weight: 500;
   font-size: 11px;
   letter-spacing: 0.34em;
-  color: var(--calm-mist);
+  /* the trailing letter-space would push the word off-centre */
+  margin-right: -0.34em;
+  color: var(--wl-mist);
   text-transform: uppercase;
 }
 
 .calm-loader--overlay .calm-loader__tagline {
   font-size: 12px;
   letter-spacing: 0.4em;
+  margin-right: -0.4em;
 }
 
 .calm-loader__status {
   margin-top: 4px;
   font-size: 13px;
   font-weight: 500;
-  color: color-mix(in srgb, var(--calm-ink) 55%, var(--calm-mist));
+  color: var(--wl-status);
   letter-spacing: 0.01em;
   max-width: 32ch;
   line-height: 1.4;
+  min-height: 1.4em;
+  animation: wl-status-in 0.5s ease-out both;
+}
+
+.calm-loader__status.is-steady,
+.calm-loader--leaving .calm-loader__status {
+  animation: none;
 }
 
 .calm-loader--overlay .calm-loader__status {
@@ -180,14 +488,14 @@
   margin-top: 6px;
 }
 
-/* Compact inline Still Water (replaces spinning ring) */
+/* ---- Inline: a small leaf on two ripples (buttons, list rows) ------------- */
 .calm-inline {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--calm-ink, #3e5245);
   font-size: 12.5px;
   font-weight: 500;
+  vertical-align: middle;
 }
 
 .calm-inline__ripples {
@@ -200,90 +508,304 @@
 .calm-inline__ripple {
   position: absolute;
   inset: 0;
-  margin: auto;
   border-radius: 50%;
-  border: 1.25px solid rgba(94, 122, 102, 0.4);
-  animation: calm-inline-ripple 2.8s ease-out infinite;
+  border: 1.25px solid currentColor;
+  opacity: 0;
+  transform: scale(0.4);
+  animation: calm-inline-ripple 2.4s cubic-bezier(0.25, 0.55, 0.4, 1) infinite;
 }
 
 .calm-inline__ripple:nth-child(2) {
-  animation-delay: 0.9s;
+  animation-delay: 1.2s;
 }
 
-.calm-inline__drop {
+.calm-inline__leaf {
   position: absolute;
-  inset: 0;
-  margin: auto;
+  left: 50%;
+  top: 50%;
   width: 6px;
-  height: 6px;
-  border-radius: 50% 50% 50% 10%;
-  transform: rotate(-45deg);
-  background: #8daa78;
+  height: 14px;
+  margin: -7px 0 0 -3px;
+  overflow: visible;
+  fill: #7fa56f;
+  transform: rotate(38deg);
+  animation: calm-inline-leaf 2.4s ease-in-out infinite;
 }
 
-@keyframes calm-ripple {
-  0% {
-    width: 20%;
-    height: 20%;
-    opacity: 0.78;
+.calm-inline__rib {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---- Keyframes ------------------------------------------------------------ */
+
+@keyframes wl-enter {
+  from { opacity: 0; }
+}
+
+@keyframes wl-leave {
+  to { opacity: 0; }
+}
+
+@keyframes wl-plane {
+  0%,
+  61.9% {
+    transform: translateY(6.6em) scaleY(0.36);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
   }
+  95.24%,
   100% {
-    width: 100%;
-    height: 100%;
-    opacity: 0;
+    transform: translateY(0) scaleY(1);
   }
 }
 
-@keyframes calm-dropBreath {
+@keyframes wl-pool-in {
+  0% { opacity: 0; }
+  19% { opacity: 1; }
+}
+
+@keyframes wl-leaf-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-11.1em);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.4, 1);
+  }
+  7.14% {
+    opacity: 1;
+    transform: translateY(-11.7em);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  16.67% {
+    transform: translateY(-11.3em);
+    animation-timing-function: cubic-bezier(0.42, 0, 0.9, 0.75);
+  }
+  50% {
+    transform: translateY(6.6em);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  53.33% {
+    transform: translateY(6.9em);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  58.57%,
+  61.9% {
+    transform: translateY(6.6em);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  95.24%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Screen-space squash: narrows as the leaf turns edge-on mid-fall, then lies flat on the water. */
+@keyframes wl-leaf-flat {
+  0%,
+  16.67% {
+    transform: scale(1, 1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  28% {
+    transform: scale(0.74, 1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  40% {
+    transform: scale(0.96, 1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  44% {
+    transform: scale(0.9, 0.86);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  50%,
+  61.9% {
+    transform: scale(1, 0.42);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  95.24%,
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes wl-leaf-sway {
+  0% {
+    transform: translateX(0) rotate(-10deg);
+    animation-timing-function: ease-in-out;
+  }
+  8% {
+    transform: translateX(-0.2em) rotate(-15deg);
+    animation-timing-function: ease-in-out;
+  }
+  16.67% {
+    transform: translateX(0) rotate(-8deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  28% {
+    transform: translateX(1.4em) rotate(17deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  40% {
+    transform: translateX(-1em) rotate(-13deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  50%,
+  61.9% {
+    transform: translateX(0) rotate(30deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  95.24%,
+  100% {
+    transform: translateX(0) rotate(38deg);
+  }
+}
+
+@keyframes wl-leaf-bob {
+  0%,
+  100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(4deg) scale(1.035); }
+}
+
+@keyframes wl-refl {
+  0%,
+  42% { opacity: 0; visibility: visible; }
+  47% { opacity: 0.3; visibility: visible; }
+  50% { opacity: 0.24; visibility: visible; }
+  54% { opacity: 0; visibility: visible; }
+  54.1%,
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes wl-shadow-in {
+  0%,
+  26% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(30deg) scale(0.3);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: translate(0, 0) rotate(30deg) scale(1);
+  }
+  61.9% {
+    opacity: 0.5;
+    transform: translate(0, 0) rotate(30deg) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  95.24%,
+  100% {
+    opacity: 0.36;
+    transform: translate(0.45em, 0.65em) rotate(38deg) scale(1);
+  }
+}
+
+@keyframes wl-shadow-bob {
   0%,
   100% {
-    transform: scale(0.94);
-    opacity: 0.88;
+    opacity: 0.36;
+    transform: translate(0.45em, 0.65em) rotate(38deg) scale(1);
   }
-  45% {
-    transform: scale(1.06);
+  50% {
+    opacity: 0.27;
+    transform: translate(0.6em, 0.85em) rotate(42deg) scale(1.05);
+  }
+}
+
+@keyframes wl-flash {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* Each droplet flies a small parabola: x linear, y = -4h·t(1-t) + l·t */
+@keyframes wl-drop {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  6% { opacity: 1; }
+  20% { transform: translate(calc(var(--dx) * 0.2), calc(var(--h) * -0.64 + var(--l) * 0.2)) scale(1); }
+  40% { transform: translate(calc(var(--dx) * 0.4), calc(var(--h) * -0.96 + var(--l) * 0.4)) scale(1); }
+  60% { transform: translate(calc(var(--dx) * 0.6), calc(var(--h) * -0.96 + var(--l) * 0.6)) scale(0.95); }
+  80% { opacity: 1; transform: translate(calc(var(--dx) * 0.8), calc(var(--h) * -0.64 + var(--l) * 0.8)) scale(0.85); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--l)) scale(0.6); }
+}
+
+@keyframes wl-ripple {
+  0% { opacity: 0.85; transform: scale(0.05); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes wl-ring-in {
+  0% { opacity: 0; transform: scale(0.7); }
+}
+
+@keyframes wl-ring-breathe {
+  0%,
+  100% { opacity: var(--o); transform: scale(1); }
+  50% { opacity: calc(var(--o) * 0.45); transform: scale(1.05); }
+}
+
+@keyframes wl-wave {
+  0% { opacity: 0; transform: scale(0.18); }
+  12% { opacity: 0.8; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
+@keyframes wl-spark {
+  0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  7% { opacity: 1; transform: scale(1) rotate(25deg); }
+  16%,
+  100% { opacity: 0; transform: scale(0.35) rotate(50deg); }
+}
+
+@keyframes wl-word-in {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(8px);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  34%,
+  100% {
     opacity: 1;
+    transform: none;
   }
-  55% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
+}
+
+@keyframes wl-status-in {
+  from { opacity: 0; transform: translateY(3px); }
 }
 
 @keyframes calm-inline-ripple {
-  0% {
-    width: 40%;
-    height: 40%;
-    opacity: 0.7;
-  }
-  100% {
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-  }
+  0% { opacity: 0; transform: scale(0.4); }
+  15% { opacity: 0.5; }
+  100% { opacity: 0; transform: scale(1); }
 }
 
+@keyframes calm-inline-leaf {
+  0%,
+  100% { transform: rotate(38deg) scale(1); }
+  50% { transform: rotate(46deg) scale(1.08); }
+}
+
+/* ---- Reduced motion: the settled frame, still ------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .calm-loader__ripple,
-  .calm-loader__drop,
-  .calm-inline__ripple {
-    animation: none;
+  .calm-loader .wl-stage,
+  .calm-loader .wl-stage *,
+  .calm-loader__wordmark,
+  .calm-loader__status,
+  .calm-inline__ripple,
+  .calm-inline__leaf {
+    animation: none !important;
   }
-  .calm-loader__ripple:nth-child(1),
-  .calm-loader__ripple:nth-child(2) {
-    opacity: 0.35;
-    width: 55%;
-    height: 55%;
-  }
-  .calm-loader__ripple:nth-child(3),
-  .calm-loader__ripple:nth-child(4) {
-    opacity: 0.18;
-    width: 85%;
-    height: 85%;
-  }
+
   .calm-inline__ripple:nth-child(1) {
-    opacity: 0.4;
-    width: 70%;
-    height: 70%;
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+
+  .calm-inline__ripple:nth-child(2) {
+    opacity: 0.2;
+    transform: scale(1);
   }
 }

@@ -40,6 +40,12 @@ import { Providers } from "../components/Providers";
 // dark palette ids still map to dark so returning users keep their choice.
 const themeInitScript = `(function(){try{var k=localStorage.getItem('aa-theme');var dark={dark:1,lab:1,moonlit:1,interactive:1};document.documentElement.setAttribute('data-theme',dark[k]?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 
+// The Willow loader paints before React loads, so decide its look here too:
+// night water under Night Garden or Deep Harbor (wl-night, wl-harbor), and
+// start already settled once the opening scene has played in this tab (wl-seen).
+// Mirrors syncNightMode() in components/ui/CalmLoader.tsx.
+const loaderInitScript = `(function(){try{var d=document.documentElement,p=location.pathname,s=localStorage;var plat=p==='/platform'||p.indexOf('/platform/')===0||(p==='/'&&s.getItem('platform_signed_in')==='1');var harbor=plat&&s.getItem('aa-platform-theme')==='harbor';var night=plat?harbor:d.getAttribute('data-theme')==='dark';if(night)d.classList.add('wl-night');if(harbor)d.classList.add('wl-harbor');if(sessionStorage.getItem('aa-wl-intro')==='1')d.classList.add('wl-seen');}catch(e){}})();`;
+
 export const metadata = {
   title: {
     default: "Agents Assemble — Medical Intelligence",
@@ -63,7 +69,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"
         />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript + loaderInitScript }} />
       </head>
       <body>
         <Providers>{children}</Providers>
