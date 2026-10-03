@@ -1,0 +1,283 @@
+/* ============================================================================
+   Shared view pieces for the Doctors & Patients themes: dialogs, toast, pickers.
+   ========================================================================== */
+
+/* Portal wrapper keeps the theme tokens without the page box. */
+.pt.pt-portal {
+  position: static;
+  min-height: 0;
+  background: none;
+}
+
+/* ── Dialog ───────────────────────────────────────────────────────── */
+.pt-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 22, 26, 0.42);
+  animation: pt-fade 160ms ease both;
+}
+.pt[data-pt="harbor"] .pt-dialog {
+  background: rgba(2, 8, 14, 0.66);
+}
+@keyframes pt-fade {
+  from {
+    opacity: 0;
+  }
+}
+.pt-dialog__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: min(88vh, 860px);
+  overflow: hidden;
+  border-radius: var(--pt-r-card);
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-line);
+  box-shadow: var(--pt-shadow-pop);
+  color: var(--pt-ink);
+  animation: pt-rise 220ms var(--pt-ease) both;
+}
+.pt-dialog__box--wide {
+  width: min(640px, 100%);
+}
+@keyframes pt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.pt-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 14px 24px;
+}
+.pt-dialog__head h2 {
+  font-family: var(--pt-font-display);
+  font-size: 21px;
+  font-weight: var(--pt-display-weight);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.pt[data-pt="harbor"] .pt-dialog__head h2 {
+  font-size: 18px;
+}
+.pt-dialog__head p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--pt-muted);
+}
+.pt-dialog__ico {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--pt-accent-tint);
+  color: var(--pt-accent);
+}
+.pt[data-pt="harbor"] .pt-dialog__ico {
+  border-radius: 12px;
+}
+.pt-dialog__x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.pt-dialog__head {
+  padding-right: 64px;
+}
+.pt-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 24px 18px;
+  overflow-y: auto;
+}
+.pt-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--pt-line-soft);
+}
+.pt-dialog__note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--pt-r-row);
+  background: var(--pt-surface-3);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--pt-ink-2);
+}
+.pt-dialog__note svg {
+  margin-top: 2px;
+  color: var(--pt-accent);
+}
+
+/* Tip amounts */
+.pt-amounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pt-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 8px;
+  border-radius: var(--pt-r-row);
+  border: 1px solid var(--pt-line-2);
+  background: var(--pt-surface);
+  color: var(--pt-ink);
+}
+.pt-amount strong {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pt-amount span {
+  font-size: 12px;
+  color: var(--pt-muted);
+}
+.pt-amount:hover {
+  border-color: var(--pt-accent-soft);
+}
+.pt-amount[aria-checked="true"] {
+  border-color: var(--pt-primary);
+  background: var(--pt-accent-tint);
+  box-shadow: inset 0 0 0 1px var(--pt-primary);
+}
+.pt[data-pt="harbor"] .pt-amount {
+  background: var(--pt-surface-3);
+}
+
+/* Tag picker */
+.pt-tagpick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pt-tagpick legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pt-ink-2);
+}
+.pt-tagpick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pt-tagpick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--pt-line-2);
+  background: transparent;
+  color: var(--pt-ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.pt-tagpick button[aria-pressed="true"] {
+  border-color: var(--pt-primary);
+  background: var(--pt-accent-tint);
+  color: var(--pt-ink);
+  font-weight: 600;
+}
+
+/* ── Toast ────────────────────────────────────────────────────────── */
+.pt-toastzone {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1100;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.pt-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--pt-ink);
+  color: var(--pt-bg);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--pt-shadow-pop);
+  animation: pt-toast-in 260ms var(--pt-ease) both;
+}
+.pt[data-pt="harbor"] .pt-toast {
+  border-radius: 14px;
+  background: #e8f0f6;
+  color: #0a1520;
+}
+.pt-toast--ok svg {
+  color: var(--pt-ok);
+}
+.pt[data-pt="nordic"] .pt-toast--ok svg,
+.pt[data-pt="sage"] .pt-toast--ok svg {
+  color: #9fd8bf;
+}
+.pt-toast--warn svg {
+  color: #f2c063;
+}
+.pt-toast--danger svg {
+  color: #ff9b8e;
+}
+.pt[data-pt="harbor"] .pt-toast--ok svg {
+  color: #127a5e;
+}
+.pt[data-pt="harbor"] .pt-toast--warn svg {
+  color: #9a5e00;
+}
+.pt[data-pt="harbor"] .pt-toast--danger svg {
+  color: #b23a2a;
+}
+@keyframes pt-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-dialog,
+  .pt-dialog__box,
+  .pt-toast {
+    animation: none;
+  }
+}
+@media (max-width: 560px) {
+  .pt-dialog {
+    align-items: end;
+    padding: 0;
+  }
+  .pt-dialog__box,
+  .pt-dialog__box--wide {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: var(--pt-r-card) var(--pt-r-card) 0 0;
+  }
+  .pt-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -89,7 +89,7 @@ test.describe("platform shell with the marketplace parked", () => {
     await signIn(page, token!);
   });
 
-  test("home shows the daily hero and reminders, and nothing from the marketplace", async ({ page }) => {
+  test("home shows the day and reminders, and nothing from the marketplace", async ({ page }) => {
     const failedCalls: string[] = [];
     page.on("response", (response) => {
       if (response.url().includes("/api/") && response.status() >= 400) {
@@ -98,24 +98,27 @@ test.describe("platform shell with the marketplace parked", () => {
     });
 
     await page.goto("/platform");
+    // The day's hero is a region named "Today" in all three themes (Nordic Morning is the default).
     const hero = page.getByRole("region", { name: "Today" });
     await expect(hero).toBeVisible({ timeout: 30_000 });
-    await expect(hero.getByRole("heading", { level: 2 })).toContainText(/good (morning|afternoon|evening), PW/i);
-    await expect(hero.locator(".sw-dh-primary")).toBeVisible();
-    await expect(hero.locator(".sw-dh-secondary")).toHaveCount(0);
-    await expect(hero.locator(".sw-dh-signal")).toContainText(/nothing waiting on your list/i, { timeout: 30_000 });
+    await expect(hero.getByRole("heading", { level: 1 })).toContainText(/good (morning|afternoon|evening), PW/i);
+    await expect(hero.locator('[data-hero-action="primary"]')).toBeVisible();
+    // Parked: nothing on the hero leads into the marketplace.
+    await expect(hero.getByRole("button", { name: /appointment|care team|doctor|book/i })).toHaveCount(0);
 
     await expect(page.getByText("Next visit")).toHaveCount(0);
     await expect(page.getByText("No reminders right now.")).toBeVisible();
 
-    const nav = page.locator(".sni");
-    await expect(nav.filter({ hasText: /^Dashboard$/ })).toBeVisible();
-    await expect(nav.filter({ hasText: /^Reminders$/ })).toBeVisible();
-    await expect(nav.filter({ hasText: /^Settings$/ })).toBeVisible();
-    for (const label of ["Appointments", "Care Team", "My Patients", "Billing", "Messages"]) {
-      await expect(nav.filter({ hasText: label })).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Reminders", exact: true })).toBeVisible();
+    for (const label of ["Appointments", "Care team", "My patients", "Billing", "Earnings", "Messages"]) {
+      await expect(nav.getByRole("button", { name: label, exact: true })).toHaveCount(0);
     }
-    await expect(page.locator(".topbar-role-switch")).toHaveCount(0);
+    // Settings lives in the account menu; the patient/doctor view switch is a marketplace control.
+    await page.getByRole("button", { name: /^Account menu/ }).click();
+    await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+    await expect(page.locator(".pt-roleswitch")).toHaveCount(0);
 
     // The parked shell must not even ask the API for marketplace data.
     expect(failedCalls, `failed API calls: ${failedCalls.join(", ")}`).toEqual([]);
@@ -125,7 +128,7 @@ test.describe("platform shell with the marketplace parked", () => {
     await page.goto("/platform");
     const hero = page.getByRole("region", { name: "Today" });
     await expect(hero).toBeVisible({ timeout: 30_000 });
-    await hero.locator(".sw-dh-primary").click();
+    await hero.locator('[data-hero-action="primary"]').click();
     await expect(page).toHaveURL(/\/platform\/reminders$/, { timeout: 30_000 });
   });
 
