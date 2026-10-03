@@ -32,7 +32,12 @@ services:
       DISEASE_ML_URL: http://disease-ml:8090
       IMAGING_ML_URL: http://imaging-ml:8091
       IMAGING_ML_SECRET: "${IMAGING_ML_SECRET:-}"
-      JWT_SECRET: "${JWT_SECRET:-dev-only-insecure-secret-change-me}"
+      # No default: a missing secret stops compose instead of booting on a known value.
+      JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET (32+ random characters) in the environment or .env}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+      MCP_API_KEYS: "${MCP_API_KEYS:-}"
+      MCP_ADMIN_KEYS: "${MCP_ADMIN_KEYS:-}"
       PLATFORM_PUBLIC_URL: "${PLATFORM_PUBLIC_URL:-http://localhost:3001}"
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"

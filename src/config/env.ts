@@ -1,0 +1,201 @@
+/**
+ * Boot-time configuration check. The server refuses to start on a setting
+ * that would make it unsafe (no real JWT secret, a research override in
+ * production, a malformed port or URL), and warns about settings that are
+ * ignored or inconsistent. Modules keep reading process.env; this file only
+ * decides whether the process may run at all.
+ *
+ * Call checkEnv() with any object to test it; validateEnvOrExit() is what
+ * src/index.ts calls once the .env files are loaded.
+ */
+import { z } from "zod";
+
+export type EnvReport = { errors: string[]; warnings: string[] };
+
+const WEAK_SECRETS = new Set(["change-me-in-production", "secret", "password", "jwt_secret", "changeme", "default"]);
+
+/** Settings the code no longer reads. Their presence usually means a stale .env. */
+const RETIRED = [
+  "IMAGING_SHOW_ALL",
+  "IMAGING_STRICT_GATE",
+  "IMAGING_ALLOW_SUSPECT_MODELS",
+  "IMAGING_ML_PYTHON",
+  "HF_PNEUMONIA_MODEL_ID",
+  "HF_PNEUMONIA_MODEL",
+  "HF_TB_MODEL_ID",
+  "TB_ML_PYTHON",
+  "FORCE_DATABASE_URL"
+];
+
+const flag = z.enum(["0", "1", "true", "false", "yes", "no"]).optional();
+/** 0/1/true/false/yes/no, or a hop count (how many trusted proxies append to X-Forwarded-For). */
+const proxyHops = z.string().regex(/^(\d{1,2}|true|false|yes|no)$/, "must be 0, 1 (or a hop count), true or false").optional();
+const port = z
+  .string()
+  .regex(/^\d{1,5}$/, "must be a port number")
+  .refine((v) => Number(v) >= 1 && Number(v) <= 65535, "must be between 1 and 65535")
+  .optional();
+const httpUrl = z.string().url("must be an http(s) URL").refine((v) => /^https?:\/\//.test(v), "must start with http:// or https://").optional();
+// Prisma also accepts its own schemes: prisma+postgres:// (prisma dev) and prisma:// (Accelerate).
+const postgresUrl = z
+  .string()
+  .refine((v) => /^(postgres(ql)?|prisma(\+postgres)?):\/\//.test(v), "must be a postgres:// (or prisma+postgres://) URL")
+  .optional();
+const positiveInt = z.string().regex(/^\d+$/, "must be a whole number").optional();
+
+const Schema = z.object({
+  NODE_ENV: z.enum(["development", "production", "test"]).optional(),
+  PORT: port,
+  MCP_HTTP_PORT: port,
+  MCP_TRANSPORT: z.enum(["http", "stdio"]).optional(),
+  // Required only for the role that signs sessions (see checkEnv); its strength is checked whenever it is set.
+  JWT_SECRET: z.string().min(32, "must be at least 32 characters (openssl rand -hex 32)").optional(),
+  // The grammar jsonwebtoken accepts (the \`ms\` package): 3600, 7d, 12h, "30 days", 1.5h, 2w, 1y.
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(
+      /^\d+(\.\d+)?\s*(ms|msecs?|milliseconds?|s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?|y|yrs?|years?)?$/i,
+      "must be a duration like 3600, 7d, 12h or 30 days"
+    )
+    .optional(),
+  USE_PRODUCTION_DB: z.enum(["0", "1", "2"]).optional(),
+  DATABASE_URL: postgresUrl,
+  DATABASE_URL_DEV: postgresUrl,
+  DATABASE_URL_PRODUCTION: postgresUrl,
+  DATABASE_URL_AYURVEDA: postgresUrl,
+  FEATURE_MARKETPLACE: flag,
+  TRUST_PROXY: proxyHops,
+  CORS_ORIGINS: z.string().optional(),
+  FRONTEND_URL: httpUrl,
+  APP_URL: httpUrl,
+  PLATFORM_PUBLIC_URL: httpUrl,
+  IMAGING_ML_URL: httpUrl,
+  DISEASE_ML_URL: httpUrl,
+  AGENT_RAG_URL: httpUrl,
+  REDIS_URL: z.string().regex(/^rediss?:\/\//, "must be a redis:// URL").optional(),
+  IMAGING_SERVE_UNVALIDATED: flag,
+  LLM_DISABLED: flag,
+  LLM_USER_DAILY_LIMIT: positiveInt,
+  LLM_GLOBAL_DAILY_LIMIT: positiveInt,
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional()
+});
+
+type Env = Record<string, string | undefined>;
+
+/** Treat empty strings as unset, which is what a blank line in .env means. */
+function compact(env: Env): Env {
+  const out: Env = {};
+  for (const [k, v] of Object.entries(env)) if (typeof v === "string" && v.trim() !== "") out[k] = v.trim();
+  return out;
+}
+
+function on(v: string | undefined): boolean {
+  return v === "1" || v === "true" || v === "yes";
+}
+
+/** Comma separated key list, the way src/mcp/httpServer.ts reads it. */
+function keyList(v: string | undefined): string[] {
+  return (v ?? "").split(",").map((k) => k.trim()).filter(Boolean);
+}
+
+/**
+ * Which process is starting:
+ *   api       src/index.ts over HTTP: REST API (signs sessions) + /mcp
+ *   mcp-only  src/index-mcp-http.ts: /mcp and /health, no sessions
+ *   stdio     src/index.ts launched by a local MCP client
+ */
+export type ServerRole = "api" | "mcp-only" | "stdio";
+
+export function checkEnv(raw: Env, opts: { role?: ServerRole } = {}): EnvReport {
+  const env = compact(raw);
+  const role: ServerRole = opts.role ?? "api";
+  // The legacy name still works; the check runs on whichever is set.
+  if (!env.JWT_SECRET && env.PLATFORM_JWT_SECRET) env.JWT_SECRET = env.PLATFORM_JWT_SECRET;
+
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const parsed = Schema.safeParse(env);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = issue.path.join(".") || "env";
+      errors.push(`${key}: ${issue.message}`);
+    }
+  }
+  // Only the API signs and verifies sessions; the MCP-only and stdio roles never touch the secret.
+  if (role === "api" && !env.JWT_SECRET) {
+    errors.push("JWT_SECRET: must be at least 32 characters (openssl rand -hex 32) (not set)");
+  }
+
+  // /mcp keys: the gate silently ignores entries under 16 characters, so say so here.
+  const apiKeys = keyList(env.MCP_API_KEYS);
+  const adminKeys = keyList(env.MCP_ADMIN_KEYS);
+  for (const [name, keys] of [["MCP_API_KEYS", apiKeys], ["MCP_ADMIN_KEYS", adminKeys]] as const) {
+    if (keys.some((k) => k.length < 16)) errors.push(`${name}: every key must be at least 16 characters`);
+  }
+  if (adminKeys.some((k) => !apiKeys.includes(k))) {
+    warnings.push("MCP_ADMIN_KEYS contains a key that is not in MCP_API_KEYS; it cannot open a session");
+  }
+
+  const production = env.NODE_ENV === "production";
+  const secret = env.JWT_SECRET ?? "";
+  if (secret && WEAK_SECRETS.has(secret.toLowerCase())) errors.push("JWT_SECRET: is a well-known placeholder value");
+  if (secret && new Set(secret).size < 8) errors.push("JWT_SECRET: has too little variety to be a real secret");
+
+  if (production) {
+    if (on(env.IMAGING_SERVE_UNVALIDATED)) errors.push("IMAGING_SERVE_UNVALIDATED: research override must not be set in production");
+    if (env.USE_PRODUCTION_DB === "0") warnings.push("USE_PRODUCTION_DB=0 in production points the server at a dev database");
+    if (role === "api" && !env.CORS_ORIGINS && !env.FRONTEND_URL) {
+      warnings.push(
+        "CORS_ORIGINS is not set: a frontend on another origin (NEXT_PUBLIC_MCP_API_BASE_URL pointing here) gets no CORS grant and its live socket is refused; only a same-origin proxy works"
+      );
+    }
+    const httpMode = role !== "stdio" && (env.MCP_TRANSPORT === "http" || Boolean(env.PORT) || Boolean(env.MCP_HTTP_PORT));
+    if (httpMode && apiKeys.length === 0) warnings.push("MCP_API_KEYS not set: /mcp will refuse every request");
+    if (role === "api" && trustedProxyHops(env.TRUST_PROXY) === 0) {
+      warnings.push("TRUST_PROXY is not set: behind a load balancer every client shares one rate-limit key (set it to the number of proxies that append X-Forwarded-For)");
+    }
+  }
+
+  if (env.CORS_ORIGINS) {
+    for (const o of env.CORS_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)) {
+      if (o !== "*" && !/^https?:\/\/[^/\s]+$/.test(o)) errors.push(`CORS_ORIGINS: "${o}" is not an origin (scheme://host[:port], no path)`);
+    }
+    if (production && env.CORS_ORIGINS.split(",").some((s) => s.trim() === "*")) warnings.push("CORS_ORIGINS contains '*': every website may call the API from a browser");
+  }
+
+  if ((env.RAZORPAY_KEY_ID && !env.RAZORPAY_KEY_SECRET) || (!env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) {
+    errors.push("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set together");
+  }
+  if (env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) warnings.push("RAZORPAY_WEBHOOK_SECRET not set: Razorpay webhooks cannot be verified");
+  if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET) warnings.push("STRIPE_WEBHOOK_SECRET not set: Stripe webhooks cannot be verified");
+  if (production && /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? "")) warnings.push("STRIPE_SECRET_KEY is a test key in production");
+
+  for (const name of RETIRED) if (env[name] !== undefined) warnings.push(`${name} is no longer read; remove it from .env`);
+
+  return { errors, warnings };
+}
+
+/**
+ * How many trusted proxies append to X-Forwarded-For. "1"/"true"/"yes" mean one;
+ * a number means that many; anything else means none (use the socket address).
+ */
+export function trustedProxyHops(v: string | undefined): number {
+  const s = (v ?? "").trim().toLowerCase();
+  if (s === "true" || s === "yes") return 1;
+  const n = Number(s);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 10) : 0;
+}
+
+/** Print the report; exit the process when anything is wrong. */
+export function validateEnvOrExit(opts: { role?: ServerRole } = {}, env: Env = process.env): void {
+  const { errors, warnings } = checkEnv(env, opts);
+  for (const w of warnings) console.warn(`[config] warning: ${w}`);
+  if (errors.length === 0) return;
+  for (const e of errors) console.error(`[config] error: ${e}`);
+  console.error("[config] refusing to start. See .env.example for every setting.");
+  process.exit(1);
+}

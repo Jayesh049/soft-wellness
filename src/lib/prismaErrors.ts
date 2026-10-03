@@ -61,5 +61,6 @@ export function userFacingDbError(err: unknown): string {
       "(expect query OK), then `npm run db:push` and restart the backend."
     );
   }
-  return msg;
+  // Anything else is logged by the caller; the client never sees internal text.
+  return "A server error occurred. Please try again shortly.";
 }

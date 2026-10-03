@@ -13,7 +13,13 @@ RUN pip install --no-cache-dir -r /app/ml/requirements-flask-disease.txt
 
 COPY ml/flask_disease /app/ml/flask_disease
 
+# Unprivileged runtime user; /var/disease_ml is the upload store it writes.
+RUN useradd --system --uid 10002 --no-create-home diseaseml && chown -R diseaseml /var/disease_ml
+USER diseaseml
+
 ENV PYTHONUNBUFFERED=1
+# The only directory the unprivileged user can write; config.py would otherwise default to /app/ml/artifacts.
+ENV DISEASE_ML_STORAGE_ROOT=/var/disease_ml
 ENV PORT=8090
 EXPOSE 8090
 

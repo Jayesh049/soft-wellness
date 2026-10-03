@@ -31,6 +31,8 @@ export type ToolCallInput = {
   toolName: string;
   toolArguments: unknown;
   meta: unknown;
+  /** Session opened with an MCP_ADMIN_KEYS key (or the stdio transport). */
+  admin?: boolean;
 };
 
 async function persistRagPayloadFromAgent(result: unknown) {
@@ -65,6 +67,13 @@ export async function handleToolCall(input: ToolCallInput) {
     };
   }
 
+  if (tool.adminOnly && !input.admin) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: `Forbidden: ${tool.name} is an admin-only tool (open the session with an MCP_ADMIN_KEYS key).` }]
+    };
+  }
+
   let fhirContext: ReturnType<typeof requireFhirContext> | undefined;
   if (tool.requiresFhirContext !== false) {
     try {
@@ -79,7 +88,15 @@ export async function handleToolCall(input: ToolCallInput) {
     }
   }
 
-  const args = tool.inputZod.parse(input.toolArguments ?? {});
+  let args: unknown;
+  try {
+    args = tool.inputZod.parse(input.toolArguments ?? {});
+  } catch (e) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: `Invalid arguments for ${tool.name}: ${e instanceof Error ? e.message.slice(0, 300) : "schema mismatch"}` }]
+    };
+  }
 
   try {
     if (tool.domain === "disease-ml") {
@@ -174,8 +191,10 @@ export async function handleToolCall(input: ToolCallInput) {
     }
 
     if (tool.domain === "rag-web") {
+      // Rebuilding a corpus (refresh) is a training job; only an admin session may ask for it.
       if (input.toolName === "ask_bank_rag") {
-        const { slug, refresh } = args as { slug: string; refresh?: boolean };
+        const { slug, refresh: wantRefresh } = args as { slug: string; refresh?: boolean };
+        const refresh = input.admin ? wantRefresh : false;
         let result: unknown;
         if (isAgentRagEnabled()) {
           result = await callAgentBankRag(slug, refresh);
@@ -187,7 +206,8 @@ export async function handleToolCall(input: ToolCallInput) {
           content: [{ type: "text", text: JSON.stringify(result, null, 2) }]
         };
       }
-      const { question, refresh } = args as { question: string; refresh?: boolean };
+      const { question, refresh: wantRefresh } = args as { question: string; refresh?: boolean };
+      const refresh = input.admin ? wantRefresh : false;
       let result: unknown;
       if (isAgentRagEnabled()) {
         result = await callAgentWebRag(question, refresh);
@@ -240,6 +260,10 @@ export async function handleToolCall(input: ToolCallInput) {
         "This is educational only and not medical advice; recommend seeing a clinician for diagnosis/treatment.";
       const user = context ? `Context:\n${context}\n\nQuestion: ${question}` : question;
       const llm = await synthesizeFreeLlm(system, user);
+      if (llm.refused) {
+        // Over quota or switched off: say so as an error, not as "no provider configured".
+        return { isError: true, content: [{ type: "text", text: JSON.stringify({ code: llm.refused, error: llm.lastError }) }] };
+      }
       const answer =
         llm.text ||
         "No LLM provider is configured (set ANTHROPIC_API_KEY for Claude Haiku, or GROQ/GEMINI keys). " +

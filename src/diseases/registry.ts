@@ -9,7 +9,7 @@ import {
 import { clinicalRiskPredict } from "./riskBridge.js";
 import { imagingMlPredict } from "./predictors/predictImaging.js";
 import { imagingEvaluation, ruleTestsEvaluation, type Evaluation } from "./evaluation.js";
-import { ValidationError } from "./errors.js";
+import { UnsupportedMediaTypeError, ValidationError } from "./errors.js";
 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -933,6 +933,42 @@ export function listDiseases(): DiseaseSummary[] {
  * Required form fields must be present and in range. A missing value is a 400,
  * never something the formula silently fills in.
  */
+/** Decoded image size the API accepts: 8 MB, like the PDF cap. */
+const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+
+/** What the first bytes say the file is, or null when it is none of the accepted formats. */
+function sniffImageMime(head: Buffer): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
+  if (head.length >= 8 && head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (head.length >= 12 && head.subarray(0, 4).toString("ascii") === "RIFF" && head.subarray(8, 12).toString("ascii") === "WEBP") return "image/webp";
+  return null;
+}
+
+/**
+ * An uploaded image must be a real JPEG, PNG or WebP (checked from its bytes,
+ * not its declared type) and under the size cap, before anything is sent to
+ * the sidecar. A mismatch is a 415, too large is a 400.
+ */
+function validateImageInput(config: DiseaseConfig, input: Parameters<DiseaseConfig["predict"]>[0]): void {
+  if (config.inputSpec.kind !== "image") return;
+  const raw = typeof input.imageBase64 === "string" ? input.imageBase64.trim() : "";
+  if (!raw) throw new ValidationError("An image is required for this condition.");
+  const b64 = raw.startsWith("data:") && raw.includes(",") ? raw.slice(raw.indexOf(",") + 1) : raw;
+  // base64 is 4/3 the decoded size; refuse before decoding anything.
+  if (b64.length > Math.ceil((IMAGE_MAX_BYTES * 4) / 3) + 4) {
+    throw new ValidationError(`Image is larger than ${Math.round(IMAGE_MAX_BYTES / 1024 / 1024)} MB.`);
+  }
+  const sniffed = sniffImageMime(Buffer.from(b64.slice(0, 64), "base64"));
+  if (!sniffed) throw new UnsupportedMediaTypeError("The upload is not a JPEG, PNG or WebP image.");
+  const accepted = config.inputSpec.acceptedMimeTypes ?? IMAGE_MIMES;
+  if (!accepted.includes(sniffed)) throw new UnsupportedMediaTypeError(`${sniffed} is not accepted here (use ${accepted.join(", ")}).`);
+  if (typeof input.imageMimeType === "string" && input.imageMimeType && input.imageMimeType !== sniffed) {
+    throw new UnsupportedMediaTypeError(`The file is ${sniffed}, not ${input.imageMimeType}.`);
+  }
+  input.imageBase64 = b64;
+  input.imageMimeType = sniffed;
+}
+
 function validateFormInput(config: DiseaseConfig, input: Parameters<DiseaseConfig["predict"]>[0]): void {
   if (config.inputSpec.kind !== "form") return;
   const form = input.form ?? {};
@@ -965,6 +1001,7 @@ export async function runDiseasePipeline(
 ) {
   const config = getDiseaseBySlug(slug);
   if (!config) throw new Error(`Unknown disease slug: ${slug}`);
+  validateImageInput(config, input);
   validateFormInput(config, input);
   const prediction = await Promise.resolve(config.predict(input));
   const resolutionSteps = getTreatmentSteps(config.treatments, prediction.riskLevel);

@@ -15,6 +15,9 @@ import { prisma } from "../lib/prisma.js";
 import { answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
 import type { DynamicWebRagResult } from "../rag/dynamicWebRag.js";
 import { normalizeQuestionText, questionSlugFromText } from "../rag/questionSlug.js";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
+import { takeLlmQuota } from "../llm/quota.js";
+import { currentCallerKey } from "../lib/requestContext.js";
 
 const MAX_DOC_CHARS = 10_000;
 const MAX_RAG_CONTEXT_CHARS = 3_000;
@@ -61,6 +64,8 @@ export type PatientChatResponse = {
   /** Short follow-up prompts for UI chips (topic-aware). */
   suggestedReplies?: string[];
   error?: string;
+  /** Set when the answer was refused before any model call (llm_disabled, user_quota, global_quota). */
+  code?: string;
 };
 
 /** Live / current-events style questions → Wikipedia RAG before LLM. */
@@ -349,7 +354,7 @@ async function callAnthropic(
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured");
   const model = process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-4-5-20251001";
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const res = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
       "x-api-key": apiKey,
@@ -397,7 +402,7 @@ async function callGemini(
     { role: "user", parts: [{ text: message }] },
   ];
 
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -446,7 +451,7 @@ async function callGroq(
   let lastErr = "";
 
   for (const model of models) {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const res = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
@@ -502,7 +507,7 @@ async function callOpenAI(
   message: string
 ): Promise<string> {
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  const res = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
@@ -540,7 +545,7 @@ async function callOpenRouter(
 ): Promise<string> {
   // Default: meta-llama/llama-3.1-8b-instruct:free (truly free, no credit needed)
   const model = process.env.OPENROUTER_MODEL?.trim() || "meta-llama/llama-3.1-8b-instruct:free";
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
@@ -726,8 +731,8 @@ export async function executePatientChat(
           : []),
       ].join("\n\n");
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Wikipedia RAG failed.";
-      return { ok: false, error: msg };
+      console.warn("[patientChat] live Wikipedia lookup failed:", e);
+      return { ok: false, code: "rag_unavailable", error: "The live lookup this question needs is unavailable right now. Please try again shortly." };
     }
   }
 
@@ -748,11 +753,14 @@ export async function executePatientChat(
     } else {
       return {
         ok: false,
-        error:
-          "No LLM configured. Add GROQ_API_KEY (preferred) or GEMINI_API_KEY on the server.",
+        code: "llm_unavailable",
+        error: "The chat assistant is not available on this server right now.",
       };
     }
   } else {
+    // Charged here, after the request is known to be valid and just before the model call.
+    const quota = takeLlmQuota(currentCallerKey() ?? "anonymous");
+    if (!quota.ok) return { ok: false, code: quota.code, error: quota.message };
     const synth = await synthesizeWithFallback(system, history, message);
     synthLastError = synth.lastError;
     usedProvider = synth.provider;
@@ -766,12 +774,12 @@ export async function executePatientChat(
     if (useLiveWikipedia) {
       patientText = fallbackResponse(message, ragContext, { llmConfigured });
     } else {
-      const hint = synthLastError ? ` ${synthLastError.slice(0, 280)}` : "";
+      // Provider error text stays in the server log; the caller gets a stable message.
+      console.warn("[patientChat] every provider failed:", synthLastError);
       return {
         ok: false,
-        error:
-          `LLM returned an empty response.${hint} ` +
-          "On Render set GROQ_MODEL=openai/gpt-oss-20b (and optionally GEMINI_GENERATE_MODEL=gemini-3.6-flash) and redeploy.",
+        code: "llm_unavailable",
+        error: "The chat assistant could not answer right now. Please try again in a minute.",
       };
     }
   }

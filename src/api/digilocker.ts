@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
 const DIGILOCKER_BASE = process.env.DIGILOCKER_BASE_URL?.trim() || "https://api.digitallocker.gov.in/public";
 const DIGILOCKER_AUTH_URL =
@@ -56,7 +57,7 @@ export async function exchangeDigilockerCode(code: string) {
     client_secret: clientSecret,
     redirect_uri: redirectUri
   });
-  const res = await fetch(DIGILOCKER_TOKEN_URL, {
+  const res = await fetchWithTimeout(DIGILOCKER_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body
@@ -70,7 +71,7 @@ export async function exchangeDigilockerCode(code: string) {
 
 async function digilockerGet(accessToken: string, path: string) {
   const u = new URL(path, DIGILOCKER_BASE.endsWith("/") ? DIGILOCKER_BASE : `${DIGILOCKER_BASE}/`);
-  const res = await fetch(u, {
+  const res = await fetchWithTimeout(u, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" }
   });
   const txt = await res.text().catch(() => "");

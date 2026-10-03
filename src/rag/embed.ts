@@ -1,5 +1,6 @@
 import { pipeline, type FeatureExtractionPipeline } from "@xenova/transformers";
 import { geminiEmbedText, hasGeminiApiKey } from "./gemini.js";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
 const OPENAI_EMBED_URL = "https://api.openai.com/v1/embeddings";
 const DEFAULT_OPENAI_MODEL = "text-embedding-3-small";
@@ -47,7 +48,7 @@ async function embedOpenAI(text: string): Promise<number[]> {
   const input =
     text.length > MAX_INPUT_CHARS ? text.slice(0, MAX_INPUT_CHARS) : text;
 
-  const res = await fetch(OPENAI_EMBED_URL, {
+  const res = await fetchWithTimeout(OPENAI_EMBED_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

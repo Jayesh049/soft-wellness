@@ -16,6 +16,11 @@ COPY src ./src
 
 RUN npx prisma generate && npx tsc -p tsconfig.json
 
+# Unprivileged runtime user; only the RAG index and embedding cache are writable.
+RUN mkdir -p data/corpus-index node_modules/@xenova/transformers/.cache \
+  && chown -R node:node data/corpus-index node_modules/@xenova/transformers/.cache
+USER node
+
 ENV NODE_ENV=production
 ENV PORT=3333
 ENV MCP_TRANSPORT=http

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDiseaseBySlug, listDiseases, runDiseasePipeline } from "../diseases/registry.js";
 import { imagingEvaluation, imagingModelStatus } from "../diseases/evaluation.js";
-import { ModelUnavailableError, ValidationError } from "../diseases/errors.js";
+import { isClientFacingError } from "../diseases/errors.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
 import { analyzeReportText, analyzeReportTextAsync } from "../report/analyzeReport.js";
@@ -17,7 +17,9 @@ import {
   listAnswersForUser,
   persistAnswerSafe
 } from "../answers/persist.js";
-import { runWithRequestUser } from "../lib/requestContext.js";
+import { currentCallerKey, runWithRequestContext } from "../lib/requestContext.js";
+import { clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readJsonLimited, UPLOAD_BODY_LIMIT } from "../lib/httpSecurity.js";
+import { createRateLimiter, envInt, type RateLimiter } from "../lib/rateLimit.js";
 import { verifyTokenFromRequest } from "./platformAuth.js";
 import { MANUAL_QUESTIONS } from "../questions/catalogManual.js";
 import {
@@ -79,33 +81,37 @@ async function cachedEvidence(key: string, fn: () => Promise<unknown[]>): Promis
   return value;
 }
 
-function setCors(res: ServerResponse) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type,Authorization,X-FHIR-Server-URL,X-FHIR-Access-Token,X-Patient-ID"
-  );
-}
-
+// CORS and security headers are applied once per request by the HTTP entry
+// (src/mcp/httpServer.ts) from the shared allowlist; routes only write bodies.
 function sendJson(res: ServerResponse, status: number, body: unknown) {
-  setCors(res);
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify(body));
 }
 
-async function readJsonBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString("utf8");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
+/** JSON body capped at 1 MB (uploads pass UPLOAD_BODY_LIMIT). Over the cap throws PayloadTooLargeError, answered 413 by the dispatcher. */
+async function readJsonBody<T = unknown>(req: IncomingMessage, maxBytes: number = JSON_BODY_LIMIT): Promise<T | null> {
+  return readJsonLimited<T>(req, maxBytes);
 }
+
+// Per-caller limits on the routes that cost the most (model inference, OCR,
+// outbound RAG and LLM calls). Keyed by user when signed in, else by address.
+const predictLimiter = createRateLimiter({ name: "predict", limit: () => envInt("RATE_PREDICT_PER_MINUTE", 60), windowMs: 60_000 });
+const uploadLimiter = createRateLimiter({ name: "upload", limit: () => envInt("RATE_UPLOAD_PER_MINUTE", 20), windowMs: 60_000 });
+const chatLimiter = createRateLimiter({ name: "chat", limit: () => envInt("RATE_CHAT_PER_MINUTE", 20), windowMs: 60_000 });
+const ragLimiter = createRateLimiter({ name: "rag", limit: () => envInt("RATE_RAG_PER_MINUTE", 30), windowMs: 60_000 });
+
+/** True (and 429 already sent) when this caller is over the limiter's budget. */
+function tooManyRequests(req: IncomingMessage, res: ServerResponse, limiter: RateLimiter): boolean {
+  const decision = limiter.check(currentCallerKey() ?? `ip:${clientIp(req)}`);
+  if (decision.allowed) return false;
+  const seconds = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
+  res.setHeader("Retry-After", String(seconds));
+  sendJson(res, 429, { ok: false, code: "rate_limited", error: `Too many requests; try again in ${seconds} seconds.` });
+  return true;
+}
+
+
 
 /** Signed-in user of this request, or null. Never rejects: routes that need a session check it themselves. */
 function signedInUserId(req: IncomingMessage): string | null {
@@ -133,17 +139,28 @@ export async function handleApiRequest(
 
   if (!url.pathname.startsWith("/api/")) return false;
 
-  if (url.pathname.startsWith("/api/platform")) {
-    return handleDoctorPlatformRequest(req, res);
-  }
-
-  if (url.pathname.startsWith("/api/journal")) {
-    return handleJournalRequest(req, res);
-  }
-
   // Anything saved while handling this request (chat answers, report analyses)
-  // belongs to the signed-in user, if there is one.
-  return runWithRequestUser(signedInUserId(req), () => dispatchApiRequest(req, res, url));
+  // belongs to the signed-in user, if there is one; limits and the LLM quota
+  // are charged to the user, or to the client address when anonymous.
+  const userId = signedInUserId(req);
+  const ctx = { userId, callerKey: userId ? `user:${userId}` : `ip:${clientIp(req)}` };
+  return runWithRequestContext(ctx, async () => {
+    try {
+      if (url.pathname.startsWith("/api/platform")) return await handleDoctorPlatformRequest(req, res);
+      if (url.pathname.startsWith("/api/journal")) return await handleJournalRequest(req, res);
+      return await dispatchApiRequest(req, res, url);
+    } catch (e) {
+      if (e instanceof PayloadTooLargeError) {
+        sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+        return true;
+      }
+      // The detail goes to the log; the client gets a stable shape.
+      console.error("[api]", req.method, url.pathname, e);
+      if (!res.headersSent) sendJson(res, 500, { ok: false, code: "internal_error", error: "Internal server error." });
+      else res.end();
+      return true;
+    }
+  });
 }
 
 async function dispatchApiRequest(
@@ -152,7 +169,6 @@ async function dispatchApiRequest(
   url: URL
 ): Promise<boolean> {
   if (req.method === "OPTIONS") {
-    setCors(res);
     res.statusCode = 204;
     res.end();
     return true;
@@ -201,13 +217,13 @@ async function dispatchApiRequest(
       await prisma.$queryRawUnsafe("SELECT 1");
       sendJson(res, 200, { ok: true, db: "up", service: "agents-assemble-sharp-mcp", time });
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
+      console.error("[ready] database check failed:", e instanceof Error ? e.message : e);
       sendJson(res, 503, {
         ok: false,
         db: "down",
         service: "agents-assemble-sharp-mcp",
         time,
-        error: message.slice(0, 400),
+        error: "Database is not reachable."
       });
     }
     return true;
@@ -219,16 +235,28 @@ async function dispatchApiRequest(
   }
 
   if (req.method === "POST" && (url.pathname === "/api/qa/ask" || url.pathname === "/api/v1/ask")) {
-    const raw = await readJsonBody(req);
+    if (tooManyRequests(req, res, uploadLimiter)) return true;
+    const raw = await readJsonBody(req, UPLOAD_BODY_LIMIT);
     const result = await executeUnifiedAsk(raw ?? {});
     sendJson(res, result.success ? 200 : 400, result);
     return true;
   }
 
   if (req.method === "POST" && url.pathname === "/api/chat/patient") {
-    const raw = await readJsonBody(req);
+    if (tooManyRequests(req, res, chatLimiter)) return true;
+    const raw = await readJsonBody(req, UPLOAD_BODY_LIMIT);
     const result = await executePatientChat(raw ?? {});
-    sendJson(res, result.ok ? 200 : 400, result);
+    // Quota refusals come back coded: switched off is 503, over quota is 429.
+    const status = result.ok
+      ? 200
+      : result.code === "llm_disabled" || result.code === "llm_unavailable"
+        ? 503
+        : result.code === "rag_unavailable"
+          ? 502
+          : result.code === "user_quota" || result.code === "global_quota"
+            ? 429
+            : 400;
+    sendJson(res, status, result);
     return true;
   }
 
@@ -452,7 +480,8 @@ async function dispatchApiRequest(
         images: readYogaImageManifest()
       });
     } catch (e) {
-      sendJson(res, 500, { ok: false, error: (e as Error)?.message ?? "protocol failed" });
+      console.error("[yoga/protocol]", e);
+      sendJson(res, 500, { ok: false, code: "internal_error", error: "The yoga protocol could not be built." });
     }
     return true;
   }
@@ -604,11 +633,17 @@ async function dispatchApiRequest(
       sendJson(res, 400, { ok: false, error: 'Missing query param "disease" (use a known diseaseSlug).' });
       return true;
     }
+    if (tooManyRequests(req, res, ragLimiter)) return true;
     try {
       const result = await suggestAyurvedaYogaForDisease(diseaseSlug);
       sendJson(res, 200, { ok: true, result });
-    } catch (e: any) {
-      sendJson(res, 400, { ok: false, error: e?.message ? String(e.message) : "Ayurveda suggestion failed." });
+    } catch (e) {
+      if (isClientFacingError(e)) {
+        sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+        return true;
+      }
+      console.error("[ayurveda/yoga]", e);
+      sendJson(res, 503, { ok: false, code: "llm_unavailable", error: "The Ayurveda guide could not be generated right now." });
     }
     return true;
   }
@@ -664,7 +699,8 @@ async function dispatchApiRequest(
         lines: pageLines
       });
     } catch (e) {
-      sendJson(res, 500, { ok: false, error: (e as Error)?.message ?? "passage-page failed" });
+      console.error("[ayurveda/passage]", e);
+      sendJson(res, 500, { ok: false, code: "internal_error", error: "The passage could not be loaded." });
     }
     return true;
   }
@@ -683,8 +719,8 @@ async function dispatchApiRequest(
       }
       sendJson(res, 200, { ok: true, deletedId: id });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Delete failed.";
-      sendJson(res, 500, { ok: false, error: msg });
+      console.error("[answers/delete]", e);
+      sendJson(res, 500, { ok: false, code: "internal_error", error: "Delete failed." });
     }
     return true;
   }
@@ -703,6 +739,7 @@ async function dispatchApiRequest(
   // Rebuilding a question's corpus (refresh) deletes and re-embeds trained chunks.
   // That is a training job (npm run db:train-bank), never something a web caller can ask for.
   if (req.method === "POST" && url.pathname === "/api/rag/ask-bank") {
+    if (tooManyRequests(req, res, ragLimiter)) return true;
     const body = (await readJsonBody<{ slug?: string }>(req)) ?? {};
     try {
       const slug = body.slug?.trim();
@@ -723,6 +760,7 @@ async function dispatchApiRequest(
   }
 
   if (req.method === "POST" && url.pathname === "/api/rag/ask") {
+    if (tooManyRequests(req, res, ragLimiter)) return true;
     const body = (await readJsonBody<{ question?: string }>(req)) ?? {};
     try {
       const q = body.question?.trim();
@@ -785,14 +823,16 @@ async function dispatchApiRequest(
   }
 
   if (req.method === "POST" && url.pathname === "/api/manual/q4") {
+    if (tooManyRequests(req, res, uploadLimiter)) return true;
     const body =
-      (await readJsonBody<{ pdfText?: string; pdfBase64?: string }>(req)) ?? {};
+      (await readJsonBody<{ pdfText?: string; pdfBase64?: string }>(req, UPLOAD_BODY_LIMIT)) ?? {};
     try {
       const result = await answerQ4HealthReportDiseaseCureSolution(body);
       persistAnswerSafe({ source: AnswerSource.MANUAL_Q4, payload: result });
       sendJson(res, 200, result);
     } catch (e: any) {
-      sendJson(res, 400, { error: e?.message ? String(e.message) : "Q4 failed." });
+      const status = isClientFacingError(e) ? e.status : 400;
+      sendJson(res, status, { error: e?.message ? String(e.message) : "Q4 failed." });
     }
     return true;
   }
@@ -830,6 +870,7 @@ async function dispatchApiRequest(
   }
 
   if (req.method === "POST" && url.pathname === "/api/report/analyze") {
+    if (tooManyRequests(req, res, uploadLimiter)) return true;
     const body =
       (await readJsonBody<{
         pdfBase64?: string;
@@ -838,7 +879,7 @@ async function dispatchApiRequest(
         fileBase64?: string;
         filename?: string;
         csvText?: string;
-      }>(req)) ?? {};
+      }>(req, UPLOAD_BODY_LIMIT)) ?? {};
 
     try {
       if (body.pdfText && body.pdfText.trim().length > 0) {
@@ -892,7 +933,9 @@ async function dispatchApiRequest(
 
       sendJson(res, 400, { error: "Missing report input. Provide pdfBase64, pdfText, fileBase64+filename, or csvText." });
     } catch (e: any) {
-      sendJson(res, 400, { error: e?.message ? String(e.message) : "Report analysis failed." });
+      // Wrong file type is 415, a PDF over the page cap is 422, anything else about the input is 400.
+      const status = isClientFacingError(e) ? e.status : 400;
+      sendJson(res, status, { ok: false, code: isClientFacingError(e) ? e.code : "invalid_input", error: e?.message ? String(e.message) : "Report analysis failed." });
     }
     return true;
   }
@@ -920,6 +963,7 @@ async function dispatchApiRequest(
       sendJson(res, 404, { ok: false, code: "unknown_disease", error: `Unknown disease: ${slug}` });
       return true;
     }
+    if (tooManyRequests(req, res, predictLimiter)) return true;
     const body =
       (await readJsonBody<{
         imageBase64?: string;
@@ -927,7 +971,7 @@ async function dispatchApiRequest(
         imageByteLength?: number;
         imageHash?: string;
         form?: Record<string, string | number | boolean>;
-      }>(req)) ?? {};
+      }>(req, UPLOAD_BODY_LIMIT)) ?? {};
 
     try {
       const result = await runDiseasePipeline(slug, body);
@@ -946,8 +990,9 @@ async function dispatchApiRequest(
       }
       sendJson(res, 200, { ...result, carePlan });
     } catch (e: unknown) {
-      // No model, no answer: an unavailable model is a 503 with the reason, never a substitute score.
-      if (e instanceof ModelUnavailableError || e instanceof ValidationError) {
+      // No model, no answer: an unavailable model is a 503 with the reason, never a
+      // substitute score; bad input is 400, the wrong file type 415.
+      if (isClientFacingError(e)) {
         sendJson(res, e.status, { ok: false, code: e.code, error: e.message, disease: slug });
         return true;
       }

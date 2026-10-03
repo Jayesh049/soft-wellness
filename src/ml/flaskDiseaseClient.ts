@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 /**
  * HTTP client for the Flask disease corpus ML sidecar (see ml/flask_disease/).
  */
@@ -57,11 +58,11 @@ export async function diseaseCorpusIngest(
     const blob = new Blob([buf], { type: f.mimeType || "application/octet-stream" });
     form.append("file", blob, f.filename);
   }
-  const res = await fetch(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/assets`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: form
-  });
+  const res = await fetchWithTimeout(
+    `${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/assets`,
+    { method: "POST", headers: authHeaders(), body: form },
+    120_000
+  );
   const body = await readJson(res);
   if (!res.ok) {
     throw new Error(
@@ -82,7 +83,7 @@ export async function diseaseCorpusTrain(
   }
 ): Promise<unknown> {
   const b = baseUrl();
-  const res = await fetch(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/train`, {
+  const res = await fetchWithTimeout(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/train`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
@@ -90,7 +91,7 @@ export async function diseaseCorpusTrain(
       formulaKey: body.formulaKey,
       hyperparams: body.hyperparams
     })
-  });
+  }, 300_000);
   const out = await readJson(res);
   if (!res.ok) {
     throw new Error(
@@ -110,7 +111,7 @@ export async function diseaseCorpusModels(
   const fn = functionality?.trim() || "educational_triage_text";
   const url = new URL(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/models`);
   url.searchParams.set("functionality", fn);
-  const res = await fetch(url.toString(), { headers: authHeaders() });
+  const res = await fetchWithTimeout(url.toString(), { headers: authHeaders() });
   const out = await readJson(res);
   if (!res.ok) {
     throw new Error(`disease ML models HTTP ${res.status}`);
@@ -123,7 +124,7 @@ export async function diseaseCorpusPredict(
   body: { functionality?: string; text: string }
 ): Promise<unknown> {
   const b = baseUrl();
-  const res = await fetch(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/predict`, {
+  const res = await fetchWithTimeout(`${b}/v1/diseases/${encodeURIComponent(diseaseSlug)}/predict`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({

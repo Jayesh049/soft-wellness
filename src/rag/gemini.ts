@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 /**
  * Google Gemini Developer API (AI Studio key). Used for embeddings and optional RAG synthesis.
  * Docs: https://ai.google.dev/api/rest
@@ -70,7 +71,7 @@ export async function geminiEmbedText(
     purpose === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT";
 
   const url = embedEndpoint(model);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -122,7 +123,7 @@ export async function geminiSynthesizeRagAnswer(
     `Question: ${question}\n\nContext:\n${ctx}`;
 
   const url = generateEndpoint(model);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

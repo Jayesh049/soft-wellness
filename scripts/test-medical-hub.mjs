@@ -381,7 +381,9 @@ async function main() {
   const ayu = await getApi("/api/ayurveda/yoga?disease=diabetes");
   if (
     ayu.data.ok !== true &&
-    /Can't reach database server|no (Ayurveda|classical) corpus|not indexed|did not contain JSON|no (free )?LLM|API key|provider/i.test(String(ayu.data.error))
+    (ayu.data.code === "llm_unavailable" ||
+      ayu.data.code === "llm_disabled" ||
+      /Can't reach database server|no (Ayurveda|classical) corpus|not indexed|did not contain JSON|no (free )?LLM|API key|provider/i.test(String(ayu.data.error)))
   ) {
     skip("ayurveda yoga", `the Ayurveda corpus or LLM is unavailable: ${String(ayu.data.error).split("\n").filter((l) => /[a-z]/i.test(l)).pop()}`);
   } else {

@@ -50,6 +50,31 @@ const nextConfig = {
   // Needed by Dockerfile.frontend to ship a self-contained server bundle.
   output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: path.join(__dirname, ".."),
+  // The /api rewrite proxy cuts requests off at 30 s by default, shorter than a
+  // chat that falls through several providers (15 s each) or an OCR upload.
+  experimental: { proxyTimeout: 120_000 },
+  async headers() {
+    const headers = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      // SAMEORIGIN, not DENY: the Body Health Lab frames /organs-3d/* from this site.
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      // Report-only first (Next injects inline scripts and styles in dev);
+      // Phase 6 turns this into an enforced policy once the report is clean.
+      {
+        key: "Content-Security-Policy-Report-Only",
+        value:
+          "default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; " +
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+          "connect-src 'self' http://127.0.0.1:3333 http://localhost:3333 ws: wss: https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+      }
+    ];
+    if (process.env.NODE_ENV === "production") {
+      headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" });
+    }
+    return [{ source: "/:path*", headers }];
+  },
   async rewrites() {
     return [
       {

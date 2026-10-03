@@ -17,6 +17,18 @@ services:
         value: "3333"
       - key: DATABASE_URL
         sync: false
+      # Required: the API refuses to start without a 32+ character secret.
+      - key: JWT_SECRET
+        generateValue: true
+      # The frontend origin(s) that call this API directly, e.g. https://your-app.vercel.app
+      # (the Vercel frontend sets NEXT_PUBLIC_MCP_API_BASE_URL to this service).
+      - key: CORS_ORIGINS
+        sync: false
+      # Render's load balancer appends the client address to X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MCP_API_KEYS
+        sync: false
 
   - type: web
     name: rag-agent
@@ -75,3 +87,8 @@ services:
         sync: false
       - key: DISEASE_ML_SECRET
         sync: false
+      # MCP gateway: /mcp is closed unless at least one key is set.
+      - key: MCP_API_KEYS
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"

@@ -1,3 +1,7 @@
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
+
+/** The agent fetches Wikipedia (30 s per request) and embeds before answering. */
+const AGENT_TIMEOUT_MS = 90_000;
 /**
  * Delegates RAG tool calls to the Python agent when AGENT_RAG_URL is set.
  */
@@ -22,11 +26,11 @@ export function isAgentRagEnabled(): boolean {
 export async function callAgentWebRag(question: string, refresh?: boolean): Promise<unknown> {
   const b = baseUrl();
   if (!b) throw new Error("AGENT_RAG_URL is not set");
-  const r = await fetch(`${b}/v1/rag/ask`, {
+  const r = await fetchWithTimeout(`${b}/v1/rag/ask`, {
     method: "POST",
     headers: agentHeaders(),
     body: JSON.stringify({ question, refresh: refresh === true })
-  });
+  }, AGENT_TIMEOUT_MS);
   const text = await r.text();
   if (!r.ok) {
     throw new Error(`Agent RAG HTTP ${r.status}: ${text.slice(0, 2000)}`);
@@ -37,11 +41,11 @@ export async function callAgentWebRag(question: string, refresh?: boolean): Prom
 export async function callAgentBankRag(slug: string, refresh?: boolean): Promise<unknown> {
   const b = baseUrl();
   if (!b) throw new Error("AGENT_RAG_URL is not set");
-  const r = await fetch(`${b}/v1/rag/bank`, {
+  const r = await fetchWithTimeout(`${b}/v1/rag/bank`, {
     method: "POST",
     headers: agentHeaders(),
     body: JSON.stringify({ slug, refresh: refresh === true })
-  });
+  }, AGENT_TIMEOUT_MS);
   const text = await r.text();
   if (!r.ok) {
     throw new Error(`Agent bank RAG HTTP ${r.status}: ${text.slice(0, 2000)}`);

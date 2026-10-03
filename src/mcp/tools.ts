@@ -8,6 +8,8 @@ export type ToolDef = {
   inputSchema: Record<string, unknown>;
   inputZod: z.ZodTypeAny;
   requiresFhirContext?: boolean;
+  /** Only a session opened with an MCP_ADMIN_KEYS key (or stdio) may call it. */
+  adminOnly?: boolean;
   domain?:
     | "care-gap"
     | "disease"
@@ -330,6 +332,7 @@ const manualQuestionTools: ToolDef[] = [
 const diseaseMlTools: ToolDef[] = [
   {
     name: "disease_corpus_ml_ingest",
+    adminOnly: true,
     title: "Disease corpus ML — ingest PDFs/images (Flask sidecar)",
     description:
       "Uploads base64-encoded files to the disease ML service: extracts PDF text, stores rows in Postgres, " +
@@ -362,6 +365,7 @@ const diseaseMlTools: ToolDef[] = [
   },
   {
     name: "disease_corpus_ml_train",
+    adminOnly: true,
     title: "Disease corpus ML — train sklearn pipeline",
     description:
       "Trains the pipeline selected by DiseaseFunctionalityConfig.formulaKey (e.g. tfidf_lr for Alzheimer demo seed). " +

@@ -19,6 +19,14 @@ services:
         value: "3333"
       - key: DATABASE_URL
         sync: false
+      # Required: the API refuses to start without a 32+ character secret.
+      - key: JWT_SECRET
+        generateValue: true
+      # The frontend origin(s) that call this API directly, e.g. https://your-app.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY

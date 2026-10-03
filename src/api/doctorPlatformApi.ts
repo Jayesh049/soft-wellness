@@ -8,6 +8,8 @@ import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { ensurePrismaReady, prisma, recoverPrismaConnection } from "../lib/prisma.js";
 import { isDatabaseUnreachableError, userFacingDbError } from "../lib/prismaErrors.js";
+import { clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readBodyLimited, readJsonLimited } from "../lib/httpSecurity.js";
+import { createRateLimiter } from "../lib/rateLimit.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
 import {
@@ -63,24 +65,55 @@ const DOCTOR_SIGNUP_CLOSED = "Doctor accounts are not open for sign-up right now
 const MARKETPLACE_NOTIFICATION_TYPES = ["tip", "consult", "message", "consult-closed"];
 const digilockerStateToUser = new Map<string, string>();
 
-// Simple in-memory rate limiter: max 10 attempts per IP per 15-minute window
-const authAttempts = new Map<string, { count: number; windowStart: number }>();
-const AUTH_RATE_LIMIT = 10;
-const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
+// Sign-in limits.
+//   Requests per client address: 50 per 15 minutes on sign-in and sign-up.
+//   Failed secrets (password, TOTP code, current-password confirmation) are
+//   counted, never successes, so nobody can lock a user out by sending
+//   requests with their email:
+//     per (account, address): 10 failures per 15 minutes, cleared on success;
+//     per account, any address: 100 failures per 15 minutes (distributed guessing).
+const WINDOW_15_MIN = 15 * 60 * 1000;
+const authAddressLimiter = createRateLimiter({ name: "auth-address", limit: 50, windowMs: WINDOW_15_MIN });
+const authFailurePairLimiter = createRateLimiter({ name: "auth-fail-pair", limit: 10, windowMs: WINDOW_15_MIN });
+const authFailureAccountLimiter = createRateLimiter({ name: "auth-fail-account", limit: 100, windowMs: WINDOW_15_MIN });
 
 function isRateLimited(req: IncomingMessage): boolean {
-  const ip =
-    (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ||
-    req.socket.remoteAddress ||
-    "unknown";
-  const now = Date.now();
-  const entry = authAttempts.get(ip);
-  if (!entry || now - entry.windowStart > AUTH_RATE_WINDOW_MS) {
-    authAttempts.set(ip, { count: 1, windowStart: now });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > AUTH_RATE_LIMIT;
+  return !authAddressLimiter.check(clientIp(req)).allowed;
+}
+
+/** Account key for the failure counters: a user id, or a normalised email before the user is known. */
+function accountKey(idOrEmail: string): string {
+  return idOrEmail.trim().toLowerCase();
+}
+
+/** True when this account has had too many failed secrets, from this address or overall. */
+function tooManyFailures(req: IncomingMessage, account: string): boolean {
+  const a = accountKey(account);
+  return authFailurePairLimiter.isBlocked(`${a}|${clientIp(req)}`) || authFailureAccountLimiter.isBlocked(a);
+}
+
+function recordFailure(req: IncomingMessage, account: string): void {
+  const a = accountKey(account);
+  authFailurePairLimiter.check(`${a}|${clientIp(req)}`);
+  authFailureAccountLimiter.check(a);
+}
+
+function clearFailures(req: IncomingMessage, account: string): void {
+  authFailurePairLimiter.reset(`${accountKey(account)}|${clientIp(req)}`);
+}
+
+const TOO_MANY_ATTEMPTS = { ok: false, code: "too_many_attempts", error: "Too many attempts. Please try again later." };
+
+/**
+ * A day key from the client, accepted only as YYYY-MM-DD within a day of today.
+ * Day keys name database rows and directories of generated images (paid image
+ * generation), so free-form values would be path traversal and unbounded spend.
+ */
+function safeDayKey(raw: unknown, today: string): string {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return today;
+  const t = Date.parse(`${today}T00:00:00Z`);
+  const d = Date.parse(`${raw}T00:00:00Z`);
+  return Number.isFinite(d) && Math.abs(d - t) <= 36 * 60 * 60 * 1000 ? raw : today;
 }
 
 /** Tags shown in the “Post your question” modal — stored on DiseasePost.tags (PostgreSQL text[]). */
@@ -276,28 +309,28 @@ function patientProfilePayload(
   };
 }
 
-const PLATFORM_CORS_ORIGIN = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || "*";
-
-function setCors(res: ServerResponse) {
-  res.setHeader("Access-Control-Allow-Origin", PLATFORM_CORS_ORIGIN);
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
-  if (PLATFORM_CORS_ORIGIN !== "*") {
-    res.setHeader("Vary", "Origin");
-  }
-}
-
+// CORS and security headers come from the shared allowlist at the HTTP entry
+// (src/mcp/httpServer.ts); this file only writes response bodies.
 function sendJson(res: ServerResponse, status: number, body: unknown) {
-  setCors(res);
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify(body));
 }
 
+// Every request body is read once, capped at 1 MB, before routing (see
+// handleDoctorPlatformRequest). Routes then parse the buffered copy, so an
+// oversized body is always a 413 and never a route's own 500.
+const bufferedBodies = new WeakMap<IncomingMessage, string>();
+
+async function bufferBody(req: IncomingMessage): Promise<void> {
+  if (bufferedBodies.has(req)) return;
+  bufferedBodies.set(req, (await readBodyLimited(req, JSON_BODY_LIMIT)).toString("utf8"));
+}
+
+/** JSON body (already capped), or null when empty or not valid JSON. */
 async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
-  const chunks: Buffer[] = [];
-  for await (const c of req) chunks.push(Buffer.from(c));
-  const raw = Buffer.concat(chunks).toString("utf8");
+  await bufferBody(req);
+  const raw = bufferedBodies.get(req) ?? "";
   if (!raw) return null;
   try {
     return JSON.parse(raw) as T;
@@ -306,10 +339,10 @@ async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
   }
 }
 
+/** Raw body for signature checks (Stripe), same cap. */
 async function readRawBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const c of req) chunks.push(Buffer.from(c));
-  return Buffer.concat(chunks).toString("utf8");
+  await bufferBody(req);
+  return bufferedBodies.get(req) ?? "";
 }
 
 function platformOrigin(req: IncomingMessage): string {
@@ -772,7 +805,6 @@ export async function handleDoctorPlatformRequest(
   if (!url.pathname.startsWith("/api/platform")) return false;
 
   if (req.method === "OPTIONS") {
-    setCors(res);
     res.statusCode = 204;
     res.end();
     return true;
@@ -785,6 +817,18 @@ export async function handleDoctorPlatformRequest(
   if (!isMarketplaceEnabled() && isMarketplacePath(path)) {
     sendJson(res, 404, { ok: false, error: `Unknown platform route: ${path}` });
     return true;
+  }
+
+  if (req.method === "POST" || req.method === "PUT" || req.method === "PATCH" || req.method === "DELETE") {
+    try {
+      await bufferBody(req);
+    } catch (e) {
+      if (e instanceof PayloadTooLargeError) {
+        sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+        return true;
+      }
+      throw e;
+    }
   }
 
   try {
@@ -889,6 +933,10 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "email and password required" });
         return true;
       }
+      if (tooManyFailures(req, body.email)) {
+        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+        return true;
+      }
 
       const user = await prisma.platformUser.findUnique({
         where: { email: body.email },
@@ -896,12 +944,14 @@ export async function handleDoctorPlatformRequest(
       });
 
       if (!user) {
+        recordFailure(req, body.email);
         sendJson(res, 401, { ok: false, error: "Invalid credentials" });
         return true;
       }
 
       const passwordOk = await bcrypt.compare(body.password, user.passwordHash);
       if (!passwordOk) {
+        recordFailure(req, body.email);
         if (user.googleId && user.passwordSet === false) {
           sendJson(res, 401, {
             ok: false,
@@ -915,6 +965,7 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
 
+      clearFailures(req, body.email);
       issueAuthResponse(res, 200, user);
       return true;
     }
@@ -998,6 +1049,10 @@ export async function handleDoctorPlatformRequest(
 
     // ── POST /auth/2fa/verify — complete login after TOTP ─────────────
     if (req.method === "POST" && path === "/auth/2fa/verify") {
+      if (isRateLimited(req)) {
+        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+        return true;
+      }
       const body = await readBody<{ pendingToken: string; code: string }>(req);
       if (!body?.pendingToken || !body.code) {
         sendJson(res, 400, { ok: false, error: "pendingToken and code required" });
@@ -1008,14 +1063,21 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 401, { ok: false, error: "2FA session expired — log in again" });
         return true;
       }
+      // Six digits are guessable inside a 10-minute pending token without a cap.
+      if (tooManyFailures(req, `totp:${pending.userId}`)) {
+        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+        return true;
+      }
       const user = await prisma.platformUser.findUnique({
         where: { id: pending.userId },
         include: { doctor: true, patient: true },
       });
       if (!user?.totpSecret || !verifyTotpCode(user.totpSecret, body.code)) {
+        recordFailure(req, `totp:${pending.userId}`);
         sendJson(res, 401, { ok: false, error: "Invalid verification code" });
         return true;
       }
+      clearFailures(req, `totp:${pending.userId}`);
       const { token, expiresIn } = signPlatformToken(user);
       sendJson(res, 200, {
         ok: true,
@@ -1068,7 +1130,12 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       // Require password confirmation to prevent session-hijack → lockout
+      if (tooManyFailures(req, `confirm:${auth.userId}`)) {
+        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+        return true;
+      }
       if (user.passwordHash && !(await bcrypt.compare(body.password, user.passwordHash))) {
+        recordFailure(req, `confirm:${auth.userId}`);
         sendJson(res, 403, { ok: false, error: "Incorrect password" });
         return true;
       }
@@ -1111,7 +1178,12 @@ export async function handleDoctorPlatformRequest(
             sendJson(res, 400, { ok: false, error: "Current password required" });
             return true;
           }
+          if (tooManyFailures(req, `confirm:${user.id}`)) {
+            sendJson(res, 429, TOO_MANY_ATTEMPTS);
+            return true;
+          }
           if (!(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
+            recordFailure(req, `confirm:${user.id}`);
             sendJson(res, 403, { ok: false, error: "Current password is incorrect" });
             return true;
           }
@@ -1309,7 +1381,6 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 404, { ok: false, error: "No Google photo for this hospital." });
         return true;
       }
-      setCors(res);
       res.statusCode = 200;
       res.setHeader("Content-Type", photo.contentType);
       res.setHeader("Cache-Control", "private, max-age=86400");
@@ -1323,7 +1394,7 @@ export async function handleDoctorPlatformRequest(
       if (!auth) return true;
       const { ensureDailyBoardLeaf } = await import("../care/dailyBoardLeaf.js");
       const { dayKeyLocal } = await import("../care/careTipsDaily.js");
-      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      const dayKey = safeDayKey(url.searchParams.get("dayKey"), dayKeyLocal());
       const leaf = await ensureDailyBoardLeaf(dayKey);
       sendJson(res, 200, { ok: true, leaf });
       return true;
@@ -1335,7 +1406,7 @@ export async function handleDoctorPlatformRequest(
       if (!auth) return true;
       const { getDailyCareTips, dayKeyLocal } = await import("../care/careTipsDaily.js");
       const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 4;
-      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      const dayKey = safeDayKey(url.searchParams.get("dayKey"), dayKeyLocal());
       let conditions: string[] = [];
       try {
         const patient = await prisma.platformPatient.findUnique({ where: { userId: auth.userId } });
@@ -1366,7 +1437,7 @@ export async function handleDoctorPlatformRequest(
       const result = await markCareTipUsed({
         userId: auth.userId,
         tipId: body.tipId,
-        dayKey: body.dayKey || dayKeyLocal(),
+        dayKey: safeDayKey(body.dayKey, dayKeyLocal()),
         visibleIds: Array.isArray(body.visibleIds) ? body.visibleIds : [],
       });
       sendJson(res, 200, { ok: true, ...result });
@@ -1808,7 +1879,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/desk-props/daily") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      const dayKey = url.searchParams.get("dayKey") || dayKeyLocal();
+      const dayKey = safeDayKey(url.searchParams.get("dayKey"), dayKeyLocal());
       const scene = await ensureDailyDeskScene(dayKey);
       sendJson(res, 200, { ok: true, scene });
       return true;
@@ -1836,7 +1907,6 @@ export async function handleDoctorPlatformRequest(
           sendJson(res, 404, { ok: false, error: "Desk prop file not found" });
           return true;
         }
-        setCors(res);
         res.statusCode = 200;
         res.setHeader("Content-Type", mimeForDeskPropFile(m[2]!));
         res.setHeader("Cache-Control", "public, max-age=86400");
@@ -1867,7 +1937,6 @@ export async function handleDoctorPlatformRequest(
           sendJson(res, 404, { ok: false, error: "Scene file not found" });
           return true;
         }
-        setCors(res);
         res.statusCode = 200;
         res.setHeader("Content-Type", mimeForSceneFile(m[2]!));
         res.setHeader("Cache-Control", "public, max-age=86400");
@@ -3773,6 +3842,10 @@ export async function handleDoctorPlatformRequest(
     sendJson(res, 404, { ok: false, error: `Unknown platform route: ${path}` });
     return true;
   } catch (e) {
+    if (e instanceof PayloadTooLargeError) {
+      sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+      return true;
+    }
     // Avoid flooding the terminal (and wedging the event loop) when the local
     // Prisma DB is down — log once per 15s and attempt a reconnect.
     if (isDatabaseUnreachableError(e)) {

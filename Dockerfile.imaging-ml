@@ -29,6 +29,10 @@ COPY ml/artifacts ./ml/artifacts
 # Which models may be served, and the hash of each evaluated artifact.
 COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.json
 
+# The server only reads the artifacts, so it runs as an unprivileged user.
+RUN useradd --system --uid 10001 --no-create-home imaging
+USER imaging
+
 ENV PORT=8091
 EXPOSE 8091
 

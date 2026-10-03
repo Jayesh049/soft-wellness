@@ -40,6 +40,9 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=builder /app/frontend/.next/standalone ./
 COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
 COPY --from=builder /app/frontend/public ./frontend/public
+# Unprivileged runtime user; the image cache is the only directory Next writes.
+RUN mkdir -p frontend/.next/cache && chown -R node:node frontend/.next/cache
+USER node
 
 EXPOSE 3001
 

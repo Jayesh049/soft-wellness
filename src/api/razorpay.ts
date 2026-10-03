@@ -6,6 +6,7 @@
  * without keys. NEXT_PUBLIC_RAZORPAY_KEY_ID is the public key for Checkout.
  */
 import crypto from "node:crypto";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
 export function razorpayConfigured(): boolean {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
@@ -21,7 +22,7 @@ export type RazorpayOrder = { id: string; amount: number; currency: string };
 export async function createRazorpayOrder(amountInr: number, receipt: string): Promise<RazorpayOrder | null> {
   if (!razorpayConfigured()) return null;
   const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
-  const res = await fetch("https://api.razorpay.com/v1/orders", {
+  const res = await fetchWithTimeout("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Basic ${auth}` },
     body: JSON.stringify({ amount: Math.round(amountInr * 100), currency: "INR", receipt, payment_capture: 1 })

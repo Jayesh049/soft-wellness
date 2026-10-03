@@ -31,6 +31,13 @@ COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.
 
 RUN npx prisma generate && npx tsc -p tsconfig.json
 
+# Run as the unprivileged node user. Only the directories the server writes at
+# runtime (RAG corpus index, generated scene images, the local embedding cache)
+# are handed to it; everything else stays root-owned and read-only.
+RUN mkdir -p data/corpus-index data/billing-scene data/desk-props node_modules/@xenova/transformers/.cache \
+  && chown -R node:node data/corpus-index data/billing-scene data/desk-props node_modules/@xenova/transformers/.cache
+USER node
+
 ENV NODE_ENV=production
 ENV PORT=3333
 ENV MCP_TRANSPORT=http

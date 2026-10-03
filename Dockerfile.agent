@@ -12,6 +12,10 @@ RUN pip install --no-cache-dir -r agent/requirements.txt
 
 COPY agent ./agent
 
+# Unprivileged runtime user (the agent only reads its code).
+RUN useradd --system --uid 10003 --no-create-home agent
+USER agent
+
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8080
 

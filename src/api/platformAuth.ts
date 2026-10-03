@@ -10,9 +10,17 @@
 import type { IncomingMessage } from "node:http";
 import jwt, { type SignOptions } from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET ?? process.env.PLATFORM_JWT_SECRET ?? "change-me-in-production";
-const JWT_EXPIRES_IN: SignOptions["expiresIn"] =
-  (process.env.JWT_EXPIRES_IN as SignOptions["expiresIn"]) ?? "7d";
+// Blank counts as unset, exactly as src/config/env.ts reads it. The process
+// refuses to start in the API role without a real secret, so the fallback below
+// is only reached by scripts and tests that never serve users.
+const JWT_SECRET = process.env.JWT_SECRET?.trim() || process.env.PLATFORM_JWT_SECRET?.trim() || "change-me-in-production";
+/** A bare number is seconds (jsonwebtoken would read a numeric string as milliseconds). */
+function expiresInFromEnv(raw: string | undefined): SignOptions["expiresIn"] {
+  const v = raw?.trim();
+  if (!v) return "7d";
+  return /^\d+$/.test(v) ? Number(v) : (v as SignOptions["expiresIn"]);
+}
+const JWT_EXPIRES_IN: SignOptions["expiresIn"] = expiresInFromEnv(process.env.JWT_EXPIRES_IN);
 
 export type PlatformJwtPayload = {
   /** Subject — platform user id */
@@ -24,7 +32,7 @@ export type PlatformJwtPayload = {
 };
 
 export function isJwtSecretConfigured(): boolean {
-  const s = process.env.JWT_SECRET ?? process.env.PLATFORM_JWT_SECRET;
+  const s = process.env.JWT_SECRET?.trim() || process.env.PLATFORM_JWT_SECRET?.trim();
   return Boolean(s && s.length >= 16 && s !== "change-me-in-production");
 }
 

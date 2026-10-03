@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { dayKeyLocal } from "../care/careTipsDaily.js";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
 export type BillingSceneUrls = {
   date: string;
@@ -43,6 +44,7 @@ export function billingSceneRoot() {
 }
 
 function dayDir(dayKey: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) throw new Error(`Invalid day key: ${dayKey}`);
   return path.join(billingSceneRoot(), dayKey);
 }
 
@@ -106,7 +108,7 @@ function cachedUrls(dayKey: string): BillingSceneUrls {
 
 async function generateOneProp(name: PropName, outFile: string, apiKey: string): Promise<void> {
   const model = process.env.BILLING_SCENE_IMAGE_MODEL?.trim() || "dall-e-3";
-  const res = await fetch("https://api.openai.com/v1/images/generations", {
+  const res = await fetchWithTimeout("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -119,7 +121,7 @@ async function generateOneProp(name: PropName, outFile: string, apiKey: string):
       size: "1024x1024",
       response_format: "b64_json",
     }),
-  });
+  }, 90_000);
   if (!res.ok) {
     const errText = await res.text().catch(() => res.statusText);
     throw new Error(`OpenAI image gen failed (${name}): ${res.status} ${errText.slice(0, 200)}`);

@@ -14,6 +14,8 @@
  * treats them as dynamic (no hard module-resolution dependency at build time).
  */
 
+const MAX_SIDE_PX = 3000;
+
 export async function ocrPdfBase64(
   base64: string,
   opts?: { maxPages?: number; maxChars?: number; lang?: string }
@@ -37,7 +39,11 @@ export async function ocrPdfBase64(
     const pages = Math.min(doc.numPages ?? 0, maxPages);
     for (let i = 1; i <= pages; i++) {
       const page = await doc.getPage(i);
-      const viewport = page.getViewport({ scale: 2 });
+      // Scale 2 for normal pages, smaller for huge ones: the longest side is
+      // capped at MAX_SIDE_PX so one oversized page cannot allocate gigabytes.
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(2, MAX_SIDE_PX / Math.max(base.width, base.height, 1));
+      const viewport = page.getViewport({ scale });
       const canvas = canvasMod.createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
       const ctx = canvas.getContext("2d");
       await page.render({ canvasContext: ctx, viewport }).promise;

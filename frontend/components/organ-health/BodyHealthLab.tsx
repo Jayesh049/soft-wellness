@@ -152,8 +152,9 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
           body: JSON.stringify({ message: prompt })
         });
         if (res.ok) {
-          const data = (await res.json()) as { text?: string; answer?: string; reply?: string };
-          text = data.text ?? data.answer ?? data.reply ?? "";
+          // /api/chat/patient answers with patientText (the other names were never sent).
+          const data = (await res.json()) as { patientText?: string };
+          text = data.patientText ?? "";
         }
       } catch {
         /* offline fallback */

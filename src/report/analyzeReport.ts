@@ -8,7 +8,7 @@ import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
 import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
 import { inferReproductiveFindings, type ReproductiveFinding } from "./inferReproductiveFindings.js";
 import { getReportLexiconMeta } from "./reportLexicon.js";
-import { getInstantYogaRecommendation, suggestAyurvedaYogaForDisease, type AyurvedaYogaRecommendation } from "../ayurveda/recommend.js";
+import { getInstantYogaRecommendation, type AyurvedaYogaRecommendation } from "../ayurveda/recommend.js";
 import { analyzeElementsDeterministic, analyzeElementsWithMedicalCorpus, type ElementOrganAnalysis } from "../medical/recommend.js";
 import type { Patient } from "./interpretLab.js";
 
@@ -279,13 +279,6 @@ export async function analyzeReportTextAsync(text: string, pages?: number): Prom
     } catch {
       /* enrichment is best-effort */
     }
-  }
-
-  // Optionally fire RAG-enhanced yoga in background (non-blocking).
-  if (primarySlug) {
-    suggestAyurvedaYogaForDisease(primarySlug).catch(() => {
-      /* corpus may not be trained yet */
-    });
   }
 
   return {

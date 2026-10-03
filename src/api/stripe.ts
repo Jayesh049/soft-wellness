@@ -5,6 +5,7 @@
  * so local Soft Wellness billing works without keys.
  */
 import crypto from "node:crypto";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
 export function stripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY);
@@ -34,7 +35,7 @@ async function stripeRequest<T>(
   path: string,
   body?: URLSearchParams
 ): Promise<T> {
-  const res = await fetch(`https://api.stripe.com/v1${path}`, {
+  const res = await fetchWithTimeout(`https://api.stripe.com/v1${path}`, {
     method,
     headers: {
       Authorization: stripeAuthHeader(),

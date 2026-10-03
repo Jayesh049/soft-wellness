@@ -4,7 +4,8 @@ import { prismaAyu } from "../lib/prisma.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
 import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
-import { synthesizeFreeLlm } from "../llm/freeLlm.js";
+import { LlmRefusedError, synthesizeFreeLlm } from "../llm/freeLlm.js";
+import { ValidationError } from "../diseases/errors.js";
 import { getStaticYogaForDisease } from "./diseaseYogaKnowledge.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.AYURVEDA_TOP_K ?? "6"), 1), 20);
@@ -130,7 +131,7 @@ export async function suggestAyurvedaYogaForDisease(
   diseaseSlug: string
 ): Promise<AyurvedaYogaRecommendation> {
   const disease = getDiseaseBySlug(diseaseSlug);
-  if (!disease) throw new Error(`Unknown disease slug: ${diseaseSlug}`);
+  if (!disease) throw new ValidationError(`Unknown disease slug: ${diseaseSlug}`);
 
   const query =
     `${disease.name}. Suggest yoga asanas and pranayama suitable for this condition ` +
@@ -225,6 +226,7 @@ export async function suggestAyurvedaYogaForDisease(
   ].join("\n");
 
   const llm = await synthesizeFreeLlm(system, user);
+  if (llm.refused) throw new LlmRefusedError(llm.refused, llm.lastError ?? "Language-model answers are not available right now.");
   if (!llm.text) {
     throw new Error(
       `No LLM configured (or call failed). Set GROQ_API_KEY (preferred) or GEMINI_API_KEY. ${llm.lastError ? `Last error: ${llm.lastError}` : ""}`.trim()

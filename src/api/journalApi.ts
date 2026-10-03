@@ -17,6 +17,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { prisma } from "../lib/prisma.js";
 import { verifyTokenFromRequest } from "./platformAuth.js";
+import { JSON_BODY_LIMIT, PayloadTooLargeError, readJsonLimited } from "../lib/httpSecurity.js";
 
 type MarkerSnapshot = {
   elementKey: string;
@@ -26,35 +27,16 @@ type MarkerSnapshot = {
   status: string;
 };
 
-function setCors(res: ServerResponse) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
-
+// CORS and security headers come from the shared allowlist at the HTTP entry.
 function sendJson(res: ServerResponse, status: number, body: unknown) {
-  setCors(res);
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify(body));
 }
 
+/** JSON body capped at 1 MB; over the cap throws PayloadTooLargeError (answered 413 below). */
 async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
-  return await new Promise((resolve) => {
-    let data = "";
-    req.on("data", (c) => {
-      data += c;
-      if (data.length > 1_000_000) resolve(null);
-    });
-    req.on("end", () => {
-      try {
-        resolve(data ? (JSON.parse(data) as T) : null);
-      } catch {
-        resolve(null);
-      }
-    });
-    req.on("error", () => resolve(null));
-  });
+  return readJsonLimited<T>(req, JSON_BODY_LIMIT);
 }
 
 function requireAuth(req: IncomingMessage, res: ServerResponse): { userId: string } | null {
@@ -88,7 +70,6 @@ export async function handleJournalRequest(
   if (!url.pathname.startsWith("/api/journal")) return false;
 
   if (req.method === "OPTIONS") {
-    setCors(res);
     res.statusCode = 204;
     res.end();
     return true;
@@ -240,6 +221,10 @@ export async function handleJournalRequest(
     sendJson(res, 404, { ok: false, error: `Unknown journal route: ${path}` });
     return true;
   } catch (e) {
+    if (e instanceof PayloadTooLargeError) {
+      sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+      return true;
+    }
     console.error("[journalApi]", e);
     sendJson(res, 500, { ok: false, error: "Journal request failed" });
     return true;

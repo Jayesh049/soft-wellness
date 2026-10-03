@@ -9,6 +9,7 @@ import path from "node:path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { dayKeyLocal, seededShuffle } from "../care/careTipsDaily.js";
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 import {
   DESK_PROP_SEEDS,
   FALLBACK_DESK_SCENE,
@@ -92,6 +93,7 @@ export function deskPropsRoot() {
 }
 
 function dayDir(dayKey: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) throw new Error(`Invalid day key: ${dayKey}`);
   return path.join(deskPropsRoot(), dayKey);
 }
 
@@ -235,7 +237,7 @@ async function loadScene(dayKey: string): Promise<SceneRow | null> {
 
 async function generateOneProp(kind: DeskPropKind, prompt: string, outFile: string, apiKey: string) {
   const model = process.env.DESK_PROPS_IMAGE_MODEL?.trim() || "dall-e-3";
-  const res = await fetch("https://api.openai.com/v1/images/generations", {
+  const res = await fetchWithTimeout("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -248,7 +250,7 @@ async function generateOneProp(kind: DeskPropKind, prompt: string, outFile: stri
       size: "1024x1024",
       response_format: "b64_json",
     }),
-  });
+  }, 90_000);
   if (!res.ok) {
     const errText = await res.text().catch(() => res.statusText);
     throw new Error(`OpenAI image gen failed (${kind}): ${res.status} ${errText.slice(0, 200)}`);

@@ -6,6 +6,8 @@ import { rebuildWikipediaCorpusForQuestion } from "./training/corpusIndex.js";
 import type { EmbedProvider } from "./embed.js";
 import { embedText, getActiveEmbedProvider } from "./embed.js";
 import { geminiSynthesizeRagAnswer, isRagGeminiSynthesisEnabled } from "./gemini.js";
+import { takeLlmQuota } from "../llm/quota.js";
+import { currentCallerKey } from "../lib/requestContext.js";
 import { cosineSimilarity } from "./similarity.js";
 import { normalizeQuestionText, questionSlugFromText } from "./questionSlug.js";
 
@@ -128,7 +130,8 @@ export async function answerQuestionWithWebRag(
   let scored = scoreCorpus(corpus);
 
   // Chunks indexed with a different provider/model (e.g. local 384-d vs Gemini 3072-d).
-  if (scored.length === 0 && corpus.length > 0 && !refresh) {
+  // A trained bank corpus is only rebuilt by the training job, mismatch or not.
+  if (scored.length === 0 && corpus.length > 0 && !refresh && row.kind !== QuestionKind.BANK) {
     const sample = embeddingFromJson(corpus[0]?.embedding ?? null);
     if (sample?.length && sample.length !== queryVec.length) {
       console.warn(
@@ -151,7 +154,9 @@ export async function answerQuestionWithWebRag(
   if (
     !options?.skipGeminiSynthesis &&
     isRagGeminiSynthesisEnabled() &&
-    topMatches.length > 0
+    Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()) &&
+    topMatches.length > 0 &&
+    takeLlmQuota(currentCallerKey() ?? "anonymous").ok
   ) {
     try {
       geminiAnswer = await geminiSynthesizeRagAnswer(

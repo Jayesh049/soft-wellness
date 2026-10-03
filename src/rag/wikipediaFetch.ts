@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 /**
  * Fetches article intros from Wikipedia's free API (no API key).
  * Respect https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use — educational demo only.
@@ -27,7 +28,7 @@ async function wikiGet(params: Record<string, string>): Promise<unknown> {
   for (const [k, v] of Object.entries(params)) {
     u.searchParams.set(k, v);
   }
-  const res = await fetch(u.toString(), {
+  const res = await fetchWithTimeout(u.toString(), {
     headers: { "User-Agent": ua(), Accept: "application/json" }
   });
   if (!res.ok) {
