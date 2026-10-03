@@ -4,6 +4,8 @@ Notable changes, newest first. One entry per phase of the hardening roadmap.
 
 ## Phase 3a: configuration, isolation and limits (2026-10-03)
 
+- Follow-up: a development process reaches the production database only when `USE_PRODUCTION_DB=1` is given in the shell; the same value in `.env` alone now falls back to the dev database (an editor-launched `npm run dev` had been serving tests against production).
+
 - The server refuses to start on an unsafe configuration (`src/config/env.ts`): no `JWT_SECRET` or one under 32 characters or a known placeholder, the imaging research override in production, malformed ports or URLs, a payment key without its secret. Retired settings are named in warnings. Compose no longer ships a default secret.
 - One request layer for every HTTP surface (`src/lib/httpSecurity.ts`): JSON bodies are capped at 1 MB and uploads at 10 MB (413 before a byte is buffered when the length is declared), one CORS allowlist from `CORS_ORIGINS` replaces the five wildcard policies and the Socket.IO origin reflection, security headers (nosniff, DENY, CSP `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy, HSTS in production) go on every response including 404s, server header and request timeouts are set, and internal error text never reaches a client.
 - Uploads are checked by content, not by name: an image must be a real JPEG, PNG or WebP (415 otherwise, and a declared type that disagrees with the bytes is refused), a PDF must start with `%PDF-` (415) and have at most 20 pages (422, decided before parsing), a workbook must be a real zip or OLE file.

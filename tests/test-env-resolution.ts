@@ -118,6 +118,16 @@ const PROD_ENV_FILE = { USE_PRODUCTION_DB: "1", DATABASE_URL_DEV: DEV, DATABASE_
   check(r.status === 0 && host(r.url) === "127.0.0.1", "USE_PRODUCTION_DB=0 from the shell beats USE_PRODUCTION_DB=1 in .env");
 }
 {
+  // The hazard that sent test traffic to production on 2026-10-03.
+  const r = resolve({}, PROD_ENV_FILE);
+  check(r.status === 0 && host(r.url) === "127.0.0.1", "USE_PRODUCTION_DB=1 only in .env falls back to the dev database");
+  check(/not in the shell/.test(r.stderr), "and says why");
+}
+{
+  const r = resolve({ USE_PRODUCTION_DB: "1" }, PROD_ENV_FILE);
+  check(r.status === 0 && host(r.url).startsWith("ep-prod-123"), "USE_PRODUCTION_DB=1 given in the shell still reaches production on purpose");
+}
+{
   // cmd.exe: `set USE_PRODUCTION_DB=0 && npm run dev` passes the value with a trailing space.
   const r = resolve({ USE_PRODUCTION_DB: "0 " }, PROD_ENV_FILE);
   check(r.status === 0 && host(r.url) === "127.0.0.1", 'a shell value of "0 " (trailing space from cmd.exe) still means dev');

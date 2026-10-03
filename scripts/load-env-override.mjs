@@ -41,6 +41,23 @@ if (
   process.env.USE_PRODUCTION_DB = shellUseProductionDb;
 }
 
+// A development process (anything not NODE_ENV=production) only reaches the
+// production database when the person starting it asks for that in the shell:
+// `USE_PRODUCTION_DB=1 npm run dev`. A value that comes only from .env would
+// silently point every tool, test and agent that runs `npm run dev` at real
+// patient data, so it falls back to the dev database instead.
+if (
+  process.env.NODE_ENV !== "production" &&
+  process.env.USE_PRODUCTION_DB?.trim() === "1" &&
+  shellUseProductionDb !== "1"
+) {
+  process.stderr.write(
+    "[env] USE_PRODUCTION_DB=1 is set in .env but not in the shell: using the dev database.\n" +
+      "[env] To work against production on purpose, start the command with USE_PRODUCTION_DB=1 in the shell.\n"
+  );
+  process.env.USE_PRODUCTION_DB = "0";
+}
+
 function withNeonTimeouts(url) {
   if (!url || !url.includes("neon.tech")) return url;
   let u = url;
