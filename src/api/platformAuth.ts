@@ -197,16 +197,26 @@ function secureOverride(): boolean | null {
   return null;
 }
 
-function cookieFlags(httpOnly = true): string {
+function sessionSameSite(): "Strict" | "None" | "Lax" {
   const sameSite = (process.env.SESSION_COOKIE_SAMESITE ?? "lax").trim().toLowerCase();
-  const site = sameSite === "strict" ? "Strict" : sameSite === "none" ? "None" : "Lax";
-  // SameSite=None is only honoured on Secure cookies. SESSION_COOKIE_SECURE=0
-  // lets a plain-http production stack (compose on a LAN address) keep its session.
-  const secure = site === "None" || (secureOverride() ?? process.env.NODE_ENV === "production");
-  return `${httpOnly ? "HttpOnly; " : ""}SameSite=${site}${secure ? "; Secure" : ""}`;
+  return sameSite === "strict" ? "Strict" : sameSite === "none" ? "None" : "Lax";
 }
 
-function appendSetCookie(res: ServerResponse, cookie: string): void {
+/**
+ * Whether session cookies carry Secure. Other cookies the API sets (the DigiLocker
+ * bind cookie) follow the same rule, so they reach the same browsers.
+ */
+export function sessionCookiesSecure(): boolean {
+  // SameSite=None is only honoured on Secure cookies. SESSION_COOKIE_SECURE=0
+  // lets a plain-http production stack (compose on a LAN address) keep its session.
+  return sessionSameSite() === "None" || (secureOverride() ?? process.env.NODE_ENV === "production");
+}
+
+function cookieFlags(httpOnly = true): string {
+  return `${httpOnly ? "HttpOnly; " : ""}SameSite=${sessionSameSite()}${sessionCookiesSecure() ? "; Secure" : ""}`;
+}
+
+export function appendSetCookie(res: ServerResponse, cookie: string): void {
   const prev = res.getHeader("Set-Cookie");
   const list = Array.isArray(prev) ? prev.map(String) : prev ? [String(prev)] : [];
   res.setHeader("Set-Cookie", [...list, cookie]);

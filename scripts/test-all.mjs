@@ -32,7 +32,7 @@ const failures = [];
 
 // These suites write to the local database through an in-process server. The local
 // `prisma dev` server can stall between suites; probe it first and restart it if needed.
-const DB_SUITES = /tests\/security\/test-(sessions|payments|chat-safety)\.ts$/;
+const DB_SUITES = /tests\/security\/test-(sessions|payments|chat-safety|marketplace)\.ts$/;
 
 for (const file of tests) {
   const rel = path.relative(ROOT, file).replace(/\\/g, "/");

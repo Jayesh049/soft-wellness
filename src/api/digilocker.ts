@@ -69,8 +69,16 @@ export async function exchangeDigilockerCode(code: string) {
   return data.access_token;
 }
 
+/**
+ * An API path under the configured base. The path is joined as relative: a
+ * leading slash would make new URL() drop the base's own path ("/public").
+ */
+export function digilockerApiUrl(path: string, base = DIGILOCKER_BASE): URL {
+  return new URL(path.replace(/^\/+/, ""), base.endsWith("/") ? base : `${base}/`);
+}
+
 async function digilockerGet(accessToken: string, path: string) {
-  const u = new URL(path, DIGILOCKER_BASE.endsWith("/") ? DIGILOCKER_BASE : `${DIGILOCKER_BASE}/`);
+  const u = digilockerApiUrl(path);
   const res = await fetchWithTimeout(u, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" }
   });

@@ -12,6 +12,7 @@ import { fetchWithTimeout, UpstreamTimeoutError } from "../../src/lib/fetchWithT
 import { llmQuotaStatus, resetLlmQuota, takeLlmQuota } from "../../src/llm/quota.js";
 import * as xlsx from "xlsx";
 import { extractTextFromXlsxBase64 } from "../../src/report/tabularText.js";
+import { digilockerApiUrl } from "../../src/api/digilocker.js";
 
 let failed = 0;
 function check(cond: boolean, msg: string) {
@@ -173,6 +174,13 @@ console.log("\noutbound timeout");
   const err = await fetchWithTimeout(srv.url, {}, 150).then(() => null, (e: unknown) => e);
   check(err instanceof UpstreamTimeoutError && Date.now() - started < 2000, `a silent upstream times out (${err instanceof Error ? err.message : "no error"})`);
   await srv.close();
+}
+
+console.log("\nDigiLocker API paths");
+{
+  const base = "https://api.digitallocker.gov.in/public";
+  check(digilockerApiUrl("/api/user", base).href === "https://api.digitallocker.gov.in/public/api/user", "a leading slash keeps the base path (/public)");
+  check(digilockerApiUrl("api/issued", `${base}/`).href === "https://api.digitallocker.gov.in/public/api/issued", "a relative path joins under the base");
 }
 
 console.log(failed === 0 ? "\n✓ security primitive checks passed" : `\n✗ ${failed} security primitive check(s) failed`);

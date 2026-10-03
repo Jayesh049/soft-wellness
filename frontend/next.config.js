@@ -29,10 +29,52 @@ function readBackendEnv(name) {
   return undefined;
 }
 
-/** Same rule as isMarketplaceEnabled() in src/lib/featureFlags.ts: on unless switched off. */
-const isOff = (value) => ["0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
+// Same rule as isMarketplaceEnabled() in src/lib/featureFlags.ts: on unless switched off.
+const { marketplaceFlag } = require("./lib/marketplace-flag");
 
-const marketplaceEnabled = !isOff(process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED ?? readBackendEnv("FEATURE_MARKETPLACE"));
+/** "1" or "0", never empty, so the browser bundle always gets a definite answer. */
+const marketplaceValue = marketplaceFlag(
+  process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED ?? readBackendEnv("FEATURE_MARKETPLACE")
+);
+
+/*
+ * Third-party origins the app really loads, named per directive:
+ * - Razorpay Checkout (components/platform/PlatformApp.tsx): checkout.js from
+ *   checkout.razorpay.com, which injects a risk check script from cdn.razorpay.com,
+ *   opens its frame on api.razorpay.com and sends telemetry to the lumberjack hosts.
+ * - Leaflet for the Care team map (components/platform/views/CareTeamView.tsx):
+ *   script and stylesheet from unpkg, pinned to leaflet@1.9.4, tiles from
+ *   {a,b,c}.tile.openstreetmap.org.
+ * - Google Identity Services for the Google sign-in button (@react-oauth/google):
+ *   the paths Google documents under accounts.google.com/gsi/.
+ * - Tabler icon font (app/layout.tsx): stylesheet and font files from jsdelivr,
+ *   pinned to @tabler/icons-webfont@3.19.0.
+ * Shared CDNs can serve any file, so unpkg, jsdelivr and cdn.razorpay.com are
+ * allowed by path only, and checkout.razorpay.com only for checkout.js.
+ * img-src and connect-src still end in https: (any https host), and the app still
+ * needs that catch-all: doctor avatars are free-form URLs on any host, the consult
+ * socket falls back to https polling against the API origin
+ * (NEXT_PUBLIC_MCP_API_BASE_URL) in production, and Razorpay shows its icons from
+ * cdn.razorpay.com. The hosts named in those two directives are a start, not the
+ * full list, so dropping https: needs those cases handled first.
+ */
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "img-src 'self' data: blob: https: https://*.tile.openstreetmap.org",
+  "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com/leaflet@1.9.4/ " +
+    "https://accounts.google.com/gsi/style https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com/v1/checkout.js " +
+    "https://cdn.razorpay.com/static/cx/razorpay-risk-detection/ " +
+    "https://unpkg.com/leaflet@1.9.4/ https://accounts.google.com/gsi/client",
+  "frame-src 'self' https://api.razorpay.com https://accounts.google.com/gsi/",
+  "connect-src 'self' http://127.0.0.1:3333 http://localhost:3333 ws: wss: https: " +
+    "https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://lumberjack-metrics.razorpay.com " +
+    "https://accounts.google.com/gsi/",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'"
+].join("; ");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -40,7 +82,7 @@ const nextConfig = {
   // One switch for both sides: the backend reads FEATURE_MARKETPLACE, the browser
   // bundle gets the same answer under a public name (see lib/features.ts).
   env: {
-    NEXT_PUBLIC_MARKETPLACE_ENABLED: marketplaceEnabled ? "1" : ""
+    NEXT_PUBLIC_MARKETPLACE_ENABLED: marketplaceValue
   },
   // Match tracing root so Turbopack and standalone output agree.
   turbopack: { root: path.join(__dirname, "..") },
@@ -58,16 +100,16 @@ const nextConfig = {
       // SAMEORIGIN, not DENY: the Body Health Lab frames /organs-3d/* from this site.
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      // Geolocation for this site only (the Care team "Nearby hospitals" finder).
+      // Payment for this site and the Razorpay Checkout frame (api.razorpay.com),
+      // which asks for it with allow="payment". Camera and microphone stay off.
+      {
+        key: "Permissions-Policy",
+        value: 'camera=(), microphone=(), geolocation=(self), payment=(self "https://api.razorpay.com")'
+      },
       // Report-only first (Next injects inline scripts and styles in dev);
       // Phase 6 turns this into an enforced policy once the report is clean.
-      {
-        key: "Content-Security-Policy-Report-Only",
-        value:
-          "default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; " +
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-          "connect-src 'self' http://127.0.0.1:3333 http://localhost:3333 ws: wss: https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
-      }
+      { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY }
     ];
     if (process.env.NODE_ENV === "production") {
       headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" });

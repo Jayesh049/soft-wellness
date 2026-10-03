@@ -64,6 +64,14 @@ export function durationSeconds(raw: string | undefined): number | null {
 /** Access tokens never live longer than this, whatever JWT_EXPIRES_IN says; the refresh cookie keeps people signed in. */
 export const MAX_ACCESS_TOKEN_SECONDS = 24 * 3600;
 
+/**
+ * The DigiLocker callback as the browser sees it, through the frontend's /api
+ * proxy. The cookie that binds a DigiLocker sign-in to the browser that started
+ * it is scoped to this path (src/api/doctorPlatformApi.ts), so
+ * DIGILOCKER_REDIRECT_URI must point here on the frontend origin.
+ */
+export const DIGILOCKER_CALLBACK_PATH = "/api/platform/doctors/digilocker/callback";
+
 const Schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
   PORT: port,
@@ -117,6 +125,14 @@ function compact(env: Env): Env {
 
 function on(v: string | undefined): boolean {
   return v === "1" || v === "true" || v === "yes";
+}
+
+function urlOrNull(v: string | undefined): URL | null {
+  try {
+    return v ? new URL(v) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Comma separated key list, the way src/mcp/httpServer.ts reads it. */
@@ -213,6 +229,34 @@ export function checkEnv(raw: Env, opts: { role?: ServerRole } = {}): EnvReport 
       if (o !== "*" && !/^https?:\/\/[^/\s]+$/.test(o)) errors.push(`CORS_ORIGINS: "${o}" is not an origin (scheme://host[:port], no path)`);
     }
     if (production && env.CORS_ORIGINS.split(",").some((s) => s.trim() === "*")) warnings.push("CORS_ORIGINS contains '*': every website may call the API from a browser");
+  }
+
+  // Per-minute limits read with envInt (src/lib/rateLimit.ts): anything but a whole number above 0 keeps the default.
+  for (const [name, value] of Object.entries(env)) {
+    if (!/^RATE_[A-Z_]+_PER_MINUTE$/.test(name)) continue;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n <= 0) warnings.push(`${name} is not a whole number above 0; the default limit is used`);
+  }
+
+  // A DigiLocker sign-in is accepted only with the bind cookie set when it started, which
+  // the browser sends to DIGILOCKER_CALLBACK_PATH on the frontend's host and nowhere else.
+  // Warnings only: a bad value breaks DigiLocker sign-in, not the rest of the server.
+  if (env.DIGILOCKER_REDIRECT_URI) {
+    const redirect = urlOrNull(env.DIGILOCKER_REDIRECT_URI);
+    const frontend = urlOrNull(env.PLATFORM_PUBLIC_URL ?? env.FRONTEND_URL ?? env.APP_URL);
+    if (!redirect || !/^https?:$/.test(redirect.protocol)) {
+      warnings.push("DIGILOCKER_REDIRECT_URI is not an http(s) URL; DigiLocker sign-in will fail");
+    }
+    if (redirect && redirect.pathname !== DIGILOCKER_CALLBACK_PATH) {
+      warnings.push(
+        `DIGILOCKER_REDIRECT_URI must end in ${DIGILOCKER_CALLBACK_PATH}: the cookie that binds a DigiLocker sign-in to its browser is scoped to that path, so every callback would be refused`
+      );
+    }
+    if (redirect && frontend && redirect.hostname !== frontend.hostname) {
+      warnings.push(
+        `DIGILOCKER_REDIRECT_URI is on ${redirect.hostname}, not the frontend (${frontend.hostname}): the bind cookie is set through the frontend's /api proxy and is not sent there, so every callback would be refused`
+      );
+    }
   }
 
   if ((env.RAZORPAY_KEY_ID && !env.RAZORPAY_KEY_SECRET) || (!env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) {

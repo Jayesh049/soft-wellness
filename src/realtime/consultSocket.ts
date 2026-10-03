@@ -24,6 +24,7 @@ import { ACCESS_COOKIE, readCookies, verifyPlatformToken, verifySocketTicket } f
 import { prisma } from "../lib/prisma.js";
 import { isMarketplaceEnabled } from "../lib/featureFlags.js";
 import { allowedOrigins, corsOriginFor } from "../lib/httpSecurity.js";
+import { checkConsultMessage, retryAfterSeconds } from "./consultLimits.js";
 
 /** Longest chat message persisted and broadcast. */
 const MAX_MESSAGE_CHARS = 4000;
@@ -137,6 +138,9 @@ export function attachConsultSocket(httpServer: HttpServer): SocketIOServer {
         if (!body || !isRoomId(p?.consultationId)) return ack({ ok: false, error: "empty" });
         if (body.length > MAX_MESSAGE_CHARS) return ack({ ok: false, error: `message longer than ${MAX_MESSAGE_CHARS} characters` });
         if (p.clientId !== undefined && !isRoomId(p.clientId)) return ack({ ok: false, error: "bad clientId" });
+        // One budget with POST /consultations/:id/message (src/realtime/consultLimits.ts).
+        const limit = checkConsultMessage(s.data.userId);
+        if (!limit.allowed) return ack({ ok: false, error: `too many messages; try again in ${retryAfterSeconds(limit)} seconds` });
 
         const consult = await prisma.consultation.findFirst({
           where: { id: p.consultationId, OR: [{ user1Id: s.data.userId }, { user2Id: s.data.userId }] }

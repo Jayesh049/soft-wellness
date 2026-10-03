@@ -2,9 +2,17 @@
  * The marketplace flag and its route guard.
  * Parked routes must be matched exactly: a kept route that shares a prefix
  * ("/care-tips" vs "/care-team", "/tips") must never be parked by accident.
+ * The browser build reads the same switch through frontend/lib/marketplace-flag.js;
+ * both sides must give the same answer for every value.
  * Run:  npx tsx tests/test-feature-flags.ts
  */
+import { createRequire } from "node:module";
 import { isMarketplaceEnabled, isMarketplacePath } from "../src/lib/featureFlags.js";
+
+const require = createRequire(import.meta.url);
+const { marketplaceFlag } = require("../frontend/lib/marketplace-flag.js") as {
+  marketplaceFlag: (value: string | undefined) => "1" | "0";
+};
 
 let failed = 0;
 function check(cond: boolean, msg: string) {
@@ -33,6 +41,39 @@ for (const off of ["0", "false", "FALSE", "no", "off", " 0 "]) {
 }
 for (const on of [undefined, "", " ", "1", "true", "TRUE", "yes", " 1 "]) {
   withFlag(on, () => check(isMarketplaceEnabled(), `FEATURE_MARKETPLACE=${JSON.stringify(on)} turns the marketplace on`));
+}
+
+console.log("\nbackend and frontend build agree");
+const PARITY: Array<[string | undefined, "1" | "0"]> = [
+  [undefined, "1"],
+  ["", "1"],
+  [" ", "1"],
+  ["1", "1"],
+  ["0", "0"],
+  ["true", "1"],
+  ["TRUE", "1"],
+  ["false", "0"],
+  ["no", "0"],
+  ["off", "0"],
+  ["yes", "1"],
+  [" 0 ", "0"],
+  ["2", "1"],
+  ["on", "1"],
+  // Parking is the only non-default answer, so case and spacing must match on the off side too.
+  ["FALSE", "0"],
+  ["Off", "0"],
+  [" NO ", "0"],
+  ["OFF", "0"],
+];
+for (const [value, expected] of PARITY) {
+  withFlag(value, () => {
+    const backend = isMarketplaceEnabled() ? "1" : "0";
+    const frontend = marketplaceFlag(value);
+    check(
+      backend === frontend && frontend === expected,
+      `FEATURE_MARKETPLACE=${JSON.stringify(value)}: backend ${backend}, frontend ${frontend}, expected ${expected}`
+    );
+  });
 }
 
 console.log("\nmarketplace paths");

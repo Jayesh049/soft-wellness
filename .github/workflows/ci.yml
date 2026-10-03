@@ -130,13 +130,15 @@ jobs:
         run: npm run test:disease-accuracy
 
       # Cookie sessions, refresh rotation, 2FA, CSRF; payments (fail closed, sandbox,
-      # Razorpay and Stripe binding, webhooks); chat safety. All need the database above.
+      # Razorpay and Stripe binding, webhooks); chat safety; the marketplace switch,
+      # its rate limits and DigiLocker browser binding. All need the database above.
       - name: Session, payment and chat security
         run: |
           npx prisma generate
           npx tsx tests/security/test-sessions.ts
           npx tsx tests/security/test-payments.ts
           npx tsx tests/security/test-chat-safety.ts
+          npx tsx tests/security/test-marketplace.ts
 
       - name: Per-disease report card
         run: npm run eval:disease

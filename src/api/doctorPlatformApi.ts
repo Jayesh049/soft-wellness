@@ -9,8 +9,10 @@ import bcrypt from "bcryptjs";
 import { ensurePrismaReady, prisma, recoverPrismaConnection } from "../lib/prisma.js";
 import { isDatabaseUnreachableError, userFacingDbError } from "../lib/prismaErrors.js";
 import { allowedOrigins, clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readBodyLimited } from "../lib/httpSecurity.js";
-import { createRateLimiter } from "../lib/rateLimit.js";
+import { createRateLimiter, envInt, type RateLimitDecision, type RateLimiter } from "../lib/rateLimit.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
+import { checkConsultMessage, retryAfterSeconds } from "../realtime/consultLimits.js";
+import { DIGILOCKER_CALLBACK_PATH } from "../config/env.js";
 import { createRazorpayOrder, fetchRazorpayPayment, razorpayKeyId, verifyRazorpaySignature, verifyRazorpayWebhook } from "./razorpay.js";
 import {
   MAX_FEE_INR,
@@ -41,11 +43,14 @@ import {
   type StripeCheckoutSession,
 } from "./stripe.js";
 import {
+  appendSetCookie,
   consumePending2faToken,
   holdPending2faToken,
+  readCookies,
   releasePending2faToken,
   signPending2faToken,
   signSocketTicket,
+  sessionCookiesSecure,
   verifyPending2faToken,
   verifyTokenFromRequest,
   wantsBearerTokens,
@@ -54,7 +59,7 @@ import { endSession, presentedRefreshToken, refreshSession, revokeAllSessions, s
 import { generateTotpSecret, totpQrDataUrl, totpOtpauthUrl, verifyTotpStep } from "./platform2fa.js";
 import { openSecret, sealSecret, sealedWithCurrentKey } from "../lib/secretBox.js";
 import { verifyGoogleIdToken } from "./platformGoogleAuth.js";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   createDigilockerStartUrl,
   exchangeDigilockerCode,
@@ -85,7 +90,34 @@ const DOCTOR_SIGNUP_CLOSED = "Doctor accounts are not open for sign-up right now
 
 /** Notification types that only marketplace code creates; their links point at parked panels. */
 const MARKETPLACE_NOTIFICATION_TYPES = ["tip", "consult", "message", "consult-closed"];
-const digilockerStateToUser = new Map<string, { userId: string; expiresAt: number }>();
+
+/**
+ * DigiLocker sign-ins are bound to the browser that started them (BE-42). The
+ * start answer sets a random value in an httpOnly cookie that the browser sends
+ * only to the callback path; the pending state keeps its SHA-256. A start link
+ * opened anywhere else reaches the callback without that cookie and is refused.
+ */
+const DIGILOCKER_BIND_COOKIE = "sw_dl_bind";
+const DIGILOCKER_STATE_SECONDS = 10 * 60;
+const digilockerStateToUser = new Map<string, { userId: string; bindHash: string; expiresAt: number }>();
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+/** Constant-time check of the presented bind cookie against the stored hash. */
+function digilockerBindMatches(presented: string, storedHash: string): boolean {
+  if (!presented) return false;
+  const a = Buffer.from(sha256Hex(presented), "hex");
+  const b = Buffer.from(storedHash, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Set (or, with an empty value and 0 seconds, clear) the DigiLocker bind cookie. */
+function setDigilockerBindCookie(res: ServerResponse, value: string, maxAgeSeconds: number): void {
+  // Secure exactly when the session cookies are (sessionCookiesSecure in platformAuth.ts).
+  appendSetCookie(res, `${DIGILOCKER_BIND_COOKIE}=${value}; Path=${DIGILOCKER_CALLBACK_PATH}; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax${sessionCookiesSecure() ? "; Secure" : ""}`);
+}
 
 // Sign-in limits.
 //   Requests per client address: 50 per 15 minutes on sign-in and sign-up.
@@ -100,9 +132,56 @@ const authAddressLimiter = createRateLimiter({ name: "auth-address", limit: 50, 
 const paymentLimiter = createRateLimiter({ name: "payments", limit: 10, windowMs: 60_000 });
 
 function paymentRateLimited(res: ServerResponse, userId: string): boolean {
-  if (paymentLimiter.check(userId).allowed) return false;
-  sendJson(res, 429, { ok: false, code: "rate_limited", error: "Too many payment requests. Please wait a minute." });
+  return rateLimited(res, paymentLimiter.check(userId), "Too many payment requests. Please wait a minute.");
+}
+
+// Marketplace limits, per signed-in user per minute (the public image files: per
+// user, else per client address). Each has a RATE_*_PER_MINUTE override. The
+// defaults leave room for the pages' own traffic and stop scripted floods:
+//   care search 60     the condition search asks once per pause in typing
+//   care match 180     one per organ, coverage or state change, plus one each time the
+//                      person moves 200 m in the "near you" list (CareTeamView); older
+//                      clients re-matched on every location fix, about one a second
+//   care photo 240     one per listed hospital, up to 120 in an all-India list
+//   desk props 120     the day's scene, plans and their image files
+//   board leaves 30    the day's board leaf
+//   billing scene 120  the billing scene and its image files
+//   board writes 10    posts, comments and doctor replies, together
+//   board likes 60     like and unlike on board posts
+//   booking 10         appointment requests
+//   ratings 20         ratings and moderation decisions, together
+// Chat messages have their own shared limit (src/realtime/consultLimits.ts).
+const perMinute = (name: string, envName: string, fallback: number) =>
+  createRateLimiter({ name, limit: () => envInt(envName, fallback), windowMs: 60_000 });
+const careSearchLimiter = perMinute("care-search", "RATE_CARE_SEARCH_PER_MINUTE", 60);
+const careMatchLimiter = perMinute("care-match", "RATE_CARE_MATCH_PER_MINUTE", 180);
+const carePhotoLimiter = perMinute("care-photo", "RATE_CARE_PHOTO_PER_MINUTE", 240);
+const deskPropsLimiter = perMinute("desk-props", "RATE_DESK_PROPS_PER_MINUTE", 120);
+const boardLeafLimiter = perMinute("board-leaves", "RATE_BOARD_LEAVES_PER_MINUTE", 30);
+const billingSceneLimiter = perMinute("billing-scene", "RATE_BILLING_SCENE_PER_MINUTE", 120);
+const boardWriteLimiter = perMinute("board-writes", "RATE_BOARD_WRITES_PER_MINUTE", 10);
+const boardLikeLimiter = perMinute("board-likes", "RATE_BOARD_LIKES_PER_MINUTE", 60);
+const bookingLimiter = perMinute("consult-booking", "RATE_CONSULT_BOOK_PER_MINUTE", 10);
+const ratingLimiter = perMinute("ratings", "RATE_RATINGS_PER_MINUTE", 20);
+
+/** True (and 429 with Retry-After already sent) when the decision is over the limit. */
+function rateLimited(res: ServerResponse, decision: RateLimitDecision, message?: string): boolean {
+  if (decision.allowed) return false;
+  const seconds = retryAfterSeconds(decision);
+  res.setHeader("Retry-After", String(seconds));
+  sendJson(res, 429, { ok: false, code: "rate_limited", error: message ?? `Too many requests; try again in ${seconds} seconds.` });
   return true;
+}
+
+/** Count one request by this signed-in user; true (and 429 already sent) when over the limit. */
+function overUserLimit(res: ServerResponse, limiter: RateLimiter, userId: string): boolean {
+  return rateLimited(res, limiter.check(`user:${userId}`));
+}
+
+/** Rate-limit key for routes open without a session: the signed-in user when there is one, else the client address. */
+function callerKey(req: IncomingMessage): string {
+  const verified = verifyTokenFromRequest(req);
+  return verified.ok ? `user:${verified.payload.userId}` : `ip:${clientIp(req)}`;
 }
 const authFailurePairLimiter = createRateLimiter({ name: "auth-fail-pair", limit: 10, windowMs: WINDOW_15_MIN });
 const authFailureAccountLimiter = createRateLimiter({ name: "auth-fail-account", limit: 100, windowMs: WINDOW_15_MIN });
@@ -1738,6 +1817,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/care-team/search-intent") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, careSearchLimiter, auth.userId)) return true;
       const q = (url.searchParams.get("q") || "").trim();
       const { resolveSearchIntent, listSearchIntentSuggestions } = await import("../care/searchIntent.js");
       const suggestions = listSearchIntentSuggestions(q, 8);
@@ -1759,6 +1839,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/care-team/match") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, careMatchLimiter, auth.userId)) return true;
       const { buildCareTeamMatch } = await import("../care/careTeamMatch.js");
       const result = await buildCareTeamMatch({
         userId: auth.userId,
@@ -1788,6 +1869,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/care-team/google-photo") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, carePhotoLimiter, auth.userId)) return true;
       const { fetchGooglePlacePhoto } = await import("../care/googlePlaceMedia.js");
       const latRaw = url.searchParams.get("lat");
       const lngRaw = url.searchParams.get("lng");
@@ -1799,7 +1881,10 @@ export async function handleDoctorPlatformRequest(
         lng: lngRaw ? Number(lngRaw) : undefined,
       });
       if (!photo) {
-        sendJson(res, 404, { ok: false, error: "No Google photo for this hospital." });
+        // No photo (or no Google key): an empty answer, and the card keeps its initials.
+        res.statusCode = 204;
+        res.setHeader("Cache-Control", "private, max-age=3600");
+        res.end();
         return true;
       }
       res.statusCode = 200;
@@ -1813,6 +1898,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/board-leaves/daily") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, boardLeafLimiter, auth.userId)) return true;
       const { ensureDailyBoardLeaf } = await import("../care/dailyBoardLeaf.js");
       const { dayKeyLocal } = await import("../care/careTipsDaily.js");
       const dayKey = safeDayKey(url.searchParams.get("dayKey"), dayKeyLocal());
@@ -1948,6 +2034,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/posts") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, boardWriteLimiter, auth.userId)) return true;
       if (auth.role !== "PATIENT") {
         sendJson(res, 403, { ok: false, error: "Only patients can create board posts" });
         return true;
@@ -2002,6 +2089,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && commentMatch) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, boardWriteLimiter, auth.userId)) return true;
       const postId = commentMatch[1]!;
       const body = await readBody<{ body: string }>(req);
       if (!body?.body?.trim()) {
@@ -2047,7 +2135,12 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && likeMatch) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, boardLikeLimiter, auth.userId)) return true;
       const postId = likeMatch[1]!;
+      if (!(await prisma.diseasePost.findUnique({ where: { id: postId }, select: { id: true } }))) {
+        sendJson(res, 404, { ok: false, error: "Post not found" });
+        return true;
+      }
       const existing = await prisma.postLike.findUnique({
         where: { postId_userId: { postId, userId: auth.userId } }
       });
@@ -2066,6 +2159,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && replyMatch) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, boardWriteLimiter, auth.userId)) return true;
       if (auth.role !== "DOCTOR") {
         sendJson(res, 403, { ok: false, error: "Only doctors can reply" });
         return true;
@@ -2395,6 +2489,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/desk-props/daily") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, deskPropsLimiter, auth.userId)) return true;
       const dayKey = safeDayKey(url.searchParams.get("dayKey"), dayKeyLocal());
       const scene = await ensureDailyDeskScene(dayKey);
       sendJson(res, 200, { ok: true, scene });
@@ -2405,6 +2500,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/desk-props/plans") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, deskPropsLimiter, auth.userId)) return true;
       try {
         const plans = await listDeskPropPlans();
         sendJson(res, 200, { ok: true, plans });
@@ -2418,6 +2514,7 @@ export async function handleDoctorPlatformRequest(
     {
       const m = path.match(/^\/desk-props\/file\/([^/]+)\/([^/]+)$/);
       if (req.method === "GET" && m) {
+        if (rateLimited(res, deskPropsLimiter.check(callerKey(req)))) return true;
         const filePath = resolveDeskPropFile(m[1]!, m[2]!);
         if (!filePath) {
           sendJson(res, 404, { ok: false, error: "Desk prop file not found" });
@@ -2435,6 +2532,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/billing/scene") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, billingSceneLimiter, auth.userId)) return true;
       if (auth.role !== "PATIENT") {
         sendJson(res, 403, { ok: false, error: "Patient billing only" });
         return true;
@@ -2448,6 +2546,7 @@ export async function handleDoctorPlatformRequest(
     {
       const m = path.match(/^\/billing\/scene\/file\/([^/]+)\/([^/]+)$/);
       if (req.method === "GET" && m) {
+        if (rateLimited(res, billingSceneLimiter.check(callerKey(req)))) return true;
         const filePath = resolveBillingSceneFile(m[1]!, m[2]!);
         if (!filePath) {
           sendJson(res, 404, { ok: false, error: "Scene file not found" });
@@ -3202,6 +3301,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/consultations/book") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, bookingLimiter, auth.userId)) return true;
       if (auth.role !== "PATIENT") {
         sendJson(res, 403, { ok: false, error: "Patients book appointments" });
         return true;
@@ -3421,6 +3521,8 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "message body required" });
         return true;
       }
+      // One budget with the socket's consult:message (src/realtime/consultLimits.ts).
+      if (rateLimited(res, checkConsultMessage(auth.userId))) return true;
 
       const consult = await prisma.consultation.findFirst({
         where: { id: consultationId, OR: [{ user1Id: auth.userId }, { user2Id: auth.userId }] }
@@ -3927,6 +4029,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/ratings/doctor") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, ratingLimiter, auth.userId)) return true;
       if (auth.role !== "PATIENT") {
         sendJson(res, 403, { ok: false, error: "Only patients can rate doctors." });
         return true;
@@ -4011,6 +4114,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/ratings/patient") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, ratingLimiter, auth.userId)) return true;
       if (auth.role !== "DOCTOR") {
         sendJson(res, 403, { ok: false, error: "Only doctors can rate patients." });
         return true;
@@ -4104,6 +4208,7 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && reviewMatch) {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      if (overUserLimit(res, ratingLimiter, auth.userId)) return true;
       if (!(await isRatingReviewer(auth.userId))) {
         sendJson(res, 403, { ok: false, error: "Rating moderation is restricted to reviewers." });
         return true;
@@ -4184,13 +4289,21 @@ export async function handleDoctorPlatformRequest(
       }
       // The state is always generated here: a client-chosen state could be
       // planted in someone else's DigiLocker callback. One pending state per
-      // doctor, ten minutes each, so nobody can flush anyone else's.
+      // doctor, ten minutes each, so nobody can flush anyone else's. The bind
+      // cookie ties the state to this browser; only its hash is kept.
       const start = createDigilockerStartUrl(undefined);
+      const bind = randomBytes(32).toString("base64url");
       const now = Date.now();
       for (const [state, entry] of digilockerStateToUser) {
         if (entry.userId === auth.userId || entry.expiresAt <= now) digilockerStateToUser.delete(state);
       }
-      digilockerStateToUser.set(start.state, { userId: auth.userId, expiresAt: now + 10 * 60_000 });
+      digilockerStateToUser.set(start.state, {
+        userId: auth.userId,
+        bindHash: sha256Hex(bind),
+        expiresAt: now + DIGILOCKER_STATE_SECONDS * 1000,
+      });
+      setDigilockerBindCookie(res, bind, DIGILOCKER_STATE_SECONDS);
+      res.setHeader("Cache-Control", "no-store");
       sendJson(res, 200, { ok: true, authUrl: start.url, state: start.state });
       return true;
     }
@@ -4199,13 +4312,18 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/doctors/digilocker/callback") {
       const code = url.searchParams.get("code") || "";
       const state = url.searchParams.get("state") || "";
+      const bind = readCookies(req)[DIGILOCKER_BIND_COOKIE] ?? "";
+      // The bind cookie is single use, whatever the outcome.
+      setDigilockerBindCookie(res, "", 0);
       if (!code || !state) {
         sendJson(res, 400, { ok: false, error: "code and state required" });
         return true;
       }
       const entry = digilockerStateToUser.get(state);
       digilockerStateToUser.delete(state);
-      if (!entry || entry.expiresAt <= Date.now()) {
+      // Refused without the cookie from the browser that started this state (a
+      // start link opened elsewhere), with a wrong one, or once it has expired.
+      if (!entry || entry.expiresAt <= Date.now() || !digilockerBindMatches(bind, entry.bindHash)) {
         sendJson(res, 400, { ok: false, error: "Invalid or expired DigiLocker state" });
         return true;
       }

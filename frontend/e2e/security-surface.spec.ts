@@ -18,6 +18,23 @@ test.describe("security headers on pages", () => {
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["content-security-policy-report-only"]).toContain("frame-ancestors 'self'");
   });
+
+  test("permissions and the policy allow only what the app uses", async ({ page }) => {
+    const res = await page.goto("/hub");
+    const headers = res!.headers();
+    const permissions = headers["permissions-policy"] ?? "";
+    // Location for "Nearby hospitals" and payment for Razorpay Checkout, on this site only; no camera or microphone.
+    expect(permissions).toContain("geolocation=(self)");
+    expect(permissions).toContain('payment=(self "https://api.razorpay.com")');
+    expect(permissions).toContain("camera=()");
+    expect(permissions).toContain("microphone=()");
+    const csp = headers["content-security-policy-report-only"] ?? "";
+    // Google sign-in, Razorpay Checkout and the pinned Leaflet build are the only third-party code.
+    expect(csp).toContain("https://accounts.google.com/gsi/client");
+    expect(csp).toContain("frame-src 'self' https://api.razorpay.com https://accounts.google.com/gsi/");
+    expect(csp).toContain("https://unpkg.com/leaflet@1.9.4/");
+    expect(csp).not.toMatch(/script-src[^;]*https:(\s|;)/);
+  });
 });
 
 test.describe("the API surface", () => {

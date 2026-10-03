@@ -49,6 +49,8 @@ export type CareTeamViewProps = {
 /* ═══════════════════════ data shapes ═══════════════════════ */
 
 const ORGAN_NEAR_KM = 45;
+/** How far (km) the person must move before "near you" hospitals are matched again. */
+const REMATCH_KM = 0.2;
 
 type Geo = { lat: number; lng: number };
 type Coverage = "nearby" | "india";
@@ -312,6 +314,10 @@ type LeafletNS = {
 
 const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+// Subresource Integrity for the pinned 1.9.4 files: the browser refuses them if
+// unpkg ever serves different bytes. Recompute both when the version changes.
+const LEAFLET_CSS_SRI = "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H";
+const LEAFLET_JS_SRI = "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH";
 
 const leafletNs = () => (window as unknown as { L?: LeafletNS }).L;
 
@@ -322,6 +328,8 @@ function loadLeaflet(): Promise<LeafletNS> {
     if (!document.querySelector(`link[href="${LEAFLET_CSS}"]`)) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
+      link.integrity = LEAFLET_CSS_SRI;
+      link.crossOrigin = "anonymous";
       link.href = LEAFLET_CSS;
       document.head.appendChild(link);
     }
@@ -337,10 +345,17 @@ function loadLeaflet(): Promise<LeafletNS> {
       return;
     }
     const script = document.createElement("script");
+    script.integrity = LEAFLET_JS_SRI;
+    script.crossOrigin = "anonymous";
     script.src = LEAFLET_JS;
     script.async = true;
     script.onload = done;
-    script.onerror = () => reject(new Error("Leaflet failed to load"));
+    // Drop a failed tag (network error or integrity mismatch) so the next call
+    // tries again instead of waiting on a script that will never load.
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Leaflet failed to load"));
+    };
     document.body.appendChild(script);
   });
 }
@@ -591,8 +606,20 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
     setSelectedLocId(null);
   }, [organKey, coverage, indiaState, viewMode]);
 
-  const oLat = origin?.lat;
-  const oLng = origin?.lng;
+  // watchPosition reports every small GPS change. Hospitals are matched again only
+  // when the person has really moved, and only for the "near you" list (All India
+  // and condition search do not send a location at all).
+  const matchOriginRef = useRef<Geo | null>(null);
+  const matchOrigin = useMemo(() => {
+    if (!origin) return null;
+    const prev = matchOriginRef.current;
+    if (prev && haversineKm(prev, origin) < REMATCH_KM) return prev;
+    matchOriginRef.current = origin;
+    return origin;
+  }, [origin]);
+  const nearbyMatch = viewMode === "organ" && coverage === "nearby";
+  const oLat = nearbyMatch ? matchOrigin?.lat : undefined;
+  const oLng = nearbyMatch ? matchOrigin?.lng : undefined;
   const focusSlug = searchFocus?.slug;
   const focusName = searchFocus?.name;
   const focusKeyRaw = searchFocus?.key;

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { sharedPatientToken, signIn } from "./platform-session";
+import { marketplaceOn, sharedPatientToken, signIn } from "./platform-session";
 
 /**
  * Every page should load without throwing, without logging errors, and without
@@ -30,6 +30,9 @@ const PUBLIC_PAGES = [
 ];
 
 const SIGNED_IN_PAGES = ["/platform", "/platform/profile", "/platform/reminders", "/platform/settings"];
+
+/** The patient's Doctors & Patients sections: on by default, parked with FEATURE_MARKETPLACE=0. */
+const MARKETPLACE_PAGES = ["/platform/appointments", "/platform/care-team", "/platform/messages", "/platform/billing"];
 
 /** Noise that is not a defect in this app. */
 const IGNORED_CONSOLE = [
@@ -82,10 +85,11 @@ test.describe("page health", () => {
 });
 
 test.describe("page health (signed in)", () => {
-  for (const path of SIGNED_IN_PAGES) {
+  for (const path of [...SIGNED_IN_PAGES, ...MARKETPLACE_PAGES]) {
     test(`${path} loads clean`, async ({ page }) => {
       const token = sharedPatientToken();
       test.skip(!token, "Backend API not available for the shared test patient");
+      if (MARKETPLACE_PAGES.includes(path)) test.skip(!(await marketplaceOn()), "the marketplace is parked on this API");
       await signIn(page, token!);
       const problems = watch(page);
       const response = await page.goto(path);

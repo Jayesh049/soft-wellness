@@ -433,6 +433,8 @@ function PlatformAppInner() {
     sub?: string;
     /** Path we're navigating to; the overlay waits until we actually arrive. */
     target?: string;
+    /** The panel that asked for the move. Several panels share a path (Earnings and Home are both /platform). */
+    panel?: PanelName;
     startedAt: number;
     floorMs: number;
   } | null>(null);
@@ -797,6 +799,7 @@ function PlatformAppInner() {
           label: meta.t || "Loading…",
           sub: "settle",
           target,
+          panel: name,
           startedAt: Date.now(),
           floorMs: ROUTE_LOADER_MIN_MS,
         });
@@ -1102,7 +1105,8 @@ function PlatformAppInner() {
     // While router.push is in flight, keep the panel goPanel already selected.
     // Without this, the old URL would snap the UI back to the previous section.
     if (routeBusy?.target && pathname !== routeBusy.target) {
-      const targetPanel = panelFromPathname(routeBusy.target);
+      // The requested panel wins over the path: /platform is both Home and Earnings.
+      const targetPanel = routeBusy.panel ?? panelFromPathname(routeBusy.target);
       if (targetPanel && panelRef.current !== targetPanel) setPanel(targetPanel);
       return;
     }
