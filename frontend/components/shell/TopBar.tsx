@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { clearPlatformAuth } from "../../lib/platform-client";
+import { SIGN_OUT_FAILED, signOut } from "../../lib/platform-client";
 import { Icon } from "../ds/icons";
 import { BrandMark } from "../ds/BrandMark";
 import { useDismiss } from "../ds/hooks";
@@ -65,8 +65,10 @@ export function AccountMenu({
           type="button"
           className="ds-menu-item"
           onClick={() => {
-            clearPlatformAuth();
-            window.location.assign("/login");
+            void signOut().then((ok) => {
+              if (ok) window.location.assign("/login");
+              else window.alert(SIGN_OUT_FAILED);
+            });
           }}
         >
           <Icon name="log-out" size={16} /> Sign out

@@ -7,8 +7,9 @@
  * works if the socket can't connect.
  */
 import { io, type Socket } from "socket.io-client";
-import { getPlatformToken } from "./platform-client";
+
 import { getBrowserApiBase } from "./api-base";
+import { refreshSession, sessionFetch } from "./session-fetch";
 
 export type LiveMessage = {
   id: string;
@@ -26,10 +27,35 @@ export function getConsultSocket(): Socket {
   const base = getBrowserApiBase() || (typeof window !== "undefined" ? window.location.origin : "");
   socket = io(base || undefined, {
     path: "/socket.io",
-    auth: { token: getPlatformToken() || "" },
+    // The session cookie is httpOnly; each (re)connect fetches a 60-second
+    // handshake ticket through the same-origin API instead.
+    auth: (cb: (data: { token: string }) => void) => {
+      // sessionFetch renews an expired access cookie before asking for the ticket.
+      sessionFetch("/api/platform/auth/socket-ticket", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { ticket?: string } | null) => cb({ token: d?.ticket ?? "" }))
+        .catch(() => cb({ token: "" }));
+    },
     transports: ["websocket", "polling"],
     reconnection: true,
     reconnectionDelay: 800
+  });
+  // A refused handshake (expired session) stops socket.io from reconnecting on
+  // its own. Renew the session and try again, backing off up to a minute.
+  let retryMs = 2_000;
+  socket.on("connect", () => {
+    retryMs = 2_000;
+  });
+  socket.on("connect_error", () => {
+    const s = socket;
+    if (!s || s.active) return;
+    setTimeout(() => {
+      if (socket !== s || s.connected) return;
+      void refreshSession().then((ok) => {
+        if (ok && socket === s) s.connect();
+      });
+    }, retryMs);
+    retryMs = Math.min(retryMs * 2, 60_000);
   });
   return socket;
 }

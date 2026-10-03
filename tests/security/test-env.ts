@@ -2,7 +2,7 @@
  * The boot-time configuration check refuses unsafe settings and explains why.
  * Run:  npx tsx tests/security/test-env.ts
  */
-import { checkEnv } from "../../src/config/env.js";
+import { checkEnv, durationSeconds } from "../../src/config/env.js";
 
 let failed = 0;
 function check(cond: boolean, msg: string) {
@@ -43,6 +43,12 @@ console.log("\nshapes");
   check(checkEnv({ JWT_SECRET: GOOD, MCP_API_KEYS: "a-long-enough-key-0123456789,short" }).errors.some((e) => e.startsWith("MCP_API_KEYS")), "a short key in MCP_API_KEYS is refused");
   check(checkEnv({ JWT_SECRET: GOOD, MCP_API_KEYS: "a-long-enough-key-0123456789", MCP_ADMIN_KEYS: "another-long-admin-key-01234" }).warnings.some((w) => w.startsWith("MCP_ADMIN_KEYS")), "an admin key that cannot open a session is named");
   check(checkEnv({ JWT_SECRET: GOOD, JWT_EXPIRES_IN: "30 days" }).errors.length === 0 && checkEnv({ JWT_SECRET: GOOD, JWT_EXPIRES_IN: "1y" }).errors.length === 0, "expiry accepts the jsonwebtoken grammar (30 days, 1y)");
+  check(checkEnv({ JWT_SECRET: GOOD, JWT_EXPIRES_IN: "7d" }).warnings.some((w) => w.startsWith("JWT_EXPIRES_IN")), "an expiry over 24 hours is flagged (access tokens are capped)");
+  check(checkEnv({ JWT_SECRET: GOOD, JWT_EXPIRES_IN: "15m" }).warnings.every((w) => !w.startsWith("JWT_EXPIRES_IN")), "a 15 minute expiry is quiet");
+  check(durationSeconds("900") === 900 && durationSeconds("15m") === 900 && durationSeconds("1.5h") === 5400 && durationSeconds("2 weeks") === 1209600, "durations read as seconds (a bare number is seconds)");
+  check(checkEnv({ JWT_SECRET: GOOD, SESSION_COOKIE_SECURE: "maybe" }).errors.some((e) => e.startsWith("SESSION_COOKIE_SECURE")), "SESSION_COOKIE_SECURE must be 0 or 1");
+  check(checkEnv({ JWT_SECRET: GOOD, NODE_ENV: "production", SESSION_COOKIE_SECURE: "0" }).warnings.some((w) => w.startsWith("SESSION_COOKIE_SECURE=0")), "turning Secure off in production is flagged");
+  check(durationSeconds("soon") === null && durationSeconds("5 fortnights") === null && durationSeconds("") === null, "unreadable durations are null");
   check(checkEnv({ JWT_SECRET: GOOD, DATABASE_URL_DEV: "prisma+postgres://localhost:51213/?api_key=x" }).errors.length === 0, "a prisma+postgres:// URL is accepted");
   check(checkEnv({ JWT_SECRET: GOOD, TRUST_PROXY: "2" }).errors.length === 0, "TRUST_PROXY accepts a hop count");
   check(checkEnv({ JWT_SECRET: GOOD, RAZORPAY_KEY_ID: "rzp_x" }).errors.some((e) => e.includes("RAZORPAY_KEY_SECRET")), "a payment key without its secret is refused");

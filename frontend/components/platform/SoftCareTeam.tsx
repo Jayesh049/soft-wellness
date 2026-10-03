@@ -10,7 +10,7 @@ import { resolveHospitalImage } from "../../lib/hospital-images";
 import { CARE_ORGAN_CHIPS, CARE_ORGAN_SEARCH_WORDS, type CareOrganChip } from "../../lib/care-organs";
 import { CareTeamLeaf } from "./CareTeamLeaf";
 import { googleMapsSearchUrl, googleWebSearchUrl } from "../../lib/google-maps";
-import { getPlatformToken } from "../../lib/platform-client";
+import { sessionFetch } from "../../lib/session-fetch";
 import { STATE_NAMES } from "../../lib/india-states";
 import { CARE_SEARCH_ALIASES } from "../../lib/care-search-aliases";
 import { useTrackedLoading } from "../../lib/loading-gate";
@@ -352,7 +352,6 @@ function HospitalGoogleCover({ loc }: { loc: Place }) {
     if (curated.src && !curated.src.endsWith(".svg")) return;
     let dead = false;
     let objectUrl = "";
-    const token = getPlatformToken() || "";
     const city = loc.area.split(",")[0]?.trim() || "";
     const q = new URLSearchParams({
       name: loc.name,
@@ -360,9 +359,7 @@ function HospitalGoogleCover({ loc }: { loc: Place }) {
       lat: String(loc.lat),
       lng: String(loc.lng),
     });
-    fetch(`/api/platform/care-team/google-photo?${q.toString()}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    sessionFetch(`/api/platform/care-team/google-photo?${q.toString()}`)
       .then((r) => (r.ok ? r.blob() : null))
       .then((blob) => {
         if (dead || !blob || blob.size < 80) return;

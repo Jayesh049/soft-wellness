@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { ensurePrismaReady, prisma, recoverPrismaConnection } from "../lib/prisma.js";
 import { isDatabaseUnreachableError, userFacingDbError } from "../lib/prismaErrors.js";
-import { clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readBodyLimited, readJsonLimited } from "../lib/httpSecurity.js";
+import { allowedOrigins, clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readBodyLimited } from "../lib/httpSecurity.js";
 import { createRateLimiter } from "../lib/rateLimit.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
@@ -23,14 +23,18 @@ import {
   verifyStripeWebhook,
 } from "./stripe.js";
 import {
-  isJwtSecretConfigured,
+  consumePending2faToken,
+  holdPending2faToken,
+  releasePending2faToken,
   signPending2faToken,
-  signPlatformToken,
+  signSocketTicket,
   verifyPending2faToken,
-  verifyPlatformToken,
   verifyTokenFromRequest,
+  wantsBearerTokens,
 } from "./platformAuth.js";
-import { generateTotpSecret, totpQrDataUrl, totpOtpauthUrl, verifyTotpCode } from "./platform2fa.js";
+import { endSession, presentedRefreshToken, refreshSession, revokeAllSessions, startSession } from "./platformSessions.js";
+import { generateTotpSecret, totpQrDataUrl, totpOtpauthUrl, verifyTotpStep } from "./platform2fa.js";
+import { openSecret, sealSecret, sealedWithCurrentKey } from "../lib/secretBox.js";
 import { verifyGoogleIdToken } from "./platformGoogleAuth.js";
 import { randomBytes } from "node:crypto";
 import {
@@ -63,7 +67,7 @@ const DOCTOR_SIGNUP_CLOSED = "Doctor accounts are not open for sign-up right now
 
 /** Notification types that only marketplace code creates; their links point at parked panels. */
 const MARKETPLACE_NOTIFICATION_TYPES = ["tip", "consult", "message", "consult-closed"];
-const digilockerStateToUser = new Map<string, string>();
+const digilockerStateToUser = new Map<string, { userId: string; expiresAt: number }>();
 
 // Sign-in limits.
 //   Requests per client address: 50 per 15 minutes on sign-in and sign-up.
@@ -345,14 +349,29 @@ async function readRawBody(req: IncomingMessage): Promise<string> {
   return bufferedBodies.get(req) ?? "";
 }
 
+/**
+ * The frontend origin used to build links that leave the API (Stripe return
+ * URLs). The request's Origin header counts only when it is on the CORS
+ * allowlist; otherwise the configured public URL is used, so a caller can
+ * never make Stripe send a user to a site of their choosing.
+ */
 function platformOrigin(req: IncomingMessage): string {
-  return (
-    (typeof req.headers.origin === "string" && req.headers.origin) ||
-    process.env.PLATFORM_PUBLIC_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.APP_URL ||
-    "http://localhost:3000"
-  );
+  const configured = (process.env.PLATFORM_PUBLIC_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "http://localhost:3001").replace(/\/$/, "");
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin.replace(/\/$/, "") : "";
+  const list = allowedOrigins();
+  return origin && !list.includes("*") && list.includes(origin) ? origin : configured;
+}
+
+/** A client-supplied return URL, kept only when it points at the platform origin itself. */
+function sameOriginUrl(req: IncomingMessage, raw: unknown, fallback: string): string {
+  if (typeof raw !== "string" || !raw.trim()) return fallback;
+  const origin = platformOrigin(req);
+  try {
+    const u = new URL(raw, origin);
+    return u.origin === origin ? u.toString() : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 async function getOrCreateStripeCustomer(userId: string): Promise<string | null> {
@@ -627,7 +646,18 @@ async function syncPatientReminders(userId: string): Promise<void> {
   }
 }
 
-/** Protected routes: verify JWT from Authorization header. */
+/** Like requireAuth, but also returns when the person last authenticated (for sensitive changes). */
+function requireSession(
+  req: IncomingMessage,
+  res: ServerResponse
+): { userId: string; role: "DOCTOR" | "PATIENT"; authTime: number } | null {
+  const result = verifyTokenFromRequest(req);
+  if (result.ok) return { userId: result.payload.userId, role: result.payload.role, authTime: result.payload.authTime };
+  sendJson(res, 401, { ok: false, error: result.error, code: result.code });
+  return null;
+}
+
+/** Protected routes: the session cookie, or a Bearer token for non-browser clients. */
 function requireAuth(
   req: IncomingMessage,
   res: ServerResponse
@@ -679,8 +709,11 @@ function safeUser(user: {
   patient?: unknown;
   createdAt?: Date;
 }) {
-  const { passwordHash: _p, totpSecret: _t, googleId, ...rest } = user as typeof user & {
+  const { passwordHash: _p, totpSecret: _t, totpPendingSecret: _tp, totpLastStep: _ts, tokenVersion: _tv, googleId, ...rest } = user as typeof user & {
     totpSecret?: string;
+    totpPendingSecret?: string | null;
+    totpLastStep?: number | null;
+    tokenVersion?: number;
   };
   return {
     ...rest,
@@ -701,42 +734,152 @@ type PlatformUserRow = {
   googleId?: string | null;
   twoFactorEnabled: boolean;
   totpSecret: string | null;
+  tokenVersion: number;
   doctor?: unknown;
   patient?: unknown;
 };
 
-function issueAuthResponse(res: ServerResponse, status: number, user: PlatformUserRow) {
-  const safe = safeUser(user);
+/**
+ * Start a session for a person who just proved who they are, and answer.
+ * Browsers get the access and refresh tokens only as httpOnly cookies; a
+ * client that sends X-Auth-Mode: bearer also gets them in the body.
+ */
+async function completeSignIn(
+  req: IncomingMessage,
+  res: ServerResponse,
+  status: number,
+  user: PlatformUserRow,
+  authTime: Date = new Date()
+): Promise<void> {
+  const session = await startSession(req, res, user, authTime);
+  sendJson(res, status, {
+    ok: true,
+    step: "complete",
+    expiresIn: session.expiresIn,
+    user: safeUser(user),
+    userId: user.id,
+    ...(wantsBearerTokens(req)
+      ? { token: session.accessToken, tokenType: "Bearer", refreshToken: session.refreshToken }
+      : {}),
+  });
+}
+
+async function issueAuthResponse(req: IncomingMessage, res: ServerResponse, status: number, user: PlatformUserRow): Promise<void> {
   if (user.twoFactorEnabled && user.totpSecret) {
+    // Nothing from the profile or health record before the second factor: only enough to greet the person.
     sendJson(res, status, {
       ok: true,
       step: "2fa_required",
       pendingToken: signPending2faToken(user.id),
-      user: safe,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
     });
     return;
   }
-  const { token, expiresIn } = signPlatformToken(user);
-  sendJson(res, status, {
-    ok: true,
-    step: "complete",
-    token,
-    tokenType: "Bearer",
-    expiresIn,
-    user: safe,
-    userId: user.id,
-    storedInDatabase: true,
-    ...(isJwtSecretConfigured() ? {} : { warning: "Set JWT_SECRET on the server in production" }),
-  });
+  await completeSignIn(req, res, status, user);
 }
 
-/** After signup: same as login — issue JWT so the client enters the app immediately. */
+/** After signup: same as login, so the person enters the app immediately. */
 async function issueRegisterResponse(
+  req: IncomingMessage,
   res: ServerResponse,
   status: number,
   user: PlatformUserRow
 ): Promise<void> {
-  issueAuthResponse(res, status, user);
+  await issueAuthResponse(req, res, status, user);
+}
+
+// Second factor: 5 wrong codes per account per 15 minutes, then 429 (roadmap test 14).
+const totpLimiter = createRateLimiter({ name: "totp", limit: 5, windowMs: 15 * 60 * 1000 });
+
+/** The plain TOTP seed of a stored (sealed or legacy) value, or null when it cannot be opened. */
+function openTotp(stored: string | null): string | null {
+  if (!stored) return null;
+  try {
+    return openSecret(stored);
+  } catch (e) {
+    // A key problem, not a wrong code: say so in the log instead of failing silently.
+    console.error("[2fa] cannot decrypt a stored TOTP seed (TOTP_ENCRYPTION_KEY or JWT_SECRET changed?)", (e as Error).message);
+    return null;
+  }
+}
+
+/**
+ * Check a code for this user against a stored secret, with lockout and replay
+ * protection. Returns the matched step, or an error already sent to the client.
+ */
+async function checkTotp(
+  res: ServerResponse,
+  userId: string,
+  storedSecret: string | null,
+  lastStep: number | null,
+  code: unknown,
+  opts: { claim?: boolean } = { claim: true }
+): Promise<number | null> {
+  if (totpLimiter.isBlocked(userId)) {
+    sendJson(res, 429, TOO_MANY_ATTEMPTS);
+    return null;
+  }
+  const secret = openTotp(storedSecret);
+  const step = secret ? verifyTotpStep(secret, String(code ?? "")) : null;
+  // A code from a step already used is a replay, even when it is correct.
+  let ok = step !== null && (lastStep === null || step > lastStep);
+  if (ok && opts.claim !== false) {
+    // Claim the step in the database in one conditional write, so two
+    // simultaneous requests with the same code cannot both pass.
+    const won = await prisma.platformUser.updateMany({
+      where: { id: userId, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step! } }] },
+      data: { totpLastStep: step! },
+    });
+    ok = won.count === 1;
+  }
+  if (!ok) {
+    totpLimiter.check(userId);
+    sendJson(res, 401, { ok: false, code: "invalid_code", error: "Invalid verification code" });
+    return null;
+  }
+  totpLimiter.reset(userId);
+  return step;
+}
+
+/** Recent enough to change sign-in settings without the current password (Google-only accounts). */
+const FRESH_AUTH_SECONDS = 10 * 60;
+
+/**
+ * The second proof a sensitive change needs: the current password for an
+ * account that has one, otherwise a sign-in within the last 10 minutes.
+ * Sends the refusal itself and returns false when the proof is missing.
+ */
+async function confirmIdentity(
+  req: IncomingMessage,
+  res: ServerResponse,
+  user: { id: string; passwordHash: string; passwordSet: boolean; googleId?: string | null },
+  authTime: number,
+  password: unknown
+): Promise<boolean> {
+  const supplied = typeof password === "string" && password !== "";
+  // A Google-linked account may prove itself with a recent sign-in instead:
+  // accounts linked before passwordSet existed carry a random password nobody knows.
+  if (user.passwordSet && (supplied || !user.googleId)) {
+    if (!supplied) {
+      sendJson(res, 400, { ok: false, code: "password_required", error: "Current password required" });
+      return false;
+    }
+    if (tooManyFailures(req, `confirm:${user.id}`)) {
+      sendJson(res, 429, TOO_MANY_ATTEMPTS);
+      return false;
+    }
+    if (!(await bcrypt.compare(password as string, user.passwordHash))) {
+      recordFailure(req, `confirm:${user.id}`);
+      sendJson(res, 403, { ok: false, code: "wrong_password", error: "Current password is incorrect" });
+      return false;
+    }
+    return true;
+  }
+  if (Date.now() / 1000 - authTime > FRESH_AUTH_SECONDS) {
+    sendJson(res, 403, { ok: false, code: "reauth_required", error: "Please sign in again before changing this." });
+    return false;
+  }
+  return true;
 }
 
 function formatPost(
@@ -918,7 +1061,7 @@ export async function handleDoctorPlatformRequest(
         include: { doctor: true, patient: true },
       });
 
-      await issueRegisterResponse(res, 201, user);
+      await issueRegisterResponse(req, res, 201, user);
       return true;
     }
 
@@ -966,7 +1109,7 @@ export async function handleDoctorPlatformRequest(
       }
 
       clearFailures(req, body.email);
-      issueAuthResponse(res, 200, user);
+      await issueAuthResponse(req, res, 200, user);
       return true;
     }
 
@@ -982,10 +1125,19 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "idToken required" });
         return true;
       }
+      if (isRateLimited(req)) {
+        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+        return true;
+      }
 
-      const profile = await verifyGoogleIdToken(body.idToken);
+      const profile = await verifyGoogleIdToken(body.idToken).catch(() => null);
       if (!profile) {
         sendJson(res, 401, { ok: false, error: "Invalid Google token" });
+        return true;
+      }
+      // An unverified Google email proves nothing about who owns the address.
+      if (!profile.emailVerified) {
+        sendJson(res, 403, { ok: false, code: "EMAIL_NOT_VERIFIED", error: "Your Google email address is not verified." });
         return true;
       }
 
@@ -1033,9 +1185,28 @@ export async function handleDoctorPlatformRequest(
           },
           include: { doctor: true, patient: true },
         });
-        await issueRegisterResponse(res, 201, user);
+        await issueRegisterResponse(req, res, 201, user);
+        return true;
+      } else if (user.googleId && user.googleId !== profile.googleId) {
+        // Email is not a stable Google identifier (recycled Workspace addresses); the subject is.
+        sendJson(res, 409, {
+          ok: false,
+          code: "GOOGLE_ACCOUNT_MISMATCH",
+          error: "This account is linked to a different Google account.",
+        });
         return true;
       } else if (!user.googleId) {
+        // Linking Google to an account that already has a password needs that
+        // password first: whoever controls a Google account with this email
+        // must not walk into an existing account on the strength of it alone.
+        if (user.passwordSet) {
+          sendJson(res, 409, {
+            ok: false,
+            code: "LINK_REQUIRES_PASSWORD",
+            error: "An account with this email already exists. Sign in with your password.",
+          });
+          return true;
+        }
         user = await prisma.platformUser.update({
           where: { id: user.id },
           data: { googleId: profile.googleId },
@@ -1043,7 +1214,7 @@ export async function handleDoctorPlatformRequest(
         });
       }
 
-      issueAuthResponse(res, 200, user);
+      await issueAuthResponse(req, res, 200, user);
       return true;
     }
 
@@ -1059,50 +1230,58 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       const pending = verifyPending2faToken(body.pendingToken);
-      if (!pending) {
-        sendJson(res, 401, { ok: false, error: "2FA session expired — log in again" });
+      if (!pending || !holdPending2faToken(pending.jti)) {
+        sendJson(res, 401, { ok: false, code: "pending_expired", error: "2FA session expired — log in again" });
         return true;
       }
-      // Six digits are guessable inside a 10-minute pending token without a cap.
-      if (tooManyFailures(req, `totp:${pending.userId}`)) {
-        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+      try {
+        const user = await prisma.platformUser.findUnique({
+          where: { id: pending.userId },
+          include: { doctor: true, patient: true },
+        });
+        if (!user?.twoFactorEnabled || !user.totpSecret) {
+          sendJson(res, 401, { ok: false, code: "pending_expired", error: "2FA session expired — log in again" });
+          return true;
+        }
+        const step = await checkTotp(res, user.id, user.totpSecret, user.totpLastStep, body.code);
+        if (step === null) return true;
+        consumePending2faToken(pending);
+        // Re-seal a seed stored before encryption existed, or with a key that has since been replaced.
+        if (!sealedWithCurrentKey(user.totpSecret)) {
+          const plain = openTotp(user.totpSecret);
+          if (plain) await prisma.platformUser.update({ where: { id: user.id }, data: { totpSecret: sealSecret(plain) } });
+        }
+        await completeSignIn(req, res, 200, user);
         return true;
+      } finally {
+        releasePending2faToken(pending.jti);
       }
-      const user = await prisma.platformUser.findUnique({
-        where: { id: pending.userId },
-        include: { doctor: true, patient: true },
-      });
-      if (!user?.totpSecret || !verifyTotpCode(user.totpSecret, body.code)) {
-        recordFailure(req, `totp:${pending.userId}`);
-        sendJson(res, 401, { ok: false, error: "Invalid verification code" });
-        return true;
-      }
-      clearFailures(req, `totp:${pending.userId}`);
-      const { token, expiresIn } = signPlatformToken(user);
-      sendJson(res, 200, {
-        ok: true,
-        step: "complete",
-        token,
-        tokenType: "Bearer",
-        expiresIn,
-        user: safeUser(user),
-        userId: user.id,
-        storedInDatabase: true,
-      });
-      return true;
     }
 
     // ── POST /auth/2fa/setup — start 2FA enrollment (authenticated) ───
     if (req.method === "POST" && path === "/auth/2fa/setup") {
-      const auth = requireAuth(req, res);
-      if (!auth) return true;
+      const session = requireSession(req, res);
+      if (!session) return true;
+      const body = (await readBody<{ password?: string; code?: string }>(req)) ?? {};
+      const current = await prisma.platformUser.findUnique({ where: { id: session.userId } });
+      if (!current) {
+        sendJson(res, 401, { ok: false, error: "User not found" });
+        return true;
+      }
+      // Re-enrolling when 2FA is already on needs the password and a current
+      // code; until the new code is confirmed the old one keeps working.
+      if (current.twoFactorEnabled) {
+        if (!(await confirmIdentity(req, res, current, session.authTime, body.password))) return true;
+        const step = await checkTotp(res, current.id, current.totpSecret, current.totpLastStep, body.code);
+        if (step === null) return true;
+      }
       const secret = generateTotpSecret();
       await prisma.platformUser.update({
-        where: { id: auth.userId },
-        data: { totpSecret: secret, twoFactorEnabled: false },
+        where: { id: session.userId },
+        data: { totpPendingSecret: sealSecret(secret) },
       });
-      const user = await prisma.platformUser.findUnique({ where: { id: auth.userId } });
-      const otpauthUrl = totpOtpauthUrl(user!.email, secret);
+      const user = current;
+      const otpauthUrl = totpOtpauthUrl(user.email, secret);
       const qrDataUrl = await totpQrDataUrl(otpauthUrl);
       // Never return the raw TOTP secret in JSON — the QR is the only carrier.
       res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -1117,44 +1296,73 @@ export async function handleDoctorPlatformRequest(
 
     // ── POST /auth/2fa/enable — confirm 2FA with valid code ───────────
     if (req.method === "POST" && path === "/auth/2fa/enable") {
-      const auth = requireAuth(req, res);
-      if (!auth) return true;
-      const body = await readBody<{ code: string; password: string }>(req);
-      if (!body?.code || !body.password) {
-        sendJson(res, 400, { ok: false, error: "code and current password required" });
+      const session = requireSession(req, res);
+      if (!session) return true;
+      const body = (await readBody<{ code?: string; password?: string }>(req)) ?? {};
+      if (!body.code) {
+        sendJson(res, 400, { ok: false, error: "code required" });
         return true;
       }
-      const user = await prisma.platformUser.findUnique({ where: { id: auth.userId } });
+      const user = await prisma.platformUser.findUnique({ where: { id: session.userId }, include: { doctor: true, patient: true } });
       if (!user) {
         sendJson(res, 401, { ok: false, error: "User not found" });
         return true;
       }
-      // Require password confirmation to prevent session-hijack → lockout
-      if (tooManyFailures(req, `confirm:${auth.userId}`)) {
-        sendJson(res, 429, TOO_MANY_ATTEMPTS);
+      if (!user.totpPendingSecret) {
+        sendJson(res, 400, { ok: false, code: "no_pending_enrolment", error: "Start with /auth/2fa/setup and scan the new QR code first." });
         return true;
       }
-      if (user.passwordHash && !(await bcrypt.compare(body.password, user.passwordHash))) {
-        recordFailure(req, `confirm:${auth.userId}`);
-        sendJson(res, 403, { ok: false, error: "Incorrect password" });
-        return true;
-      }
-      if (!user.totpSecret || !verifyTotpCode(user.totpSecret, body.code)) {
-        sendJson(res, 400, { ok: false, error: "Invalid code — try again" });
-        return true;
-      }
+      // Prevents a stolen session from switching on 2FA and locking the owner out.
+      if (!(await confirmIdentity(req, res, user, session.authTime, body.password))) return true;
+      const step = await checkTotp(res, user.id, user.totpPendingSecret, null, body.code, { claim: false });
+      if (step === null) return true;
       await prisma.platformUser.update({
-        where: { id: auth.userId },
-        data: { twoFactorEnabled: true },
+        where: { id: user.id },
+        data: { twoFactorEnabled: true, totpSecret: user.totpPendingSecret, totpPendingSecret: null, totpLastStep: step },
       });
-      sendJson(res, 200, { ok: true, twoFactorEnabled: true });
+      // Every other session was opened without the second factor: end them, keep this device signed in.
+      const tokenVersion = await revokeAllSessions(user.id);
+      await completeSignIn(
+        req,
+        res,
+        200,
+        { ...user, twoFactorEnabled: true, totpSecret: user.totpPendingSecret, tokenVersion },
+        new Date()
+      );
+      return true;
+    }
+
+    // ── POST /auth/2fa/disable — needs the password (or a fresh sign-in) and a current code ─
+    if (req.method === "POST" && path === "/auth/2fa/disable") {
+      const session = requireSession(req, res);
+      if (!session) return true;
+      const body = (await readBody<{ code?: string; password?: string }>(req)) ?? {};
+      const user = await prisma.platformUser.findUnique({ where: { id: session.userId }, include: { doctor: true, patient: true } });
+      if (!user) {
+        sendJson(res, 401, { ok: false, error: "User not found" });
+        return true;
+      }
+      if (!user.twoFactorEnabled) {
+        sendJson(res, 400, { ok: false, error: "Two-factor authentication is not on." });
+        return true;
+      }
+      if (!(await confirmIdentity(req, res, user, session.authTime, body.password))) return true;
+      const step = await checkTotp(res, user.id, user.totpSecret, user.totpLastStep, body.code);
+      if (step === null) return true;
+      await prisma.platformUser.update({
+        where: { id: user.id },
+        data: { twoFactorEnabled: false, totpSecret: null, totpPendingSecret: null, totpLastStep: null },
+      });
+      const tokenVersion = await revokeAllSessions(user.id);
+      await completeSignIn(req, res, 200, { ...user, twoFactorEnabled: false, totpSecret: null, tokenVersion }, new Date());
       return true;
     }
 
     // ── POST /auth/password — set (Google) or change local password ───
     if (req.method === "POST" && path === "/auth/password") {
-      const auth = requireAuth(req, res);
-      if (!auth) return true;
+      const session = requireSession(req, res);
+      if (!session) return true;
+      const auth = session;
       try {
         const body = await readBody<{ newPassword?: string; currentPassword?: string }>(req);
         const nextPw = body?.newPassword?.trim() ?? "";
@@ -1168,39 +1376,27 @@ export async function handleDoctorPlatformRequest(
           return true;
         }
 
-        const hasGoogle = Boolean(user.googleId);
         const hasLocalPassword = user.passwordSet === true;
-        // Email/password accounts must confirm the current password.
-        // Google-linked sessions may set or replace a password without it
-        // (migration defaulted passwordSet=true for random Google hashes).
-        if (hasLocalPassword && !hasGoogle) {
-          if (!body?.currentPassword) {
-            sendJson(res, 400, { ok: false, error: "Current password required" });
-            return true;
-          }
-          if (tooManyFailures(req, `confirm:${user.id}`)) {
-            sendJson(res, 429, TOO_MANY_ATTEMPTS);
-            return true;
-          }
-          if (!(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
-            recordFailure(req, `confirm:${user.id}`);
-            sendJson(res, 403, { ok: false, error: "Current password is incorrect" });
-            return true;
-          }
-        }
+        // An account with a password must give it; a Google-only account must
+        // have signed in within the last 10 minutes (roadmap test 12).
+        if (!(await confirmIdentity(req, res, user, session.authTime, body?.currentPassword))) return true;
 
         const passwordHash = await bcrypt.hash(nextPw, SALT_ROUNDS);
         await prisma.platformUser.update({
           where: { id: user.id },
           data: { passwordHash, passwordSet: true },
         });
+        // A new password signs every other device out; this one gets a fresh session.
+        const tokenVersion = await revokeAllSessions(user.id);
+        const full = await prisma.platformUser.findUniqueOrThrow({ where: { id: user.id }, include: { doctor: true, patient: true } });
+        const renewed = await startSession(req, res, { ...full, tokenVersion }, new Date());
         sendJson(res, 200, {
           ok: true,
           passwordSet: true,
-          message:
-            hasLocalPassword && !hasGoogle
-              ? "Password updated"
-              : "Password set — you can sign in with email now",
+          message: hasLocalPassword ? "Password updated" : "Password set — you can sign in with email now",
+          ...(wantsBearerTokens(req)
+            ? { token: renewed.accessToken, tokenType: "Bearer", refreshToken: renewed.refreshToken, expiresIn: renewed.expiresIn }
+            : {}),
         });
         return true;
       } catch (e) {
@@ -1228,32 +1424,69 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 401, { ok: false, error: "User no longer exists" });
         return true;
       }
+      // The database is the authority on revocation, whatever this process remembers.
+      if (verified.payload.tv < user.tokenVersion) {
+        sendJson(res, 401, { ok: false, code: "revoked", error: "This session was signed out" });
+        return true;
+      }
       sendJson(res, 200, {
         ok: true,
         valid: true,
         user: safeUser(user),
-        claims: verified.payload,
+        session: { authTime: verified.payload.authTime, via: verified.via },
       });
       return true;
     }
 
-    // ── POST /auth/verify — verify token (body or header) ─────────────
-    if (req.method === "POST" && path === "/auth/verify") {
-      const body = await readBody<{ token?: string }>(req);
-      const headerResult = verifyTokenFromRequest(req);
-      const token =
-        body?.token?.trim() ||
-        (headerResult.ok ? req.headers.authorization?.slice(7) : undefined);
-      if (!token) {
-        sendJson(res, 400, { ok: false, error: "token required in body or Authorization header" });
+    // ── POST /auth/refresh — rotate the refresh token, new access token ─
+    if (req.method === "POST" && path === "/auth/refresh") {
+      const body = (await readBody<{ refreshToken?: string }>(req)) ?? {};
+      const out = await refreshSession(req, res, presentedRefreshToken(req, wantsBearerTokens(req) ? body.refreshToken : undefined));
+      if (!out.ok) {
+        // A parallel refresh already rotated this token and the browser holds the new pair.
+        if (out.reason === "rotated") {
+          sendJson(res, 409, { ok: false, code: "rotated", error: "Session was just refreshed by another request" });
+          return true;
+        }
+        await endSession(req, res);
+        sendJson(res, 401, { ok: false, code: out.reason, error: "Session expired — please sign in again" });
         return true;
       }
-      const verified = verifyPlatformToken(token);
+      sendJson(res, 200, {
+        ok: true,
+        expiresIn: out.session.expiresIn,
+        ...(wantsBearerTokens(req) ? { token: out.session.accessToken, refreshToken: out.session.refreshToken } : {}),
+      });
+      return true;
+    }
+
+    // ── POST /auth/logout — end this device's session ──────────────────
+    if (req.method === "POST" && path === "/auth/logout") {
+      const body = (await readBody<{ refreshToken?: string }>(req)) ?? {};
+      await endSession(req, res, wantsBearerTokens(req) ? body.refreshToken : undefined);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    // ── POST /auth/logout-all — end every session of this account ─────
+    if (req.method === "POST" && path === "/auth/logout-all") {
+      const session = requireSession(req, res);
+      if (!session) return true;
+      await revokeAllSessions(session.userId);
+      await endSession(req, res);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    // ── GET /auth/socket-ticket — 60-second ticket for the Socket.IO handshake ─
+    if (req.method === "GET" && path === "/auth/socket-ticket") {
+      const verified = verifyTokenFromRequest(req);
       if (!verified.ok) {
-        sendJson(res, 401, { ok: false, valid: false, error: verified.error, code: verified.code });
+        sendJson(res, 401, { ok: false, error: verified.error, code: verified.code });
         return true;
       }
-      sendJson(res, 200, { ok: true, valid: true, claims: verified.payload });
+      res.setHeader("Cache-Control", "no-store");
+      sendJson(res, 200, { ok: true, ticket: signSocketTicket(verified.payload) });
       return true;
     }
 
@@ -2110,10 +2343,12 @@ export async function handleDoctorPlatformRequest(
         select: { email: true },
       });
       const origin = platformOrigin(req);
-      const successUrl =
-        body.successUrl ||
-        `${origin}/platform?panel=billing&billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoice.id}`;
-      const cancelUrl = body.cancelUrl || `${origin}/platform?panel=billing&billing=cancel`;
+      const successUrl = sameOriginUrl(
+        req,
+        body.successUrl,
+        `${origin}/platform?panel=billing&billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoice.id}`
+      );
+      const cancelUrl = sameOriginUrl(req, body.cancelUrl, `${origin}/platform?panel=billing&billing=cancel`);
 
       if (!stripeConfigured()) {
         const paid = await prisma.platformInvoice.update({
@@ -2231,7 +2466,7 @@ export async function handleDoctorPlatformRequest(
       }
       const body = await readBody<{ returnUrl?: string }>(req);
       const origin = platformOrigin(req);
-      const returnUrl = body?.returnUrl || `${origin}/platform?panel=billing`;
+      const returnUrl = sameOriginUrl(req, body?.returnUrl, `${origin}/platform?panel=billing`);
       try {
         const customerId = await getOrCreateStripeCustomer(auth.userId);
         if (!customerId) {
@@ -3380,9 +3615,19 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 403, { ok: false, error: "Doctors only" });
         return true;
       }
-      const requestedState = url.searchParams.get("state") || undefined;
-      const start = createDigilockerStartUrl(requestedState);
-      digilockerStateToUser.set(start.state, auth.userId);
+      if (!digilockerConfigured()) {
+        sendJson(res, 503, { ok: false, code: "digilocker_unavailable", error: "DigiLocker is not configured on this server." });
+        return true;
+      }
+      // The state is always generated here: a client-chosen state could be
+      // planted in someone else's DigiLocker callback. One pending state per
+      // doctor, ten minutes each, so nobody can flush anyone else's.
+      const start = createDigilockerStartUrl(undefined);
+      const now = Date.now();
+      for (const [state, entry] of digilockerStateToUser) {
+        if (entry.userId === auth.userId || entry.expiresAt <= now) digilockerStateToUser.delete(state);
+      }
+      digilockerStateToUser.set(start.state, { userId: auth.userId, expiresAt: now + 10 * 60_000 });
       sendJson(res, 200, { ok: true, authUrl: start.url, state: start.state });
       return true;
     }
@@ -3395,12 +3640,13 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 400, { ok: false, error: "code and state required" });
         return true;
       }
-      const userId = digilockerStateToUser.get(state);
-      if (!userId) {
+      const entry = digilockerStateToUser.get(state);
+      digilockerStateToUser.delete(state);
+      if (!entry || entry.expiresAt <= Date.now()) {
         sendJson(res, 400, { ok: false, error: "Invalid or expired DigiLocker state" });
         return true;
       }
-      digilockerStateToUser.delete(state);
+      const userId = entry.userId;
       const doctor = await prisma.platformDoctor.findUnique({ where: { userId } });
       if (!doctor) {
         sendJson(res, 404, { ok: false, error: "Doctor profile not found" });

@@ -6,7 +6,7 @@ import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { createMcpServer } from "./server.js";
 import { handleApiRequest } from "../api/httpApi.js";
 import { attachConsultSocket } from "../realtime/consultSocket.js";
-import { applyCors, applySecurityHeaders, clientIp, PayloadTooLargeError, readBodyLimited, UPLOAD_BODY_LIMIT } from "../lib/httpSecurity.js";
+import { applyCors, applySecurityHeaders, clientIp, isCrossSiteWrite, PayloadTooLargeError, readBodyLimited, UPLOAD_BODY_LIMIT } from "../lib/httpSecurity.js";
 import { createRateLimiter, envInt } from "../lib/rateLimit.js";
 
 export type HttpTransportOptions = {
@@ -149,6 +149,12 @@ export async function startHttpTransport(_unusedServer: Server, opts?: HttpTrans
 
       if (!includeRestApi && req.method === "GET" && url.pathname === "/health") {
         sendJson(res, 200, { ok: true, role: "mcp-only", time: new Date().toISOString() });
+        return;
+      }
+
+      // A state-changing request from another site (forged form or fetch) is refused before any route runs.
+      if (url.pathname.startsWith("/api/") && isCrossSiteWrite(req)) {
+        sendJson(res, 403, { ok: false, code: "csrf", error: "Cross-site request refused." });
         return;
       }
 

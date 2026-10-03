@@ -10,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import "../../styles/soft-wellness-shell.css";
-import { clearPlatformAuth, setOrChangePassword } from "../../lib/platform-client";
+import { SIGN_OUT_FAILED, clearPlatformAuth, setOrChangePassword, signOut } from "../../lib/platform-client";
 import { InlineLoader } from "../ui/Loader";
 import {
   platformApi,
@@ -807,10 +807,14 @@ function PlatformAppInner() {
       startedAt: Date.now(),
       floorMs: MIN_LOADER_MS
     });
-    clearPlatformAuth();
     void (async () => {
-      await sleep(MIN_LOADER_MS);
-      window.location.href = "/login";
+      // The server revokes the session and clears the httpOnly cookies.
+      const [ok] = await Promise.all([signOut(), sleep(MIN_LOADER_MS)]);
+      if (ok) {
+        window.location.href = "/login";
+        return;
+      }
+      window.alert(SIGN_OUT_FAILED);
     })();
   }, []);
 
@@ -3601,6 +3605,10 @@ function SettingsPanel({
     void reloadSettings();
   }, [active, reloadSettings]);
 
+  // Google-linked accounts confirm a change with a recent sign-in instead (older
+  // ones carry a random password nobody knows), so only password-only accounts are asked.
+  const asksCurrentPassword = passwordSet === true && !hasGoogle;
+
   const savePassword = async () => {
     if (passwordSet === null && !hasGoogle) return;
     if (newPassword.length < 8) {
@@ -3611,8 +3619,8 @@ function SettingsPanel({
       onToast("New password and confirmation do not match");
       return;
     }
-    // Email/password accounts need the current password; Google-linked accounts do not.
-    const needsCurrent = passwordSet === true && !hasGoogle;
+    // Without the current password the server accepts a sign-in from the last 10 minutes.
+    const needsCurrent = asksCurrentPassword;
     if (needsCurrent && !currentPassword.trim()) {
       onToast("Enter your current password");
       return;
@@ -3727,7 +3735,7 @@ function SettingsPanel({
               <IconShieldLeaf size={20} />
             </span>
             <div>
-              {passwordSet === true && !hasGoogle ? (
+              {asksCurrentPassword ? (
                 <>
                   <h3>Change password</h3>
                   <p>Enter your current password, then choose a new one.</p>
@@ -3737,14 +3745,14 @@ function SettingsPanel({
                   <h3>Set a password</h3>
                   <p>
                     {hasGoogle
-                      ? "You signed up with Google. Set a password here so you can also sign in with email — no current password needed."
+                      ? "You signed up with Google. Set a password here so you can also sign in with email. For your safety this works within 10 minutes of signing in."
                       : "Create a strong password to keep your account secure."}
                   </p>
                 </>
               )}
             </div>
           </div>
-          {passwordSet === true && !hasGoogle
+          {asksCurrentPassword
             ? pwField(
                 "sw-current-password",
                 "Current password",
@@ -3778,7 +3786,7 @@ function SettingsPanel({
             <IconLeaf size={14} />
             {pwBusy
               ? "Saving…"
-              : passwordSet === true && !hasGoogle
+              : asksCurrentPassword
                 ? "Update Password"
                 : "Set password"}
           </button>

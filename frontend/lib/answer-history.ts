@@ -1,5 +1,6 @@
 import { apiUrl } from "./api-base";
-import { getPlatformToken, sessionHeaders } from "./platform-client";
+import { isSignedInHint } from "./platform-client";
+import { sessionFetch } from "./session-fetch";
 
 export type AnswerHistoryRow = {
   id: string;
@@ -13,8 +14,8 @@ export type AnswerHistoryRow = {
  * there is nothing to show, which is an empty list rather than an error.
  */
 export async function fetchAnswerHistory(limit = 25): Promise<AnswerHistoryRow[]> {
-  if (!getPlatformToken()) return [];
-  const res = await fetch(`/api/answers?limit=${limit}`, { cache: "no-store", headers: sessionHeaders() });
+  if (!isSignedInHint()) return [];
+  const res = await sessionFetch(`/api/answers?limit=${limit}`, { cache: "no-store" });
   if (res.status === 401) return [];
   if (!res.ok) throw new Error(`Failed to load history (${res.status})`);
   const data = (await res.json()) as { answers?: AnswerHistoryRow[] };
@@ -22,9 +23,8 @@ export async function fetchAnswerHistory(limit = 25): Promise<AnswerHistoryRow[]
 }
 
 export async function deleteAnswerHistoryItem(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/api/answers/${encodeURIComponent(id)}`), {
-    method: "DELETE",
-    headers: sessionHeaders()
+  const res = await sessionFetch(apiUrl(`/api/answers/${encodeURIComponent(id)}`), {
+    method: "DELETE"
   });
   if (!res.ok) {
     const text = await res.text();

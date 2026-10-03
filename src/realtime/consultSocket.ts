@@ -1,8 +1,10 @@
 /**
  * Real-time consultation chat + notifications over Socket.io.
  *
- * Auth: the client sends its platform JWT in `handshake.auth.token`; we verify
- * it with the same `verifyPlatformToken` used by the REST API.
+ * Auth: the browser fetches a 60-second ticket from GET /api/platform/auth/socket-ticket
+ * (its session cookie is httpOnly, so script cannot read it) and sends the ticket
+ * as `handshake.auth.token`. Non-browser clients may send an access token
+ * there instead, and a same-origin handshake may carry the session cookie.
  *
  * Rooms:
  *   user:<userId>        — personal room for notifications + presence
@@ -18,7 +20,7 @@
  */
 import type { Server as HttpServer } from "node:http";
 import { Server as SocketIOServer, type Socket } from "socket.io";
-import { verifyPlatformToken } from "../api/platformAuth.js";
+import { ACCESS_COOKIE, readCookies, verifyPlatformToken, verifySocketTicket } from "../api/platformAuth.js";
 import { prisma } from "../lib/prisma.js";
 import { isMarketplaceEnabled } from "../lib/featureFlags.js";
 import { allowedOrigins, corsOriginFor } from "../lib/httpSecurity.js";
@@ -75,7 +77,14 @@ export function attachConsultSocket(httpServer: HttpServer): SocketIOServer {
 
   io.use((socket, next) => {
     const token = String(socket.handshake.auth?.token ?? "");
-    const result = verifyPlatformToken(token);
+    const ticket = token ? verifySocketTicket(token) : null;
+    if (ticket) {
+      (socket as AuthedSocket).data = ticket;
+      return next();
+    }
+    // An access token in auth.token (non-browser clients), else the session cookie.
+    const cookie = readCookies(socket.request)[ACCESS_COOKIE];
+    const result = verifyPlatformToken(token || cookie || "");
     if (!result.ok) return next(new Error("unauthorized"));
     (socket as AuthedSocket).data = {
       userId: result.payload.userId,

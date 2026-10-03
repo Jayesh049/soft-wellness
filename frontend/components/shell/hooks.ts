@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { fetchMe, getPlatformToken } from "../../lib/platform-client";
+import { fetchMe, isSignedInHint } from "../../lib/platform-client";
 import { fetchAnswerHistory, extractQaFromRow } from "../../lib/answer-history";
 import { loadHistory } from "../../lib/history";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
@@ -14,13 +14,12 @@ export function useSessionUser(): { user: SessionUser; loading: boolean } {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let cancelled = false;
-    const token = getPlatformToken();
-    if (!token) {
+    if (!isSignedInHint()) {
       setLoading(false);
       return;
     }
-    // /auth/me never redirects; a stale token simply leaves us as a guest.
-    fetchMe(token)
+    // /auth/me never redirects; an expired session simply leaves us as a guest.
+    fetchMe()
       .then((d) => {
         if (!cancelled && d?.user) setUser({ name: d.user.name, email: d.user.email, role: d.user.role });
       })

@@ -34,7 +34,7 @@ const PROD = "postgresql://user:pw@ep-prod-123.us-east-2.aws.neon.tech/neondb?ss
 const PROD_POOLER = "postgresql://user:pw@ep-prod-123-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const OTHER = "postgresql://user:pw@ep-staging-456.us-east-2.aws.neon.tech/neondb";
 
-type Resolved = { url: string; flag: string; port: string; transport: string };
+type Resolved = { url: string; flag: string; port: string; transport: string; jwt: string; imaging: string };
 type Result = Resolved & { status: number | null; stderr: string };
 
 const PRINT_RESULT = `
@@ -44,6 +44,8 @@ process.stdout.write("RESULT=" + JSON.stringify({
   flag: process.env.FEATURE_MARKETPLACE ?? "",
   port: process.env.PORT ?? "",
   transport: process.env.MCP_TRANSPORT ?? "",
+  jwt: process.env.JWT_SECRET ?? "",
+  imaging: process.env.IMAGING_ML_URL ?? "",
 }));`;
 
 /** Run the resolver with exactly these variables, optionally with a .env file in the folder. */
@@ -136,6 +138,23 @@ const PROD_ENV_FILE = { USE_PRODUCTION_DB: "1", DATABASE_URL_DEV: DEV, DATABASE_
   const r = resolve({ FEATURE_MARKETPLACE: "1", PORT: "3999", MCP_TRANSPORT: "stdio" }, { FEATURE_MARKETPLACE: "0", PORT: "3333", MCP_TRANSPORT: "http", DATABASE_URL_DEV: DEV });
   check(r.flag === "1", "FEATURE_MARKETPLACE from the shell beats the .env value");
   check(r.port === "3999" && r.transport === "stdio", "PORT and MCP_TRANSPORT from the shell beat the .env values");
+}
+{
+  const r = resolve(
+    { JWT_SECRET: "shell-secret-0123456789abcdef0123456789", IMAGING_ML_URL: "http://127.0.0.1:8091" },
+    { JWT_SECRET: "stale-file-secret-0123456789abcdef012345", IMAGING_ML_URL: "http://old-host:9000", DATABASE_URL_DEV: DEV }
+  );
+  check(r.jwt === "shell-secret-0123456789abcdef0123456789", "a JWT_SECRET from the shell is never replaced by the .env value (OPS-14)");
+  check(r.imaging === "http://127.0.0.1:8091", "neither is IMAGING_ML_URL");
+}
+{
+  // What a hot-reloaded child sees: its launcher already copied .env into the
+  // environment and recorded that nothing came from the shell.
+  const r = resolve(
+    { __SW_SHELL_ENV: "{}", JWT_SECRET: "parent-copied-stale-secret-0123456789abcd" },
+    { JWT_SECRET: "edited-file-secret-0123456789abcdef0123456", DATABASE_URL_DEV: DEV }
+  );
+  check(r.jwt === "edited-file-secret-0123456789abcdef0123456", "a value the launcher copied from .env is not mistaken for a shell value on reload");
 }
 {
   const r = resolve({}, { FEATURE_MARKETPLACE: "1", PORT: "3333", DATABASE_URL_DEV: DEV });

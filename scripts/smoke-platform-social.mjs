@@ -24,6 +24,8 @@ async function post(path, body, token) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      // A script is not a browser: ask for the tokens in the body instead of httpOnly cookies.
+      "X-Auth-Mode": "bearer",
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: JSON.stringify(body)

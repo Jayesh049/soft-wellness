@@ -22,9 +22,40 @@ const shellUseProductionDb = process.env.USE_PRODUCTION_DB?.trim();
 const shellForceDatabaseUrl = process.env.FORCE_DATABASE_URL;
 const shellDatabaseUrl = process.env.DATABASE_URL;
 
-/** Operational switches where a value given on the command line beats the .env files. */
-const SHELL_WINS = ["FEATURE_MARKETPLACE", "PORT", "MCP_HTTP_PORT", "MCP_TRANSPORT"];
-const shellValues = SHELL_WINS.map((key) => [key, process.env[key]]);
+/**
+ * Switches and secrets where a value given on the command line (or by the
+ * host) beats the .env files: a key set deliberately in the shell must never
+ * be replaced silently by a stale one from a file.
+ */
+const SHELL_WINS = [
+  "FEATURE_MARKETPLACE",
+  "PORT",
+  "MCP_HTTP_PORT",
+  "MCP_TRANSPORT",
+  "JWT_SECRET",
+  "PLATFORM_JWT_SECRET",
+  "TOTP_ENCRYPTION_KEY",
+  "MCP_API_KEYS",
+  "MCP_ADMIN_KEYS",
+  "CORS_ORIGINS",
+  "IMAGING_ML_URL",
+  "SESSION_COOKIE_SAMESITE",
+  "SESSION_COOKIE_SECURE",
+];
+// A launcher (run-env-cmd, tsx watch) loads the files itself and hands its
+// whole environment to the child, so in the child those keys look like shell
+// values. The first load records what really came from the shell, and every
+// child reuses that record: an edited .env still reaches the next hot reload.
+const SHELL_SNAPSHOT_KEY = "__SW_SHELL_ENV";
+const inherited = (() => {
+  try {
+    return process.env[SHELL_SNAPSHOT_KEY] ? JSON.parse(process.env[SHELL_SNAPSHOT_KEY]) : null;
+  } catch {
+    return null;
+  }
+})();
+const shellValues = SHELL_WINS.map((key) => [key, inherited ? inherited[key] : process.env[key]]);
+if (!inherited) process.env[SHELL_SNAPSHOT_KEY] = JSON.stringify(Object.fromEntries(shellValues));
 
 dotenv.config({ path: resolve(process.cwd(), ".env"), override: true });
 dotenv.config({ path: resolve(process.cwd(), ".env.local"), override: true });

@@ -7,6 +7,7 @@ import { AuthTabs } from "./AuthTabs";
 import { RedirectIfAuthed } from "./AuthGate";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { MARKETPLACE_ENABLED } from "../../lib/features";
+import { safeNextPath as safeNext } from "../../lib/safe-redirect";
 import {
   completeAuth,
   loginEmail,
@@ -26,15 +27,10 @@ type Props = {
   googleFinish?: boolean;
 };
 
+/** A same-site path from ?next=, or null (see lib/safe-redirect.ts; "/\\evil.com" and friends are refused). */
 function safeNextPath(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    const decoded = decodeURIComponent(raw);
-    if (decoded.startsWith("/") && !decoded.startsWith("//")) return decoded;
-  } catch {
-    /* ignore */
-  }
-  return null;
+  const safe = safeNext(raw, "");
+  return safe || null;
 }
 
 export function AuthForm({ initialMode = "signin", googleFinish = false }: Props) {

@@ -5,5 +5,8 @@
 # Server-side (SSR + Next rewrites at build time)
 MCP_API_BASE_URL=https://mcp-server-api-7go2.onrender.com
 
-# Browser calls Render directly (fixes chat/history timeout on Vercel Hobby)
+# The live consult socket connects to Render directly with this. Every other browser
+# call goes through the /api proxy above so the httpOnly session cookies travel with it.
+# Long requests (report OCR, chat) are bounded by Vercel's timeout for proxied
+# external rewrites; check the limits page for your plan before relying on them.
 NEXT_PUBLIC_MCP_API_BASE_URL=https://mcp-server-api-7go2.onrender.com

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getPlatformToken } from "../../lib/platform-client";
+import { isSignedInHint } from "../../lib/platform-client";
 import { platformApi, type ProfileData } from "../platform/platform-api";
 import { guestDailyTips, guestUseTip } from "../../lib/care-education-tips";
 
@@ -65,7 +65,7 @@ export function useCareProfile() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!getPlatformToken()) {
+    if (!isSignedInHint()) {
       setAuthed(false);
       setLoading(false);
       setTips(guestDailyTips(4).map(mapApiTip));
@@ -105,7 +105,7 @@ export function useCareProfile() {
 
   /** Returns true when the profile was saved. */
   const save = useCallback(async (): Promise<boolean> => {
-    if (!getPlatformToken()) {
+    if (!isSignedInHint()) {
       setMessage({ kind: "error", text: "Sign in on Platform to save." });
       return false;
     }
@@ -142,7 +142,7 @@ export function useCareProfile() {
   const consumeTip = useCallback(
     async (tip: TipCard) => {
       const visibleIds = tips.map((t) => t.id);
-      if (getPlatformToken()) {
+      if (isSignedInHint()) {
         try {
           const data = await platformApi<{ replacement?: ApiTip | null }>("/care-tips/use", {
             method: "POST",

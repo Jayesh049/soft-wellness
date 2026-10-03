@@ -46,6 +46,8 @@ async function call(method, path, { token, body } = {}) {
   const res = await fetch(`${base}/api/platform${path}`, {
     method,
     headers: {
+      // A script is not a browser: ask for the tokens in the body instead of httpOnly cookies.
+      "X-Auth-Mode": "bearer",
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
@@ -75,11 +77,12 @@ async function main() {
   };
 
   const pReg = await post("/auth/register", patient);
-  assert("register patient returns 201 + registered step", pReg.status === 201 && pReg.data.step === "registered", JSON.stringify(pReg.data));
+  // Sign-up signs the person straight in.
+  assert("register patient returns 201 + complete step", pReg.status === 201 && pReg.data.step === "complete", JSON.stringify(pReg.data));
   const dReg = await post("/auth/register", doctor);
-  assert("register doctor returns 201 + registered step", dReg.status === 201 && dReg.data.step === "registered", JSON.stringify(dReg.data));
+  assert("register doctor returns 201 + complete step", dReg.status === 201 && dReg.data.step === "complete", JSON.stringify(dReg.data));
   const p2Reg = await post("/auth/register", patient2);
-  assert("register second patient returns registered step", p2Reg.data.step === "registered", JSON.stringify(p2Reg.data));
+  assert("register second patient returns complete step", p2Reg.data.step === "complete", JSON.stringify(p2Reg.data));
 
   const pLogin = await post("/auth/login", { email: patient.email, password: patient.password });
   assert("login patient after register -> token", !!pLogin.data.token, JSON.stringify(pLogin.data));
@@ -94,8 +97,9 @@ async function main() {
   const doctorId = dReg.data.userId ?? dLogin.data.user?.id ?? dLogin.data.userId;
   const patientId = pReg.data.userId ?? pLogin.data.user?.id ?? pLogin.data.userId;
 
+  // A taken address answers like a new one (no account enumeration) and signs nobody in.
   const dup = await post("/auth/register", patient);
-  assert("duplicate email registration rejected", dup.status === 400, `status=${dup.status}`);
+  assert("duplicate email registration reveals nothing", dup.status === 201 && dup.data.step === "registered" && !dup.data.token, JSON.stringify(dup.data));
 
   const badLogin = await post("/auth/login", { email: patient.email, password: "wrong" });
   assert("login with wrong password -> 401", badLogin.status === 401, `status=${badLogin.status}`);
@@ -111,11 +115,11 @@ async function main() {
 
   // --- DigiLocker -----------------------------------------------------------
   const dl = await get("/doctors/digilocker/start", { token: dToken });
-  // Either configured (200 + authUrl) or guarded (500 with config message).
+  // Either configured (200 + authUrl) or clearly unavailable (503 digilocker_unavailable).
   assert(
     "digilocker start is wired (configured or clearly guarded)",
     (dl.status === 200 && typeof dl.data.authUrl === "string") ||
-      (dl.status >= 400 && /DigiLocker not configured/i.test(dl.data.error ?? "")),
+      (dl.status === 503 && dl.data.code === "digilocker_unavailable"),
     JSON.stringify(dl.data)
   );
   const dlAsPatient = await get("/doctors/digilocker/start", { token: pToken });
@@ -272,8 +276,9 @@ async function main() {
   assert("flagged validation lists concrete flags", (flaggedRating.data.validation?.flags ?? []).length > 0, JSON.stringify(flaggedRating.data.validation));
 
   // --- Manual review queue --------------------------------------------------
+  // Moderation is for reviewers named in PLATFORM_ADMIN_EMAILS, not for every doctor.
   const queue = await get("/ratings/review-queue", { token: dToken });
-  assert("review queue returns runs array", Array.isArray(queue.data.runs), JSON.stringify(queue.data));
+  assert("review queue refused to a doctor who is not a listed reviewer", queue.status === 403, JSON.stringify(queue.data));
   const queuePatient = await get("/ratings/review-queue", { token: pToken });
   assert("review queue blocked for patient", queuePatient.status === 403, `status=${queuePatient.status}`);
 

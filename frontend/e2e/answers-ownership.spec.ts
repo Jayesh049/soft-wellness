@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, registerPatient, sharedPatientToken } from "./platform-session";
+import { API, freshSharedToken, registerPatient } from "./platform-session";
 
 /**
  * Saved answers belong to the person who asked. Nobody else can list or
@@ -28,7 +28,7 @@ test.describe("saved answers belong to their owner", () => {
   let other: string;
 
   test.beforeAll(async () => {
-    owner = sharedPatientToken() ?? "";
+    owner = (await freshSharedToken()) ?? "";
     // Sign-ups are rate limited, so the second account is created only here.
     other = (owner && (await registerPatient("PW Other Patient"))) || "";
   });

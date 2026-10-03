@@ -8,11 +8,17 @@ datasource db {
 }
 
 enum QuestionKind {
-  /** Pre-seeded Wikipedia-RAG bank (`qb_*`). */
+  /**
+   * Pre-seeded Wikipedia-RAG bank (`qb_*`).
+   */
   BANK
-  /** Free-form user question (hash slug `q_*`). */
+  /**
+   * Free-form user question (hash slug `q_*`).
+   */
   DYNAMIC
-  /** References manual flows q2–q4 (no Wikipedia corpus). */
+  /**
+   * References manual flows q2–q4 (no Wikipedia corpus).
+   */
   MANUAL_REF
 }
 
@@ -82,27 +88,27 @@ model RagTrainingRun {
 
 /// Wikipedia-fetched summary + metadata per disease slug (aligns with `src/diseases/registry.ts`).
 model DiseaseWebInfo {
-  id               String   @id @default(cuid())
-  slug             String   @unique
-  displayName      String
-  wikipediaTitle   String?
-  summary          String   @db.Text
-  sourceUrl        String?
-  sectionsJson     Json?
-  fetchedAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  displayName    String
+  wikipediaTitle String?
+  summary        String   @db.Text
+  sourceUrl      String?
+  sectionsJson   Json?
+  fetchedAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 /// Specialist / referral-style bullets derived from Wikipedia sections (educational only).
 model DiseaseSpecialistInfo {
-  id               String  @id @default(cuid())
-  diseaseSlug      String
-  specialistType   String
-  roleDescription  String  @db.Text
-  whenToSee        String? @db.Text
-  sourceExcerpt    String? @db.Text
-  sourceSection    String?
-  createdAt        DateTime @default(now())
+  id              String   @id @default(cuid())
+  diseaseSlug     String
+  specialistType  String
+  roleDescription String   @db.Text
+  whenToSee       String?  @db.Text
+  sourceExcerpt   String?  @db.Text
+  sourceSection   String?
+  createdAt       DateTime @default(now())
 
   @@index([diseaseSlug])
 }
@@ -123,13 +129,13 @@ model DiseaseYogaPranayamInfo {
 
 /// Demo criticality score (0–100) from heuristics — not a validated clinical metric.
 model DiseaseCriticalityProfile {
-  id                   String   @id @default(cuid())
-  diseaseSlug          String   @unique
-  criticalityPercent   Float
-  rationale            String   @db.Text
-  method               String
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  diseaseSlug        String   @unique
+  criticalityPercent Float
+  rationale          String   @db.Text
+  method             String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }
 
 /// Ingested PDF/image (or placeholder) for per-disease corpus ML. Not for clinical use.
@@ -139,19 +145,19 @@ enum DiseaseTrainingAssetKind {
 }
 
 model DiseaseTrainingAsset {
-  id              String                 @id @default(cuid())
-  diseaseSlug     String
-  functionality   String                 @default("educational_triage_text")
-  kind            DiseaseTrainingAssetKind
-  mimeType        String
-  sha256          String
-  storageKey      String
-  extractedText   String?                @db.Text
+  id            String                   @id @default(cuid())
+  diseaseSlug   String
+  functionality String                   @default("educational_triage_text")
+  kind          DiseaseTrainingAssetKind
+  mimeType      String
+  sha256        String
+  storageKey    String
+  extractedText String?                  @db.Text
   /// Optional 0/1 for supervised training; if null, pseudo-labels are derived (demo only).
-  trainingLabel   Int?
-  meta            Json?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  trainingLabel Int?
+  meta          Json?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
 
   @@unique([diseaseSlug, functionality, sha256])
   @@index([diseaseSlug, functionality])
@@ -159,15 +165,15 @@ model DiseaseTrainingAsset {
 
 /// Which sklearn pipeline ("formula") applies for a disease + functionality (data-driven).
 model DiseaseFunctionalityConfig {
-  id              String                @id @default(cuid())
-  diseaseSlug     String
-  functionality   String
-  formulaKey      String
-  hyperparams     Json?
-  isActive        Boolean               @default(true)
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  trainedModels   DiseaseTrainedModel[]
+  id            String                @id @default(cuid())
+  diseaseSlug   String
+  functionality String
+  formulaKey    String
+  hyperparams   Json?
+  isActive      Boolean               @default(true)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  trainedModels DiseaseTrainedModel[]
 
   @@unique([diseaseSlug, functionality])
   @@index([diseaseSlug])
@@ -175,13 +181,13 @@ model DiseaseFunctionalityConfig {
 
 /// Versioned trained artifact pointer + metrics (artifact bytes in object storage or local path).
 model DiseaseTrainedModel {
-  id                 String                   @id @default(cuid())
+  id                 String                     @id @default(cuid())
   configId           String
   config             DiseaseFunctionalityConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
-  version            Int                      @default(1)
+  version            Int                        @default(1)
   artifactStorageKey String
   metrics            Json?
-  trainedAt          DateTime                 @default(now())
+  trainedAt          DateTime                   @default(now())
   nSamples           Int
 
   @@index([configId, trainedAt])
@@ -202,19 +208,19 @@ enum HealerFixSource {
 
 /// Normalized error fingerprint → structured search/replace edits (JSON).
 model ErrorFixPattern {
-  id                 String          @id @default(cuid())
-  techStack          HealerTechStack
-  patternHash        String
-  primaryFilePath    String?
-  normalizedSnippet  String          @db.Text
-  rawSnippetPreview  String?         @db.Text
-  fixPayload         Json
-  createdFrom        HealerFixSource @default(LLM)
-  successCount       Int             @default(0)
-  missCount          Int             @default(0)
-  lastAppliedAt      DateTime?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  id                String          @id @default(cuid())
+  techStack         HealerTechStack
+  patternHash       String
+  primaryFilePath   String?
+  normalizedSnippet String          @db.Text
+  rawSnippetPreview String?         @db.Text
+  fixPayload        Json
+  createdFrom       HealerFixSource @default(LLM)
+  successCount      Int             @default(0)
+  missCount         Int             @default(0)
+  lastAppliedAt     DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@unique([techStack, patternHash])
   @@index([techStack])
@@ -262,47 +268,82 @@ enum RatingStatus {
 }
 
 model PlatformUser {
-  id               String   @id @default(cuid())
-  email            String   @unique
-  passwordHash     String
-  /** False when account was created via Google with a random hash (user has not chosen a password yet). */
-  passwordSet       Boolean  @default(true)
-  role             UserRole
-  name             String
-  googleId         String?  @unique
-  totpSecret       String?
-  twoFactorEnabled Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  availability     String   @default("ONLINE")
-  notifPrefs       Json?
-  notifications Notification[]
-  doctor       PlatformDoctor?
-  patient      PlatformPatient?
-  posts        DiseasePost[]
-  replies      DoctorReply[]
-  postComments PostComment[]
-  postLikes    PostLike[]
-  tipsGiven    PlatformTip[]     @relation("TipGiver")
-  tipsReceived PlatformTip[]     @relation("TipReceiver")
-  consultsAs1  Consultation[]    @relation("ConsultUser1")
-  consultsAs2  Consultation[]    @relation("ConsultUser2")
-  doctorRatingsGiven DoctorRating[]  @relation("DoctorRatingByPatient")
-  doctorRatingsReceived DoctorRating[] @relation("DoctorRatingForDoctor")
-  patientRatingsGiven PatientRating[] @relation("PatientRatingByDoctor")
-  patientRatingsReceived PatientRating[] @relation("PatientRatingForPatient")
-  reviewDecisions RatingValidationRun[] @relation("RatingReviewedBy")
-  invoices     PlatformInvoice[]
-  reminders    PlatformReminder[]
-  journalEntries   JournalEntry[]
-  journalNotes     JournalNote[]
-  journalReminders JournalReminder[]
-  healthRecords    HealthRecord[]
-  answers          Answer[]
+  id                     String                @id @default(cuid())
+  email                  String                @unique
+  passwordHash           String
+  /**
+   * False when account was created via Google with a random hash (user has not chosen a password yet).
+   */
+  passwordSet            Boolean               @default(true)
+  role                   UserRole
+  name                   String
+  googleId               String?               @unique
+  /// AES-256-GCM ciphertext ("v1:..."), never the raw base32 secret (src/lib/secretBox.ts).
+  totpSecret             String?
+  /// A secret being enrolled; becomes totpSecret only after a valid code (re-enrolment never switches 2FA off).
+  totpPendingSecret      String?
+  /// Last accepted TOTP time step; a code from that step or earlier is a replay.
+  totpLastStep           Int?
+  twoFactorEnabled       Boolean               @default(false)
+  /// Bumped on password, 2FA and logout-everywhere changes; tokens carrying an older value are refused.
+  tokenVersion           Int                   @default(0)
+  createdAt              DateTime              @default(now())
+  availability           String                @default("ONLINE")
+  notifPrefs             Json?
+  notifications          Notification[]
+  doctor                 PlatformDoctor?
+  patient                PlatformPatient?
+  posts                  DiseasePost[]
+  replies                DoctorReply[]
+  postComments           PostComment[]
+  postLikes              PostLike[]
+  tipsGiven              PlatformTip[]         @relation("TipGiver")
+  tipsReceived           PlatformTip[]         @relation("TipReceiver")
+  consultsAs1            Consultation[]        @relation("ConsultUser1")
+  consultsAs2            Consultation[]        @relation("ConsultUser2")
+  doctorRatingsGiven     DoctorRating[]        @relation("DoctorRatingByPatient")
+  doctorRatingsReceived  DoctorRating[]        @relation("DoctorRatingForDoctor")
+  patientRatingsGiven    PatientRating[]       @relation("PatientRatingByDoctor")
+  patientRatingsReceived PatientRating[]       @relation("PatientRatingForPatient")
+  reviewDecisions        RatingValidationRun[] @relation("RatingReviewedBy")
+  invoices               PlatformInvoice[]
+  reminders              PlatformReminder[]
+  journalEntries         JournalEntry[]
+  journalNotes           JournalNote[]
+  journalReminders       JournalReminder[]
+  healthRecords          HealthRecord[]
+  answers                Answer[]
+  sessions               PlatformSession[]
 
   @@map("PlatformUser")
 }
 
-/* ── My Health Journal (report results page) ─────────────────────────── */
+/// One refresh token (stored as a SHA-256 hash). Rotated on every refresh; a
+/// reused (already rotated) token revokes its whole family.
+model PlatformSession {
+  id           String       @id @default(cuid())
+  userId       String
+  user         PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String       @unique
+  familyId     String
+  /// tokenVersion of the user when the session was issued.
+  tokenVersion Int
+  /// When the person last proved who they are (password, Google, 2FA); carried through refreshes.
+  authTime     DateTime
+  createdAt    DateTime     @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  userAgent    String?
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("PlatformSession")
+}
+
+/**
+ * ── My Health Journal (report results page) ───────────────────────────
+ */
 
 model JournalEntry {
   id         String       @id @default(cuid())
@@ -311,7 +352,9 @@ model JournalEntry {
   analyzedAt DateTime
   filename   String?
   needsCare  Int          @default(0)
-  /** Marker snapshot: [{elementKey, elementName, value, unit, status}] */
+  /**
+   * Marker snapshot: [{elementKey, elementName, value, unit, status}]
+   */
   markers    Json
   createdAt  DateTime     @default(now())
 
@@ -379,74 +422,74 @@ model Notification {
 }
 
 model PlatformDoctor {
-  id            String       @id @default(cuid())
-  userId        String       @unique
-  user          PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-  specialty     String
-  regNo         String
-  hospital      String?
-  experience    Int          @default(0)
-  verified      Boolean      @default(false)
-  degreeFiles   String[]     @default([])
-  rating        Float        @default(4.8)
-  totalConsults Int          @default(0)
-  bio           String?      @db.Text
-  fee           Int          @default(500)
-  status        DoctorStatus @default(ONLINE)
-  avatarUrl     String?
-  createdAt     DateTime     @default(now())
-  verifications DoctorVerification[]
+  id                String               @id @default(cuid())
+  userId            String               @unique
+  user              PlatformUser         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty         String
+  regNo             String
+  hospital          String?
+  experience        Int                  @default(0)
+  verified          Boolean              @default(false)
+  degreeFiles       String[]             @default([])
+  rating            Float                @default(4.8)
+  totalConsults     Int                  @default(0)
+  bio               String?              @db.Text
+  fee               Int                  @default(500)
+  status            DoctorStatus         @default(ONLINE)
+  avatarUrl         String?
+  createdAt         DateTime             @default(now())
+  verifications     DoctorVerification[]
   availabilitySlots DoctorAvailability[]
 
   @@map("PlatformDoctor")
 }
 
 model PlatformPatient {
-  id            String       @id @default(cuid())
-  userId        String       @unique
-  user          PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-  age           Int?
-  bloodGroup    String?
-  city          String?
-  languages     String?
-  medications   String?      @db.Text
-  conditions    String[]     @default([])
-  allergies     String[]     @default([])
-  gender        String?
-  dob           String?
-  phone         String?
-  maritalStatus String?
-  occupation    String?
-  heightCm      Int?
-  weightKg      Float?
-  sleepHours    String?
-  energyLevel   String?
-  diet          String?
-  exercise      String?
-  waterIntake   String?
-  smoking       String?
-  alcohol       String?
-  goals         String?      @db.Text
-  notes         String?      @db.Text
-  about         String?      @db.Text
+  id               String       @id @default(cuid())
+  userId           String       @unique
+  user             PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age              Int?
+  bloodGroup       String?
+  city             String?
+  languages        String?
+  medications      String?      @db.Text
+  conditions       String[]     @default([])
+  allergies        String[]     @default([])
+  gender           String?
+  dob              String?
+  phone            String?
+  maritalStatus    String?
+  occupation       String?
+  heightCm         Int?
+  weightKg         Float?
+  sleepHours       String?
+  energyLevel      String?
+  diet             String?
+  exercise         String?
+  waterIntake      String?
+  smoking          String?
+  alcohol          String?
+  goals            String?      @db.Text
+  notes            String?      @db.Text
+  about            String?      @db.Text
   stripeCustomerId String?
 
   @@map("PlatformPatient")
 }
 
 model DiseasePost {
-  id        String        @id @default(cuid())
-  authorId  String
-  author    PlatformUser  @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  title     String
-  body      String        @db.Text
-  tags      String[]      @default([])
+  id         String         @id @default(cuid())
+  authorId   String
+  author     PlatformUser   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title      String
+  body       String         @db.Text
+  tags       String[]       @default([])
   visibility PostVisibility @default(PUBLIC)
-  views     Int           @default(0)
-  createdAt DateTime      @default(now())
-  replies   DoctorReply[]
-  comments  PostComment[]
-  likes     PostLike[]
+  views      Int            @default(0)
+  createdAt  DateTime       @default(now())
+  replies    DoctorReply[]
+  comments   PostComment[]
+  likes      PostLike[]
 
   @@index([authorId])
   @@index([createdAt])
@@ -478,13 +521,13 @@ model PostLike {
 }
 
 model DoctorReply {
-  id        String       @id @default(cuid())
+  id        String        @id @default(cuid())
   postId    String
-  post      DiseasePost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post      DiseasePost   @relation(fields: [postId], references: [id], onDelete: Cascade)
   doctorId  String
-  doctor    PlatformUser @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  body      String       @db.Text
-  createdAt DateTime     @default(now())
+  doctor    PlatformUser  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  body      String        @db.Text
+  createdAt DateTime      @default(now())
   tips      PlatformTip[]
 
   @@index([postId])
@@ -492,21 +535,21 @@ model DoctorReply {
 }
 
 model PlatformTip {
-  id         String       @id @default(cuid())
-  giverId    String
-  giver      PlatformUser @relation("TipGiver", fields: [giverId], references: [id], onDelete: Cascade)
-  receiverId String
-  receiver   PlatformUser @relation("TipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
-  replyId    String?
-  reply      DoctorReply? @relation(fields: [replyId], references: [id], onDelete: SetNull)
-  amount     Int
-  note       String?
-  status         String   @default("PAID")
-  currency       String   @default("INR")
-  gatewayOrderId String?
+  id               String            @id @default(cuid())
+  giverId          String
+  giver            PlatformUser      @relation("TipGiver", fields: [giverId], references: [id], onDelete: Cascade)
+  receiverId       String
+  receiver         PlatformUser      @relation("TipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  replyId          String?
+  reply            DoctorReply?      @relation(fields: [replyId], references: [id], onDelete: SetNull)
+  amount           Int
+  note             String?
+  status           String            @default("PAID")
+  currency         String            @default("INR")
+  gatewayOrderId   String?
   gatewayPaymentId String?
-  createdAt  DateTime     @default(now())
-  invoices   PlatformInvoice[]
+  createdAt        DateTime          @default(now())
+  invoices         PlatformInvoice[]
 
   @@index([receiverId])
 }
@@ -550,28 +593,28 @@ model PlatformReminder {
 }
 
 model Consultation {
-  id        String            @id @default(cuid())
-  user1Id   String
-  user1     PlatformUser      @relation("ConsultUser1", fields: [user1Id], references: [id], onDelete: Cascade)
-  user2Id   String
-  user2     PlatformUser      @relation("ConsultUser2", fields: [user2Id], references: [id], onDelete: Cascade)
-  messages  ConsultMessage[]
-  status    ConsultationStatus @default(REQUESTED)
-  notes     String?           @db.Text
-  closedAt  DateTime?
-  scheduledAt DateTime?
-  requestedById String?
-  requestPostId String?
-  requestReplyId String?
-  patientConsentedRecording Boolean @default(false)
-  doctorConsentedRecording Boolean @default(false)
-  callRecordings ConsultationCallRecording[]
-  doctorRatings DoctorRating[]
-  patientRatings PatientRating[]
-  invoices  PlatformInvoice[]
-  startedAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-  durationMin Int             @default(30)
+  id                        String                      @id @default(cuid())
+  user1Id                   String
+  user1                     PlatformUser                @relation("ConsultUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2Id                   String
+  user2                     PlatformUser                @relation("ConsultUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  messages                  ConsultMessage[]
+  status                    ConsultationStatus          @default(REQUESTED)
+  notes                     String?                     @db.Text
+  closedAt                  DateTime?
+  scheduledAt               DateTime?
+  requestedById             String?
+  requestPostId             String?
+  requestReplyId            String?
+  patientConsentedRecording Boolean                     @default(false)
+  doctorConsentedRecording  Boolean                     @default(false)
+  callRecordings            ConsultationCallRecording[]
+  doctorRatings             DoctorRating[]
+  patientRatings            PatientRating[]
+  invoices                  PlatformInvoice[]
+  startedAt                 DateTime                    @default(now())
+  updatedAt                 DateTime                    @updatedAt
+  durationMin               Int                         @default(30)
 
   @@index([user1Id, user2Id])
 }
@@ -606,38 +649,38 @@ model DoctorVerification {
 }
 
 model ConsultationCallRecording {
-  id                String       @id @default(cuid())
-  consultationId    String
-  consultation      Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
-  provider          String
-  recordingUrl      String?
-  storageKey        String?
-  durationSeconds   Int?
-  transcript        String?      @db.Text
-  patientConsented  Boolean      @default(false)
-  doctorConsented   Boolean      @default(false)
-  callStartedAt     DateTime?
-  callEndedAt       DateTime?
-  meta              Json?
-  createdAt         DateTime     @default(now())
+  id               String       @id @default(cuid())
+  consultationId   String
+  consultation     Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  provider         String
+  recordingUrl     String?
+  storageKey       String?
+  durationSeconds  Int?
+  transcript       String?      @db.Text
+  patientConsented Boolean      @default(false)
+  doctorConsented  Boolean      @default(false)
+  callStartedAt    DateTime?
+  callEndedAt      DateTime?
+  meta             Json?
+  createdAt        DateTime     @default(now())
 
   @@index([consultationId, createdAt])
 }
 
 model DoctorRating {
-  id             String       @id @default(cuid())
+  id             String                @id @default(cuid())
   consultationId String
-  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  consultation   Consultation          @relation(fields: [consultationId], references: [id], onDelete: Cascade)
   doctorId       String
-  doctor         PlatformUser @relation("DoctorRatingForDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  doctor         PlatformUser          @relation("DoctorRatingForDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
   patientId      String
-  patient        PlatformUser @relation("DoctorRatingByPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  patient        PlatformUser          @relation("DoctorRatingByPatient", fields: [patientId], references: [id], onDelete: Cascade)
   score          Int
   formAnswers    Json
   signature      String?
-  status         RatingStatus @default(PENDING_VALIDATION)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  status         RatingStatus          @default(PENDING_VALIDATION)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
   validations    RatingValidationRun[]
 
   @@unique([consultationId, patientId, doctorId])
@@ -645,19 +688,19 @@ model DoctorRating {
 }
 
 model PatientRating {
-  id             String       @id @default(cuid())
+  id             String                @id @default(cuid())
   consultationId String
-  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  consultation   Consultation          @relation(fields: [consultationId], references: [id], onDelete: Cascade)
   patientId      String
-  patient        PlatformUser @relation("PatientRatingForPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  patient        PlatformUser          @relation("PatientRatingForPatient", fields: [patientId], references: [id], onDelete: Cascade)
   doctorId       String
-  doctor         PlatformUser @relation("PatientRatingByDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  doctor         PlatformUser          @relation("PatientRatingByDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
   score          Int
   formAnswers    Json
   signature      String?
-  status         RatingStatus @default(PENDING_VALIDATION)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  status         RatingStatus          @default(PENDING_VALIDATION)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
   validations    RatingValidationRun[]
 
   @@unique([consultationId, doctorId, patientId])
@@ -665,20 +708,20 @@ model PatientRating {
 }
 
 model RatingValidationRun {
-  id               String       @id @default(cuid())
+  id               String         @id @default(cuid())
   doctorRatingId   String?
-  doctorRating     DoctorRating? @relation(fields: [doctorRatingId], references: [id], onDelete: Cascade)
+  doctorRating     DoctorRating?  @relation(fields: [doctorRatingId], references: [id], onDelete: Cascade)
   patientRatingId  String?
   patientRating    PatientRating? @relation(fields: [patientRatingId], references: [id], onDelete: Cascade)
   confidence       Float
-  flags            String[]     @default([])
-  evidenceSummary  String?      @db.Text
-  autoDecision     RatingStatus @default(PENDING_VALIDATION)
+  flags            String[]       @default([])
+  evidenceSummary  String?        @db.Text
+  autoDecision     RatingStatus   @default(PENDING_VALIDATION)
   reviewedById     String?
-  reviewedBy       PlatformUser? @relation("RatingReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedBy       PlatformUser?  @relation("RatingReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   reviewerDecision RatingStatus?
-  reviewerNote     String?      @db.Text
-  createdAt        DateTime     @default(now())
+  reviewerNote     String?        @db.Text
+  createdAt        DateTime       @default(now())
   reviewedAt       DateTime?
 
   @@index([doctorRatingId])
@@ -731,21 +774,21 @@ model MedicalDoctor {
 
 /// Named hospitals for Care Team (govt + private), seeded by state.
 model CareHospital {
-  id          String             @id @default(cuid())
+  id          String            @id @default(cuid())
   name        String
   city        String
   state       String
   lat         Float
   lng         Float
-  ownership   HospitalOwnership  @default(PRIVATE)
+  ownership   HospitalOwnership @default(PRIVATE)
   specialties String[]
   organs      String[]
   reception   String?
   phone       String?
   email       String?
-  source      HospitalSource     @default(CURATED)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @default(now()) @updatedAt
+  source      HospitalSource    @default(CURATED)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @default(now()) @updatedAt
 
   @@unique([name, city, state])
   @@index([state])
@@ -776,12 +819,12 @@ model CareEducationTip {
 
 /// Per-user tip “used today” (Learn more) for daily deck replacement.
 model CareTipUse {
-  id        String            @id @default(cuid())
-  userId    String
-  tipId     String
-  tip       CareEducationTip  @relation(fields: [tipId], references: [id], onDelete: Cascade)
-  dayKey    String
-  usedAt    DateTime          @default(now())
+  id     String           @id @default(cuid())
+  userId String
+  tipId  String
+  tip    CareEducationTip @relation(fields: [tipId], references: [id], onDelete: Cascade)
+  dayKey String
+  usedAt DateTime         @default(now())
 
   @@unique([userId, tipId, dayKey])
   @@index([userId, dayKey])
@@ -906,7 +949,7 @@ model DeskPropPlan {
 
 /// One stored prop image (seed catalog or daily generated file).
 model DeskPropAsset {
-  id        String   @id @default(cuid())
+  id        String       @id @default(cuid())
   planId    String
   plan      DeskPropPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
   kind      String
@@ -914,8 +957,8 @@ model DeskPropAsset {
   filePath  String?
   dayKey    String?
   source    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   dailyPenScenes       DailyDeskScene[] @relation("DailyPen")
   dailyPlantScenes     DailyDeskScene[] @relation("DailyPlant")

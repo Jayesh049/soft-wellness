@@ -1,4 +1,4 @@
-import { registerPatient, saveSharedToken } from "./platform-session";
+import { registerPatientSession, saveSharedSession } from "./platform-session";
 
 /**
  * Runs once before the whole suite: create the shared test patient.
@@ -8,9 +8,9 @@ import { registerPatient, saveSharedToken } from "./platform-session";
  * run instead. A reachable API that refuses the sign-up always fails the run.
  */
 export default async function globalSetup(): Promise<void> {
-  const token = await registerPatient();
-  saveSharedToken(token);
-  if (token) return;
+  const session = await registerPatientSession();
+  saveSharedSession(session);
+  if (session) return;
   const message = "[e2e] The API is not reachable, so there is no test patient.";
   if (process.env.E2E_REQUIRE_BACKEND === "1") {
     throw new Error(`${message} E2E_REQUIRE_BACKEND=1 requires it (is the API on :3333 up?).`);

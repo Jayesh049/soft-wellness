@@ -21,20 +21,27 @@ Legend — **Type**: A = covered by automated runner, M = manual/UI.
 
 | # | Title | Steps | Expected result | Type |
 |---|-------|-------|-----------------|------|
-| TC-01 | Patient registration | POST `/auth/register` role=PATIENT | 201, JWT token + user stored in DB | A |
-| TC-02 | Doctor registration | POST `/auth/register` role=DOCTOR with specialty/regNo | 201, JWT token, doctor profile created | A |
-| TC-03 | Duplicate email blocked | Register same email twice | 2nd attempt → 400 "Email already registered" | A |
+Sessions: a browser receives two httpOnly cookies (`sw_session`, 15 minutes; `sw_refresh`, 30 days, scoped to `/api/platform/auth`) and no token in the body. A script or API client sends `X-Auth-Mode: bearer` (and no session cookie) to get `token` and `refreshToken` in the body, then sends `Authorization: Bearer <token>`.
+
+| # | Title | Steps | Expected result | Type |
+|---|-------|-------|-----------------|------|
+| TC-01 | Patient registration | POST `/auth/register` role=PATIENT | 201, `step: "complete"`, session cookies (or tokens in bearer mode), user stored in DB | A |
+| TC-02 | Doctor registration | POST `/auth/register` role=DOCTOR with specialty/regNo (marketplace on) | 201, `step: "complete"`, doctor profile created | A |
+| TC-03 | Duplicate email | Register same email twice | 2nd attempt → 201 `step: "registered"`, no session | A |
 | TC-04 | Login wrong password | POST `/auth/login` bad password | 401 "Invalid credentials" | A |
-| TC-05 | Login correct password | POST `/auth/login` valid creds | 200 + token | A |
-| TC-06 | Session check valid | GET `/auth/me` with token | `valid:true` + user | A |
-| TC-07 | Session check missing token | GET `/auth/me` no header | 401 unauthorized | A |
-| TC-08 | 2FA enrolment | POST `/auth/2fa/setup` then `/auth/2fa/enable` | QR returned; valid TOTP enables 2FA | M |
+| TC-05 | Login correct password | POST `/auth/login` valid creds | 200, session cookies (or tokens in bearer mode) | A |
+| TC-06 | Session check valid | GET `/auth/me` with the cookie or Bearer token | `valid:true` + user | A |
+| TC-07 | Session check missing | GET `/auth/me` with neither | 401 `missing` | A |
+| TC-08 | 2FA enrolment | POST `/auth/2fa/setup`, scan, then `/auth/2fa/enable` with password and code | QR returned (never the seed as text); 2FA on; other sessions signed out | A |
+| TC-08a | Refresh | POST `/auth/refresh` (cookie, or `refreshToken` in bearer mode) | New access and refresh tokens; the old refresh token answers 409 within 10 s, and reuse after that ends the whole family | A |
+| TC-08b | Logout | POST `/auth/logout` | Cookies cleared; the refresh token stops working | A |
+| TC-08c | Sign out everywhere | POST `/auth/logout-all` | Every other device's access and refresh tokens stop working | A |
 
 ## 2. DigiLocker Doctor Degree Validation
 
 | # | Title | Steps | Expected result | Type |
 |---|-------|-------|-----------------|------|
-| TC-09 | Start flow as doctor | GET `/doctors/digilocker/start` (doctor) | 200 + `authUrl` (configured) **or** clear "not configured" guard | A |
+| TC-09 | Start flow as doctor | GET `/doctors/digilocker/start` (doctor) | 200 + `authUrl` (configured) **or** 503 `digilocker_unavailable` | A |
 | TC-10 | Start flow blocked for patient | GET `/doctors/digilocker/start` (patient) | 403 doctors-only | A |
 | TC-11 | Callback marks verified | GET `/doctors/digilocker/callback?code&state` | DoctorVerification row created; doctor `verified` updated; degree URI stored (hashed) | M |
 | TC-12 | Verification status | GET `/doctors/verification-status` (doctor) | returns `verified` flag + verification history | A |

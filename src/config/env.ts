@@ -43,6 +43,27 @@ const postgresUrl = z
   .optional();
 const positiveInt = z.string().regex(/^\d+$/, "must be a whole number").optional();
 
+const DURATION_UNITS: Record<string, number> = {
+  ms: 0.001, msec: 0.001, msecs: 0.001, millisecond: 0.001, milliseconds: 0.001,
+  s: 1, sec: 1, secs: 1, second: 1, seconds: 1,
+  m: 60, min: 60, mins: 60, minute: 60, minutes: 60,
+  h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600,
+  d: 86400, day: 86400, days: 86400,
+  w: 604800, week: 604800, weeks: 604800,
+  y: 31557600, yr: 31557600, yrs: 31557600, year: 31557600, years: 31557600
+};
+
+/** A duration such as 900, 15m, 12h or "30 days" in whole seconds (a bare number is seconds), or null when unreadable. */
+export function durationSeconds(raw: string | undefined): number | null {
+  const m = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(raw?.trim() ?? "");
+  if (!m) return null;
+  const unit = m[2] ? DURATION_UNITS[m[2].toLowerCase()] : 1;
+  return unit === undefined ? null : Math.round(Number(m[1]) * unit);
+}
+
+/** Access tokens never live longer than this, whatever JWT_EXPIRES_IN says; the refresh cookie keeps people signed in. */
+export const MAX_ACCESS_TOKEN_SECONDS = 24 * 3600;
+
 const Schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
   PORT: port,
@@ -50,13 +71,10 @@ const Schema = z.object({
   MCP_TRANSPORT: z.enum(["http", "stdio"]).optional(),
   // Required only for the role that signs sessions (see checkEnv); its strength is checked whenever it is set.
   JWT_SECRET: z.string().min(32, "must be at least 32 characters (openssl rand -hex 32)").optional(),
-  // The grammar jsonwebtoken accepts (the \`ms\` package): 3600, 7d, 12h, "30 days", 1.5h, 2w, 1y.
+  // Access-token lifetime: 900 (seconds), 15m, 12h, "30 days", 1.5h, 2w, 1y. Capped at 24 hours.
   JWT_EXPIRES_IN: z
     .string()
-    .regex(
-      /^\d+(\.\d+)?\s*(ms|msecs?|milliseconds?|s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?|y|yrs?|years?)?$/i,
-      "must be a duration like 3600, 7d, 12h or 30 days"
-    )
+    .refine((v) => (durationSeconds(v) ?? 0) > 0, "must be a duration like 900, 15m, 12h or 30 days")
     .optional(),
   USE_PRODUCTION_DB: z.enum(["0", "1", "2"]).optional(),
   DATABASE_URL: postgresUrl,
@@ -158,6 +176,32 @@ export function checkEnv(raw: Env, opts: { role?: ServerRole } = {}): EnvReport 
     if (role === "api" && trustedProxyHops(env.TRUST_PROXY) === 0) {
       warnings.push("TRUST_PROXY is not set: behind a load balancer every client shares one rate-limit key (set it to the number of proxies that append X-Forwarded-For)");
     }
+    if (role === "api" && !env.TOTP_ENCRYPTION_KEY) {
+      warnings.push(
+        "TOTP_ENCRYPTION_KEY is not set: 2FA seeds are encrypted with a key derived from JWT_SECRET. Set it once (openssl rand -hex 32); existing seeds stay readable while JWT_SECRET is unchanged and are re-sealed with the new key at their next use"
+      );
+    }
+    if (role === "api" && ["0", "false", "no"].includes((env.SESSION_COOKIE_SECURE ?? "").toLowerCase())) {
+      warnings.push("SESSION_COOKIE_SECURE=0 in production: session cookies are sent over plain http");
+    }
+  }
+
+  if ((durationSeconds(env.JWT_EXPIRES_IN) ?? 0) > MAX_ACCESS_TOKEN_SECONDS) {
+    warnings.push("JWT_EXPIRES_IN is longer than 24 hours; access tokens are capped at 24 hours (the refresh cookie keeps people signed in)");
+  }
+  if (env.TOTP_ENCRYPTION_KEY) {
+    const k = env.TOTP_ENCRYPTION_KEY;
+    const bytes = /^[0-9a-f]{64}$/i.test(k) ? 32 : Buffer.from(k, "base64").length;
+    if (bytes !== 32) errors.push("TOTP_ENCRYPTION_KEY: must be 32 bytes (openssl rand -hex 32)");
+  }
+  if (env.SESSION_COOKIE_SAMESITE && !["lax", "strict", "none"].includes(env.SESSION_COOKIE_SAMESITE.toLowerCase())) {
+    errors.push("SESSION_COOKIE_SAMESITE: must be lax, strict or none");
+  }
+  if (env.SESSION_COOKIE_SECURE && !["0", "1", "true", "false", "yes", "no"].includes(env.SESSION_COOKIE_SECURE.toLowerCase())) {
+    errors.push("SESSION_COOKIE_SECURE: must be 0 or 1");
+  }
+  if (env.SESSION_COOKIE_SAMESITE?.toLowerCase() === "none") {
+    warnings.push("SESSION_COOKIE_SAMESITE=none sends the session cookie on cross-site requests; prefer serving the API through the frontend's /api proxy");
   }
 
   if (env.CORS_ORIGINS) {

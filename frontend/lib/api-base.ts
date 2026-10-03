@@ -9,20 +9,21 @@ export function getServerApiBase(): string {
 }
 
 /**
- * Browser: when NEXT_PUBLIC_MCP_API_BASE_URL is set, call Render directly.
- * Avoids Vercel proxy timeouts on long Wikipedia RAG + LLM chat (10s hobby limit).
+ * The API's own origin, for the Socket.IO connection only (the /api proxy
+ * cannot carry WebSockets). Set NEXT_PUBLIC_MCP_API_BASE_URL in production.
  */
 export function getBrowserApiBase(): string {
   const pub = process.env.NEXT_PUBLIC_MCP_API_BASE_URL?.trim();
   return pub ? trimBase(pub) : "";
 }
 
-/** Client fetch path — direct Render URL in production, relative /api in local dev. */
+/**
+ * Client fetch path. In the browser always the relative /api path, proxied
+ * same-origin by next.config rewrites: the session is an httpOnly cookie on
+ * this origin, and a direct call to the API host would arrive without it.
+ */
 export function apiUrl(path: string): string {
   const p = path.startsWith("/") ? path : `/${path}`;
-  if (typeof window !== "undefined") {
-    const base = getBrowserApiBase();
-    return base ? `${base}${p}` : p;
-  }
+  if (typeof window !== "undefined") return p;
   return `${getServerApiBase()}${p}`;
 }

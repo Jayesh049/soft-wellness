@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import type { OrganReport, OrganReportEntry, ElementStatus } from "../../lib/types";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { apiUrl } from "../../lib/api-base";
-import { sessionHeaders } from "../../lib/platform-client";
+import { sessionFetch } from "../../lib/session-fetch";
 import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
 import { ElementFoods } from "../report/ElementFoods";
@@ -146,9 +146,9 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
             : `${base} Give a concise 3-4 sentence clinical interpretation and the recommended next step. Plain prose, no headings.`;
       let text = "";
       try {
-        const res = await fetch(apiUrl("/api/chat/patient"), {
+        const res = await sessionFetch(apiUrl("/api/chat/patient"), {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...sessionHeaders() },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: prompt })
         });
         if (res.ok) {

@@ -11,7 +11,7 @@ import {
   type AnswerHistoryRow
 } from "../../lib/answer-history";
 import { clearHistory, loadHistory, removeHistoryItem, type HistoryItem } from "../../lib/history";
-import { getPlatformToken } from "../../lib/platform-client";
+import { isSignedInHint } from "../../lib/platform-client";
 import { loadReportOrganSession, type ReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseIcon, diseaseTitle } from "../../lib/ds/disease-visuals";
 import { PageHeader } from "../ds/PageHeader";
@@ -83,7 +83,7 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
   }, []);
 
   useEffect(() => {
-    setSignedIn(Boolean(getPlatformToken()));
+    setSignedIn(isSignedInHint());
     setDets(loadHistory());
     setRep(loadReportOrganSession());
     void loadRows(PAGE);

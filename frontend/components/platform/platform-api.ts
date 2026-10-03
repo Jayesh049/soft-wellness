@@ -1,9 +1,9 @@
 /**
- * Thin client for the /api/platform backend, mirroring the fetch helper that
- * the legacy public/platform/platform-bridge.js used (Bearer token from
- * localStorage, JSON body, error surfaced from the `error` field).
+ * Thin client for the /api/platform backend: same-origin, the session travels
+ * in httpOnly cookies (lib/session-fetch.ts refreshes it once on 401), JSON
+ * body, error surfaced from the `error` field.
  */
-import { getPlatformToken } from "../../lib/platform-client";
+import { sessionFetch } from "../../lib/session-fetch";
 
 const API_PREFIX = "/api/platform";
 
@@ -11,19 +11,17 @@ export async function platformApi<T = unknown>(
   path: string,
   opts: RequestInit = {}
 ): Promise<T> {
-  const token = getPlatformToken() || "";
   const hasBody = opts.body != null;
   const headers: Record<string, string> = {
     ...(hasBody ? { "Content-Type": "application/json" } : {}),
     ...((opts.headers as Record<string, string>) || {}),
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
   const timeoutMs = Number(process.env.NEXT_PUBLIC_PLATFORM_API_TIMEOUT_MS || 25000);
   const ctrl = !opts.signal && timeoutMs > 0 ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   let res: Response;
   try {
-    res = await fetch(`${API_PREFIX}${path}`, {
+    res = await sessionFetch(`${API_PREFIX}${path}`, {
       ...opts,
       headers,
       signal: opts.signal ?? ctrl?.signal,

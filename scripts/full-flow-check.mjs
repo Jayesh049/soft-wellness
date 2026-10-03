@@ -15,7 +15,6 @@
  */
 import { spawn } from "node:child_process";
 import { platform } from "node:os";
-import jwt from "jsonwebtoken";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 import path from "node:path";
@@ -131,14 +130,14 @@ async function profileRoundtrip(base) {
     body: JSON.stringify({ name: "Flow Patient", email, password, role: "PATIENT" })
   });
   const regBody = await reg.json().catch(() => ({}));
-  if (!reg.ok || regBody.step !== "registered") {
+  if (!reg.ok) {
     console.log(`  register failed → ${reg.status} ${JSON.stringify(regBody).slice(0, 160)}`);
     return false;
   }
-  // Register issues no token — sign in to get one.
+  // Sign in as a script would: tokens in the body (X-Auth-Mode: bearer), not httpOnly cookies.
   const login = await fetch(`${base}/api/platform/auth/login`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-auth-mode": "bearer" },
     body: JSON.stringify({ email, password })
   });
   const loginBody = await login.json().catch(() => ({}));
@@ -217,15 +216,28 @@ async function profileRoundtrip(base) {
   return true;
 }
 
+/* The socket accepts the same 60-second ticket the browser fetches: sign up a
+ * throwaway patient as a script would (X-Auth-Mode: bearer), ask for a ticket,
+ * and hand it to the handshake. */
 async function socketSmoke(base) {
-  const SECRET = process.env.JWT_SECRET ?? process.env.PLATFORM_JWT_SECRET ?? "change-me-in-production";
-  const good = jwt.sign(
-    { sub: "smoke-user", userId: "smoke-user", role: "PATIENT", name: "Smoke Test", email: "smoke@test.local" },
-    SECRET,
-    { expiresIn: "10m" }
-  );
-  const g = await socketHandshake(base, good);
-  console.log(`  good token → ${g.phase}${g.raw ? "  " + g.raw : ""}`);
+  const reg = await fetch(`${base}/api/platform/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-auth-mode": "bearer" },
+    body: JSON.stringify({ name: "Socket Smoke", email: `flow-socket-${Date.now()}@test.local`, password: "Test1234!pw", role: "PATIENT" })
+  });
+  const regBody = await reg.json().catch(() => ({}));
+  if (!regBody.token) {
+    console.log(`  sign-up for the socket smoke failed → ${reg.status} ${JSON.stringify(regBody).slice(0, 160)}`);
+    return false;
+  }
+  const t = await fetch(`${base}/api/platform/auth/socket-ticket`, { headers: { authorization: `Bearer ${regBody.token}` } });
+  const ticket = (await t.json().catch(() => ({}))).ticket;
+  if (!ticket) {
+    console.log(`  socket ticket refused → ${t.status}`);
+    return false;
+  }
+  const g = await socketHandshake(base, ticket);
+  console.log(`  ticket     → ${g.phase}${g.raw ? "  " + g.raw : ""}`);
   const b = await socketHandshake(base, "obviously.not.a.jwt");
   console.log(`  bad  token → ${b.phase}${b.raw ? "  " + b.raw : ""}`);
   return g.phase === "connected" && b.phase === "rejected";

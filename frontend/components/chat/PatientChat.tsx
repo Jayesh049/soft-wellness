@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/api-base";
-import { sessionHeaders } from "@/lib/platform-client";
+import { sessionFetch } from "@/lib/session-fetch";
 import { Icon } from "../ds/icons";
 import { Button } from "../ds/Button";
 import { LiveDot } from "../ds/Badge";
@@ -155,9 +155,9 @@ export function PatientChat() {
       setLoading(true);
 
       try {
-        const res = await fetch(apiUrl("/api/chat/patient"), {
+        const res = await sessionFetch(apiUrl("/api/chat/patient"), {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...sessionHeaders() },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: trimmed,
             history: nextHistory.slice(-6),

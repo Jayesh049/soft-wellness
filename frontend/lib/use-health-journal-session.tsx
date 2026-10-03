@@ -19,7 +19,8 @@ import {
   type ReportOrganSession
 } from "./report-organ-session";
 import { saveEntry, warmJournalEntries } from "./journal-store";
-import { getPlatformToken } from "./platform-client";
+import { isSignedInHint } from "./platform-client";
+import { sessionFetch } from "./session-fetch";
 import { platformApi } from "../components/platform/platform-api";
 import type { ElementOrganAnalysis, ReportAnalysisResult } from "./types";
 import { isAbnormal } from "../components/report/journal/shared";
@@ -71,9 +72,7 @@ export function syncJournalProfileName(full: string | null | undefined) {
  * Profile / settings are fallbacks only — settings.name can be a stale demo.
  */
 async function resolveProfileNameFromSettings(): Promise<string | null> {
-  const token = getPlatformToken();
-  if (!token) return null;
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (!isSignedInHint()) return null;
 
   const tryPaths: Array<{ path: string; pick: (d: Record<string, unknown>) => string | null }> = [
     {
@@ -102,7 +101,7 @@ async function resolveProfileNameFromSettings(): Promise<string | null> {
 
   for (const { path, pick } of tryPaths) {
     try {
-      const res = await fetch(path, { headers });
+      const res = await sessionFetch(path);
       if (!res.ok) continue;
       const data = (await res.json()) as Record<string, unknown>;
       const name = pick(data);
@@ -183,7 +182,7 @@ export function HealthJournalProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem(VEG_KEY);
       if (saved !== null) {
         setVegOnly(saved === "1");
-      } else if (getPlatformToken()) {
+      } else if (isSignedInHint()) {
         void platformApi<{ profile?: { diet?: string | null } }>("/profile")
           .then((d) => {
             if (d?.profile?.diet && /veg/i.test(d.profile.diet) && !/non/i.test(d.profile.diet)) {

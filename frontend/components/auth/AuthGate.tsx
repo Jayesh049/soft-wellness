@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { getPlatformToken, verifyPlatformSession } from "../../lib/platform-client";
+import { isSignedInHint, verifyPlatformSession } from "../../lib/platform-client";
 import { CalmLoader } from "../ui/CalmLoader";
 import { waitAtLeast } from "../../lib/min-loader";
 
@@ -47,7 +47,8 @@ export function RedirectIfAuthed({ to = "/platform" }: { to?: string }) {
   const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
-    if (!getPlatformToken()) return;
+    // Only a browser that signed in before is worth checking (the cookie itself is httpOnly).
+    if (!isSignedInHint()) return;
     let cancelled = false;
     setRedirecting(true);
     void (async () => {

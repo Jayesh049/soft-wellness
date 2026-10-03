@@ -49,6 +49,7 @@ jobs:
           npx tsx tests/security/test-env.ts
           npx tsx tests/security/test-primitives.ts
           npx tsx tests/security/test-http-surface.ts
+          npx tsx tests/security/test-safe-redirect.ts
       # The imaging metrics summary must be exactly what the tracked evaluation files produce.
       - name: Imaging metrics summary is fresh
         run: python3 ml/scripts/build_metrics_summary.py --check
@@ -118,6 +119,12 @@ jobs:
 
       - name: Deterministic disease fidelity
         run: npm run test:disease-accuracy
+
+      # Cookie sessions, refresh rotation, 2FA, CSRF: needs the database above.
+      - name: Session security
+        run: |
+          npx prisma generate
+          npx tsx tests/security/test-sessions.ts
 
       - name: Per-disease report card
         run: npm run eval:disease

@@ -94,7 +94,12 @@ export function corsOriginFor(req: IncomingMessage): { origin: string | null; al
   return { origin, allowed: false };
 }
 
-const ALLOW_HEADERS = "Content-Type,Authorization,Mcp-Session-Id,Last-Event-ID,X-FHIR-Server-URL,X-FHIR-Access-Token,X-Patient-ID";
+/** True only for an origin named in the allowlist; the "*" wildcard never counts. */
+function isListedOrigin(origin: string): boolean {
+  return allowedOrigins().includes(origin);
+}
+
+const ALLOW_HEADERS = "Content-Type,Authorization,X-Auth-Mode,Mcp-Session-Id,Last-Event-ID,X-FHIR-Server-URL,X-FHIR-Access-Token,X-Patient-ID";
 
 /**
  * Set the CORS response headers for an allowed origin. Returns false when the
@@ -106,8 +111,13 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
   if (!origin) return true;
   res.setHeader("Vary", "Origin");
   if (!allowed) return false;
-  res.setHeader("Access-Control-Allow-Origin", origin);
-  res.setHeader("Access-Control-Allow-Credentials", "true");
+  if (isListedOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+  } else {
+    // Allowed only through the "*" wildcard: readable, but never with the user's cookies.
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", ALLOW_HEADERS);
   res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
@@ -118,6 +128,41 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 // ---------------------------------------------------------------------------
 // Security headers
 // ---------------------------------------------------------------------------
+
+/**
+ * Cross-site request forgery guard.
+ *
+ * A state-changing request (POST, PUT, PATCH, DELETE) from a browser must come
+ * from a page we trust: its Origin is named on the allowlist (the "*" wildcard
+ * never counts) or is this site itself (the Next.js proxy forwards the
+ * browser's Origin and sets X-Forwarded-Host). Browsers always send Origin on
+ * such requests; when it is missing, Sec-Fetch-Site decides, and a request
+ * with neither is not from a browser (scripts, tests) and so cannot be forged.
+ * It applies whether or not the request carries a session cookie: a forged
+ * sign-in form would otherwise plant the attacker's session in the victim's
+ * browser (login CSRF). SameSite=Lax cookies already stop most cross-site
+ * posts that carry a session; this closes the rest (same-site subdomains,
+ * older browsers, top-level form posts).
+ */
+export function isCrossSiteWrite(req: IncomingMessage): boolean {
+  const method = (req.method ?? "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin.trim().replace(/\/$/, "") : "";
+  if (origin) {
+    if (isListedOrigin(origin)) return false;
+    const forwarded = req.headers["x-forwarded-host"];
+    const hosts = [typeof forwarded === "string" ? forwarded : undefined, req.headers.host].filter(Boolean) as string[];
+    try {
+      const o = new URL(origin);
+      return !hosts.some((h) => h.split(",")[0]!.trim().toLowerCase() === o.host.toLowerCase());
+    } catch {
+      return true;
+    }
+  }
+  const site = req.headers["sec-fetch-site"];
+  return site === "cross-site";
+}
 
 /** Headers every response carries. The API serves JSON, so framing and inline scripts are refused outright. */
 export function applySecurityHeaders(res: ServerResponse): void {

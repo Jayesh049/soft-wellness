@@ -20,11 +20,18 @@ services:
       # Required: the API refuses to start without a 32+ character secret.
       - key: JWT_SECRET
         generateValue: true
-      # The frontend origin(s) that call this API directly, e.g. https://your-app.vercel.app
-      # (the Vercel frontend sets NEXT_PUBLIC_MCP_API_BASE_URL to this service).
+      # Encrypts 2FA seeds at rest (32 random bytes, base64). Generated once; changing it
+      # later makes every stored 2FA seed unreadable.
+      - key: TOTP_ENCRYPTION_KEY
+        generateValue: true
+      # The frontend origin(s), e.g. https://your-app.vercel.app. Browser API calls arrive
+      # through the frontend's /api proxy carrying that Origin (checked for cookie requests),
+      # and the live consult socket connects here directly (NEXT_PUBLIC_MCP_API_BASE_URL).
       - key: CORS_ORIGINS
         sync: false
-      # Render's load balancer appends the client address to X-Forwarded-For.
+      # Render's load balancer appends the client address to X-Forwarded-For. Browser
+      # calls arrive through the frontend's /api proxy, so with 1 hop anonymous callers
+      # share the proxy's address for rate limits (docs/hardening/FINDINGS.md OPS-20).
       - key: TRUST_PROXY
         value: "1"
       - key: MCP_API_KEYS

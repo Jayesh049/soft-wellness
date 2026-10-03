@@ -4,7 +4,8 @@
  * localStorage otherwise. Callers never branch on auth; they just await.
  */
 import { apiUrl } from "./api-base";
-import { getPlatformToken } from "./platform-client";
+import { isSignedInHint } from "./platform-client";
+import { sessionFetch } from "./session-fetch";
 
 export type JournalMarker = {
   elementKey: string;
@@ -56,20 +57,18 @@ export function warmJournalEntries(): void {
 
 /** True when journal data syncs to the server (Platform sign-in present). */
 export function isJournalSynced(): boolean {
-  return !!getPlatformToken();
+  return isSignedInHint();
 }
 
 /* ── low-level helpers ────────────────────────────────────────────────── */
 
 async function api<T>(path: string, init?: RequestInit): Promise<T | null> {
-  const token = getPlatformToken();
-  if (!token) return null;
+  if (!isSignedInHint()) return null;
   try {
-    const res = await fetch(apiUrl(`/api/journal${path}`), {
+    const res = await sessionFetch(apiUrl(`/api/journal${path}`), {
       ...init,
       headers: {
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${token}`,
         ...(init?.headers ?? {}),
       },
     });
@@ -107,7 +106,8 @@ function localId(): string {
 /* ── entries ──────────────────────────────────────────────────────────── */
 
 export async function listEntries(): Promise<JournalEntry[]> {
-  const token = getPlatformToken() || "";
+  // The cache is per sign-in state; the session itself is an httpOnly cookie.
+  const token = isSignedInHint() ? "session" : "";
   if (
     entriesListCache &&
     entriesListCache.token === token &&
