@@ -29,6 +29,7 @@ const shellDatabaseUrl = process.env.DATABASE_URL;
  */
 const SHELL_WINS = [
   "FEATURE_MARKETPLACE",
+  "PAYMENTS_MODE",
   "PORT",
   "MCP_HTTP_PORT",
   "MCP_TRANSPORT",

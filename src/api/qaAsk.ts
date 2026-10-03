@@ -4,7 +4,7 @@ import {
   answerQ3DoctorsForStage,
   answerQ4HealthReportDiseaseCureSolution
 } from "../answers/manualFlows.js";
-import { answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
+import { UnknownBankSlugError, answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
 
 export type UnifiedAskSuccess = {
   success: true;
@@ -101,20 +101,24 @@ export async function executeUnifiedAsk(raw: unknown): Promise<UnifiedAskResult>
       const data = await answerQuestionByBankSlug(slugRaw, { refresh: false });
       return { success: true, type: "bank_rag", data };
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Bank RAG failed.";
-      return { success: false, error: msg };
+      if (e instanceof UnknownBankSlugError) return { success: false, error: e.message };
+      console.error("[qa/ask] bank", e);
+      return { success: false, error: "The answer could not be prepared right now. Please try again shortly." };
     }
   }
 
   const question =
     typeof body.question === "string" ? body.question.trim() : "";
+  if (question.length > 1000) {
+    return { success: false, error: "question must be at most 1000 characters." };
+  }
   if (question.length >= 3) {
     try {
       const data = await answerQuestionWithWebRag(question, { refresh: false });
       return { success: true, type: "web_rag", data };
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Web RAG failed.";
-      return { success: false, error: msg };
+      console.error("[qa/ask] web", e);
+      return { success: false, error: "The answer could not be prepared right now. Please try again shortly." };
     }
   }
 

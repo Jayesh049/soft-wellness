@@ -1,14 +1,17 @@
 import { expect, test } from "./fixtures";
-import { API, sharedPatientToken, signIn } from "./platform-session";
+import { API, marketplaceExpected, marketplaceOn, sharedPatientToken, signIn } from "./platform-session";
 
 /**
- * Phase 1 of the hardening roadmap removed or parked several surfaces.
- * These tests keep them gone: a later change that brings one back fails here.
+ * Phase 1 of the hardening roadmap removed several surfaces; these tests keep
+ * them gone. The doctor marketplace is on by default; FEATURE_MARKETPLACE=0
+ * parks it, and the tests tagged @parked pin that mode (CI runs them in a
+ * separate parked job; they skip against an API with the marketplace on).
  */
 
 const REMOVED_PAGES = ["/agents", "/mcp-tester", "/medical-hub", "/flashcards"];
 
-const PARKED_API_ROUTES = [
+/** Marketplace routes: 404 when parked, 401 (sign-in needed) when on. */
+const MARKETPLACE_API_ROUTES = [
   "/doctors",
   "/care-team/organs",
   "/posts",
@@ -42,11 +45,11 @@ test.describe("removed and parked API routes", () => {
     test.skip(!health || !health.ok(), "Backend API not available");
   });
 
-  test("health reports the chat model and the parked marketplace", async ({ request }) => {
+  test("health reports the chat model and the marketplace mode this run expects", { tag: "@mode" }, async ({ request }) => {
     const body = await (await request.get(`${API}/api/health`)).json();
     expect(body.ok).toBe(true);
     expect(typeof body.llmProvider).toBe("string");
-    expect(body.features).toEqual({ marketplace: false });
+    expect(body.features).toEqual({ marketplace: marketplaceExpected() });
   });
 
   test("healer API is gone", async ({ request }) => {
@@ -68,10 +71,16 @@ test.describe("removed and parked API routes", () => {
     expect(res.status()).toBe(404);
   });
 
-  for (const route of PARKED_API_ROUTES) {
+  for (const route of MARKETPLACE_API_ROUTES) {
     // 404 and never 401: a 401 from the platform API signs the user out.
-    test(`parked marketplace route ${route} answers 404`, async ({ request }) => {
+    test(`parked marketplace route ${route} answers 404`, { tag: "@parked" }, async ({ request }) => {
+      test.skip(await marketplaceOn(), "the marketplace is on; parked checks run with FEATURE_MARKETPLACE=0");
       expect((await request.get(`${API}/api/platform${route}`)).status()).toBe(404);
+    });
+
+    test(`marketplace route ${route} asks for a session`, async ({ request }) => {
+      test.skip(!(await marketplaceOn()), "the marketplace is parked on this API");
+      expect((await request.get(`${API}/api/platform${route}`)).status()).toBe(401);
     });
   }
 
@@ -82,8 +91,9 @@ test.describe("removed and parked API routes", () => {
   });
 });
 
-test.describe("platform shell with the marketplace parked", () => {
+test.describe("platform shell with the marketplace parked", { tag: "@parked" }, () => {
   test.beforeEach(async ({ page }) => {
+    test.skip(await marketplaceOn(), "the marketplace is on; parked checks run with FEATURE_MARKETPLACE=0");
     const token = sharedPatientToken();
     test.skip(!token, "Backend API not available for the shared test patient");
     await signIn(page, token!);

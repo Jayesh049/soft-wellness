@@ -40,7 +40,7 @@ const SECTIONS: Section[] = [
       {
         title: "Install project dependencies",
         commands: ["npm install"],
-        note: "This installs Xenova Transformers (local embeddings) — no extra downloads needed."
+        note: "This installs Transformers.js for local embeddings; its small model downloads on first use."
       },
       {
         title: "Set up your .env file",

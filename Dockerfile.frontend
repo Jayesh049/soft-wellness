@@ -17,9 +17,9 @@ ENV NEXT_OUTPUT_STANDALONE=1
 # Baked into the client bundle at build time; the rewrite target is re-read at runtime.
 ARG NEXT_PUBLIC_MCP_API_BASE_URL=""
 ENV NEXT_PUBLIC_MCP_API_BASE_URL=$NEXT_PUBLIC_MCP_API_BASE_URL
-# Doctor marketplace UI: parked unless the image is built with FEATURE_MARKETPLACE=1.
+# Doctor marketplace UI: on unless the image is built with FEATURE_MARKETPLACE=0.
 # It must match the API container, because the value is baked in at build time.
-ARG FEATURE_MARKETPLACE="0"
+ARG FEATURE_MARKETPLACE="1"
 ENV FEATURE_MARKETPLACE=$FEATURE_MARKETPLACE
 
 RUN npm run build

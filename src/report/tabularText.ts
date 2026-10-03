@@ -1,4 +1,6 @@
-import xlsx from "xlsx";
+// SheetJS 0.20.3 from cdn.sheetjs.com (the npm registry copy stops at 0.18.5,
+// which has a prototype-pollution and a ReDoS advisory reachable from uploads).
+import * as xlsx from "xlsx";
 import { UnprocessableInputError, UnsupportedMediaTypeError } from "../diseases/errors.js";
 
 /** A lab report sheet has tens of rows; these bounds only stop pathological files. */

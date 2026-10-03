@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
+import { GEMINI_MAX_OUTPUT_TOKENS, geminiReplyText } from "../llm/freeLlm.js";
 /**
  * Google Gemini Developer API (AI Studio key). Used for embeddings and optional RAG synthesis.
  * Docs: https://ai.google.dev/api/rest
@@ -138,7 +139,7 @@ export async function geminiSynthesizeRagAnswer(
       ],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 1024
+        maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
       }
     })
   });
@@ -148,15 +149,11 @@ export async function geminiSynthesizeRagAnswer(
     throw new Error(`Gemini generateContent failed (${res.status}): ${err.slice(0, 600)}`);
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const parts = data.candidates?.[0]?.content?.parts;
-  const text = parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text.trim()) {
+  const text = geminiReplyText((await res.json()) as Parameters<typeof geminiReplyText>[0]);
+  if (!text) {
     throw new Error("Gemini returned an empty answer.");
   }
-  return text.trim();
+  return text;
 }
 
 export function isRagGeminiSynthesisEnabled(): boolean {

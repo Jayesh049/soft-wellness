@@ -7,6 +7,18 @@ import { sessionFetch } from "../../lib/session-fetch";
 
 const API_PREFIX = "/api/platform";
 
+/** A refused request: the server's message, plus its status and code so a view can react (e.g. payments_unavailable). */
+export class PlatformApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string
+  ) {
+    super(message);
+    this.name = "PlatformApiError";
+  }
+}
+
 export async function platformApi<T = unknown>(
   path: string,
   opts: RequestInit = {}
@@ -43,9 +55,8 @@ export async function platformApi<T = unknown>(
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(
-      (data as { error?: string }).error || res.statusText || "Request failed"
-    );
+    const body = data as { error?: string; code?: string };
+    throw new PlatformApiError(body.error || res.statusText || "Request failed", res.status, body.code);
   }
   return data as T;
 }
@@ -198,7 +209,8 @@ export type ProfileStats = {
   tipsGivenCount?: number;
 };
 
-export type ReceivedTip = { patient: string; type: string; amount: string };
+/** GET /tips/received row; testPayment marks a sandbox (or unconfirmed old) tip: no money moved. */
+export type ReceivedTip = { patient: string; type: string; amount: string; testPayment?: boolean };
 
 export type BillingInvoice = {
   id: string;

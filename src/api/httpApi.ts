@@ -36,7 +36,7 @@ import { getTbLexiconMeta, loadTbLexicon } from "../report/tbLexicon.js";
 import { getCorpusAggregateMeta, loadCorpusOrganAggregate } from "../report/loadCorpusAggregate.js";
 import { getReportCorpusDbMeta } from "../report/loadCorpusDb.js";
 import { loadReportAccuracyBaselines, reportAccuracyDetail, reportAccuracySummary } from "../report/loadReportBaselines.js";
-import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
+import { suggestAyurvedaYogaWithFallback } from "../ayurveda/recommend.js";
 import { retrieveNutritionPassages } from "./nutrition.js";
 
 /**
@@ -635,8 +635,9 @@ async function dispatchApiRequest(
     }
     if (tooManyRequests(req, res, ragLimiter)) return true;
     try {
-      const result = await suggestAyurvedaYogaForDisease(diseaseSlug);
-      sendJson(res, 200, { ok: true, result });
+      // A model failure falls back to the curated guide; the reply says which one it is.
+      const out = await suggestAyurvedaYogaWithFallback(diseaseSlug);
+      sendJson(res, 200, { ok: true, ...out });
     } catch (e) {
       if (isClientFacingError(e)) {
         sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
@@ -753,8 +754,14 @@ async function dispatchApiRequest(
       }
       const result = await answerQuestionByBankSlug(slug, { refresh: false });
       sendJson(res, 200, result);
-    } catch (e: any) {
-      sendJson(res, 400, { error: e?.message ? String(e.message) : "RAG bank ask failed." });
+    } catch (e) {
+      if (isClientFacingError(e)) {
+        sendJson(res, e.status, { ok: false, code: e.code, error: e.message });
+        return true;
+      }
+      // Provider and database text stays in the log.
+      console.error("[rag/ask-bank]", e);
+      sendJson(res, 502, { ok: false, code: "rag_unavailable", error: "The answer could not be prepared right now. Please try again shortly." });
     }
     return true;
   }
@@ -768,11 +775,15 @@ async function dispatchApiRequest(
         sendJson(res, 400, { error: "Missing question." });
         return true;
       }
+      if (q.length > 1000) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "question must be at most 1000 characters." });
+        return true;
+      }
       const result = await answerQuestionWithWebRag(q, { refresh: false });
       sendJson(res, 200, result);
-    } catch (e: any) {
-      const msg = e?.message ? String(e.message) : "RAG failed.";
-      sendJson(res, 400, { error: msg });
+    } catch (e) {
+      console.error("[rag/ask]", e);
+      sendJson(res, 502, { ok: false, code: "rag_unavailable", error: "The answer could not be prepared right now. Please try again shortly." });
     }
     return true;
   }

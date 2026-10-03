@@ -28,10 +28,10 @@ function withFlag(value: string | undefined, run: () => void) {
 }
 
 console.log("flag values");
-for (const off of [undefined, "", "0", "false", "no", "2", "on", " "]) {
-  withFlag(off, () => check(!isMarketplaceEnabled(), `FEATURE_MARKETPLACE=${JSON.stringify(off)} keeps the marketplace parked`));
+for (const off of ["0", "false", "FALSE", "no", "off", " 0 "]) {
+  withFlag(off, () => check(!isMarketplaceEnabled(), `FEATURE_MARKETPLACE=${JSON.stringify(off)} parks the marketplace`));
 }
-for (const on of ["1", "true", "TRUE", " 1 "]) {
+for (const on of [undefined, "", " ", "1", "true", "TRUE", "yes", " 1 "]) {
   withFlag(on, () => check(isMarketplaceEnabled(), `FEATURE_MARKETPLACE=${JSON.stringify(on)} turns the marketplace on`));
 }
 
@@ -50,8 +50,9 @@ const PARKED = [
   "/tips/order",
   "/tips/received",
   "/desk-props/file/2026-10-01/a.png",
-  "/billing/webhook",
   "/billing/invoices",
+  "/billing/checkout",
+  "/billing/webhook/extra",
   "/consultations",
   "/consultations/abc/message",
   "/earnings",
@@ -76,6 +77,9 @@ const KEPT = [
   "/profile",
   "/health-records",
   "/health-records/abc",
+  // signed provider callbacks settle payments already taken, even while the marketplace is parked
+  "/billing/webhook",
+  "/billing/razorpay-webhook",
   // look-alikes that must not be caught by a prefix match
   "/doctorsx",
   "/tipsy",

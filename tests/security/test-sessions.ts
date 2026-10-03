@@ -27,6 +27,10 @@ function check(cond: boolean, msg: string) {
   }
 }
 
+// Pick the database the way every command does (USE_PRODUCTION_DB=0 means the local one), so
+// the suite also runs as plain `USE_PRODUCTION_DB=0 npx tsx tests/security/test-sessions.ts`.
+await import("../../scripts/load-env-override.mjs");
+
 // Fixed, test-only configuration, set before the app modules read it.
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "sessions-test-secret-0123456789abcdef-0123456789";
@@ -51,6 +55,9 @@ if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(dbHost)) {
   console.log(`✗ DATABASE_URL points at "${dbHost || "nothing"}"; this suite runs only against a local database.`);
   process.exit(1);
 }
+// The local prisma dev server takes about ten connections in all, and the dev API
+// may already hold some: this process keeps to three.
+process.env.DATABASE_URL = (process.env.DATABASE_URL ?? "").replace(/connection_limit=\d+/, "connection_limit=3");
 
 // Google's verifier is swapped for one that trusts the test's own claims: the "ID token" here is JSON.
 (OAuth2Client.prototype as unknown as { verifyIdToken: unknown }).verifyIdToken = async function ({ idToken }: { idToken: string }) {

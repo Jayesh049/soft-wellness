@@ -13,8 +13,11 @@ on:
 
 env:
   NODE_VERSION: "22"
-  # Prisma generate only — no real DB connection needed at build time.
+  # Prisma generate only: no real DB connection needed at build time.
   BUILD_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?sslmode=disable
+  # onnxruntime-node ships its Linux x64 CPU binaries in the npm package; skip the
+  # postinstall download of the CUDA and TensorRT providers from NuGet on npm ci.
+  ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   # ── Stage 1: static analysis ────────────────────────────────────────
@@ -60,6 +63,12 @@ jobs:
       # ESLint setup yet. Typecheck is the static gate until one is added.
       - name: Typecheck frontend
         run: npx tsc -p tsconfig.json --noEmit
+        working-directory: frontend
+      # Production dependencies must carry no high or critical advisory (roadmap Phase 2 exit criterion).
+      - name: Dependency audit (server)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency audit (frontend)
+        run: npm audit --omit=dev --audit-level=high
         working-directory: frontend
 
   # ── Stage 2: build both apps ────────────────────────────────────────
@@ -120,11 +129,14 @@ jobs:
       - name: Deterministic disease fidelity
         run: npm run test:disease-accuracy
 
-      # Cookie sessions, refresh rotation, 2FA, CSRF: needs the database above.
-      - name: Session security
+      # Cookie sessions, refresh rotation, 2FA, CSRF; payments (fail closed, sandbox,
+      # Razorpay and Stripe binding, webhooks); chat safety. All need the database above.
+      - name: Session, payment and chat security
         run: |
           npx prisma generate
           npx tsx tests/security/test-sessions.ts
+          npx tsx tests/security/test-payments.ts
+          npx tsx tests/security/test-chat-safety.ts
 
       - name: Per-disease report card
         run: npm run eval:disease
@@ -159,7 +171,7 @@ jobs:
     # Job level so every compose command (up, logs, down) interpolates the same values.
     env:
       JWT_SECRET: ci-only-secret-not-used-in-production
-      # The platform flow script exercises marketplace routes, which are parked by default.
+      # The platform flow script exercises marketplace routes (on by default); keep them on here.
       FEATURE_MARKETPLACE: "1"
     steps:
       - uses: actions/checkout@v4
@@ -204,11 +216,18 @@ jobs:
 
   # ── Stage 4b: Playwright UI smoke (Next.js frontend) ────────────────
   playwright:
-    name: Playwright UI
+    name: Playwright UI (marketplace ${{ matrix.marketplace }})
     needs: build
     runs-on: ubuntu-latest
+    # The marketplace is on by default. The parked run builds both sides with
+    # FEATURE_MARKETPLACE=0 and runs only the @parked specs (plus the @mode health check).
+    strategy:
+      fail-fast: false
+      matrix:
+        marketplace: [on, parked]
     env:
       JWT_SECRET: ci-only-secret-not-used-in-production
+      FEATURE_MARKETPLACE: ${{ matrix.marketplace == 'parked' && '0' || '1' }}
     defaults:
       run:
         working-directory: frontend
@@ -222,9 +241,9 @@ jobs:
       - run: npm ci
       - name: Install Chromium + OS deps
         run: npx playwright install --with-deps chromium
-      # The UI specs sign in and check the parked marketplace, so they need the
-      # real API with its default (parked) configuration.
-      - name: Start Postgres + API (default flags)
+      # The UI specs sign in and check the marketplace in this run's mode, so they
+      # need the real API built with the same FEATURE_MARKETPLACE as the frontend.
+      - name: Start Postgres + API
         run: docker compose up -d --build postgres api
         working-directory: .
       - name: Wait for API health
@@ -242,7 +261,7 @@ jobs:
         env:
           MCP_API_BASE_URL: http://127.0.0.1:3333
       - name: Run Playwright
-        run: npm run test:e2e
+        run: npm run test:e2e -- ${{ matrix.marketplace == 'parked' && '--grep "@parked|@mode"' || '--grep-invert @parked' }}
         env:
           CI: "true"
           MCP_API_BASE_URL: http://127.0.0.1:3333
@@ -260,7 +279,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.marketplace }}
           path: |
             frontend/playwright-report
             frontend/test-results

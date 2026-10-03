@@ -32,7 +32,7 @@ const ROWS = [
     y: 180,
     boxes: [
       { id: "next", lines: ["App Router pages", "/hub /diseases /report /chat /history /about"], x: 80, w: 360 },
-      { id: "platformapp", lines: ["/platform shell (PlatformApp.tsx)", "home, profile, reminders, settings"], x: 470, w: 300 },
+      { id: "platformapp", lines: ["/platform shell (PlatformApp.tsx)", "home, profile, reminders + marketplace"], x: 470, w: 300 },
     ],
   },
   {
@@ -103,13 +103,13 @@ const EDGES = [
   ["pg", "neon", "prod"],
 ];
 
-/** What Phase 1 removed or parked; shown on both variants so the delta is visible. */
+/** What Phase 1 removed, and the marketplace switch; shown on the current variant so the delta is visible. */
 const NOTES =
   variant === "final"
     ? []
     : [
         "Removed in Phase 1: healer API, /agents, /mcp-tester, /medical-hub, /flashcards, the static /tester and /platform pages, wipe-all DELETE /api/answers.",
-        "Parked behind FEATURE_MARKETPLACE (default off): doctors, care team, consultations, ratings, board, tips, billing, DigiLocker.",
+        "Marketplace on by default (doctors, care team, consultations, ratings, board, tips, billing, DigiLocker); FEATURE_MARKETPLACE=0 parks it.",
         "Saved answers now belong to the signed-in user; dev mode can no longer land on the production database.",
       ];
 

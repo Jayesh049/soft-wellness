@@ -24,6 +24,10 @@ services:
       # later makes every stored 2FA seed unreadable.
       - key: TOTP_ENCRYPTION_KEY
         generateValue: true
+      # No money moves until this is "live" with live Stripe or Razorpay keys
+      # (sandbox and test are refused in production).
+      - key: PAYMENTS_MODE
+        value: disabled
       # The frontend origin(s), e.g. https://your-app.vercel.app. Browser API calls arrive
       # through the frontend's /api proxy carrying that Origin (checked for cookie requests),
       # and the live consult socket connects here directly (NEXT_PUBLIC_MCP_API_BASE_URL).

@@ -19,6 +19,7 @@ import { longDay, shortDay, timeAgo, timeRange } from "../pt/format";
 import { Avatar, PtView, SageSprig, Tag } from "./common";
 import { otherOf, roleLine, type ApptRow } from "./appt";
 import type { ConsultDetail, ConsultState, ConsultStatus } from "./types";
+import { usePayments } from "../payments";
 
 export type ConsultViewProps = {
   active: boolean;
@@ -30,7 +31,8 @@ export type ConsultViewProps = {
   input: string;
   onInput: (v: string) => void;
   onSend: () => void;
-  onOpenTip: () => void;
+  /** Tip the other person in this consultation (consult.otherId), never whoever another screen opened last. */
+  onOpenTip: (target: { receiverId: string; doctorName: string }) => void;
   role: Role;
   userId?: string;
   otherOnline: boolean;
@@ -155,6 +157,7 @@ function useConsultModel(p: ConsultViewProps): Model {
   }, []);
 
   const has = Boolean(consult.id);
+  const payments = usePayments();
   const st = consult.consultStatus;
   const isClosed = st === "CLOSED";
   const isRejected = st === "REJECTED";
@@ -204,7 +207,8 @@ function useConsultModel(p: ConsultViewProps): Model {
   const canClose = st === "ACTIVE";
   // The desk offered sharing until the visit closed; the API also refuses messages while declined or unapproved.
   const canShare = has && !locked;
-  const canTip = has && role === "patient";
+  // Only offered when the server can actually take a tip (src/payments/mode.ts) and the doctor is known.
+  const canTip = has && role === "patient" && payments.tips && Boolean(consult.otherId);
 
   return {
     p,
@@ -552,8 +556,9 @@ function RatingForm({ m }: { m: Model }) {
 }
 
 function ActionButtons({ m, small = false }: { m: Model; small?: boolean }) {
-  const { onClose, onShareReport, onOpenTip } = m.p;
+  const { onClose, onShareReport, onOpenTip, consult } = m.p;
   const cls = `pt-btn pt-btn--ghost${small ? " pt-btn--sm" : ""}`;
+  const tipTo = consult.otherId;
   return (
     <div className="cv-actions">
       {m.canClose ? (
@@ -574,8 +579,13 @@ function ActionButtons({ m, small = false }: { m: Model; small?: boolean }) {
           {m.pending === "share" ? "Sharing…" : "Share latest report"}
         </button>
       ) : null}
-      {m.canTip ? (
-        <button type="button" className={cls} data-tour="consult-tip" onClick={onOpenTip}>
+      {m.canTip && tipTo ? (
+        <button
+          type="button"
+          className={cls}
+          data-tour="consult-tip"
+          onClick={() => onOpenTip({ receiverId: tipTo, doctorName: consult.name })}
+        >
           <PtIcon name="gift" size={16} />
           Send a tip
         </button>

@@ -26,8 +26,8 @@ export async function rebuildWikipediaCorpusForQuestion(
 
   if (!articles.length) {
     const fallback =
-      `[Educational placeholder — no Wikipedia results for this exact query]\n` +
-      `Topic focus: "${q.slice(0, 500)}". For accurate medical decisions, use licensed clinicians and authoritative guidelines; this demo index is synthetic.`;
+      `[No Wikipedia article matched this question]\n` +
+      `Topic: "${q.slice(0, 500)}". No reference text was found for it. For medical decisions, talk to a licensed clinician and follow current guidelines.`;
     const vec = await embedText(fallback, { purpose: "corpus" });
     const meta: Prisma.InputJsonValue = {
       kind: "fallback-primer",

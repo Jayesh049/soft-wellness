@@ -127,6 +127,44 @@ export function getInstantYogaRecommendation(diseaseSlug: string): AyurvedaYogaR
   };
 }
 
+type Practice = AyurvedaYogaRecommendation["asanas"][number];
+
+/** At most eight practices, each with a name and short string fields. */
+function coercePractices(raw: unknown): Practice[] {
+  if (!Array.isArray(raw)) return [];
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  return raw
+    .filter((p): p is Record<string, unknown> => !!p && typeof p === "object" && typeof (p as { name?: unknown }).name === "string")
+    .slice(0, 8)
+    .map((p) => ({
+      name: text(p.name, 120),
+      purpose: text(p.purpose, 300),
+      howTo: text(p.howTo, 600),
+      duration: text(p.duration, 80),
+      frequency: text(p.frequency, 80),
+    })) as Practice[];
+}
+
+/**
+ * The corpus-grounded recommendation when a model can write one, else the
+ * curated static guide for the same condition (every registry disease has
+ * one). The caller is told which it got. Roadmap finding BE-11.
+ */
+export async function suggestAyurvedaYogaWithFallback(
+  diseaseSlug: string
+): Promise<{ result: AyurvedaYogaRecommendation; fallback: false } | { result: AyurvedaYogaRecommendation; fallback: true; reason: string }> {
+  if (!getDiseaseBySlug(diseaseSlug)) throw new ValidationError(`Unknown disease slug: ${diseaseSlug}`);
+  try {
+    return { result: await suggestAyurvedaYogaForDisease(diseaseSlug), fallback: false };
+  } catch (e) {
+    const fallback = getInstantYogaRecommendation(diseaseSlug);
+    if (!fallback) throw e;
+    const reason = e instanceof LlmRefusedError ? e.code : "generation_failed";
+    console.warn(`[ayurveda/yoga] static guide for ${diseaseSlug} (${reason}):`, e instanceof Error ? e.message : e);
+    return { result: fallback, fallback: true, reason };
+  }
+}
+
 export async function suggestAyurvedaYogaForDisease(
   diseaseSlug: string
 ): Promise<AyurvedaYogaRecommendation> {
@@ -235,14 +273,19 @@ export async function suggestAyurvedaYogaForDisease(
 
   const parsed = extractFirstJsonObject(llm.text);
 
-  // Force required fields + attach meta; keep the model payload mostly as-is.
+  // The model's arrays are coerced to the documented shape; an answer with no
+  // usable asana is a failed generation, not an empty recommendation.
+  const asanas = coercePractices(parsed.asanas);
+  if (asanas.length === 0) throw new Error("Model output had no usable asanas.");
   const result: AyurvedaYogaRecommendation = {
-    diseaseSlug: String(parsed.diseaseSlug ?? disease.slug),
-    diseaseName: String(parsed.diseaseName ?? disease.name),
-    intent: String(parsed.intent ?? "Yoga and pranayama suggestions (educational)."),
-    asanas: Array.isArray(parsed.asanas) ? parsed.asanas : [],
-    pranayama: Array.isArray(parsed.pranayama) ? parsed.pranayama : [],
-    contraindications: Array.isArray(parsed.contraindications) ? parsed.contraindications : [],
+    diseaseSlug: disease.slug,
+    diseaseName: disease.name,
+    intent: String(parsed.intent ?? "Yoga and pranayama suggestions (educational).").slice(0, 400),
+    asanas,
+    pranayama: coercePractices(parsed.pranayama),
+    contraindications: Array.isArray(parsed.contraindications)
+      ? parsed.contraindications.filter((c: unknown): c is string => typeof c === "string").slice(0, 10).map((c: string) => c.slice(0, 300))
+      : [],
     citations: coerceCitations(parsed.citations, top),
     meta: {
       llmProvider: llm.provider,

@@ -30,6 +30,7 @@ import {
   timeRange,
 } from "../pt/format";
 import { Avatar, PtView, SageVine, Tag } from "./common";
+import { invoicePaymentNote, usePayments, usePaymentsActions } from "../payments";
 import {
   apptWhen,
   isPendingRequestFor,
@@ -86,6 +87,10 @@ type HomeModel = {
   reminders: ReminderRow[];
   signalCount: number;
   amountDue: number | null;
+  /** Invoices can be paid online here (Stripe or a sandbox test payment). */
+  canPay: boolean;
+  /** One honest sentence about how invoices are paid on this server. */
+  payNote: string;
   payReminder: ReminderRow | null;
   latest: { text: string; at: string; from: string } | null;
   requests: ApptRow[];
@@ -139,6 +144,8 @@ export function HomeView({
   stats: DoctorStats | null;
 }) {
   const { theme } = usePtTheme();
+  const payments = usePayments();
+  const paymentsActions = usePaymentsActions();
   const [rows, setRows] = useState<ApptRow[]>([]);
   const [reminders, setReminders] = useState<ReminderRow[]>([]);
   const [billing, setBilling] = useState<BillingSummary | null>(null);
@@ -161,12 +168,14 @@ export function HomeView({
           : Promise.resolve({ consultations: [] as ApptRow[] }),
         platformApi<{ reminders?: ReminderRow[] }>("/reminders").catch(() => ({ reminders: [] as ReminderRow[] })),
         MARKETPLACE_ENABLED && role === "patient"
-          ? platformApi<{ summary?: BillingSummary }>("/billing/summary").catch(() => ({ summary: undefined }))
+          ? platformApi<{ summary?: BillingSummary; payments?: unknown }>("/billing/summary").catch(() => ({ summary: undefined }))
           : Promise.resolve({ summary: undefined }),
       ]);
       setRows(consults.consultations || []);
       setReminders(rem.reminders || []);
+      // Amount due counts DUE and OVERDUE invoices only (the server leaves out VOID, a declined visit).
       setBilling(bill.summary ?? null);
+      paymentsActions.fromReply(bill);
       hydratedRef.current = true;
       setHydrated(true);
     } catch {
@@ -177,7 +186,7 @@ export function HomeView({
     } finally {
       if (first) setLoading(false);
     }
-  }, [role]);
+  }, [role, paymentsActions]);
 
   const onLoadDoctorsRef = useRef(onLoadDoctors);
   onLoadDoctorsRef.current = onLoadDoctors;
@@ -243,6 +252,8 @@ export function HomeView({
       reminders: unique,
       signalCount,
       amountDue: billing ? billing.amountDue : null,
+      canPay: payments.invoices,
+      payNote: invoicePaymentNote(payments),
       payReminder,
       latest,
       requests: role === "doctor" ? rows.filter((r) => isPendingRequestFor(r, userId)) : [],
@@ -257,7 +268,7 @@ export function HomeView({
       book: () => onReschedule(),
       ask: onAskQuestion,
     };
-  }, [reminders, nextRow, userId, role, userName, hero, hydrated, loading, billing, latest, rows, stats, onNav, onJoinVisit, onReschedule, onAskQuestion]);
+  }, [reminders, nextRow, userId, role, userName, hero, hydrated, loading, billing, payments, latest, rows, stats, onNav, onJoinVisit, onReschedule, onAskQuestion]);
 
   return (
     <PtView active={active} label="Home" className={`pt-home pt-home--${theme}`}>
@@ -436,14 +447,16 @@ function NordicHome({ m }: { m: HomeModel }) {
                       </span>
                     </div>
                     <div className="nh-links">
-                      <button type="button" className="pt-btn pt-btn--ghost pt-btn--sm" onClick={() => m.go("billing")}>
-                        Pay {rupees(m.amountDue)}
-                      </button>
+                      {m.canPay ? (
+                        <button type="button" className="pt-btn pt-btn--ghost pt-btn--sm" onClick={() => m.go("billing")}>
+                          Pay in Billing
+                        </button>
+                      ) : null}
                       <button type="button" className="pt-link" onClick={() => m.go("billing")}>
                         View invoices
                       </button>
                     </div>
-                    <p className="pt-note">Payments go through Stripe Checkout.</p>
+                    <p className="pt-note">{m.payNote}</p>
                   </>
                 ) : (
                   <div className="nh-empty">
@@ -773,9 +786,9 @@ function HarborHome({ m }: { m: HomeModel }) {
                   <span>{m.amountDue ? "Amount due" : m.amountDue === 0 ? "Nothing due" : "Not available"}</span>
                 </div>
                 <div className="hh-actions">
-                  {m.amountDue ? (
+                  {m.amountDue && m.canPay ? (
                     <button type="button" className="pt-btn pt-btn--primary" onClick={() => m.go("billing")}>
-                      Pay {rupees(m.amountDue)}
+                      Pay in Billing
                     </button>
                   ) : null}
                   <button type="button" className="pt-link" onClick={() => m.go("billing")}>
@@ -784,7 +797,7 @@ function HarborHome({ m }: { m: HomeModel }) {
                 </div>
                 <p className="pt-note">
                   <PtIcon name="lock" size={13} />
-                  Payments go through Stripe Checkout.
+                  {m.payNote}
                 </p>
               </section>
             ) : null}
@@ -998,7 +1011,7 @@ function SageHome({ m }: { m: HomeModel }) {
               <QuickCard
                 icon="file"
                 tone="blush"
-                title={`Pay ${rupees(m.amountDue)}`}
+                title={`${rupees(m.amountDue)} due`}
                 sub={m.payReminder?.dueAt ? `Due ${shortDay(new Date(m.payReminder.dueAt))}` : "Amount due"}
                 onClick={() => m.go("billing")}
               />

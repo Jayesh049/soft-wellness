@@ -23,6 +23,7 @@ import { PtBar } from "../pt/PtShell";
 import { timeAgo } from "../pt/format";
 import { Avatar, PtView, SageSprig, Tag } from "./common";
 import { otherOf, roleLine, type ApptRow } from "./appt";
+import { usePayments } from "../payments";
 
 type DoctorReply = BoardPost["doctorReplies"][number];
 
@@ -39,7 +40,8 @@ export type BoardProps = {
   onLike: (id: string) => void;
   onSubmitReply: (id: string) => void;
   onSubmitComment: (id: string) => void;
-  onOpenTip: (doctorName?: string) => void;
+  /** Tip the doctor who wrote a reply: the tip goes to that doctor and names the reply. */
+  onOpenTip: (target: { receiverId: string; doctorName: string; replyId: string }) => void;
   onConsultFromReply: (postId: string, reply: DoctorReply) => void;
   onNewPost: () => void;
 };
@@ -471,6 +473,7 @@ function PostRows({ m, rowClass, variant }: { m: M; rowClass: string; variant: "
 function PostDetail({ m, variant, className = "" }: { m: M; variant: "nordic" | "harbor" | "sage"; className?: string }) {
   const p = m.spot;
   const b = m.b;
+  const payments = usePayments();
   const replyId = useId();
   const commentId = useId();
   if (!p) return null;
@@ -589,10 +592,16 @@ function PostDetail({ m, variant, className = "" }: { m: M; variant: "nordic" | 
                   ) : null}
                   {!m.isDoctor ? (
                     <>
-                      <button type="button" className="pt-btn pt-btn--quiet pt-btn--sm" onClick={() => b.onOpenTip(r.doctor)}>
-                        <PtIcon name="gift" size={15} />
-                        Tip
-                      </button>
+                      {payments.tips ? (
+                        <button
+                          type="button"
+                          className="pt-btn pt-btn--quiet pt-btn--sm"
+                          onClick={() => b.onOpenTip({ receiverId: r.doctorId, doctorName: r.doctor, replyId: r.id })}
+                        >
+                          <PtIcon name="gift" size={15} />
+                          Tip
+                        </button>
+                      ) : null}
                       <button type="button" className="pt-btn pt-btn--quiet pt-btn--sm" onClick={() => b.onConsultFromReply(p.id, r)}>
                         <PtIcon name="message" size={15} />
                         Consult

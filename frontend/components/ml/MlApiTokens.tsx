@@ -27,17 +27,17 @@ type Provider = {
 const PROVIDERS: Provider[] = [
   {
     id: "xenova",
-    name: "Xenova Transformers (Local)",
+    name: "Transformers.js (Local)",
     icon: "house",
     envKey: null,
     maskedExample: null,
     freeUrl: "https://huggingface.co/Xenova",
-    freeTier: "100% free — runs in Node.js process",
+    freeTier: "Free, runs inside the Node.js process",
     steps: [
-      "Already built-in — no sign-up required.",
-      "Models auto-download on first use to local cache.",
-      "Set EMBEDDING_PROVIDER=xenova in your .env (default).",
-      "Models are cached in node_modules/.cache/xenova."
+      "Built in, no sign-up required.",
+      "The embedding model (Xenova/all-MiniLM-L6-v2, about 23 MB) downloads on first use.",
+      "RAG_EMBEDDING_PROVIDER=auto (the default) uses it when no Gemini or OpenAI key is set; RAG_EMBEDDING_PROVIDER=local always uses it.",
+      "Set TRANSFORMERS_CACHE_DIR to choose where the model is cached."
     ],
     usedFor: "Default embeddings for Ayurveda + Medical RAG",
     required: false
@@ -180,7 +180,7 @@ export function MlApiTokens() {
           <Icon name="circle-check" size={17} />
           <div>
             <strong>Minimum setup for full functionality:</strong> the imaging sidecar (IMAGING_ML_URL, no token) + Groq (patient
-            chat, free) + Xenova (already built-in for RAG embeddings).
+            chat, free) + Transformers.js (built in, for RAG embeddings).
           </div>
         </div>
       </div>
@@ -262,13 +262,13 @@ export function MlApiTokens() {
         <CodeBlock
           prompt={null}
           label=".env example"
-          copyText={["HF_API_TOKEN=", "GEMINI_API_KEY=", "GROQ_API_KEY=", "EMBEDDING_PROVIDER=xenova", "LLM_PROVIDER=groq"].join("\n")}
+          copyText={["HF_API_TOKEN=", "GEMINI_API_KEY=", "GROQ_API_KEY=", "RAG_EMBEDDING_PROVIDER=auto", "LLM_PROVIDER=groq"].join("\n")}
           lines={[
             "# Replace each masked value with your own key",
             `HF_API_TOKEN=hf_${MASK}`,
             `GEMINI_API_KEY=AIza${MASK}`,
             `GROQ_API_KEY=gsk_${MASK}`,
-            "EMBEDDING_PROVIDER=xenova",
+            "RAG_EMBEDDING_PROVIDER=auto",
             "LLM_PROVIDER=groq"
           ]}
         />

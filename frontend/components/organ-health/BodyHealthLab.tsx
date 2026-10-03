@@ -99,11 +99,14 @@ function Badge({ tone }: { tone: Tone }) {
 
 /* ── AI Action (wires to /api/chat/patient with graceful fallback) ── */
 const AI_KINDS = [
-  { k: "explain", label: "Explain clinically" },
+  { k: "explain", label: "Explain simply" },
   { k: "compare", label: "Compare to normal" },
-  { k: "notes", label: "Add to notes" },
+  { k: "notes", label: "Copy summary" },
   { k: "quiz", label: "Quiz me" }
 ] as const;
+
+/** The chat API takes questions of at most 2,000 characters; findings are trimmed to fit. */
+const MAX_FINDINGS_CHARS = 1200;
 
 function AIAction({ organ }: { organ: OrganReportEntry }) {
   const [active, setActive] = useState<string | null>(null);
@@ -121,13 +124,23 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
   const findingsText = organ.elements
     .filter((e) => e.measuredValue !== undefined)
     .map((e) => `${e.name}: ${e.measuredValue} ${e.measuredUnit ?? e.unit} (${e.status})`)
-    .join("; ");
+    .join("; ")
+    .slice(0, MAX_FINDINGS_CHARS);
 
   const run = useCallback(
     async (kind: string) => {
       setActive(kind);
       if (kind === "notes") {
-        setOut(`Saved "${organ.organName} — ${TONE_LABEL[toneFor(organ.overallStatus)]}" and its findings to this patient's notes.`);
+        // Nothing is stored anywhere: the summary goes to the clipboard, and the reply says exactly that.
+        const summary = `${organ.organName} (${TONE_LABEL[toneFor(organ.overallStatus)]})\n${findingsText || "No measured values."}`;
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(summary);
+          copied = true;
+        } catch {
+          /* clipboard blocked */
+        }
+        setOut(copied ? "Copied this organ's summary and findings to your clipboard." : summary);
         return;
       }
       if (cache.current[kind]) {
@@ -143,8 +156,9 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
           ? `${base} In 3-4 plain sentences, compare these values to normal reference ranges and the clinical significance.`
           : kind === "quiz"
             ? `${base} Write ONE short multiple-choice question (A,B,C) testing understanding of this organ's status, then the correct option and a one-line rationale.`
-            : `${base} Give a concise 3-4 sentence clinical interpretation and the recommended next step. Plain prose, no headings.`;
+            : `${base} In 3-4 plain sentences, explain what results like these generally mean for this organ and which questions to ask a doctor. Education only, not a diagnosis. Plain prose, no headings.`;
       let text = "";
+      let why = "Live answers are unavailable";
       try {
         const res = await sessionFetch(apiUrl("/api/chat/patient"), {
           method: "POST",
@@ -155,13 +169,17 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
           // /api/chat/patient answers with patientText (the other names were never sent).
           const data = (await res.json()) as { patientText?: string };
           text = data.patientText ?? "";
+        } else if (res.status === 429) {
+          why = "Too many questions in a short time; try again in a minute";
+        } else if (res.status === 503) {
+          why = "Live answers are switched off right now";
         }
       } catch {
-        /* offline fallback */
+        why = "The assistant could not be reached";
       }
       if (!text.trim()) {
         const el = organ.elements.find((e) => e.status === "high" || e.status === "low") ?? organ.elements[0];
-        text = `${organ.summary}${el ? `\n\n${el.name}: ${el.whyNormalMatters}` : ""}\n\n(Live AI unavailable — showing the saved clinical note.)`;
+        text = `${organ.summary}${el ? `\n\n${el.name}: ${el.whyNormalMatters}` : ""}\n\n(${why}. Showing the saved note instead.)`;
       }
       cache.current[kind] = text.trim();
       setLoading(false);

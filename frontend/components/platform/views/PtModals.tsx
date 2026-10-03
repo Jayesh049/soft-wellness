@@ -8,6 +8,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "../../../lib/use-modal-a11y";
 import { POST_TAGS } from "../platform-api";
+import { MAX_TIP_INR } from "../payments";
 import { usePtTheme } from "../pt/theme";
 import { PtIcon, type PtIconName } from "../pt/PtIcon";
 
@@ -91,13 +92,25 @@ export function PtDialog({
   );
 }
 
+/** The tip a person has chosen, in whole rupees, or null when it is not a valid amount. */
+export function tipAmount(state: { amount: number; custom: string }): number | null {
+  const raw = state.custom !== "" ? Number(state.custom) : state.amount;
+  return Number.isInteger(raw) && raw >= 1 && raw <= MAX_TIP_INR ? raw : null;
+}
+
 export function TipModal({
   state,
+  available,
+  note,
   onClose,
   onSelect,
   onSend,
 }: {
-  state: { open: boolean; doctorName: string; amount: number; custom: string };
+  state: { open: boolean; doctorName: string; amount: number; custom: string; busy?: boolean };
+  /** False when the server cannot take tips: the dialog explains instead of offering Send. */
+  available: boolean;
+  /** How the tip would be paid, e.g. "Test payment: no money moves." */
+  note: string;
   onClose: () => void;
   onSelect: (amount: number, custom: string) => void;
   onSend: () => void;
@@ -105,6 +118,8 @@ export function TipModal({
   const display = state.custom ? state.custom : state.amount === 0 ? "…" : String(state.amount);
   const isCustom = state.custom !== "" || state.amount === 0;
   const customId = useId();
+  const amount = tipAmount(state);
+  const canSend = available && amount !== null && !state.busy;
   return (
     <PtDialog
       open={state.open}
@@ -117,8 +132,8 @@ export function TipModal({
           <button type="button" className="pt-btn pt-btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="pt-btn pt-btn--primary" onClick={onSend}>
-            Send ₹{display}
+          <button type="button" className="pt-btn pt-btn--primary" onClick={onSend} disabled={!canSend}>
+            {state.busy ? "Sending…" : `Send ₹${display}`}
           </button>
         </>
       }
@@ -150,15 +165,70 @@ export function TipModal({
             type="number"
             inputMode="numeric"
             min={1}
-            placeholder="Enter an amount"
+            max={MAX_TIP_INR}
+            step={1}
+            placeholder={`1 to ${MAX_TIP_INR}`}
             value={state.custom}
             onChange={(e) => onSelect(0, e.target.value)}
           />
         </label>
       ) : null}
+      {isCustom && state.custom !== "" && amount === null ? (
+        <p className="pt-dialog__note" role="alert">
+          <PtIcon name="info" size={15} />
+          Choose a whole amount from ₹1 to ₹{MAX_TIP_INR.toLocaleString("en-IN")}.
+        </p>
+      ) : null}
       <p className="pt-dialog__note">
         <PtIcon name="heart" size={15} />
-        Tips are entirely voluntary. 100% goes to the doctor. This unlocks direct consultation access.
+        Tips are voluntary thank-you gestures. They don&apos;t change your care.
+      </p>
+      <p className="pt-dialog__note">
+        <PtIcon name={available ? "lock" : "info"} size={15} />
+        {note}
+      </p>
+    </PtDialog>
+  );
+}
+
+/**
+ * Sandbox mode only: the stand-in for a provider's checkout page. Nothing is
+ * charged; the record is labelled "Test payment" everywhere it appears.
+ */
+export function TestPaymentModal({
+  state,
+  onClose,
+  onConfirm,
+}: {
+  state: { open: boolean; title: string; amount: number; busy: boolean };
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  // While the payment call is in flight, Escape, the X and the backdrop do nothing: closing then would report a cancel that may not be true.
+  const close = () => {
+    if (!state.busy) onClose();
+  };
+  return (
+    <PtDialog
+      open={state.open}
+      onClose={close}
+      icon="card"
+      title="Test payment"
+      sub={state.title}
+      footer={
+        <>
+          <button type="button" className="pt-btn pt-btn--ghost" onClick={close} disabled={state.busy}>
+            Cancel
+          </button>
+          <button type="button" className="pt-btn pt-btn--primary" onClick={onConfirm} disabled={state.busy}>
+            {state.busy ? "Completing…" : `Complete test payment of ₹${state.amount.toLocaleString("en-IN")}`}
+          </button>
+        </>
+      }
+    >
+      <p className="pt-dialog__note">
+        <PtIcon name="info" size={15} />
+        This server is in test mode. No card is asked for and no money moves. The payment is recorded and labelled as a test.
       </p>
     </PtDialog>
   );

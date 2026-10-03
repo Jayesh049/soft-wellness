@@ -24,7 +24,8 @@ export type DashStats = {
   ratingCount: number;
 };
 
-export type EarningsAgg = { total: number; thisMonth: number; count: number; avg: number };
+/** GET /earnings: the first four count real payments only; test payments (no money moved) are counted apart. */
+export type EarningsAgg = { total: number; thisMonth: number; count: number; avg: number; testCount: number; testTotal: number };
 
 /* render-model for consultation messages (demo or live) */
 export type RenderMsg = { id?: string; mine: boolean; text: string; time: string; avatar?: "doc" | "pat"; avatarText?: string };
@@ -67,6 +68,8 @@ export type ConsultState = {
   status: string;
   consultStatus: ConsultStatus | null;
   requestedById: string | null;
+  /** The other person in this consultation (the doctor, for a patient); a tip goes to them. */
+  otherId: string | null;
   details: ConsultDetail[];
   notes: string;
   messages: RenderMsg[];

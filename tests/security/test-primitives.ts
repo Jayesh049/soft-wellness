@@ -10,7 +10,7 @@ import { applyCors, applySecurityHeaders, clientIp, corsOriginFor, JSON_BODY_LIM
 import { createRateLimiter } from "../../src/lib/rateLimit.js";
 import { fetchWithTimeout, UpstreamTimeoutError } from "../../src/lib/fetchWithTimeout.js";
 import { llmQuotaStatus, resetLlmQuota, takeLlmQuota } from "../../src/llm/quota.js";
-import xlsx from "xlsx";
+import * as xlsx from "xlsx";
 import { extractTextFromXlsxBase64 } from "../../src/report/tabularText.js";
 
 let failed = 0;

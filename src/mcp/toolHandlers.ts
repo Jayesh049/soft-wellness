@@ -24,7 +24,7 @@ import {
   diseaseCorpusTrain,
   isDiseaseMlEnabled
 } from "../ml/flaskDiseaseClient.js";
-import { suggestAyurvedaYogaForDisease } from "../ayurveda/recommend.js";
+import { suggestAyurvedaYogaWithFallback } from "../ayurveda/recommend.js";
 import { synthesizeFreeLlm } from "../llm/freeLlm.js";
 
 export type ToolCallInput = {
@@ -285,7 +285,7 @@ export async function handleToolCall(input: ToolCallInput) {
     // ---------- Ayurveda yoga/pranayama ----------
     if (input.toolName === "suggest_ayurveda_yoga") {
       const { diseaseSlug } = args as { diseaseSlug: string };
-      const result = await suggestAyurvedaYogaForDisease(diseaseSlug);
+      const result = await suggestAyurvedaYogaWithFallback(diseaseSlug);
       return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
     }
 

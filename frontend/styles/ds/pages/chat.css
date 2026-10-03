@@ -200,6 +200,17 @@
   color: var(--ds-danger-ink);
 }
 
+/* The safety screen's emergency answer: same alarm colours as an error, never mistaken for one. */
+.ds-msg--urgent .ds-msg__bubble {
+  background: var(--ds-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--ds-danger) 45%, var(--ds-border));
+}
+
+.ds-msg--urgent .ds-msg__av {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger-ink);
+}
+
 .ds-msg__err-title {
   margin-bottom: 4px;
   font-weight: 650;

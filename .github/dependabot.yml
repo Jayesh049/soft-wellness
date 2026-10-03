@@ -1,0 +1,21 @@
+# Weekly dependency updates for both apps and the workflow actions.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # xlsx comes from cdn.sheetjs.com (the registry copy is unmaintained); check
+    # https://cdn.sheetjs.com/advisories/ by hand.
+    ignore:
+      - dependency-name: xlsx
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

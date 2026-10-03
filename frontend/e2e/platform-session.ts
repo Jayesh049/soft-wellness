@@ -81,6 +81,27 @@ function readStored(): StoredSession | null {
   }
 }
 
+/**
+ * The marketplace mode this run is meant to test. Same rule as the API and the
+ * Next build: on unless FEATURE_MARKETPLACE is 0, false, no or off. CI runs the
+ * suite twice, once on and once parked (FEATURE_MARKETPLACE=0, --grep @parked).
+ */
+export function marketplaceExpected(): boolean {
+  return !["0", "false", "no", "off"].includes((process.env.FEATURE_MARKETPLACE ?? "").trim().toLowerCase());
+}
+
+/** Whether the API reports the marketplace on; the expected mode when the API cannot be reached. */
+export async function marketplaceOn(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API}/api/health`);
+    const body = (await res.json()) as { features?: { marketplace?: boolean } };
+    if (typeof body.features?.marketplace === "boolean") return body.features.marketplace;
+  } catch {
+    /* API down: fall back to the expected mode */
+  }
+  return marketplaceExpected();
+}
+
 /** The access token created by global setup (possibly near expiry), or null when the backend was not available. */
 export function sharedPatientToken(): string | null {
   return readStored()?.token || null;

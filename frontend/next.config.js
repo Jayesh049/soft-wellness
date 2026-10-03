@@ -29,11 +29,10 @@ function readBackendEnv(name) {
   return undefined;
 }
 
-/** Same rule as isMarketplaceEnabled() in src/lib/featureFlags.ts. */
-const isOn = (value) => ["1", "true"].includes(String(value ?? "").trim().toLowerCase());
+/** Same rule as isMarketplaceEnabled() in src/lib/featureFlags.ts: on unless switched off. */
+const isOff = (value) => ["0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
 
-const marketplaceEnabled =
-  isOn(process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED) || isOn(readBackendEnv("FEATURE_MARKETPLACE"));
+const marketplaceEnabled = !isOff(process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED ?? readBackendEnv("FEATURE_MARKETPLACE"));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

@@ -12,6 +12,10 @@ WORKDIR /app
 
 COPY package.json package-lock.json* ./
 
+# onnxruntime-node (pulled in by @huggingface/transformers) already ships its
+# Linux x64 CPU binaries in the npm package. Its postinstall would also fetch the
+# CUDA and TensorRT providers from NuGet, which this CPU-only image never loads.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 RUN npm ci
 
 COPY prisma ./prisma
@@ -31,11 +35,16 @@ COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.
 
 RUN npx prisma generate && npx tsc -p tsconfig.json
 
+# The local embedding model (RAG_EMBEDDING_PROVIDER=local, or auto with no cloud
+# key) is not baked into the image: it downloads on first use into this directory,
+# which src/rag/embed.ts hands to Transformers.js.
+ENV TRANSFORMERS_CACHE_DIR=/app/.cache/transformers
+
 # Run as the unprivileged node user. Only the directories the server writes at
 # runtime (RAG corpus index, generated scene images, the local embedding cache)
 # are handed to it; everything else stays root-owned and read-only.
-RUN mkdir -p data/corpus-index data/billing-scene data/desk-props node_modules/@xenova/transformers/.cache \
-  && chown -R node:node data/corpus-index data/billing-scene data/desk-props node_modules/@xenova/transformers/.cache
+RUN mkdir -p data/corpus-index data/billing-scene data/desk-props "$TRANSFORMERS_CACHE_DIR" \
+  && chown -R node:node data/corpus-index data/billing-scene data/desk-props "$TRANSFORMERS_CACHE_DIR"
 USER node
 
 ENV NODE_ENV=production

@@ -20,6 +20,10 @@ import { useCareProfile, type TipCard } from "./useCareProfile";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
+/** The API's limits: a question and each earlier turn are at most 2,000 characters, at most 10 turns. */
+const MAX_TURN_CHARS = 2000;
+const HISTORY_TURNS_SENT = 6;
+
 type PatientChatApi = {
   ok: boolean;
   patientText?: string;
@@ -29,6 +33,8 @@ type PatientChatApi = {
   stored?: boolean;
   suggestedReplies?: string[];
   error?: string;
+  /** Set when the safety screen answered a possible emergency with a fixed template. */
+  safety?: { redFlag?: string };
 };
 
 type Msg = {
@@ -45,6 +51,8 @@ type Msg = {
   error?: "api" | "network";
   /** The user text an error belongs to, so it can be retried. */
   retryOf?: string;
+  /** An emergency template from the safety screen, shown so it cannot be missed. */
+  urgent?: boolean;
 };
 
 type Panel = "tips" | "health" | "sources";
@@ -160,7 +168,10 @@ export function PatientChat() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: trimmed,
-            history: nextHistory.slice(-6),
+            // Earlier turns only (the question travels in `message`), each within the API's limit.
+            history: baseHistory
+              .slice(-HISTORY_TURNS_SENT)
+              .map((t) => ({ role: t.role, content: t.content.slice(0, MAX_TURN_CHARS) })),
             avoidSuggestions: [...usedChips, ...quickReplies, trimmed]
           })
         });
@@ -179,6 +190,7 @@ export function PatientChat() {
             ragSource: data.ragSource,
             provider: data.llmProvider,
             stored: data.stored === true,
+            urgent: Boolean(data.safety?.redFlag),
             error: answered ? undefined : "api",
             retryOf: answered ? undefined : trimmed
           }
@@ -455,12 +467,13 @@ export function PatientChat() {
                   </span>
                 </div>
               ) : (
-                <div key={m.id} className={`ds-msg ds-msg--ai${m.error ? " ds-msg--error" : ""}`}>
+                <div key={m.id} className={`ds-msg ds-msg--ai${m.error ? " ds-msg--error" : ""}${m.urgent ? " ds-msg--urgent" : ""}`}>
                   <span className="ds-msg__av" aria-hidden>
-                    <Icon name={m.error ? "triangle-alert" : "leaf"} size={15} />
+                    <Icon name={m.error || m.urgent ? "triangle-alert" : "leaf"} size={15} />
                   </span>
                   <div className="ds-msg__body">
-                    <div className="ds-msg__bubble">
+                    <div className="ds-msg__bubble" role={m.urgent ? "alert" : undefined}>
+                      {m.urgent ? <div className="ds-msg__err-title">This may be an emergency</div> : null}
                       {m.error ? (
                         <>
                           <div className="ds-msg__err-title">
@@ -546,6 +559,7 @@ export function PatientChat() {
               ref={inputRef}
               rows={1}
               value={input}
+              maxLength={MAX_TURN_CHARS}
               placeholder="Ask about symptoms, lab values, medications…"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {

@@ -268,7 +268,10 @@ export async function startHttpTransport(_unusedServer: Server, opts?: HttpTrans
   // take a while, so the request timeout is generous but finite.
   httpServer.headersTimeout = 15_000;
   httpServer.requestTimeout = 120_000;
-  httpServer.keepAliveTimeout = 5_000;
+  // Idle keep-alive sockets must outlive the proxy's (the Next rewrite proxy, Vercel,
+  // Render's load balancer). At 5 s, the same as Node's client agents, the server
+  // closed sockets the proxy was reusing at that moment: ECONNRESET, a 500 to the browser.
+  httpServer.keepAliveTimeout = 65_000;
   httpServer.maxHeadersCount = 100;
 
   // Real-time consultation chat + notifications (Socket.io) on the same server.

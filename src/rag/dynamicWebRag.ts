@@ -8,6 +8,16 @@ import { embedText, getActiveEmbedProvider } from "./embed.js";
 import { geminiSynthesizeRagAnswer, isRagGeminiSynthesisEnabled } from "./gemini.js";
 import { takeLlmQuota } from "../llm/quota.js";
 import { currentCallerKey } from "../lib/requestContext.js";
+
+/** A question-bank slug that is not indexed in this database: a 404 for the caller, not a server fault. */
+export class UnknownBankSlugError extends Error {
+  readonly code = "unknown_bank_slug";
+  readonly status = 404;
+  constructor(slug: string) {
+    super(`Question-bank entry ${slug} is not indexed on this server.`);
+    this.name = "UnknownBankSlugError";
+  }
+}
 import { cosineSimilarity } from "./similarity.js";
 import { normalizeQuestionText, questionSlugFromText } from "./questionSlug.js";
 
@@ -199,7 +209,7 @@ export async function answerQuestionByBankSlug(
   });
   const prompt = row?.promptText?.trim();
   if (!prompt || prompt.length < 3) {
-    throw new Error(`Unknown bank slug or empty prompt: ${bankSlug}`);
+    throw new UnknownBankSlugError(bankSlug);
   }
   return answerQuestionWithWebRag(prompt, { ...options, useSlug: bankSlug.trim() });
 }

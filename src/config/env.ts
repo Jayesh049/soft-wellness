@@ -9,6 +9,7 @@
  * src/index.ts calls once the .env files are loaded.
  */
 import { z } from "zod";
+import { onRealPatientDatabase } from "../payments/mode.js";
 
 export type EnvReport = { errors: string[]; warnings: string[] };
 
@@ -23,8 +24,7 @@ const RETIRED = [
   "HF_PNEUMONIA_MODEL_ID",
   "HF_PNEUMONIA_MODEL",
   "HF_TB_MODEL_ID",
-  "TB_ML_PYTHON",
-  "FORCE_DATABASE_URL"
+  "TB_ML_PYTHON"
 ];
 
 const flag = z.enum(["0", "1", "true", "false", "yes", "no"]).optional();
@@ -95,6 +95,10 @@ const Schema = z.object({
   LLM_DISABLED: flag,
   LLM_USER_DAILY_LIMIT: positiveInt,
   LLM_GLOBAL_DAILY_LIMIT: positiveInt,
+  PAYMENTS_MODE: z
+    .string()
+    .refine((v) => ["disabled", "sandbox", "test", "live"].includes(v.trim().toLowerCase()), "must be disabled, sandbox, test or live")
+    .optional(),
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
@@ -214,9 +218,55 @@ export function checkEnv(raw: Env, opts: { role?: ServerRole } = {}): EnvReport 
   if ((env.RAZORPAY_KEY_ID && !env.RAZORPAY_KEY_SECRET) || (!env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) {
     errors.push("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set together");
   }
-  if (env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) warnings.push("RAZORPAY_WEBHOOK_SECRET not set: Razorpay webhooks cannot be verified");
-  if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET) warnings.push("STRIPE_WEBHOOK_SECRET not set: Stripe webhooks cannot be verified");
-  if (production && /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? "")) warnings.push("STRIPE_SECRET_KEY is a test key in production");
+  // Payments (src/payments/mode.ts): test money and pretend money never run in
+  // production or on a production database, and a mode never runs on the other
+  // kind of provider key.
+  const payMode = (env.PAYMENTS_MODE ?? "").trim().toLowerCase();
+  const stripeKey = env.STRIPE_SECRET_KEY ?? "";
+  const razorpayKey = env.RAZORPAY_KEY_ID ?? "";
+  // The provider that takes payments in test or live mode, the way activePaymentProvider() picks it: Stripe first.
+  const activeProvider = stripeKey ? "stripe" : razorpayKey && env.RAZORPAY_KEY_SECRET ? "razorpay" : null;
+  const providerMode = payMode === "test" || payMode === "live";
+  // The active provider's webhook confirms payments the browser never comes back for, so it is required.
+  if (providerMode && activeProvider === "stripe" && !env.STRIPE_WEBHOOK_SECRET) {
+    errors.push(`STRIPE_WEBHOOK_SECRET: required with PAYMENTS_MODE=${payMode} and Stripe keys (Stripe webhooks cannot be verified without it)`);
+  } else if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET) {
+    warnings.push("STRIPE_WEBHOOK_SECRET not set: Stripe webhooks cannot be verified");
+  }
+  if (providerMode && activeProvider === "razorpay" && !env.RAZORPAY_WEBHOOK_SECRET) {
+    errors.push(`RAZORPAY_WEBHOOK_SECRET: required with PAYMENTS_MODE=${payMode} and Razorpay keys (Razorpay webhooks cannot be verified without it)`);
+  } else if (env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) {
+    warnings.push("RAZORPAY_WEBHOOK_SECRET not set: Razorpay webhooks cannot be verified");
+  }
+  if (production && (payMode === "test" || payMode === "sandbox")) {
+    errors.push(`PAYMENTS_MODE=${payMode} must never run in production (use live, or disabled)`);
+  }
+  if ((env.USE_PRODUCTION_DB === "1" || env.USE_PRODUCTION_DB === "2") && (payMode === "test" || payMode === "sandbox")) {
+    errors.push(`PAYMENTS_MODE=${payMode} must never run with USE_PRODUCTION_DB=${env.USE_PRODUCTION_DB}: test payments would be written to real patient data`);
+  } else if ((payMode === "test" || payMode === "sandbox") && onRealPatientDatabase(env)) {
+    // The same rule when the database was chosen another way (FORCE_DATABASE_URL=1, or a DATABASE_URL used as it is).
+    errors.push(
+      `PAYMENTS_MODE=${payMode} must never run on a database that may hold real patient data (DATABASE_URL is the production database, or a remote database that is not DATABASE_URL_DEV)`
+    );
+  }
+  if (on(env.FORCE_DATABASE_URL)) {
+    warnings.push(
+      "FORCE_DATABASE_URL=1 (read from the shell only) keeps the shell DATABASE_URL as given: sandbox and test payments stay off unless it is a local database or DATABASE_URL_DEV"
+    );
+  }
+  if (payMode === "live" && (/^(sk|rk)_test_/.test(stripeKey) || /^rzp_test_/.test(razorpayKey))) {
+    errors.push("PAYMENTS_MODE=live with a test key: live mode needs live provider keys");
+  }
+  if (payMode === "test" && (/^(sk|rk)_live_/.test(stripeKey) || /^rzp_live_/.test(razorpayKey))) {
+    errors.push("PAYMENTS_MODE=test with a live key: test mode must never touch real money");
+  }
+  if ((payMode === "test" || payMode === "live") && !stripeKey && !razorpayKey) {
+    warnings.push(`PAYMENTS_MODE=${payMode} but no Stripe or Razorpay keys are set: payments stay unavailable`);
+  }
+  if (production && !payMode && (stripeKey || razorpayKey)) {
+    warnings.push("Payment keys are set but PAYMENTS_MODE is not: payments stay disabled until PAYMENTS_MODE=live");
+  }
+  if (production && /^(sk|rk)_test_/.test(stripeKey)) warnings.push("STRIPE_SECRET_KEY is a test key in production");
 
   for (const name of RETIRED) if (env[name] !== undefined) warnings.push(`${name} is no longer read; remove it from .env`);
 

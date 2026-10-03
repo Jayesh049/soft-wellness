@@ -107,7 +107,7 @@ export const CHATS_TOUR: TourDef = {
       target: '[data-tour="consult-tip"]',
       mascot: "green",
       title: "Say thanks 💛",
-      body: "Happy with the help? Send a thank-you tip — real or simulated.",
+      body: "Happy with the help? Send a thank-you tip.",
       optional: true
     }
   ]

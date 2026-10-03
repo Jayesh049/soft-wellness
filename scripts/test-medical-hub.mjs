@@ -366,7 +366,7 @@ async function main() {
   assert("rag ask: topMatches + answerPreview", (ask.data.topMatches ?? []).length > 0 && typeof ask.data.answerPreview === "string" && ask.data.answerPreview.length > 0, JSON.stringify({ tm: ask.data.topMatches?.length, ap: ask.data.answerPreview?.length }));
 
   const askBank = await postApi("/api/rag/ask-bank", { slug: RAG_BANK_SLUG });
-  if (askBank.status === 400 && /Unknown bank slug/.test(String(askBank.data.error))) {
+  if (askBank.status === 404 && askBank.data.code === "unknown_bank_slug") {
     skip(`rag ask-bank (${RAG_BANK_SLUG})`, `the question bank is not indexed in this database (npm run db:train-bank)`);
   } else {
     assert(`rag ask-bank (${RAG_BANK_SLUG}) -> 200`, askBank.status === 200, JSON.stringify(askBank.data).slice(0, 160));
@@ -375,11 +375,15 @@ async function main() {
   }
 
   // --- Ayurveda -------------------------------------------------------------
-  // The yoga route synthesises its answer with the free LLM (FINDINGS BE-11: no
-  // deterministic fallback yet), so without a key, or when the model returns
-  // prose, it cannot answer. That is a missing prerequisite here, not a contract break.
+  // The yoga route grounds its answer in the Ayurveda corpus and writes it with the
+  // free LLM. When no model answers (no key, LLM_DISABLED, quota, an empty corpus or
+  // prose instead of JSON), suggestAyurvedaYogaWithFallback returns the curated
+  // practices for the disease with fallback: true (FINDINGS BE-11). That reply has no
+  // corpus citations to check, so the grounded checks are skipped and said so.
   const ayu = await getApi("/api/ayurveda/yoga?disease=diabetes");
-  if (
+  if (ayu.data.fallback === true) {
+    skip("ayurveda yoga", `no model answered, so the route returned the curated practices (fallback: true, reason: ${ayu.data.reason ?? "not given"})`);
+  } else if (
     ayu.data.ok !== true &&
     (ayu.data.code === "llm_unavailable" ||
       ayu.data.code === "llm_disabled" ||

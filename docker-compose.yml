@@ -39,10 +39,15 @@ services:
       MCP_API_KEYS: "${MCP_API_KEYS:-}"
       MCP_ADMIN_KEYS: "${MCP_ADMIN_KEYS:-}"
       PLATFORM_PUBLIC_URL: "${PLATFORM_PUBLIC_URL:-http://localhost:3001}"
+      # The stack runs with NODE_ENV=production, where only live or disabled are allowed.
+      PAYMENTS_MODE: "${PAYMENTS_MODE:-disabled}"
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      RAZORPAY_KEY_ID: "${RAZORPAY_KEY_ID:-}"
+      RAZORPAY_KEY_SECRET: "${RAZORPAY_KEY_SECRET:-}"
+      RAZORPAY_WEBHOOK_SECRET: "${RAZORPAY_WEBHOOK_SECRET:-}"
       HF_API_TOKEN: "${HF_API_TOKEN:-}"
-      FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-0}"
+      FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-1}"
     ports:
       - "3333:3333"
     depends_on:
@@ -56,7 +61,7 @@ services:
       dockerfile: Dockerfile.frontend
       args:
         # Same switch as the api service above; the UI flag is fixed at build time.
-        FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-0}"
+        FEATURE_MARKETPLACE: "${FEATURE_MARKETPLACE:-1}"
     environment:
       # Server-side rewrite target inside the compose network.
       MCP_API_BASE_URL: http://api:3333

@@ -128,20 +128,21 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1090.0",
+    "@huggingface/transformers": "^4.3.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@napi-rs/canvas": "^0.1.80",
     "@prisma/client": "6.18.0",
-    "@xenova/transformers": "^2.17.2",
     "bcryptjs": "^3.0.3",
-    "docker": "^1.0.0",
     "dotenv": "^17.4.2",
     "google-auth-library": "^10.6.2",
     "jsonwebtoken": "^9.0.3",
     "otplib": "^13.4.0",
     "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^5.4.296",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.3",
     "tesseract.js": "^7.0.0",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -156,5 +157,9 @@
     "tsx": "^4.0.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.0.0"
+  },
+  "overrides": {
+    "effect": "^3.22.2",
+    "deepmerge-ts": "^8.0.2"
   }
 }

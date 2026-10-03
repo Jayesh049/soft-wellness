@@ -544,7 +544,8 @@ model PlatformTip {
   reply            DoctorReply?      @relation(fields: [replyId], references: [id], onDelete: SetNull)
   amount           Int
   note             String?
-  status           String            @default("PAID")
+  // CREATED until a provider confirms the payment (never PAID by default).
+  status           String            @default("CREATED")
   currency         String            @default("INR")
   gatewayOrderId   String?
   gatewayPaymentId String?
@@ -552,6 +553,17 @@ model PlatformTip {
   invoices         PlatformInvoice[]
 
   @@index([receiverId])
+}
+
+/// One row per payment-provider webhook event handled, so a replayed event is ignored.
+model PaymentEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  eventId    String
+  type       String
+  receivedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
 }
 
 model PlatformInvoice {
@@ -562,6 +574,7 @@ model PlatformInvoice {
   description           String
   amount                Int
   currency              String        @default("INR")
+  // DUE, OVERDUE, PAID, or VOID (the doctor declined the consultation; never payable).
   status                String        @default("DUE")
   stripeSessionId       String?
   stripePaymentIntentId String?
@@ -615,6 +628,13 @@ model Consultation {
   startedAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   durationMin               Int                         @default(30)
+  // The doctor's fee when the patient booked, in whole rupees; the invoice uses it.
+  // Null on rows from before it was stored (those are invoiced at the doctor's current fee).
+  feeInr                    Int?
+  // When the current request was made: at booking, and again when the patient books
+  // after a closed or declined visit (the same row is reused). Invoices created at or
+  // after it belong to this request; older ones belong to an earlier visit.
+  requestedAt               DateTime                    @default(now())
 
   @@index([user1Id, user2Id])
 }

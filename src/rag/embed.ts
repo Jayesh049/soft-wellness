@@ -1,4 +1,4 @@
-import { pipeline, type FeatureExtractionPipeline } from "@xenova/transformers";
+import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 import { geminiEmbedText, hasGeminiApiKey } from "./gemini.js";
 import { fetchWithTimeout } from "../lib/fetchWithTimeout.js";
 
@@ -30,12 +30,64 @@ function resolveProvider(): EmbedProvider {
   );
 }
 
-let localExtractor: FeatureExtractionPipeline | null = null;
+/*
+ * The stored local-provider vectors (data/corpus-index, local RagChunk rows) were
+ * built with @xenova/transformers 2.x. Two of its defaults changed in
+ * @huggingface/transformers 4.x, and each one moves every vector, so both are
+ * pinned back here. Changing either one means re-embedding the stored corpus first.
+ *
+ * - Weights: 2.x loaded the 8-bit onnx/model_quantized.onnx (23 MB); 4.x on Node
+ *   loads the fp32 onnx/model.onnx (90 MB) unless told otherwise.
+ * - Accent stripping: 4.x drops every combining mark (Unicode Mn), which removes
+ *   Devanagari vowel signs and viramas; 2.x dropped only U+0300 to U+036F. With the
+ *   4.x rule, some Sanskrit chunks fell to cosine 0.39 against their own stored vectors.
+ *
+ * With both pinned, re-embedded chunks score 0.993 or more against their stored
+ * vectors across all 80 sources (tests/test-embed-local.ts checks a sample).
+ */
+const LOCAL_DTYPE = "q8";
 
-async function getLocalExtractor(): Promise<FeatureExtractionPipeline> {
-  if (!localExtractor) {
-    localExtractor = await pipeline("feature-extraction", LOCAL_MODEL);
+function keepLegacyAccentStripping(extractor: FeatureExtractionPipeline): void {
+  const normalizer = (
+    extractor.tokenizer as unknown as {
+      _tokenizer?: { normalizer?: { strip_accents?: (text: string) => string } };
+    }
+  )._tokenizer?.normalizer;
+  if (typeof normalizer?.strip_accents !== "function") {
+    console.warn(
+      `[embed] ${LOCAL_MODEL}: no BERT accent-stripping hook found; local vectors may not match the stored corpus.`
+    );
+    return;
   }
+  normalizer.strip_accents = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+async function loadLocalExtractor(): Promise<FeatureExtractionPipeline> {
+  // Loaded only when local embeddings are actually used: the ONNX runtime is
+  // large and most deployments embed with Gemini or OpenAI.
+  const { pipeline, env } = await import("@huggingface/transformers");
+  // The library caches downloaded models under its own folder in node_modules,
+  // which the container runtime user cannot write. The Dockerfiles point this
+  // at a fixed writable directory instead.
+  const cacheDir = process.env.TRANSFORMERS_CACHE_DIR?.trim();
+  if (cacheDir) env.cacheDir = cacheDir;
+  const extractor = (await pipeline("feature-extraction", LOCAL_MODEL, {
+    dtype: LOCAL_DTYPE,
+  })) as FeatureExtractionPipeline;
+  keepLegacyAccentStripping(extractor);
+  return extractor;
+}
+
+// The load is shared, not its result: concurrent first calls would otherwise each
+// build their own pipeline and ONNX session.
+let localExtractor: Promise<FeatureExtractionPipeline> | null = null;
+
+function getLocalExtractor(): Promise<FeatureExtractionPipeline> {
+  localExtractor ??= loadLocalExtractor().catch((err: unknown) => {
+    // A failed load (for example a model download that timed out) is retried on the next call.
+    localExtractor = null;
+    throw err;
+  });
   return localExtractor;
 }
 

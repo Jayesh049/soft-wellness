@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { SIGN_OUT_FAILED, clearPlatformAuth, signOut } from "../../lib/platform-client";
 import {
   platformApi,
+  PlatformApiError,
   mapUser,
   authorInitials,
   type Role,
@@ -18,7 +19,24 @@ import {
   type ReceivedTip,
 } from "./platform-api";
 import { HomeView } from "./views/HomeView";
-import { NewPostModal, TipModal, Toast } from "./views/PtModals";
+import { NewPostModal, TestPaymentModal, TipModal, Toast, tipAmount } from "./views/PtModals";
+import {
+  MAX_TIP_INR,
+  NO_PAYMENTS,
+  PAYMENTS_OFF,
+  PaymentsActionsContext,
+  PaymentsContext,
+  LONG_TOAST_MS,
+  PAYMENT_CONFIRM_RETRY_MS,
+  hasPaymentsStatus,
+  isFinalRefusal,
+  isPaymentsUnavailable,
+  isUnknownOutcome,
+  paymentsFrom,
+  tipPaymentNote,
+  type PaymentsActions,
+  type PaymentsStatus,
+} from "./payments";
 import { AppointmentsView } from "./views/AppointmentsView";
 import { BillingView } from "./views/BillingView";
 import { CareTeamView } from "./views/CareTeamView";
@@ -63,7 +81,7 @@ import { personInitials } from "./pt/format";
 
 
 /** Razorpay Checkout constructor, loaded lazily from the gateway script. */
-type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void };
+type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void; on?: (event: string, cb: () => void) => void };
 function loadRazorpay(): Promise<RazorpayCtor | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   const existing = (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
@@ -76,6 +94,21 @@ function loadRazorpay(): Promise<RazorpayCtor | null> {
     document.body.appendChild(s);
   });
 }
+
+/** What Razorpay Checkout hands back when it reports a payment as successful. */
+type RazorpayResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+
+/** Waits before each retry of GET /billing/config; the last one repeats until it answers. */
+const PAYMENTS_CONFIG_RETRY_MS = [2000, 5000, 10000, 30000];
+/** Razorpay took the payment but the server has not confirmed it yet (a retry or the webhook settles it). */
+const TIP_CONFIRMING = "Payment received by Razorpay, still confirming. Do not pay again; it will show in Billing shortly.";
+const TIP_NOT_CONFIRMED =
+  "Razorpay reported the payment, but it is not confirmed yet. Do not pay again; it will show in Billing once it is confirmed.";
+/**
+ * The Razorpay window was closed. That proves nothing about the money: a UPI collect or QR payment
+ * can still be approved afterwards, and the webhook then settles the tip.
+ */
+const TIP_WINDOW_CLOSED = "Payment window closed. If you completed the payment, it will show in Billing once it is confirmed; do not pay again.";
 
 
 /* ─────────────────────────── demo / static data ──────────────────────────
@@ -218,6 +251,7 @@ function consultMetaFromApi(consult: ConsultApiRow, myId: string, myRole: Role):
     status: statusLabel,
     consultStatus: consult.status,
     requestedById: consult.requestedById ?? null,
+    otherId: other?.id ?? null,
     details,
     notes: consult.notes ?? "",
   };
@@ -236,6 +270,7 @@ function emptyConsultState(role: Role): ConsultState {
       status: "No consultation yet",
       consultStatus: null,
       requestedById: null,
+      otherId: null,
       details: [],
       notes: "",
       messages,
@@ -250,6 +285,7 @@ function emptyConsultState(role: Role): ConsultState {
     status: "No consultation yet",
     consultStatus: null,
     requestedById: null,
+    otherId: null,
     details: [],
     notes: "",
     messages,
@@ -331,6 +367,8 @@ function PlatformAppInner() {
   const activeConsultId = useRef<string | null>(null);
   const consultLoadGen = useRef(0);
   const sendingConsult = useRef(false);
+  /** Care team "Message" may create a consultation: one at a time, so a double click cannot make two. */
+  const openingMessage = useRef(false);
   const activeOtherUserId = useRef<string | null>(null);
   const [consultInput, setConsultInput] = useState("");
   const chatBoxRef = useRef<HTMLDivElement | null>(null);
@@ -359,9 +397,36 @@ function PlatformAppInner() {
   const [toast, setToast] = useState<{ msg: string; type: string; key: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [tipModal, setTipModal] = useState<{ open: boolean; doctorName: string; amount: number; custom: string }>(
-    { open: false, doctorName: "", amount: 50, custom: "" }
-  );
+  // A tip always names who receives it: the doctor of the open consultation, or the doctor who wrote a board reply.
+  const [tipModal, setTipModal] = useState<{
+    open: boolean;
+    doctorName: string;
+    receiverId: string | null;
+    replyId?: string;
+    amount: number;
+    custom: string;
+    busy: boolean;
+  }>({ open: false, doctorName: "", receiverId: null, amount: 50, custom: "", busy: false });
+  // Sandbox mode: the tip waits for the person to confirm a Test payment dialog.
+  // unsure: a "Complete test payment" call failed without an answer (timeout, outage), so it may have been recorded.
+  const [testTip, setTestTip] = useState<{
+    open: boolean;
+    title: string;
+    amount: number;
+    busy: boolean;
+    unsure: boolean;
+    tipId: string;
+    orderId: string;
+  }>({
+    open: false,
+    title: "",
+    amount: 0,
+    busy: false,
+    unsure: false,
+    tipId: "",
+    orderId: "",
+  });
+  const [payments, setPayments] = useState<PaymentsStatus>(NO_PAYMENTS);
   const [billingVerifySession, setBillingVerifySession] = useState<string | null>(null);
   const [routeBusy, setRouteBusy] = useState<{
     label: string;
@@ -377,10 +442,10 @@ function PlatformAppInner() {
     { open: false, title: "", body: "", tags: new Set(), posting: false }
   );
 
-  const showToast = useCallback((msg: string, type = "") => {
+  const showToast = useCallback((msg: string, type = "", ms = 2600) => {
     setToast({ msg, type, key: Date.now() });
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
 
   /* ── notifications ── */
@@ -415,6 +480,67 @@ function PlatformAppInner() {
     return off;
   }, [user, loadNotifications]);
 
+  // What the server can take in payments, once per sign-in; every Pay and Tip button follows it.
+  // A failed load is retried with backoff (an outage is not "payments off"); until the first answer
+  // the views show a neutral "checking" line. /billing/summary and refused payment calls update it too.
+  const signedInId = user?.id ?? null;
+  const paymentsLoaded = useRef(false);
+  const applyPayments = useCallback((next: PaymentsStatus) => {
+    paymentsLoaded.current = next.loaded;
+    setPayments(next);
+  }, []);
+  useEffect(() => {
+    if (!signedInId) {
+      applyPayments(NO_PAYMENTS);
+      return;
+    }
+    if (!MARKETPLACE_ENABLED) {
+      applyPayments(PAYMENTS_OFF);
+      return;
+    }
+    let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+    const load = () => {
+      platformApi<{ payments?: Partial<PaymentsStatus> }>("/billing/config")
+        .then((d) => {
+          if (!cancelled) applyPayments(paymentsFrom(d));
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          // The server answered (for example 404 while the marketplace is parked): payments are off.
+          if (isFinalRefusal(e)) {
+            applyPayments(PAYMENTS_OFF);
+            return;
+          }
+          // Another reply (GET /billing/summary) may have answered meanwhile.
+          if (paymentsLoaded.current) return;
+          retry = setTimeout(load, PAYMENTS_CONFIG_RETRY_MS[Math.min(attempt, PAYMENTS_CONFIG_RETRY_MS.length - 1)]);
+          attempt += 1;
+        });
+    };
+    applyPayments(NO_PAYMENTS);
+    load();
+    return () => {
+      cancelled = true;
+      if (retry) clearTimeout(retry);
+    };
+  }, [signedInId, applyPayments]);
+
+  const paymentsActions = useMemo<PaymentsActions>(
+    () => ({
+      fromReply: (data) => {
+        if (hasPaymentsStatus(data)) applyPayments(paymentsFrom(data));
+      },
+      noteFailure: (e) => {
+        if (!isPaymentsUnavailable(e)) return false;
+        applyPayments(PAYMENTS_OFF);
+        return true;
+      },
+    }),
+    [applyPayments]
+  );
+
   const loadDashboard = useCallback(async () => {
     if (!MARKETPLACE_ENABLED) return;
     try {
@@ -428,8 +554,16 @@ function PlatformAppInner() {
   const loadEarningsAgg = useCallback(async () => {
     if (!MARKETPLACE_ENABLED) return;
     try {
-      const d = await platformApi<EarningsAgg>("/earnings");
-      setEarnings({ total: d.total, thisMonth: d.thisMonth, count: d.count, avg: d.avg });
+      const d = await platformApi<Partial<EarningsAgg>>("/earnings");
+      // The totals count real payments only; test tips (no money moved) come back apart.
+      setEarnings({
+        total: d.total ?? 0,
+        thisMonth: d.thisMonth ?? 0,
+        count: d.count ?? 0,
+        avg: d.avg ?? 0,
+        testCount: d.testCount ?? 0,
+        testTotal: d.testTotal ?? 0,
+      });
     } catch {
       /* ignore */
     }
@@ -896,7 +1030,7 @@ function PlatformAppInner() {
         setOtherTyping(false);
         setConsult((c) => ({
           ...c,
-          ...(row && user ? consultMetaFromApi(row, user.id, role) : { name, sub, avatar: initials }),
+          ...(row && user ? consultMetaFromApi(row, user.id, role) : { name, sub, avatar: initials, otherId: otherUserId }),
           name: row && user ? consultMetaFromApi(row, user.id, role).name : name,
           sub: row && user ? consultMetaFromApi(row, user.id, role).sub : sub,
           avatar: row && user ? consultMetaFromApi(row, user.id, role).avatar : initials,
@@ -1315,52 +1449,112 @@ function PlatformAppInner() {
   }, [panel, user?.id, role, consultView]);
 
   /* ── tips ── */
-  const openTipModal = useCallback((doctorName?: string) => {
-    setTipModal((t) => ({ ...t, open: true, doctorName: doctorName || t.doctorName }));
+  const openTipModal = useCallback((target: { receiverId: string | null; doctorName?: string; replyId?: string }) => {
+    setTipModal((t) => ({
+      ...t,
+      open: true,
+      busy: false,
+      receiverId: target.receiverId,
+      replyId: target.replyId,
+      doctorName: target.doctorName || "your doctor",
+    }));
   }, []);
 
+  /**
+   * Razorpay reported a payment: confirm it with the server. A failure here never means "not paid"
+   * (the money may have moved), so it retries with backoff and tells the person not to pay again.
+   * 409 means the tip was already settled (an earlier try or the webhook); 202 means Razorpay has
+   * authorized but not captured the payment yet, which the webhook settles later.
+   */
+  const confirmRazorpayTip = useCallback(
+    async (tipId: string, amount: number, resp: RazorpayResult) => {
+      const body = JSON.stringify({ tipId, ...resp });
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          const v = await platformApi<{ status?: string; pending?: boolean }>("/tips/verify", { method: "POST", body });
+          if (v.status === "PAID") showToast(`₹${amount} tip confirmed, thank you!`, "gold");
+          else showToast(TIP_CONFIRMING, "gold", LONG_TOAST_MS);
+          return;
+        } catch (e) {
+          if (e instanceof PlatformApiError && e.status === 409) {
+            showToast(`₹${amount} tip confirmed, thank you!`, "gold");
+            return;
+          }
+          // The server cannot confirm payments now, or refused this one for good: retrying will not help.
+          if (paymentsActions.noteFailure(e) || isFinalRefusal(e) || attempt >= PAYMENT_CONFIRM_RETRY_MS.length) {
+            showToast(`${TIP_NOT_CONFIRMED} Razorpay payment ID: ${resp.razorpay_payment_id}.`, "gold", LONG_TOAST_MS);
+            return;
+          }
+          if (attempt === 0) showToast(TIP_CONFIRMING, "gold", LONG_TOAST_MS);
+          await sleep(PAYMENT_CONFIRM_RETRY_MS[attempt]);
+        }
+      }
+    },
+    [showToast, paymentsActions]
+  );
+
+  const sendingTip = useRef(false);
   const sendTip = useCallback(async () => {
-    const amount = tipModal.custom ? parseInt(tipModal.custom, 10) : tipModal.amount;
-    if (!amount || amount < 1) {
-      showToast("Select tip amount");
+    const amount = tipAmount(tipModal);
+    if (amount === null) {
+      showToast(`Choose a whole amount from ₹1 to ₹${MAX_TIP_INR}`);
       return;
     }
-    if (!activeOtherUserId.current) {
-      showToast("Open a doctor consultation first", "gold");
+    const receiverId = tipModal.receiverId;
+    if (!receiverId) {
+      showToast("Open a doctor's reply or consultation first", "gold");
       setTipModal((t) => ({ ...t, open: false }));
       return;
     }
-    const receiverId = activeOtherUserId.current;
+    // A ref, not only state: a quick double click lands before the busy state renders.
+    if (tipModal.busy || sendingTip.current) return;
+    sendingTip.current = true;
+    setTipModal((t) => ({ ...t, busy: true }));
     try {
       const order = await platformApi<{
-        simulated: boolean;
+        sandbox?: boolean;
         stripe?: boolean;
-        url?: string;
+        url?: string | null;
         tipId: string;
-        orderId: string | null;
-        keyId: string;
+        orderId?: string | null;
+        keyId?: string;
         amount: number;
         currency: string;
-      }>("/tips/order", { method: "POST", body: JSON.stringify({ receiverId, amount, note: "Patient tip" }) });
+      }>("/tips/order", {
+        method: "POST",
+        body: JSON.stringify({ receiverId, amount, replyId: tipModal.replyId, note: "Patient tip" }),
+      });
 
-      if (order.url && order.stripe) {
+      // Test mode: nothing is charged; the person confirms a Test payment dialog.
+      if (order.sandbox && order.orderId) {
+        setTipModal((t) => ({ ...t, open: false }));
+        setTestTip({
+          open: true,
+          busy: false,
+          unsure: false,
+          title: `Tip for ${tipModal.doctorName || "your doctor"}`,
+          amount: order.amount,
+          tipId: order.tipId,
+          orderId: order.orderId,
+        });
+        return;
+      }
+
+      if (order.stripe && order.url) {
         setTipModal((t) => ({ ...t, open: false }));
         window.location.href = order.url;
         return;
       }
 
-      // Simulated mode (no payment keys) — recorded as paid.
-      if (order.simulated || !order.orderId || !order.keyId) {
-        setTipModal((t) => ({ ...t, open: false }));
-        showToast(`₹${amount} sent${order.simulated ? " (demo)" : ""}`, "gold");
-        void loadEarnings?.();
+      // No gateway order means nothing can be paid: say so, never report a tip as sent.
+      if (!order.orderId || !order.keyId) {
+        showToast("The tip could not be started. Nothing was charged.");
         return;
       }
 
-      // Real Razorpay Checkout.
       const Razorpay = await loadRazorpay();
       if (!Razorpay) {
-        showToast("Could not load the payment gateway");
+        showToast("Could not load the payment gateway. Nothing was charged.");
         return;
       }
       setTipModal((t) => ({ ...t, open: false }));
@@ -1372,24 +1566,64 @@ function PlatformAppInner() {
         description: "Thank-you tip",
         order_id: order.orderId,
         theme: { color: "#6b7f67" },
-        handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-          try {
-            await platformApi("/tips/verify", {
-              method: "POST",
-              body: JSON.stringify({ tipId: order.tipId, ...resp })
-            });
-            showToast(`₹${amount} sent — thank you!`, "gold");
-            void loadEarnings?.();
-          } catch (e) {
-            showToast((e as Error).message || "Payment verification failed");
-          }
-        }
+        modal: {
+          ondismiss: () => showToast(TIP_WINDOW_CLOSED, "gold", LONG_TOAST_MS),
+        },
+        // Razorpay has taken the payment: from here on never suggest paying again.
+        handler: (resp: RazorpayResult) => void confirmRazorpayTip(order.tipId, order.amount, resp),
       });
+      // One attempt failed; Checkout stays open for another try on the same order, so this says nothing about the tip.
+      rzp.on?.("payment.failed", () => showToast("That payment attempt failed. You can try again in the payment window."));
       rzp.open();
     } catch (e) {
-      showToast((e as Error).message || "Tip failed");
+      // /tips/order refused or failed: no order exists, so nothing was charged.
+      if (paymentsActions.noteFailure(e)) showToast("Tips are not available yet. Nothing was charged.", "gold");
+      else showToast((e as Error).message || "The tip could not be started. Nothing was charged.");
+    } finally {
+      sendingTip.current = false;
+      setTipModal((t) => ({ ...t, busy: false }));
     }
-  }, [tipModal, showToast, loadEarnings]);
+  }, [tipModal, showToast, confirmRazorpayTip, paymentsActions]);
+
+  const completeTestTip = useCallback(async () => {
+    if (!testTip.tipId || !testTip.orderId || testTip.busy) return;
+    setTestTip((t) => ({ ...t, busy: true }));
+    try {
+      await platformApi("/tips/sandbox/complete", {
+        method: "POST",
+        body: JSON.stringify({ tipId: testTip.tipId, orderId: testTip.orderId }),
+      });
+      setTestTip((t) => ({ ...t, open: false, busy: false }));
+      showToast(`Test tip of ₹${testTip.amount} recorded. No money moved.`, "gold");
+    } catch (e) {
+      if (paymentsActions.noteFailure(e)) {
+        setTestTip((t) => ({ ...t, open: false, busy: false }));
+        showToast("Tips are not available yet. No tip was recorded.", "gold");
+        return;
+      }
+      // 409: the tip is no longer waiting for payment (an earlier try that timed out on this side, for example).
+      if (e instanceof PlatformApiError && e.status === 409) {
+        setTestTip((t) => ({ ...t, open: false, busy: false, unsure: false }));
+        showToast("This test tip was already settled. Billing shows its status. No money moved.", "gold");
+        return;
+      }
+      const unsure = isUnknownOutcome(e);
+      setTestTip((t) => ({ ...t, busy: false, unsure: t.unsure || unsure }));
+      showToast(
+        unsure
+          ? "The test payment could not be confirmed. Try again, or close this and check Billing."
+          : (e as Error).message || "The test payment failed. No tip was recorded."
+      );
+    }
+  }, [testTip, showToast, paymentsActions]);
+
+  /** Closing the test payment dialog: ignored while a call is in flight, and honest when an earlier call went unanswered. */
+  const closeTestTip = useCallback(() => {
+    if (testTip.busy) return;
+    setTestTip((t) => ({ ...t, open: false }));
+    if (testTip.unsure) showToast("Test payment closed. If it went through, the tip shows in Billing. No money moved.", "gold");
+    else showToast("Test payment cancelled. No tip was recorded.", "gold");
+  }, [testTip.busy, testTip.unsure, showToast]);
 
   /* ── profile save (patient + doctor) ── */
   const saveProfile = useCallback(
@@ -1495,6 +1729,8 @@ function PlatformAppInner() {
   }
 
   return (
+    <PaymentsContext.Provider value={payments}>
+    <PaymentsActionsContext.Provider value={paymentsActions}>
     <div className="pt" data-pt={ptTheme} data-role={role}>
       <AppLoadingOverlay
         busy={Boolean(routeBusy) || pendingLoads > 0}
@@ -1574,12 +1810,14 @@ function PlatformAppInner() {
           patients={patients}
           error={listError}
           onMessage={(id, name, initials, subText) => {
-            if (role === "doctor") {
-              void startConsult(id, name, initials, subText);
-              return;
-            }
+            if (openingMessage.current) return;
+            openingMessage.current = true;
             void (async () => {
               try {
+                if (role === "doctor") {
+                  await startConsult(id, name, initials, subText);
+                  return;
+                }
                 const data = await platformApi<{ consultation?: { id: string } }>("/consultations/book", {
                   method: "POST",
                   body: JSON.stringify({ doctorId: id }),
@@ -1587,6 +1825,8 @@ function PlatformAppInner() {
                 if (data.consultation?.id) await openConsultChat(data.consultation.id);
               } catch (e) {
                 showToast((e as Error).message || "Could not open message");
+              } finally {
+                openingMessage.current = false;
               }
             })();
           }}
@@ -1628,7 +1868,7 @@ function PlatformAppInner() {
           input={consultInput}
           onInput={handleConsultInput}
           onSend={sendConsultMsg}
-          onOpenTip={() => openTipModal()}
+          onOpenTip={openTipModal}
           role={role}
           userId={user?.id}
           otherOnline={otherOnline}
@@ -1691,10 +1931,14 @@ function PlatformAppInner() {
 
       <TipModal
         state={tipModal}
+        available={payments.tips}
+        note={tipPaymentNote(payments)}
         onClose={() => setTipModal((t) => ({ ...t, open: false }))}
         onSelect={(amount, custom) => setTipModal((t) => ({ ...t, amount, custom }))}
         onSend={sendTip}
       />
+
+      <TestPaymentModal state={testTip} onClose={closeTestTip} onConfirm={completeTestTip} />
 
       <NewPostModal
         state={newPost}
@@ -1714,5 +1958,7 @@ function PlatformAppInner() {
 
       <Toast toast={toast} />
     </div>
+    </PaymentsActionsContext.Provider>
+    </PaymentsContext.Provider>
   );
 }

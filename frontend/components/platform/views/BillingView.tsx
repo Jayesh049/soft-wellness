@@ -8,13 +8,20 @@
  *   Deep Harbor    — balance, tabs and list in the list pane; the open invoice in the detail pane.
  *   Sage Journal   — a page header, four small figure cards, then the list card and the invoice.
  * Same data and actions as the Soft Wellness version: GET /billing/invoices, /billing/tips and
- * /billing/summary when the section opens, POST /billing/verify when Stripe sends you back,
- * Pay opens Stripe Checkout (POST /billing/checkout) and Manage payments the Stripe portal
- * (POST /billing/portal). These routes are for patients only, so doctors are shown the way to
- * Earnings instead of an error.
+ * /billing/summary when the section opens, POST /billing/verify when Stripe sends you back.
+ * Pay follows what the server can take (components/platform/payments.ts): Stripe Checkout,
+ * a "Test payment" dialog in sandbox mode (POST /billing/sandbox/complete; nothing is charged
+ * and the invoice is labelled as a test), or a plain note that online payment is not available.
+ * Manage payments opens the Stripe portal only when Stripe is the provider. These routes are for
+ * patients only, so doctors are shown the way to Earnings instead of an error.
+ * A VOID invoice (the doctor declined the visit) shows as Cancelled and is never payable; a
+ * checkout answered { alreadyPaid }, or refused because the invoice is no longer due, refreshes
+ * the list. /billing/summary refreshes the shared payments status, and a call refused with
+ * "payments_unavailable" switches it off. Back from Stripe, /billing/verify is retried with
+ * backoff and its failures never read as "not paid": Stripe has already reported the payment.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { platformApi, type Role } from "../platform-api";
+import { platformApi, PlatformApiError, type Role } from "../platform-api";
 import { useMinLoader } from "../../../lib/use-min-loader";
 import { useTrackedLoading } from "../../../lib/loading-gate";
 import { MIN_LOADER_MS, PANEL_LOADER_MIN_MS, sleep } from "../../../lib/min-loader";
@@ -22,10 +29,23 @@ import { usePtTheme } from "../pt/theme";
 import { PtIcon } from "../pt/PtIcon";
 import { PtBar } from "../pt/PtShell";
 import { PtView, SageSprig, Tag } from "./common";
+import { TestPaymentModal } from "./PtModals";
+import {
+  LONG_TOAST_MS,
+  PAYMENTS_OFF,
+  PAYMENT_CONFIRM_RETRY_MS,
+  invoicePaymentNote,
+  isFinalRefusal,
+  isPaymentsUnavailable,
+  isUnknownOutcome,
+  usePayments,
+  usePaymentsActions,
+} from "../payments";
 
 export type BillingViewProps = {
   active: boolean;
-  onToast: (msg: string, kind?: "ok" | "gold" | "err") => void;
+  /** ms: how long the message stays up (payment messages the person must not miss stay longer). */
+  onToast: (msg: string, kind?: "ok" | "gold" | "err", ms?: number) => void;
   verifySessionId?: string | null;
   userName?: string;
   /** Billing is for patients; a doctor is pointed to Earnings. */
@@ -46,6 +66,8 @@ type InvoiceRow = {
   tipId?: string | null;
   doctorName?: string | null;
   doctorSpecialty?: string | null;
+  /** Paid in sandbox mode: no money moved. */
+  testPayment?: boolean;
 };
 
 type TipRow = {
@@ -55,6 +77,7 @@ type TipRow = {
   note: string;
   status: string;
   date: string;
+  testPayment?: boolean;
 };
 
 type Summary = {
@@ -71,24 +94,40 @@ type Tone = "ok" | "warn" | "danger" | "line";
 
 const money = (n: number) => "₹" + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
+/* Back from Stripe Checkout with billing=success: Stripe has reported the payment, so none of these says "not paid". */
+const STRIPE_CONFIRMING = "Payment received by Stripe, still confirming. Do not pay again; it will show in Billing shortly.";
+const STRIPE_NOT_CONFIRMED =
+  "Stripe reported the payment, but it is not confirmed yet. Do not pay again; it will show in Billing once it is confirmed.";
+const STRIPE_SERVER_OFF = "Stripe reported the payment, but this server cannot confirm it right now. Do not pay again.";
+/** /billing/verify answered invoice_void: Stripe has the payment, but the invoice was cancelled first, so it was not recorded as paid. */
+const STRIPE_PAID_VOID =
+  "Stripe reports this payment as paid, but the invoice had already been cancelled, so it was not recorded as paid here and it needs a refund. Keep your Stripe receipt. Do not pay again.";
+
 function formatDate(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** VOID: the doctor declined the visit, so its invoice was cancelled and nothing is owed. */
+function isCancelled(s: string) {
+  const u = s.toUpperCase();
+  return u === "CANCELLED" || u === "VOID";
 }
 
 function statusLabel(s: string) {
   const u = s.toUpperCase();
   if (u === "DUE" || u === "OVERDUE") return "Due";
   if (u === "PAID") return "Paid";
-  if (u === "CANCELLED") return "Cancelled";
+  if (isCancelled(u)) return "Cancelled";
   if (u === "PENDING") return "Pending";
+  if (u === "CREATED") return "Not completed";
   return s;
 }
 
 function statusTone(s: string): Tone {
   const u = s.toUpperCase();
   if (u === "PAID") return "ok";
-  if (u === "CANCELLED") return "line";
+  if (isCancelled(u)) return "line";
   if (u === "FAILED") return "danger";
   return "warn";
 }
@@ -132,7 +171,18 @@ function useBillingModel({ active, onToast, verifySessionId, userName, role, onO
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tips, setTips] = useState<TipRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [stripeLive, setStripeLive] = useState(false);
+  const payments = usePayments();
+  const paymentsActions = usePaymentsActions();
+  // Sandbox mode: the invoice waits for the person to confirm a Test payment dialog.
+  // unsure: a "Complete test payment" call failed without an answer (timeout, outage), so it may have been recorded.
+  const [testPay, setTestPay] = useState<{ open: boolean; title: string; amount: number; busy: boolean; unsure: boolean; sessionId: string }>({
+    open: false,
+    title: "",
+    amount: 0,
+    busy: false,
+    unsure: false,
+    sessionId: "",
+  });
   const [tab, setTab] = useState<BillTab>("invoices");
   const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -151,38 +201,64 @@ function useBillingModel({ active, onToast, verifySessionId, userName, role, onO
       const [inv, tip, sum] = await Promise.all([
         platformApi<{ invoices?: InvoiceRow[] }>("/billing/invoices"),
         platformApi<{ tips?: TipRow[] }>("/billing/tips"),
-        platformApi<{ summary?: Summary; stripeConfigured?: boolean }>("/billing/summary"),
+        platformApi<{ summary?: Summary; stripeConfigured?: boolean; payments?: unknown }>("/billing/summary"),
       ]);
       setInvoices(inv.invoices || []);
       setTips(tip.tips || []);
       setSummary(sum.summary || null);
-      setStripeLive(Boolean(sum.stripeConfigured));
+      // The summary carries the same payments status as /billing/config: the newest answer wins.
+      paymentsActions.fromReply(sum);
       hasLoadedRef.current = true;
     } catch (e) {
       setError((e as Error).message || "Could not load billing");
     } finally {
       setPageLoading(false);
     }
-  }, []);
+  }, [paymentsActions]);
 
-  /* Back from Stripe Checkout: confirm the session once, then refresh. */
+  /**
+   * Back from Stripe Checkout: confirm the session, then refresh. Stripe has already reported the
+   * payment, so a failure here never means "not paid": no error tone, always "do not pay again".
+   * A timeout, an outage (5xx) or a rate limit (429) is retried with backoff; the session id was
+   * already taken off the URL, so this loop is the only place that still holds it. If every try
+   * fails, Stripe's webhook settles the payment.
+   */
+  const confirmStripeReturn = useCallback(
+    async (sessionId: string) => {
+      const body = JSON.stringify({ sessionId });
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          const data = await platformApi<{ kind?: string; status?: string }>("/billing/verify", { method: "POST", body });
+          if (data.kind === "tip") onToast("Tip sent, thank you!", "gold");
+          else onToast("Payment confirmed, thank you!", "ok");
+          break;
+        } catch (e) {
+          if (paymentsActions.noteFailure(e)) {
+            onToast(STRIPE_SERVER_OFF, "gold", LONG_TOAST_MS);
+            break;
+          }
+          if (e instanceof PlatformApiError && e.code === "invoice_void") {
+            onToast(STRIPE_PAID_VOID, "gold", LONG_TOAST_MS);
+            break;
+          }
+          if (isFinalRefusal(e) || attempt >= PAYMENT_CONFIRM_RETRY_MS.length) {
+            onToast(STRIPE_NOT_CONFIRMED, "gold", LONG_TOAST_MS);
+            break;
+          }
+          if (attempt === 0) onToast(STRIPE_CONFIRMING, "gold", LONG_TOAST_MS);
+          await sleep(PAYMENT_CONFIRM_RETRY_MS[attempt]);
+        }
+      }
+      await load({ silent: true });
+    },
+    [load, onToast, paymentsActions]
+  );
+
   useEffect(() => {
     if (!active || !verifySessionId || verifiedSessionRef.current === verifySessionId) return;
     verifiedSessionRef.current = verifySessionId;
-    void (async () => {
-      try {
-        const data = await platformApi<{ kind?: string; status?: string }>("/billing/verify", {
-          method: "POST",
-          body: JSON.stringify({ sessionId: verifySessionId }),
-        });
-        if (data.kind === "tip") onToast("Tip sent — thank you!", "gold");
-        else onToast("Payment confirmed — thank you!", "ok");
-        await load();
-      } catch (e) {
-        onToast((e as Error).message || "Could not confirm payment", "err");
-      }
-    })();
-  }, [active, verifySessionId, load, onToast]);
+    void confirmStripeReturn(verifySessionId);
+  }, [active, verifySessionId, confirmStripeReturn]);
 
   useEffect(() => {
     if (active && !isDoctor) void load({ silent: hasLoadedRef.current });
@@ -198,42 +274,108 @@ function useBillingModel({ active, onToast, verifySessionId, userName, role, onO
     if (!(selectedTip && tips.some((t) => t.id === selectedTip))) setSelectedTip(tips[0]?.id ?? null);
   }, [active, tips, selectedTip]);
 
+  /** A payment call failed: say so honestly, and refresh when the server says the invoice is no longer due. */
+  const payFailed = (e: unknown, fallback: string) => {
+    if (paymentsActions.noteFailure(e)) {
+      onToast(`${invoicePaymentNote(PAYMENTS_OFF)} Nothing was charged.`, "gold");
+      return;
+    }
+    // A cancelled invoice is not a fault: say so plainly.
+    const cancelled = e instanceof PlatformApiError && e.code === "invoice_void";
+    onToast((e as Error).message || fallback, cancelled ? "gold" : "err");
+    // Any refusal a retry cannot change (4xx other than 408 and 429): checkout answers 400 invoice_void for a
+    // cancelled invoice, 400 "not payable" for one paid elsewhere (another tab, a webhook), 409 from the test
+    // payment. The list on screen is out of date, so show the current state.
+    if (isFinalRefusal(e)) void load({ silent: true });
+  };
+
   const pay = async (invoiceId: string) => {
+    if (!payments.invoices) {
+      onToast(invoicePaymentNote(payments), "gold");
+      return;
+    }
+    if (busyId) return;
     setBusyId(invoiceId);
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const data = await platformApi<{ simulated?: boolean; url?: string }>("/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({
-          invoiceId,
-          successUrl: `${origin}/platform/billing?billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoiceId}`,
-          cancelUrl: `${origin}/platform/billing?billing=cancel`,
-        }),
-      });
-      if (data.simulated) {
-        onToast("Payment recorded in demo mode — no card was charged.", "ok");
-        await load();
-      } else if (data.url) {
+      const data = await platformApi<{ url?: string; sandbox?: boolean; sessionId?: string; amount?: number; alreadyPaid?: boolean }>(
+        "/billing/checkout",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            invoiceId,
+            successUrl: `${origin}/platform/billing?billing=success&session_id={CHECKOUT_SESSION_ID}&invoice=${invoiceId}`,
+            cancelUrl: `${origin}/platform/billing?billing=cancel`,
+          }),
+        }
+      );
+      // Paid already (another tab, or a payment that settled late): nothing to open, just show it.
+      if (data.alreadyPaid) {
+        onToast("This invoice is already paid.", "ok");
+        await load({ silent: true });
+        return;
+      }
+      if (data.sandbox && data.sessionId) {
+        const inv = invoices.find((i) => i.id === invoiceId);
+        setTestPay({
+          open: true,
+          busy: false,
+          unsure: false,
+          sessionId: data.sessionId,
+          amount: data.amount ?? inv?.amount ?? 0,
+          title: inv ? `${inv.shortId}: ${inv.description}` : "Invoice",
+        });
+        return;
+      }
+      if (data.url) {
         setRedirecting("Opening secure checkout…");
         await sleep(MIN_LOADER_MS);
         window.location.href = data.url;
         return;
-      } else {
-        onToast("Checkout started", "ok");
-        await load();
       }
+      // Only the provider's own page takes a payment; an answer without one changed nothing.
+      onToast("Checkout could not be started. Nothing was charged.", "err");
     } catch (e) {
-      onToast((e as Error).message || "Payment failed", "err");
+      payFailed(e, "Checkout could not be started. Nothing was charged.");
     } finally {
       setBusyId(null);
     }
   };
 
+  const completeTestPay = async () => {
+    if (!testPay.sessionId || testPay.busy) return;
+    setTestPay((t) => ({ ...t, busy: true }));
+    try {
+      await platformApi("/billing/sandbox/complete", { method: "POST", body: JSON.stringify({ sessionId: testPay.sessionId }) });
+      setTestPay((t) => ({ ...t, open: false, busy: false }));
+      onToast("Test payment recorded. No money moved.", "ok");
+      await load();
+    } catch (e) {
+      // Payments switched off, or the invoice was settled or cancelled meanwhile: the dialog has nothing left to do.
+      const settled = e instanceof PlatformApiError && e.status === 409;
+      const unsure = isUnknownOutcome(e);
+      setTestPay((t) => ({ ...t, busy: false, unsure: t.unsure || unsure, open: t.open && !settled && !isPaymentsUnavailable(e) }));
+      if (unsure) onToast("The test payment could not be confirmed. Try again, or close this and check the invoice.", "err");
+      else payFailed(e, "The test payment failed. The invoice is still due.");
+    }
+  };
+
+  /** Closing the dialog: ignored while a call is in flight, and honest when an earlier call went unanswered. */
+  const cancelTestPay = () => {
+    if (testPay.busy) return;
+    setTestPay((t) => ({ ...t, open: false }));
+    if (testPay.unsure) {
+      onToast("Test payment closed. If it went through, the invoice shows as paid. No money moved.", "gold");
+      void load({ silent: true });
+      return;
+    }
+    onToast("Test payment cancelled. The invoice is still due.", "gold");
+  };
+
   const openPortal = async () => {
-    if (!stripeLive) {
-      const due = invoices.find((i) => isPayable(i.status));
-      if (due) void pay(due.id);
-      else onToast("Managing payments online isn't available yet.", "gold");
+    // The portal is Stripe's; with any other provider (or none) there is nothing to manage online.
+    if (payments.provider !== "stripe") {
+      onToast(invoicePaymentNote(payments), "gold");
       return;
     }
     try {
@@ -248,17 +390,19 @@ function useBillingModel({ active, onToast, verifySessionId, userName, role, onO
         window.location.href = data.url;
       } else onToast("Could not open billing portal", "err");
     } catch (e) {
-      onToast((e as Error).message || "Billing portal unavailable", "err");
+      if (paymentsActions.noteFailure(e)) onToast(invoicePaymentNote(PAYMENTS_OFF), "gold");
+      else onToast((e as Error).message || "Billing portal unavailable", "err");
     }
   };
 
-  /** Pay what is due (the first payable invoice), or open the portal when nothing is due. */
+  const firstDue = invoices.find((i) => isPayable(i.status)) || null;
+
+  /** Pay the next invoice that is due (one at a time), or open the portal when nothing is due. */
   const primaryPay = () => {
-    const due = invoices.find((i) => isPayable(i.status));
-    if (due) {
+    if (firstDue) {
       setTab("invoices");
-      setSelectedInv(due.id);
-      void pay(due.id);
+      setSelectedInv(firstDue.id);
+      void pay(firstDue.id);
       return;
     }
     void openPortal();
@@ -319,8 +463,33 @@ function useBillingModel({ active, onToast, verifySessionId, userName, role, onO
     pickTip: setSelectedTip,
     busyId,
     pay: (id: string) => void pay(id),
+    canPay: payments.invoices,
+    secureLine: invoicePaymentNote(payments),
     primaryPay,
-    primaryLabel: amountDue > 0 ? `Pay ${money(amountDue)}` : "Manage payments",
+    // The button pays one invoice, so it names that invoice's amount, never the total due.
+    // Until the server has said what it can take, the button neither offers nor refuses a payment.
+    // "Nothing due" only after billing loaded without an error and the server's amount due is 0.
+    primaryLabel: firstDue
+      ? !payments.loaded
+        ? "Checking payment options…"
+        : payments.invoices
+          ? `Pay next invoice (${money(firstDue.amount)})`
+          : "Online payment not available"
+      : payments.provider === "stripe"
+        ? "Manage payments"
+        : error
+          ? "Billing not loaded"
+          : !summary
+            ? "Loading billing…"
+            : amountDue === 0
+              ? "Nothing due"
+              : "Manage payments",
+    primaryDisabled: firstDue ? !payments.invoices : payments.provider !== "stripe",
+    /** The server has said it cannot take tips (false while the status is still loading). */
+    tipsOff: payments.loaded && !payments.tips,
+    testPay,
+    completeTestPay: () => void completeTestPay(),
+    cancelTestPay,
     billedTo: userName?.trim() || "Patient",
   };
 }
@@ -333,16 +502,22 @@ export function BillingView(props: BillingViewProps) {
   return (
     <PtView active={props.active} label="Billing" className={`pt-billing pt-billing--${theme}`}>
       {theme === "harbor" ? <HarborBilling m={m} /> : theme === "sage" ? <SageBilling m={m} /> : <NordicBilling m={m} />}
+      <TestPaymentModal state={m.testPay} onClose={m.cancelTestPay} onConfirm={m.completeTestPay} />
     </PtView>
   );
 }
 
 /* ═══════════════════════ shared pieces ═══════════════════════ */
 
-const SECURE_LINE = "Payments secured by Stripe Checkout.";
 const LIST_FOOT = "Showing invoices linked to your bookings and tips only.";
-const NO_INVOICES = "No invoices yet for your account. Book a visit with a doctor and the fee will appear here for you to pay.";
-const NO_TIPS = "No tips yet. You can tip from Care Team after a visit.";
+const NO_INVOICES = "No invoices yet for your account. When a doctor accepts a visit you booked, its invoice appears here.";
+const NO_TIPS = "No tips yet. You can send one from a visit chat or a doctor's reply on the board.";
+const TIPS_OFF = "Tips are not available yet.";
+
+/** A sandbox payment (or an old unconfirmed one): no money moved, so the row says so. */
+function TestTag({ on }: { on?: boolean }) {
+  return on ? <Tag tone="line">Test payment</Tag> : null;
+}
 
 function LoadError({ m }: { m: M }) {
   if (!m.error) return null;
@@ -369,7 +544,7 @@ function Redirecting({ m }: { m: M }) {
 
 function PrimaryPay({ m, className = "pt-btn pt-btn--primary" }: { m: M; className?: string }) {
   return (
-    <button type="button" className={className} onClick={m.primaryPay} disabled={Boolean(m.busyId) || Boolean(m.redirecting)}>
+    <button type="button" className={className} onClick={m.primaryPay} disabled={m.primaryDisabled || Boolean(m.busyId) || Boolean(m.redirecting)}>
       <PtIcon name={m.amountDue > 0 ? "card" : "wallet"} size={16} />
       {m.primaryLabel}
     </button>
@@ -425,7 +600,9 @@ function ListState({ m }: { m: M }) {
   }
   const all = m.tab === "invoices" ? m.invoices.length : m.tips.length;
   const shown = m.tab === "invoices" ? m.filteredInvoices.length : m.filteredTips.length;
-  if (all === 0 && !m.error) return <p className="bill-state">{m.tab === "invoices" ? NO_INVOICES : NO_TIPS}</p>;
+  if (all === 0 && !m.error) {
+    return <p className="bill-state">{m.tab === "invoices" ? NO_INVOICES : m.tipsOff ? TIPS_OFF : NO_TIPS}</p>;
+  }
   if (all > 0 && shown === 0) {
     return (
       <div className="bill-state bill-state--empty">
@@ -503,6 +680,7 @@ function InvoiceDoc({ m, inv, variant, className = "" }: { m: M; inv: InvoiceRow
           </h2>
           <span className="bill-doc__date">Issued {formatDate(inv.date)}</span>
           <Tag tone={statusTone(inv.status)}>{statusLabel(inv.status)}</Tag>
+          {inv.testPayment ? <Tag tone="line">Test payment</Tag> : null}
         </div>
       </header>
       <dl className="bill-doc__parties">
@@ -553,13 +731,19 @@ function InvoiceDoc({ m, inv, variant, className = "" }: { m: M; inv: InvoiceRow
       </div>
       <footer className="bill-doc__foot">
         <p className="bill-doc__thanks">Thank you for trusting us. We&apos;re here for your wellness journey.</p>
+        {isCancelled(inv.status) ? <p className="bill-secure">This visit was declined, so this invoice was cancelled. Nothing is owed.</p> : null}
         {payable ? (
           <div className="bill-doc__pay">
-            <button type="button" className="pt-btn pt-btn--primary" disabled={busy || Boolean(m.redirecting)} onClick={() => m.pay(inv.id)}>
+            <button
+              type="button"
+              className="pt-btn pt-btn--primary"
+              disabled={!m.canPay || busy || Boolean(m.redirecting)}
+              onClick={() => m.pay(inv.id)}
+            >
               <PtIcon name="lock" size={15} />
               {busy ? "Opening…" : `Pay ${money(inv.amount)}`}
             </button>
-            <p className="bill-secure">Secure payments powered by Stripe.</p>
+            <p className="bill-secure">{m.secureLine}</p>
           </div>
         ) : null}
       </footer>
@@ -581,6 +765,12 @@ function TipDoc({ m, t, className = "" }: { m: M; t: TipRow; className?: string 
           <>
             {" "}
             <Tag tone={statusTone(t.status)}>{statusLabel(t.status)}</Tag>
+            {t.testPayment ? (
+              <>
+                {" "}
+                <Tag tone="line">Test payment</Tag>
+              </>
+            ) : null}
           </>
         ) : null}
       </p>
@@ -698,7 +888,7 @@ function NordicBilling({ m }: { m: M }) {
           <PrimaryPay m={m} />
           <p className="nbill-secure">
             <PtIcon name="lock" size={14} />
-            {SECURE_LINE}
+            {m.secureLine}
           </p>
         </div>
       </header>
@@ -736,6 +926,7 @@ function NordicBilling({ m }: { m: M }) {
                   <span className="nbill-row__side">
                     <b>{m.busyId === inv.id ? "…" : money(inv.amount)}</b>
                     <Tag tone={statusTone(inv.status)}>{statusLabel(inv.status)}</Tag>
+                    <TestTag on={inv.testPayment} />
                   </span>
                 </>
               )}
@@ -751,6 +942,7 @@ function NordicBilling({ m }: { m: M }) {
                   </span>
                   <span className="nbill-row__side">
                     <b>{money(t.amount)}</b>
+                    <TestTag on={t.testPayment} />
                   </span>
                 </>
               )}
@@ -822,6 +1014,8 @@ function HarborBilling({ m }: { m: M }) {
                     </span>
                     <span className="hbill-row__sub">{invoiceLine(inv)}</span>
                     <Tag tone={statusTone(inv.status)}>{statusLabel(inv.status)}</Tag>
+                    {inv.testPayment ? " " : null}
+                    <TestTag on={inv.testPayment} />
                   </span>
                 </>
               )}
@@ -840,6 +1034,7 @@ function HarborBilling({ m }: { m: M }) {
                       <b>{money(t.amount)}</b>
                     </span>
                     <span className="hbill-row__sub">{formatDate(t.date)}</span>
+                    <TestTag on={t.testPayment} />
                   </span>
                 </>
               )}
@@ -847,7 +1042,7 @@ function HarborBilling({ m }: { m: M }) {
           ) : null}
         </div>
         <p className="pth-list__foot hbill-foot">
-          <PtIcon name="lock" size={13} /> {SECURE_LINE}
+          <PtIcon name="lock" size={13} /> {m.secureLine}
           {m.tab === "invoices" && m.invoices.length ? (
             <>
               <br />
@@ -902,7 +1097,7 @@ function SageBilling({ m }: { m: M }) {
           <PrimaryPay m={m} />
           <p className="sbill-secure">
             <PtIcon name="lock" size={14} />
-            {SECURE_LINE}
+            {m.secureLine}
           </p>
         </div>
       </div>
@@ -945,6 +1140,7 @@ function SageBilling({ m }: { m: M }) {
                   <span className="sbill-row__side">
                     <b>{m.busyId === inv.id ? "…" : money(inv.amount)}</b>
                     <Tag tone={statusTone(inv.status)}>{statusLabel(inv.status)}</Tag>
+                    <TestTag on={inv.testPayment} />
                   </span>
                 </>
               )}
@@ -963,6 +1159,7 @@ function SageBilling({ m }: { m: M }) {
                   </span>
                   <span className="sbill-row__side">
                     <b>{money(t.amount)}</b>
+                    <TestTag on={t.testPayment} />
                   </span>
                 </>
               )}

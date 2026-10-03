@@ -4,23 +4,41 @@
  */
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Prisma } from "@prisma/client";
+import type { PlatformTip, Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { ensurePrismaReady, prisma, recoverPrismaConnection } from "../lib/prisma.js";
 import { isDatabaseUnreachableError, userFacingDbError } from "../lib/prismaErrors.js";
 import { allowedOrigins, clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readBodyLimited } from "../lib/httpSecurity.js";
 import { createRateLimiter } from "../lib/rateLimit.js";
 import { emitConsultMessage, createNotification } from "../realtime/consultSocket.js";
-import { createRazorpayOrder, razorpayConfigured, razorpayKeyId, verifyRazorpaySignature } from "./razorpay.js";
+import { createRazorpayOrder, fetchRazorpayPayment, razorpayKeyId, verifyRazorpaySignature, verifyRazorpayWebhook } from "./razorpay.js";
+import {
+  MAX_FEE_INR,
+  MAX_TIP_INR,
+  PAYMENTS_UNAVAILABLE,
+  SANDBOX_PAYMENT_PREFIX,
+  SANDBOX_SESSION_PREFIX,
+  activePaymentProvider,
+  invoiceRefundDue,
+  isTestInvoice,
+  isTestTip,
+  paymentsAvailable,
+  paymentsStatus,
+  sandboxPayments,
+} from "../payments/mode.js";
 import {
   createBillingPortalSession,
   createStripeCheckoutSession,
   createStripeCustomer,
+  expireCheckoutSession,
+  isMissingStripeObject,
   paymentIntentId,
   retrieveCheckoutSession,
+  retrievePaymentIntent,
   stripeConfigured,
   stripePublishableKey,
   verifyStripeWebhook,
+  type StripeCheckoutSession,
 } from "./stripe.js";
 import {
   consumePending2faToken,
@@ -78,6 +96,14 @@ const digilockerStateToUser = new Map<string, { userId: string; expiresAt: numbe
 //     per account, any address: 100 failures per 15 minutes (distributed guessing).
 const WINDOW_15_MIN = 15 * 60 * 1000;
 const authAddressLimiter = createRateLimiter({ name: "auth-address", limit: 50, windowMs: WINDOW_15_MIN });
+// Each payment call reaches a provider and writes rows; ten a minute per user is plenty for a person.
+const paymentLimiter = createRateLimiter({ name: "payments", limit: 10, windowMs: 60_000 });
+
+function paymentRateLimited(res: ServerResponse, userId: string): boolean {
+  if (paymentLimiter.check(userId).allowed) return false;
+  sendJson(res, 429, { ok: false, code: "rate_limited", error: "Too many payment requests. Please wait a minute." });
+  return true;
+}
 const authFailurePairLimiter = createRateLimiter({ name: "auth-fail-pair", limit: 10, windowMs: WINDOW_15_MIN });
 const authFailureAccountLimiter = createRateLimiter({ name: "auth-fail-account", limit: 100, windowMs: WINDOW_15_MIN });
 
@@ -324,17 +350,17 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
 // Every request body is read once, capped at 1 MB, before routing (see
 // handleDoctorPlatformRequest). Routes then parse the buffered copy, so an
 // oversized body is always a 413 and never a route's own 500.
-const bufferedBodies = new WeakMap<IncomingMessage, string>();
+const bufferedBodies = new WeakMap<IncomingMessage, Buffer>();
 
 async function bufferBody(req: IncomingMessage): Promise<void> {
   if (bufferedBodies.has(req)) return;
-  bufferedBodies.set(req, (await readBodyLimited(req, JSON_BODY_LIMIT)).toString("utf8"));
+  bufferedBodies.set(req, await readBodyLimited(req, JSON_BODY_LIMIT));
 }
 
 /** JSON body (already capped), or null when empty or not valid JSON. */
 async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
   await bufferBody(req);
-  const raw = bufferedBodies.get(req) ?? "";
+  const raw = bufferedBodies.get(req)?.toString("utf8") ?? "";
   if (!raw) return null;
   try {
     return JSON.parse(raw) as T;
@@ -343,10 +369,10 @@ async function readBody<T = unknown>(req: IncomingMessage): Promise<T | null> {
   }
 }
 
-/** Raw body for signature checks (Stripe), same cap. */
-async function readRawBody(req: IncomingMessage): Promise<string> {
+/** Raw bytes for webhook signature checks (Stripe, Razorpay), same cap. Signed over bytes, not re-encoded text. */
+async function readRawBody(req: IncomingMessage): Promise<Buffer> {
   await bufferBody(req);
-  return bufferedBodies.get(req) ?? "";
+  return bufferedBodies.get(req) ?? Buffer.alloc(0);
 }
 
 /**
@@ -394,38 +420,190 @@ async function getOrCreateStripeCustomer(userId: string): Promise<string | null>
   return customer.id;
 }
 
+/** The main client, or the transaction a webhook records and handles its event in. */
+type Db = Prisma.TransactionClient;
+
+/** A declined consultation's invoice: kept for the record, never owed and never payable. */
+const INVOICE_VOID = "VOID";
+
+/** Only an invoice that is still owed can become paid (never a cancelled one); true when this call did it. */
 async function markInvoicePaidFromStripe(
   invoiceId: string,
   sessionId: string | null,
-  pi: string | null
-): Promise<void> {
-  await prisma.platformInvoice.updateMany({
-    where: { id: invoiceId, status: { not: "PAID" } },
+  pi: string | null,
+  db: Db = prisma
+): Promise<boolean> {
+  const done = await db.platformInvoice.updateMany({
+    where: { id: invoiceId, status: { in: ["DUE", "OVERDUE"] } },
     data: {
       status: "PAID",
       stripeSessionId: sessionId ?? undefined,
       stripePaymentIntentId: pi ?? undefined,
     },
   });
+  return done.count === 1;
 }
 
-async function markTipPaidFromStripe(tipId: string, pi: string | null): Promise<void> {
-  const tip = await prisma.platformTip.findUnique({ where: { id: tipId } });
-  if (!tip || tip.status === "PAID") return;
-  await prisma.platformTip.update({
-    where: { id: tipId },
-    data: { status: "PAID", gatewayPaymentId: pi ?? undefined },
+/**
+ * A provider payment reached a cancelled (VOID) invoice anyway. The invoice stays
+ * VOID and never counts as paid, but the payment is kept on it (refundDue on the
+ * billing rows), so the refund owed is in the data and not only in a log line.
+ */
+async function recordPaymentOnVoidInvoice(invoiceId: string, sessionId: string | null, pi: string | null, db: Db = prisma): Promise<void> {
+  await db.platformInvoice.updateMany({
+    where: { id: invoiceId, status: INVOICE_VOID },
+    // Without a PaymentIntent id the session id stands in for it, so the refund still shows.
+    data: { stripeSessionId: sessionId ?? undefined, stripePaymentIntentId: pi ?? sessionId ?? undefined },
   });
-  void createNotification(tip.receiverId, {
-    type: "tip",
-    title: `You received ₹${tip.amount}`,
-    body: tip.note ?? "Thank-you tip",
-    link: "earnings",
-  });
+  console.error(`[payments] Stripe payment ${pi ?? sessionId ?? "unknown"} reached cancelled invoice ${invoiceId}: it stays VOID, refund the payment in Stripe`);
 }
 
-/** Ensure Soft Wellness invoices exist for this patient — one per tip / consult booking. */
-async function ensurePatientInvoices(patientId: string): Promise<void> {
+/** A second payment for something already paid: one payment id fits on the row, so the log keeps the other. */
+function reportPaidTwice(what: "invoice" | "tip", id: string, kept: string | null, extra: string | null): void {
+  console.error(`[payments] ${what} ${id} was already paid (${kept ?? "no payment id"}); payment ${extra ?? "unknown"} came on top of it: refund it with the provider`);
+}
+
+/** CREATED to PAID exactly once; returns the tip when this call did it (the caller then notifies the receiver). */
+async function settleTip(tipId: string, gatewayPaymentId: string | null, db: Db = prisma): Promise<PlatformTip | null> {
+  const done = await db.platformTip.updateMany({
+    where: { id: tipId, status: "CREATED" },
+    data: { status: "PAID", gatewayPaymentId: gatewayPaymentId ?? undefined },
+  });
+  if (done.count !== 1) return null;
+  return db.platformTip.findUnique({ where: { id: tipId } });
+}
+
+function notifyTipPaid(tip: PlatformTip): void {
+  const note = tip.note ?? "Thank-you tip";
+  void createNotification(
+    tip.receiverId,
+    isTestTip(tip)
+      ? {
+          type: "tip",
+          title: `Test tip of ₹${tip.amount}`,
+          body: `Test payment: no money moved. ${note}`,
+          link: "earnings",
+        }
+      : {
+          type: "tip",
+          title: `You received ₹${tip.amount}`,
+          body: note,
+          link: "earnings",
+        }
+  );
+}
+
+/** CREATED to PAID exactly once (the receiver is notified once); true when this call did it. */
+async function markTipPaid(tipId: string, gatewayPaymentId: string | null): Promise<boolean> {
+  const tip = await settleTip(tipId, gatewayPaymentId);
+  if (tip) notifyTipPaid(tip);
+  return tip !== null;
+}
+
+/** Paid tips a provider confirmed: sandbox tests and pre-Phase 3c rows with no payment id are left out. */
+const REAL_PAID_TIP = {
+  status: "PAID",
+  gatewayPaymentId: { not: null },
+  NOT: { gatewayPaymentId: { startsWith: SANDBOX_PAYMENT_PREFIX } },
+} satisfies Prisma.PlatformTipWhereInput;
+
+/** The other paid tips (isTestTip): sandbox tests and pre-Phase 3c rows with no payment id. */
+const TEST_PAID_TIP = {
+  status: "PAID",
+  OR: [{ gatewayPaymentId: null }, { gatewayPaymentId: { startsWith: SANDBOX_PAYMENT_PREFIX } }],
+} satisfies Prisma.PlatformTipWhereInput;
+
+/** A Stripe session pays for exactly what was billed: amount in paise and currency both match. */
+function stripeSessionMatches(session: Pick<StripeCheckoutSession, "amount_total" | "currency">, amountInr: number, currency: string): boolean {
+  return session.amount_total === Math.round(amountInr * 100) && (session.currency ?? "").toLowerCase() === currency.toLowerCase();
+}
+
+/** The session is paid, and paid for this invoice at the billed amount. */
+function sessionPaysInvoice(session: StripeCheckoutSession, inv: { id: string; amount: number; currency: string }): boolean {
+  return (
+    session.status === "complete" &&
+    session.payment_status === "paid" &&
+    session.metadata?.invoiceId === inv.id &&
+    stripeSessionMatches(session, inv.amount, inv.currency)
+  );
+}
+
+/** An open Stripe session that expires sooner than this is replaced (after expiring it), not reused. */
+const CHECKOUT_REUSE_MIN_MS = 10 * 60_000;
+
+/**
+ * Before an unpaid invoice is voided, the Stripe Checkout page it was sent to is
+ * closed, so nobody can pay for a cancelled invoice. A session that turns out to
+ * be paid settles the invoice instead, since money moved for it. True when the
+ * invoice was paid this way (it must not be voided then).
+ */
+async function settleOrCloseStoredSession(inv: { id: string; amount: number; currency: string; stripeSessionId: string | null }): Promise<boolean> {
+  const sessionId = inv.stripeSessionId;
+  if (!sessionId?.startsWith("cs_")) return false;
+  const leftOpen = `[payments] Stripe session ${sessionId} of invoice ${inv.id} could not be closed before the invoice was voided; a payment through it is kept as a refund due`;
+  if (!stripeConfigured()) {
+    console.error(`${leftOpen} (no Stripe key)`);
+    return false;
+  }
+  try {
+    let session = await retrieveCheckoutSession(sessionId);
+    if (session.status === "open") {
+      try {
+        await expireCheckoutSession(session.id);
+        return false;
+      } catch (e) {
+        // Only an open session can be expired: it may have been paid in the meantime, so look again.
+        session = await retrieveCheckoutSession(sessionId);
+        if (session.status === "open") throw e;
+      }
+    }
+    if (sessionPaysInvoice(session, inv)) return markInvoicePaidFromStripe(inv.id, session.id, paymentIntentId(session));
+  } catch (e) {
+    // A session Stripe does not know under the current keys cannot take a payment.
+    if (!isMissingStripeObject(e)) console.error(leftOpen, e);
+  }
+  return false;
+}
+
+/**
+ * First sight of a provider event: true. A replay (same provider and id): false.
+ * Webhooks call it inside the transaction that handles the event, so a failure
+ * or a crash part-way rolls the record back too and the provider's retry is
+ * processed instead of being taken for a replay.
+ */
+async function firstSightOfEvent(db: Db, provider: "stripe" | "razorpay", eventId: string, type: string): Promise<boolean> {
+  // One atomic insert; a replay inserts nothing (the unique key is provider + event id). A
+  // concurrent delivery of the same event waits for this transaction and then sees the row.
+  const inserted = await db.paymentEvent.createMany({ data: [{ provider, eventId, type }], skipDuplicates: true });
+  return inserted.count === 1;
+}
+
+// Two billing reads can arrive together (the page loads invoices and summary at
+// once); invoice creation for one patient runs one at a time in this process.
+const invoiceSync = new Map<string, Promise<void>>();
+
+/**
+ * Ensure Soft Wellness invoices exist for this patient: one per paid tip, and
+ * one per request the patient made once the doctor accepted it. A consultation
+ * row is reused when the patient books again, so each request (from
+ * Consultation.requestedAt on) has its own invoice.
+ * Every invoice is created here, under this per-patient lock.
+ * afterChange: the caller just changed what is owed, so a sync that started
+ * before that change is waited out and a new one (which sees it) runs.
+ */
+async function ensurePatientInvoices(patientId: string, afterChange = false): Promise<void> {
+  const running = invoiceSync.get(patientId);
+  if (running && afterChange) {
+    await running.catch(() => undefined);
+    return ensurePatientInvoices(patientId);
+  }
+  if (running) return running;
+  const job = createMissingInvoices(patientId).finally(() => invoiceSync.delete(patientId));
+  invoiceSync.set(patientId, job);
+  return job;
+}
+
+async function createMissingInvoices(patientId: string): Promise<void> {
   const tips = await prisma.platformTip.findMany({
     where: { giverId: patientId, status: "PAID" },
     include: { receiver: { select: { name: true } } },
@@ -452,10 +630,13 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
     });
   }
 
+  // Only a consultation the patient asked for and the doctor accepted is owed:
+  // a request still waiting, a declined one or one a doctor opened is not.
   const consults = await prisma.consultation.findMany({
     where: {
       OR: [{ user1Id: patientId }, { user2Id: patientId }],
-      status: { in: ["CLOSED", "ACTIVE", "REQUESTED"] },
+      requestedById: patientId,
+      status: { in: ["CLOSED", "ACTIVE"] },
     },
     include: {
       user1: { select: { id: true, name: true, role: true, doctor: true } },
@@ -467,13 +648,19 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
   for (const c of consults) {
     const other = c.user1Id === patientId ? c.user2 : c.user1;
     if (other.role !== "DOCTOR") continue;
+    // Only this request's invoice counts: an older one (paid, owed or VOID) belongs to an
+    // earlier visit on the same row, and a VOID one of this request was declined before.
     const exists = await prisma.platformInvoice.findFirst({
-      where: { patientId, consultationId: c.id },
+      where: { patientId, consultationId: c.id, status: { not: INVOICE_VOID }, createdAt: { gte: c.requestedAt } },
       select: { id: true },
     });
     if (exists) continue;
-    const fee = other.doctor?.fee ?? 500;
-    const due = c.status === "CLOSED" ? "PAID" : "DUE";
+    // The fee agreed at booking; rows from before it was stored use the doctor's current fee.
+    const fee = c.feeInr ?? other.doctor?.fee ?? 500;
+    // A free consultation has nothing to pay, so it gets no invoice.
+    if (fee <= 0) continue;
+    // Dated when it is made (normally the moment the doctor accepts), so it sorts and totals with
+    // this visit, not with the day the row was first opened. It stays owed until a payment says otherwise.
     await prisma.platformInvoice.create({
       data: {
         patientId,
@@ -481,9 +668,8 @@ async function ensurePatientInvoices(patientId: string): Promise<void> {
         description: `Consultation with ${other.name}`,
         amount: fee,
         currency: "INR",
-        status: due,
+        status: "DUE",
         consultationId: c.id,
-        createdAt: c.startedAt ?? c.updatedAt,
       },
     });
   }
@@ -613,7 +799,7 @@ async function syncPatientReminders(userId: string): Promise<void> {
     const title = `Payment due · ${inv.description || "Invoice"}`;
     const body = reminderAutoBody(
       key,
-      `You have an outstanding balance of ₹${amount.toLocaleString("en-IN")} for ${inv.description || "care services"}. Open Billing to pay securely via Stripe Checkout.`
+      `You have an outstanding balance of ₹${amount.toLocaleString("en-IN")} for ${inv.description || "care services"}. Open Billing to see this invoice.`
     );
     const dueAt = new Date(now + 3 * 24 * 60 * 60 * 1000);
 
@@ -1500,32 +1686,34 @@ export async function handleDoctorPlatformRequest(
         take: 30,
         orderBy: { createdAt: "desc" },
       });
+      // One grouped query for every listed doctor, not one aggregate per doctor at once.
+      const ratings = await prisma.doctorRating.groupBy({
+        by: ["doctorId"],
+        where: { doctorId: { in: doctors.map((u) => u.id) }, status: "APPROVED" },
+        _avg: { score: true },
+        _count: { score: true },
+      });
+      const ratingFor = new Map(ratings.map((r) => [r.doctorId, r]));
       sendJson(res, 200, {
         ok: true,
-        doctors: await Promise.all(
-          doctors.map(async (u) => {
-            const agg = await prisma.doctorRating.aggregate({
-              where: { doctorId: u.id, status: "APPROVED" },
-              _avg: { score: true },
-              _count: { score: true }
-            });
-            return {
-              id: u.id,
-              name: u.name,
-              initials: initials(u.name),
-              specialty: u.doctor?.specialty ?? "Physician",
-              hospital: u.doctor?.hospital ?? "—",
-              exp: `${u.doctor?.experience ?? 0} yrs`,
-              rating: ((agg._avg.score ?? u.doctor?.rating ?? 0) / 1).toFixed(1),
-              ratingOutOf: 10,
-              ratingCount: agg._count.score ?? 0,
-              consults: u.doctor?.totalConsults ?? 0,
-              status: (u.doctor?.status ?? "ONLINE").toLowerCase(),
-              verified: u.doctor?.verified ?? false,
-              avatarUrl: u.doctor?.avatarUrl ?? null,
-            };
-          })
-        ),
+        doctors: doctors.map((u) => {
+          const agg = ratingFor.get(u.id) ?? { _avg: { score: null }, _count: { score: 0 } };
+          return {
+            id: u.id,
+            name: u.name,
+            initials: initials(u.name),
+            specialty: u.doctor?.specialty ?? "Physician",
+            hospital: u.doctor?.hospital ?? "—",
+            exp: `${u.doctor?.experience ?? 0} yrs`,
+            rating: ((agg._avg.score ?? u.doctor?.rating ?? 0) / 1).toFixed(1),
+            ratingOutOf: 10,
+            ratingCount: agg._count.score ?? 0,
+            consults: u.doctor?.totalConsults ?? 0,
+            status: (u.doctor?.status ?? "ONLINE").toLowerCase(),
+            verified: u.doctor?.verified ?? false,
+            avatarUrl: u.doctor?.avatarUrl ?? null,
+          };
+        }),
       });
       return true;
     }
@@ -1939,26 +2127,66 @@ export async function handleDoctorPlatformRequest(
       return true;
     }
 
-    // ── POST /tips/order — start a tip payment (Stripe, Razorpay, or simulated) ──
+    // ── POST /tips/order: start a tip payment (Stripe, Razorpay, or a labelled sandbox test) ──
     if (req.method === "POST" && path === "/tips/order") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      const body = await readBody<{ receiverId: string; amount: number; replyId?: string; note?: string }>(req);
-      if (!body?.receiverId || !body.amount || body.amount < 1) {
-        sendJson(res, 400, { ok: false, error: "receiverId and amount (>=1) required" });
+      const provider = activePaymentProvider();
+      if (!provider) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
         return true;
       }
-      const amount = Math.floor(body.amount);
+      if (paymentRateLimited(res, auth.userId)) return true;
+      const body = await readBody<{ receiverId?: unknown; amount?: unknown; replyId?: unknown; note?: unknown }>(req);
+      const amount = body?.amount;
+      if (typeof body?.receiverId !== "string" || typeof amount !== "number" || !Number.isInteger(amount) || amount < 1 || amount > MAX_TIP_INR) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: `receiverId and a whole-rupee amount from 1 to ${MAX_TIP_INR} are required` });
+        return true;
+      }
+      if (body.receiverId === auth.userId) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "You cannot tip yourself." });
+        return true;
+      }
+      const receiver = await prisma.platformUser.findUnique({ where: { id: body.receiverId }, select: { role: true } });
+      if (receiver?.role !== "DOCTOR") {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "Tips go to doctors only." });
+        return true;
+      }
+      const replyId = typeof body.replyId === "string" && body.replyId ? body.replyId : undefined;
+      if (replyId && !(await prisma.doctorReply.findUnique({ where: { id: replyId }, select: { id: true } }))) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "Unknown reply." });
+        return true;
+      }
+      const note = typeof body.note === "string" ? body.note.trim().slice(0, 280) || undefined : undefined;
       const origin = platformOrigin(req);
 
-      if (stripeConfigured()) {
+      if (provider === "sandbox") {
+        // Test payment: the tip waits for the person to confirm a "Test payment"
+        // dialog (POST /tips/sandbox/complete). No provider, no money.
         const tip = await prisma.platformTip.create({
           data: {
             giverId: auth.userId,
             receiverId: body.receiverId,
             amount,
-            replyId: body.replyId,
-            note: body.note,
+            replyId,
+            note,
+            currency: "INR",
+            status: "CREATED",
+            gatewayOrderId: `${SANDBOX_SESSION_PREFIX}${randomBytes(12).toString("hex")}`,
+          },
+        });
+        sendJson(res, 200, { ok: true, sandbox: true, tipId: tip.id, orderId: tip.gatewayOrderId, amount, currency: "INR" });
+        return true;
+      }
+
+      if (provider === "stripe") {
+        const tip = await prisma.platformTip.create({
+          data: {
+            giverId: auth.userId,
+            receiverId: body.receiverId,
+            amount,
+            replyId,
+            note,
             currency: "INR",
             status: "CREATED",
           },
@@ -1972,7 +2200,7 @@ export async function handleDoctorPlatformRequest(
           const session = await createStripeCheckoutSession({
             amountInr: amount,
             tipId: tip.id,
-            description: body.note?.slice(0, 80) || "Thank-you tip — Soft Wellness",
+            description: note?.slice(0, 80) || "Thank-you tip to a Soft Wellness doctor",
             successUrl: `${origin}/platform?panel=billing&billing=success&session_id={CHECKOUT_SESSION_ID}`,
             cancelUrl: `${origin}/platform?panel=billing&billing=cancel`,
             customerEmail: user?.email,
@@ -1984,7 +2212,6 @@ export async function handleDoctorPlatformRequest(
           }
           sendJson(res, 200, {
             ok: true,
-            simulated: false,
             stripe: true,
             tipId: tip.id,
             url: session.url,
@@ -1994,71 +2221,88 @@ export async function handleDoctorPlatformRequest(
             currency: "INR",
           });
         } catch (e) {
+          console.error("[tips/order] stripe", e);
           await prisma.platformTip.delete({ where: { id: tip.id } }).catch(() => {});
-          sendJson(res, 502, { ok: false, error: (e as Error).message });
+          sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
         }
         return true;
       }
 
-      const simulated = !razorpayConfigured();
-      let gatewayOrderId: string | null = null;
-      if (!simulated) {
-        try {
-          const order = await createRazorpayOrder(amount, `tip_${Date.now()}`);
-          gatewayOrderId = order?.id ?? null;
-        } catch (e) {
-          sendJson(res, 502, { ok: false, error: (e as Error).message });
-          return true;
-        }
-      }
+      // Razorpay: the tip exists first, so its order carries the tip id and is
+      // bound to it; verification later accepts only this order.
       const tip = await prisma.platformTip.create({
-        data: {
-          giverId: auth.userId,
-          receiverId: body.receiverId,
-          amount,
-          replyId: body.replyId,
-          note: body.note,
-          currency: "INR",
-          status: simulated ? "PAID" : "CREATED",
-          gatewayOrderId
-        }
+        data: { giverId: auth.userId, receiverId: body.receiverId, amount, replyId, note, currency: "INR", status: "CREATED" },
       });
-      if (simulated) {
-        void createNotification(body.receiverId, {
-          type: "tip",
-          title: `You received ₹${amount}`,
-          body: body.note ?? "Thank-you tip (simulated)",
-          link: "earnings"
-        });
+      try {
+        const order = await createRazorpayOrder(amount, `tip_${tip.id}`, { tipId: tip.id });
+        if (!order?.id) throw new Error("no order id");
+        await prisma.platformTip.update({ where: { id: tip.id }, data: { gatewayOrderId: order.id } });
+        sendJson(res, 200, { ok: true, tipId: tip.id, orderId: order.id, keyId: razorpayKeyId(), amount, currency: "INR" });
+      } catch (e) {
+        console.error("[tips/order] razorpay", e);
+        await prisma.platformTip.delete({ where: { id: tip.id } }).catch(() => {});
+        sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
       }
-      sendJson(res, 200, {
-        ok: true,
-        simulated,
-        tipId: tip.id,
-        orderId: gatewayOrderId,
-        keyId: razorpayKeyId(),
-        amount,
-        currency: "INR"
-      });
       return true;
     }
 
-    // ── POST /tips/verify — confirm a Razorpay payment (HMAC) ──
+    // ── POST /tips/sandbox/complete: finish a test tip (sandbox mode only) ──
+    // Marks the record as a test payment (gatewayPaymentId "sandbox_…"); every
+    // screen labels it, and production never runs in sandbox mode.
+    if (req.method === "POST" && path === "/tips/sandbox/complete") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (!sandboxPayments()) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
+        return true;
+      }
+      if (paymentRateLimited(res, auth.userId)) return true;
+      const body = await readBody<{ tipId?: unknown; orderId?: unknown }>(req);
+      if (typeof body?.tipId !== "string" || typeof body.orderId !== "string") {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "tipId and orderId are required" });
+        return true;
+      }
+      const tip = await prisma.platformTip.findFirst({ where: { id: body.tipId, giverId: auth.userId } });
+      if (!tip) {
+        sendJson(res, 404, { ok: false, error: "Tip not found" });
+        return true;
+      }
+      if (tip.status !== "CREATED") {
+        sendJson(res, 409, { ok: false, code: "already_settled", error: "This tip is not awaiting payment." });
+        return true;
+      }
+      if (!tip.gatewayOrderId?.startsWith(SANDBOX_SESSION_PREFIX) || tip.gatewayOrderId !== body.orderId) {
+        sendJson(res, 400, { ok: false, code: "order_mismatch", error: "This payment belongs to a different order." });
+        return true;
+      }
+      if (!(await markTipPaid(tip.id, `${SANDBOX_PAYMENT_PREFIX}${randomBytes(12).toString("hex")}`))) {
+        sendJson(res, 409, { ok: false, code: "already_settled", error: "This tip is not awaiting payment." });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, tipId: tip.id, status: "PAID", testPayment: true });
+      return true;
+    }
+
+    // ── POST /tips/verify: confirm a Razorpay payment for this tip ──
+    // The checkout signature proves Razorpay issued the payment for *an* order;
+    // the tip's own order id, its unpaid state and Razorpay's record of the
+    // amount prove it paid for *this* tip (roadmap test 15).
     if (req.method === "POST" && path === "/tips/verify") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      const body = await readBody<{
-        tipId: string;
-        razorpay_order_id: string;
-        razorpay_payment_id: string;
-        razorpay_signature: string;
-      }>(req);
-      if (!body?.tipId) {
-        sendJson(res, 400, { ok: false, error: "tipId required" });
+      if (!paymentsAvailable("razorpay")) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
         return true;
       }
-      if (!verifyRazorpaySignature(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature)) {
-        sendJson(res, 400, { ok: false, error: "Signature verification failed" });
+      if (paymentRateLimited(res, auth.userId)) return true;
+      const body = await readBody<{
+        tipId?: string;
+        razorpay_order_id?: string;
+        razorpay_payment_id?: string;
+        razorpay_signature?: string;
+      }>(req);
+      if (!body?.tipId || !body.razorpay_order_id || !body.razorpay_payment_id || !body.razorpay_signature) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "tipId and the Razorpay order, payment and signature are required" });
         return true;
       }
       const existing = await prisma.platformTip.findFirst({ where: { id: body.tipId, giverId: auth.userId } });
@@ -2066,17 +2310,51 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 404, { ok: false, error: "Tip not found" });
         return true;
       }
-      const tip = await prisma.platformTip.update({
-        where: { id: body.tipId },
-        data: { status: "PAID", gatewayPaymentId: body.razorpay_payment_id }
-      });
-      void createNotification(tip.receiverId, {
-        type: "tip",
-        title: `You received ₹${tip.amount}`,
-        body: tip.note ?? "Thank-you tip",
-        link: "earnings"
-      });
-      sendJson(res, 200, { ok: true, tip });
+      if (existing.status !== "CREATED") {
+        sendJson(res, 409, { ok: false, code: "already_settled", error: "This tip is not awaiting payment." });
+        return true;
+      }
+      if (!existing.gatewayOrderId || existing.gatewayOrderId !== body.razorpay_order_id) {
+        sendJson(res, 400, { ok: false, code: "order_mismatch", error: "This payment belongs to a different order." });
+        return true;
+      }
+      if (!verifyRazorpaySignature(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature)) {
+        sendJson(res, 400, { ok: false, code: "bad_signature", error: "Signature verification failed" });
+        return true;
+      }
+      try {
+        const payment = await fetchRazorpayPayment(body.razorpay_payment_id);
+        const matches = payment.order_id === existing.gatewayOrderId && payment.amount === existing.amount * 100 && payment.currency === existing.currency;
+        if (matches && payment.status === "authorized") {
+          // Authorized is not paid yet: the money moves at capture, and the
+          // payment.captured webhook settles the tip then.
+          sendJson(res, 202, { ok: true, pending: true, tipId: existing.id, status: "CREATED" });
+          return true;
+        }
+        if (!matches) {
+          sendJson(res, 400, { ok: false, code: "amount_mismatch", error: "The payment does not match this tip." });
+          return true;
+        }
+        // Only a captured payment is money received (failed, refunded and the rest are not).
+        if (payment.status !== "captured") {
+          sendJson(res, 400, { ok: false, code: "payment_not_completed", error: "The payment was not completed." });
+          return true;
+        }
+      } catch (e) {
+        console.error("[tips/verify] razorpay lookup", e);
+        sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be confirmed. Please try again." });
+        return true;
+      }
+      if (!(await markTipPaid(existing.id, body.razorpay_payment_id))) {
+        // Settled meanwhile (the webhook won the race); a different payment id is a second payment.
+        const now = await prisma.platformTip.findUnique({ where: { id: existing.id }, select: { status: true, gatewayPaymentId: true } });
+        if (now?.status === "PAID" && now.gatewayPaymentId !== body.razorpay_payment_id) {
+          reportPaidTwice("tip", existing.id, now.gatewayPaymentId, body.razorpay_payment_id);
+        }
+        sendJson(res, 409, { ok: false, code: "already_settled", error: "This tip is not awaiting payment." });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, tipId: existing.id, status: "PAID" });
       return true;
     }
 
@@ -2085,14 +2363,17 @@ export async function handleDoctorPlatformRequest(
       const auth = requireAuth(req, res);
       if (!auth) return true;
 
+      // Started-but-unpaid tips are not money received.
       const tips = await prisma.platformTip.findMany({
-        where: { receiverId: auth.userId },
+        where: { receiverId: auth.userId, status: "PAID" },
         include: { giver: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
         take: 50,
       });
 
-      const total = tips.reduce((s, t) => s + t.amount, 0);
+      // Test tips (sandbox, or pre-Phase 3c rows no provider confirmed) are listed and labelled, never totalled as money.
+      const total = tips.filter((t) => !isTestTip(t)).reduce((s, t) => s + t.amount, 0);
+      const testTotal = tips.filter((t) => isTestTip(t)).reduce((s, t) => s + t.amount, 0);
       sendJson(res, 200, {
         ok: true,
         tips: tips.map((t) => ({
@@ -2100,10 +2381,12 @@ export async function handleDoctorPlatformRequest(
           patient: t.giver.name,
           initials: initials(t.giver.name),
           amount: `₹${t.amount}`,
+          testPayment: isTestTip(t),
           type: t.note ?? "Tip",
           time: t.createdAt.toLocaleString(),
         })),
         total,
+        testTotal,
       });
       return true;
     }
@@ -2184,7 +2467,9 @@ export async function handleDoctorPlatformRequest(
       if (!auth) return true;
       sendJson(res, 200, {
         ok: true,
-        stripeConfigured: stripeConfigured(),
+        stripeConfigured: paymentsAvailable("stripe"),
+        paymentsAvailable: paymentsAvailable(),
+        payments: paymentsStatus(),
         publishableKey: stripePublishableKey(),
       });
       return true;
@@ -2238,6 +2523,9 @@ export async function handleDoctorPlatformRequest(
             amount: inv.amount,
             currency: inv.currency,
             status: inv.status,
+            testPayment: isTestInvoice(inv, inv.tip),
+            // VOID, but a payment reached it after it was cancelled: that money is owed back.
+            refundDue: invoiceRefundDue(inv),
             date: inv.createdAt.toISOString(),
             consultationId: inv.consultationId,
             tipId: inv.tipId,
@@ -2263,10 +2551,15 @@ export async function handleDoctorPlatformRequest(
       start.setHours(0, 0, 0, 0);
       const monthInvoices = await prisma.platformInvoice.findMany({
         where: { patientId: auth.userId, createdAt: { gte: start }, status: "PAID" },
+        include: { tip: { select: { status: true, gatewayPaymentId: true } } },
       });
+      // Money a provider confirmed only: test payments are counted apart, VOID is neither paid nor due.
       const breakdown = { CONSULTATION: 0, LAB: 0, TIP: 0 };
+      let testTotal = 0;
       for (const inv of monthInvoices) {
-        if (inv.type in breakdown) {
+        if (isTestInvoice(inv, inv.tip)) {
+          testTotal += inv.amount;
+        } else if (inv.type in breakdown) {
           breakdown[inv.type as keyof typeof breakdown] += inv.amount;
         }
       }
@@ -2279,13 +2572,16 @@ export async function handleDoctorPlatformRequest(
         ok: true,
         summary: {
           total,
+          testTotal,
           amountDue,
           breakdown,
           monthLabel: start.toLocaleString("en-IN", { month: "long", year: "numeric" }),
           allUpToDate: amountDue === 0,
         },
         publishableKey: stripePublishableKey(),
-        stripeConfigured: stripeConfigured(),
+        stripeConfigured: paymentsAvailable("stripe"),
+        paymentsAvailable: paymentsAvailable(),
+        payments: paymentsStatus(),
       });
       return true;
     }
@@ -2294,8 +2590,9 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "GET" && path === "/billing/tips") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
+      // Tips that were started but never paid are not part of anyone's billing.
       const tips = await prisma.platformTip.findMany({
-        where: { giverId: auth.userId },
+        where: { giverId: auth.userId, status: "PAID" },
         include: { receiver: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
         take: 30,
@@ -2308,13 +2605,14 @@ export async function handleDoctorPlatformRequest(
           amount: t.amount,
           note: t.note ?? "",
           status: t.status,
+          testPayment: isTestTip(t),
           date: t.createdAt.toISOString(),
         })),
       });
       return true;
     }
 
-    // ── POST /billing/checkout — Stripe Checkout (or simulated) ───────
+    // ── POST /billing/checkout: Stripe Checkout, or a labelled sandbox test payment ──
     if (req.method === "POST" && path === "/billing/checkout") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
@@ -2322,6 +2620,12 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 403, { ok: false, error: "Patient billing only" });
         return true;
       }
+      // Without a payment provider nothing is charged and nothing becomes paid (roadmap test 16).
+      if (!paymentsAvailable("stripe") && !sandboxPayments()) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
+        return true;
+      }
+      if (paymentRateLimited(res, auth.userId)) return true;
       const body = await readBody<{ invoiceId: string; successUrl?: string; cancelUrl?: string }>(req);
       if (!body?.invoiceId) {
         sendJson(res, 400, { ok: false, error: "invoiceId required" });
@@ -2334,7 +2638,15 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 404, { ok: false, error: "Invoice not found" });
         return true;
       }
-      if (invoice.status === "PAID" || invoice.status === "CANCELLED") {
+      if (invoice.status === INVOICE_VOID) {
+        sendJson(res, 400, { ok: false, code: "invoice_void", error: "This invoice was cancelled and cannot be paid." });
+        return true;
+      }
+      if (invoice.status !== "DUE" && invoice.status !== "OVERDUE") {
+        sendJson(res, 400, { ok: false, error: "Invoice is not payable" });
+        return true;
+      }
+      if (!Number.isInteger(invoice.amount) || invoice.amount < 1) {
         sendJson(res, 400, { ok: false, error: "Invoice is not payable" });
         return true;
       }
@@ -2342,6 +2654,14 @@ export async function handleDoctorPlatformRequest(
         where: { id: auth.userId },
         select: { email: true },
       });
+      if (sandboxPayments()) {
+        // Test payment: a sandbox session the person confirms in a "Test payment"
+        // dialog (POST /billing/sandbox/complete). No provider, no money.
+        const sessionId = `${SANDBOX_SESSION_PREFIX}${randomBytes(12).toString("hex")}`;
+        await prisma.platformInvoice.update({ where: { id: invoice.id }, data: { stripeSessionId: sessionId } });
+        sendJson(res, 200, { ok: true, sandbox: true, sessionId, invoiceId: invoice.id, amount: invoice.amount, currency: invoice.currency });
+        return true;
+      }
       const origin = platformOrigin(req);
       const successUrl = sameOriginUrl(
         req,
@@ -2350,18 +2670,74 @@ export async function handleDoctorPlatformRequest(
       );
       const cancelUrl = sameOriginUrl(req, body.cancelUrl, `${origin}/platform?panel=billing&billing=cancel`);
 
-      if (!stripeConfigured()) {
-        const paid = await prisma.platformInvoice.update({
-          where: { id: invoice.id },
-          data: { status: "PAID", stripePaymentIntentId: `sim_${Date.now()}` },
-        });
-        sendJson(res, 200, {
-          ok: true,
-          simulated: true,
-          invoice: { id: paid.id, status: paid.status },
-        });
-        return true;
+      // The Stripe session this invoice was last sent to (a sandbox "sbx_" id is not one).
+      const storedSessionId = invoice.stripeSessionId?.startsWith("cs_") ? invoice.stripeSessionId : null;
+      let stored: StripeCheckoutSession | null = null;
+      if (storedSessionId) {
+        try {
+          stored = await retrieveCheckoutSession(storedSessionId);
+        } catch (e) {
+          if (!isMissingStripeObject(e)) {
+            // Unknown state (timeout, network, Stripe 5xx): the person may already have paid
+            // through it, so no second session is opened.
+            console.error("[billing/checkout] stored session lookup", e);
+            sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
+            return true;
+          }
+          // Stripe has no such session under the current keys (one made with test keys before a
+          // switch to live, or another account): nothing can be paid through it, so a new one is opened.
+          console.warn(`[billing/checkout] stored session ${storedSessionId} of invoice ${invoice.id} is unknown to Stripe; opening a new one`);
+        }
       }
+      if (stored) {
+        const sameInvoice = stored.metadata?.invoiceId === invoice.id && stripeSessionMatches(stored, invoice.amount, invoice.currency);
+        if (sessionPaysInvoice(stored, invoice)) {
+          // Paid already (the webhook or the redirect has not landed yet): record it, take no second payment.
+          await markInvoicePaidFromStripe(invoice.id, stored.id, paymentIntentId(stored));
+          sendJson(res, 200, { ok: true, alreadyPaid: true, invoiceId: invoice.id, status: "PAID" });
+          return true;
+        }
+        if (stored.status === "complete" && stored.payment_status === "unpaid" && sameInvoice) {
+          // A delayed method (a bank debit and the like) completes the session before the money
+          // arrives. While it may still settle, a second session could take the money twice.
+          const pi = paymentIntentId(stored);
+          let piStatus: string | undefined;
+          try {
+            piStatus = pi ? (await retrievePaymentIntent(pi)).status : undefined;
+          } catch (e) {
+            console.error("[billing/checkout] stored payment lookup", e);
+            sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
+            return true;
+          }
+          // Failed or cancelled: the person may pay again. Anything else may still settle.
+          if (piStatus !== "requires_payment_method" && piStatus !== "canceled") {
+            sendJson(res, 409, {
+              ok: false,
+              code: "payment_pending",
+              error: "A payment for this invoice is still being processed. The invoice is marked paid once it clears.",
+            });
+            return true;
+          }
+        }
+        if (stored.status === "open") {
+          // An open session is reused, so two clicks or two tabs cannot pay twice,
+          // unless it is for another amount or about to expire.
+          const fresh = !stored.expires_at || stored.expires_at * 1000 - Date.now() > CHECKOUT_REUSE_MIN_MS;
+          if (sameInvoice && stored.url && fresh) {
+            sendJson(res, 200, { ok: true, url: stored.url, sessionId: stored.id, publishableKey: stripePublishableKey() });
+            return true;
+          }
+          // Close it first, so it can never be paid next to the new one.
+          try {
+            await expireCheckoutSession(stored.id);
+          } catch (e) {
+            console.error("[billing/checkout] expire stored session", e);
+            sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
+            return true;
+          }
+        }
+      }
+
       try {
         const customerId = await getOrCreateStripeCustomer(auth.userId);
         const session = await createStripeCheckoutSession({
@@ -2373,9 +2749,10 @@ export async function handleDoctorPlatformRequest(
           cancelUrl,
           customerEmail: user?.email,
           customerId: customerId ?? undefined,
+          idempotencyKey: `checkout_${invoice.id}_${invoice.amount}_${invoice.stripeSessionId ?? "first"}`,
         });
-        if (!session?.id) {
-          sendJson(res, 502, { ok: false, error: "Stripe session not created" });
+        if (!session?.id || !session.url) {
+          sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
           return true;
         }
         await prisma.platformInvoice.update({
@@ -2384,14 +2761,45 @@ export async function handleDoctorPlatformRequest(
         });
         sendJson(res, 200, {
           ok: true,
-          simulated: false,
           url: session.url,
           sessionId: session.id,
           publishableKey: stripePublishableKey(),
         });
       } catch (e) {
-        sendJson(res, 502, { ok: false, error: (e as Error).message });
+        console.error("[billing/checkout]", e);
+        sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be started. Please try again." });
       }
+      return true;
+    }
+
+    // ── POST /billing/sandbox/complete: finish a test payment (sandbox mode only) ──
+    if (req.method === "POST" && path === "/billing/sandbox/complete") {
+      const auth = requireAuth(req, res);
+      if (!auth) return true;
+      if (auth.role !== "PATIENT") {
+        sendJson(res, 403, { ok: false, error: "Patient billing only" });
+        return true;
+      }
+      if (!sandboxPayments()) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
+        return true;
+      }
+      if (paymentRateLimited(res, auth.userId)) return true;
+      const body = await readBody<{ sessionId?: unknown }>(req);
+      if (typeof body?.sessionId !== "string" || !body.sessionId.startsWith(SANDBOX_SESSION_PREFIX)) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "sessionId required" });
+        return true;
+      }
+      const invoice = await prisma.platformInvoice.findFirst({ where: { stripeSessionId: body.sessionId, patientId: auth.userId } });
+      if (!invoice) {
+        sendJson(res, 404, { ok: false, error: "Invoice not found" });
+        return true;
+      }
+      if (!(await markInvoicePaidFromStripe(invoice.id, body.sessionId, `${SANDBOX_PAYMENT_PREFIX}${randomBytes(12).toString("hex")}`))) {
+        sendJson(res, 409, { ok: false, code: "already_settled", error: "This invoice is not awaiting payment." });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, invoiceId: invoice.id, status: "PAID", testPayment: true });
       return true;
     }
 
@@ -2399,13 +2807,14 @@ export async function handleDoctorPlatformRequest(
     if (req.method === "POST" && path === "/billing/verify") {
       const auth = requireAuth(req, res);
       if (!auth) return true;
-      const body = await readBody<{ sessionId: string }>(req);
-      if (!body?.sessionId) {
-        sendJson(res, 400, { ok: false, error: "sessionId required" });
+      if (!paymentsAvailable("stripe")) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
         return true;
       }
-      if (!stripeConfigured()) {
-        sendJson(res, 200, { ok: true, simulated: true });
+      if (paymentRateLimited(res, auth.userId)) return true;
+      const body = await readBody<{ sessionId: string }>(req);
+      if (typeof body?.sessionId !== "string" || !/^cs_[A-Za-z0-9_]{6,200}$/.test(body.sessionId)) {
+        sendJson(res, 400, { ok: false, error: "sessionId required" });
         return true;
       }
       try {
@@ -2429,8 +2838,26 @@ export async function handleDoctorPlatformRequest(
             sendJson(res, 404, { ok: false, error: "Invoice not found" });
             return true;
           }
-          await markInvoicePaidFromStripe(invoiceId, session.id, pi);
-          sendJson(res, 200, { ok: true, kind: "invoice", invoiceId, status: "PAID" });
+          if (inv.status === INVOICE_VOID) {
+            // Money moved for a cancelled invoice: it stays VOID and the payment is kept on it as a refund due.
+            await recordPaymentOnVoidInvoice(inv.id, session.id, pi);
+            sendJson(res, 409, {
+              ok: false,
+              code: "invoice_void",
+              refundDue: true,
+              error: "This invoice was cancelled, so the payment was not applied to it. It is marked for a refund.",
+            });
+            return true;
+          }
+          if (!stripeSessionMatches(session, inv.amount, inv.currency)) {
+            sendJson(res, 400, { ok: false, code: "amount_mismatch", error: "The payment does not match this invoice." });
+            return true;
+          }
+          if (!(await markInvoicePaidFromStripe(invoiceId, session.id, pi)) && inv.status === "PAID" && inv.stripeSessionId !== session.id) {
+            reportPaidTwice("invoice", inv.id, inv.stripePaymentIntentId ?? inv.stripeSessionId, pi ?? session.id);
+          }
+          const now = await prisma.platformInvoice.findUnique({ where: { id: invoiceId }, select: { status: true } });
+          sendJson(res, 200, { ok: true, kind: "invoice", invoiceId, status: now?.status ?? "PAID" });
           return true;
         }
         if (tipId) {
@@ -2441,13 +2868,21 @@ export async function handleDoctorPlatformRequest(
             sendJson(res, 404, { ok: false, error: "Tip not found" });
             return true;
           }
-          await markTipPaidFromStripe(tipId, pi);
+          if (!stripeSessionMatches(session, tip.amount, tip.currency)) {
+            sendJson(res, 400, { ok: false, code: "amount_mismatch", error: "The payment does not match this tip." });
+            return true;
+          }
+          // A confirmed tip always carries a provider id (a tip without one reads as an unconfirmed legacy row).
+          if (!(await markTipPaid(tipId, pi ?? session.id)) && tip.status === "PAID" && tip.gatewayPaymentId !== (pi ?? session.id)) {
+            reportPaidTwice("tip", tip.id, tip.gatewayPaymentId, pi ?? session.id);
+          }
           sendJson(res, 200, { ok: true, kind: "tip", tipId, status: "PAID" });
           return true;
         }
         sendJson(res, 400, { ok: false, error: "Unknown payment session" });
       } catch (e) {
-        sendJson(res, 502, { ok: false, error: (e as Error).message });
+        console.error("[billing/verify]", e);
+        sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The payment could not be confirmed. Please try again." });
       }
       return true;
     }
@@ -2460,10 +2895,11 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 403, { ok: false, error: "Patient billing only" });
         return true;
       }
-      if (!stripeConfigured()) {
-        sendJson(res, 503, { ok: false, error: "Stripe is not configured" });
+      if (!paymentsAvailable("stripe")) {
+        sendJson(res, 503, PAYMENTS_UNAVAILABLE);
         return true;
       }
+      if (paymentRateLimited(res, auth.userId)) return true;
       const body = await readBody<{ returnUrl?: string }>(req);
       const origin = platformOrigin(req);
       const returnUrl = sameOriginUrl(req, body?.returnUrl, `${origin}/platform?panel=billing`);
@@ -2476,61 +2912,160 @@ export async function handleDoctorPlatformRequest(
         const portal = await createBillingPortalSession(customerId, returnUrl);
         sendJson(res, 200, { ok: true, url: portal.url });
       } catch (e) {
-        sendJson(res, 502, { ok: false, error: (e as Error).message });
+        console.error("[billing/portal]", e);
+        sendJson(res, 502, { ok: false, code: "payment_provider_error", error: "The billing portal could not be opened. Please try again." });
       }
       return true;
     }
 
     // ── POST /billing/webhook — Stripe events ─────────────────────────
+    // Signed (every environment), fresh (5 minutes) and handled once per event
+    // id; a session marks something paid only when Stripe says it is paid and
+    // the amount and currency are what was billed (roadmap test 17).
     if (req.method === "POST" && path === "/billing/webhook") {
       const raw = await readRawBody(req);
-      const sig = String(req.headers["stripe-signature"] || "");
-      // Unsigned webhooks can mark invoices/tips PAID, so they are only tolerated
-      // in local development where no webhook secret is configured yet.
-      if (process.env.STRIPE_WEBHOOK_SECRET) {
-        if (!verifyStripeWebhook(raw, sig)) {
-          sendJson(res, 400, { ok: false, error: "Invalid Stripe signature" });
-          return true;
+      const check = verifyStripeWebhook(raw, String(req.headers["stripe-signature"] || ""));
+      if (!check.ok) {
+        if (check.reason === "missing_secret") {
+          sendJson(res, 503, { ok: false, code: "webhook_unconfigured", error: "Webhook signing is not configured." });
+        } else {
+          sendJson(res, 400, { ok: false, code: `webhook_${check.reason}`, error: "Invalid Stripe signature" });
         }
-      } else if (process.env.NODE_ENV === "production") {
-        sendJson(res, 503, {
-          ok: false,
-          error: "STRIPE_WEBHOOK_SECRET is not configured; refusing unsigned webhook.",
-        });
         return true;
       }
-      let event: { type?: string; data?: { object?: Record<string, unknown> } };
+      let event: { id?: string; type?: string; data?: { object?: Record<string, unknown> } };
       try {
-        event = JSON.parse(raw) as typeof event;
+        event = JSON.parse(raw.toString("utf8")) as typeof event;
       } catch {
         sendJson(res, 400, { ok: false, error: "Invalid JSON" });
         return true;
       }
-      if (event.type === "checkout.session.completed") {
-        const obj = event.data?.object || {};
-        const meta = (obj.metadata as Record<string, string> | undefined) || {};
-        const invoiceId =
-          meta.invoiceId ||
-          (typeof obj.client_reference_id === "string" && !meta.tipId ? obj.client_reference_id : null);
-        const tipId = meta.tipId || null;
-        const sessionId = typeof obj.id === "string" ? obj.id : null;
-        const pi =
-          typeof obj.payment_intent === "string"
-            ? obj.payment_intent
-            : obj.payment_intent && typeof (obj.payment_intent as { id?: string }).id === "string"
-              ? (obj.payment_intent as { id: string }).id
-              : null;
-        if (invoiceId) {
-          await markInvoicePaidFromStripe(invoiceId, sessionId, pi);
-        } else if (tipId) {
-          await markTipPaidFromStripe(tipId, pi);
-        } else if (sessionId) {
-          await prisma.platformInvoice.updateMany({
-            where: { stripeSessionId: sessionId },
-            data: { status: "PAID", stripePaymentIntentId: pi ?? undefined },
-          });
-        }
+      if (typeof event.id !== "string" || typeof event.type !== "string") {
+        sendJson(res, 400, { ok: false, error: "Invalid event" });
+        return true;
       }
+      const eventId = event.id;
+      const eventType = event.type;
+      const obj = event.data?.object || {};
+      let outcome: { duplicate: boolean; paidTip: PlatformTip | null };
+      try {
+        // The event is recorded and handled in one transaction: a failure (or a crash) part-way
+        // rolls both back, so Stripe's retry is processed instead of being taken for a replay.
+        outcome = await prisma.$transaction(async (tx) => {
+          if (!(await firstSightOfEvent(tx, "stripe", eventId, eventType))) return { duplicate: true, paidTip: null };
+          let paidTip: PlatformTip | null = null;
+          if (eventType === "checkout.session.completed" || eventType === "checkout.session.async_payment_succeeded") {
+            const session = obj as unknown as StripeCheckoutSession;
+            const meta = (obj.metadata as Record<string, string> | undefined) || {};
+            const invoiceId = meta.invoiceId || null;
+            const tipId = meta.tipId || null;
+            const sessionId = typeof obj.id === "string" ? obj.id : null;
+            const pi =
+              typeof obj.payment_intent === "string"
+                ? obj.payment_intent
+                : obj.payment_intent && typeof (obj.payment_intent as { id?: string }).id === "string"
+                  ? (obj.payment_intent as { id: string }).id
+                  : null;
+            if (obj.payment_status !== "paid") {
+              // Delayed methods complete the session before the money arrives; async_payment_succeeded follows.
+            } else if (invoiceId) {
+              const inv = await tx.platformInvoice.findUnique({ where: { id: invoiceId } });
+              if (inv?.status === INVOICE_VOID) {
+                await recordPaymentOnVoidInvoice(invoiceId, sessionId, pi, tx);
+              } else if (inv && stripeSessionMatches(session, inv.amount, inv.currency)) {
+                if (!(await markInvoicePaidFromStripe(invoiceId, sessionId, pi, tx)) && inv.status === "PAID" && inv.stripeSessionId !== sessionId) {
+                  reportPaidTwice("invoice", invoiceId, inv.stripePaymentIntentId ?? inv.stripeSessionId, pi ?? sessionId);
+                }
+              } else {
+                console.warn(`[billing/webhook] ${eventId}: invoice ${invoiceId} missing or amount mismatch; not marked paid`);
+              }
+            } else if (tipId) {
+              const tip = await tx.platformTip.findUnique({ where: { id: tipId } });
+              if (tip && stripeSessionMatches(session, tip.amount, tip.currency)) {
+                paidTip = await settleTip(tipId, pi ?? sessionId, tx);
+                if (!paidTip && tip.status === "PAID" && tip.gatewayPaymentId !== (pi ?? sessionId)) {
+                  reportPaidTwice("tip", tipId, tip.gatewayPaymentId, pi ?? sessionId);
+                }
+              } else {
+                console.warn(`[billing/webhook] ${eventId}: tip ${tipId} missing or amount mismatch; not marked paid`);
+              }
+            }
+          }
+          return { duplicate: false, paidTip };
+        });
+      } catch (e) {
+        // Nothing was recorded: answer 500, so Stripe retries the event.
+        console.error(`[billing/webhook] ${eventId}: processing failed`, e);
+        sendJson(res, 500, { ok: false, code: "webhook_processing_failed", error: "The event could not be processed." });
+        return true;
+      }
+      if (outcome.duplicate) {
+        sendJson(res, 200, { ok: true, received: true, duplicate: true });
+        return true;
+      }
+      // Notifications go out only after the transaction committed.
+      if (outcome.paidTip) notifyTipPaid(outcome.paidTip);
+      sendJson(res, 200, { ok: true, received: true });
+      return true;
+    }
+
+    // ── POST /billing/razorpay-webhook: Razorpay events ───────────────
+    // Signed with RAZORPAY_WEBHOOK_SECRET and handled once per event id; a
+    // captured payment settles the tip whose order it belongs to, at the billed amount.
+    if (req.method === "POST" && path === "/billing/razorpay-webhook") {
+      const raw = await readRawBody(req);
+      if (!process.env.RAZORPAY_WEBHOOK_SECRET) {
+        sendJson(res, 503, { ok: false, code: "webhook_unconfigured", error: "Webhook signing is not configured." });
+        return true;
+      }
+      if (!verifyRazorpayWebhook(raw, String(req.headers["x-razorpay-signature"] || ""))) {
+        sendJson(res, 400, { ok: false, code: "webhook_bad_signature", error: "Invalid Razorpay signature" });
+        return true;
+      }
+      const eventId = String(req.headers["x-razorpay-event-id"] || "");
+      let event: { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string } } } };
+      try {
+        event = JSON.parse(raw.toString("utf8")) as typeof event;
+      } catch {
+        sendJson(res, 400, { ok: false, error: "Invalid JSON" });
+        return true;
+      }
+      if (!eventId || typeof event.event !== "string") {
+        sendJson(res, 400, { ok: false, error: "Invalid event" });
+        return true;
+      }
+      const eventType = event.event;
+      const payment = event.payload?.payment?.entity;
+      let outcome: { duplicate: boolean; paidTip: PlatformTip | null };
+      try {
+        // Recorded and handled in one transaction, so a failure part-way leaves the event unrecorded for Razorpay's retry.
+        outcome = await prisma.$transaction(async (tx) => {
+          if (!(await firstSightOfEvent(tx, "razorpay", eventId, eventType))) return { duplicate: true, paidTip: null };
+          let paidTip: PlatformTip | null = null;
+          if ((eventType === "payment.captured" || eventType === "order.paid") && payment?.order_id && payment.id) {
+            const tip = await tx.platformTip.findFirst({ where: { gatewayOrderId: payment.order_id } });
+            if (tip && payment.amount === tip.amount * 100 && payment.currency === tip.currency) {
+              paidTip = await settleTip(tip.id, payment.id, tx);
+              if (!paidTip && tip.status === "PAID" && tip.gatewayPaymentId !== payment.id) {
+                reportPaidTwice("tip", tip.id, tip.gatewayPaymentId, payment.id);
+              }
+            } else {
+              console.warn(`[billing/razorpay-webhook] ${eventId}: no tip for this order or amount mismatch; not marked paid`);
+            }
+          }
+          return { duplicate: false, paidTip };
+        });
+      } catch (e) {
+        // Nothing was recorded: answer 500, so Razorpay retries the event.
+        console.error(`[billing/razorpay-webhook] ${eventId}: processing failed`, e);
+        sendJson(res, 500, { ok: false, code: "webhook_processing_failed", error: "The event could not be processed." });
+        return true;
+      }
+      if (outcome.duplicate) {
+        sendJson(res, 200, { ok: true, received: true, duplicate: true });
+        return true;
+      }
+      if (outcome.paidTip) notifyTipPaid(outcome.paidTip);
       sendJson(res, 200, { ok: true, received: true });
       return true;
     }
@@ -2685,6 +3220,8 @@ export async function handleDoctorPlatformRequest(
         return true;
       }
       const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
+      // The fee agreed now is what the visit costs, even if the doctor changes it later.
+      const feeInr = doctor.doctor?.fee ?? 500;
       let consult = await prisma.consultation.findFirst({
         where: {
           OR: [
@@ -2707,6 +3244,7 @@ export async function handleDoctorPlatformRequest(
             requestedById: auth.userId,
             scheduledAt: scheduledAt ?? undefined,
             durationMin: body.durationMin && body.durationMin > 0 ? Math.min(180, body.durationMin) : 30,
+            feeInr,
           },
           include: {
             messages: true,
@@ -2715,11 +3253,15 @@ export async function handleDoctorPlatformRequest(
           },
         });
       } else if (scheduledAt) {
+        const reopened = consult.status === "CLOSED" || consult.status === "REJECTED";
         consult = await prisma.consultation.update({
           where: { id: consult.id },
           data: {
             scheduledAt,
-            status: consult.status === "CLOSED" || consult.status === "REJECTED" ? "REQUESTED" : consult.status,
+            status: reopened ? "REQUESTED" : consult.status,
+            // Booking again after a closed or declined visit is a new request by this patient, at
+            // today's fee; from requestedAt on, invoices belong to it and not to the earlier visit.
+            ...(reopened ? { requestedById: auth.userId, feeInr, requestedAt: new Date() } : consult.feeInr == null ? { feeInr } : {}),
           },
           include: {
             messages: { orderBy: { sentAt: "asc" }, take: 80 },
@@ -2728,26 +3270,6 @@ export async function handleDoctorPlatformRequest(
           },
         });
       }
-      const fee = doctor.doctor?.fee ?? 500;
-      const hasInv = await prisma.platformInvoice.findFirst({
-        where: { patientId: auth.userId, consultationId: consult.id },
-      });
-      if (!hasInv) {
-        await prisma.platformInvoice.create({
-          data: {
-            patientId: auth.userId,
-            type: "CONSULTATION",
-            description: `Consultation with ${doctor.name}`,
-            amount: fee,
-            currency: "INR",
-            status: "DUE",
-            consultationId: consult.id,
-          },
-        });
-      }
-      const invoice = await prisma.platformInvoice.findFirst({
-        where: { patientId: auth.userId, consultationId: consult.id },
-      });
       void createNotification(body.doctorId, {
         type: "consult",
         title: "New appointment request",
@@ -2759,15 +3281,8 @@ export async function handleDoctorPlatformRequest(
       sendJson(res, 200, {
         ok: true,
         consultation: consult,
-        invoice: invoice
-          ? {
-              id: invoice.id,
-              amount: invoice.amount,
-              status: invoice.status,
-              description: invoice.description,
-              doctorName: doctor.name,
-            }
-          : null,
+        // A request is not owed: the invoice is created when the doctor accepts it.
+        invoice: null,
       });
       return true;
     }
@@ -2979,10 +3494,40 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 409, { ok: false, error: `Consultation already ${consult.status.toLowerCase()}.` });
         return true;
       }
-      const updated = await prisma.consultation.update({
-        where: { id: consultationId },
+      // One decision per request: a second answer sent at the same time finds it decided.
+      const decided = await prisma.consultation.updateMany({
+        where: { id: consultationId, status: "REQUESTED" },
         data: { status: decision === "ACCEPT" ? "ACTIVE" : "REJECTED" }
       });
+      if (decided.count !== 1) {
+        sendJson(res, 409, { ok: false, error: "Consultation already answered." });
+        return true;
+      }
+      const patientId = consult.user1Id === auth.userId ? consult.user2Id : consult.user1Id;
+      if (decision === "ACCEPT") {
+        // The accepted visit is owed now: its invoice appears straight away.
+        try {
+          await ensurePatientInvoices(patientId, true);
+        } catch (err) {
+          // The next billing read creates it; the decision itself stands.
+          console.warn("[platform] invoice sync after accept failed", err);
+        }
+      } else {
+        // A declined request is not owed. Only an unpaid invoice made for this request (from
+        // requestedAt on) is voided; an earlier visit on the same consultation keeps its own.
+        const unpaid = await prisma.platformInvoice.findMany({
+          where: { consultationId, status: { in: ["DUE", "OVERDUE"] }, createdAt: { gte: consult.requestedAt } },
+        });
+        for (const inv of unpaid) {
+          // Its Stripe page is closed first; if it turns out paid, the invoice is settled instead.
+          if (await settleOrCloseStoredSession(inv)) continue;
+          await prisma.platformInvoice.updateMany({
+            where: { id: inv.id, status: { in: ["DUE", "OVERDUE"] } },
+            data: { status: INVOICE_VOID },
+          });
+        }
+      }
+      const updated = await prisma.consultation.findUnique({ where: { id: consultationId } });
       sendJson(res, 200, { ok: true, consultation: updated });
       return true;
     }
@@ -3063,10 +3608,21 @@ export async function handleDoctorPlatformRequest(
         sendJson(res, 404, { ok: false, error: "Consultation not found" });
         return true;
       }
-      const updated = await prisma.consultation.update({
-        where: { id },
+      // Only a visit the doctor accepted (ACTIVE) can be closed: billing reads CLOSED as
+      // "accepted, then finished", so a waiting or declined request must never become CLOSED.
+      const closed = await prisma.consultation.updateMany({
+        where: { id, status: "ACTIVE" },
         data: { status: "CLOSED", closedAt: new Date() }
       });
+      if (closed.count !== 1) {
+        sendJson(res, 409, {
+          ok: false,
+          code: "not_active",
+          error: `Only an active consultation can be closed (this one is ${consult.status.toLowerCase()}).`
+        });
+        return true;
+      }
+      const updated = await prisma.consultation.findUnique({ where: { id } });
       const otherId = consult.user1Id === auth.userId ? consult.user2Id : consult.user1Id;
       void createNotification(otherId, {
         type: "consult-closed",
@@ -3134,8 +3690,9 @@ export async function handleDoctorPlatformRequest(
         prisma.consultation.count({ where: { status: "ACTIVE", OR: [{ user1Id: uid }, { user2Id: uid }] } }),
         prisma.diseasePost.count({ where: { authorId: uid } }),
         prisma.doctorReply.count({ where: { doctorId: uid } }),
-        prisma.platformTip.aggregate({ where: { receiverId: uid, status: "PAID" }, _sum: { amount: true }, _count: true }),
-        prisma.platformTip.aggregate({ where: { giverId: uid, status: "PAID" }, _sum: { amount: true }, _count: true }),
+        // Tip totals are money a provider confirmed: test tips are left out.
+        prisma.platformTip.aggregate({ where: { receiverId: uid, ...REAL_PAID_TIP }, _sum: { amount: true }, _count: true }),
+        prisma.platformTip.aggregate({ where: { giverId: uid, ...REAL_PAID_TIP }, _sum: { amount: true }, _count: true }),
         prisma.doctorRating.aggregate({ where: { doctorId: uid }, _avg: { score: true }, _count: true })
       ]);
       sendJson(res, 200, {
@@ -3167,19 +3724,25 @@ export async function handleDoctorPlatformRequest(
         include: { giver: { select: { name: true } } }
       });
       const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-      const total = tips.reduce((a, t) => a + t.amount, 0);
-      const thisMonth = tips.filter((t) => t.createdAt >= monthStart).reduce((a, t) => a + t.amount, 0);
-      const count = tips.length;
+      // Earnings are money a provider confirmed; test tips (sandbox, or pre-Phase 3c rows) are counted apart.
+      const real = tips.filter((t) => !isTestTip(t));
+      const tests = tips.filter((t) => isTestTip(t));
+      const total = real.reduce((a, t) => a + t.amount, 0);
+      const thisMonth = real.filter((t) => t.createdAt >= monthStart).reduce((a, t) => a + t.amount, 0);
+      const count = real.length;
       sendJson(res, 200, {
         ok: true,
         total,
         thisMonth,
         count,
         avg: count ? Math.round(total / count) : 0,
+        testCount: tests.length,
+        testTotal: tests.reduce((a, t) => a + t.amount, 0),
         tips: tips.map((t) => ({
           patient: t.giver?.name ?? "Anonymous",
           amount: t.amount,
           note: t.note,
+          testPayment: isTestTip(t),
           createdAt: t.createdAt
         }))
       });
@@ -3718,8 +4281,10 @@ export async function handleDoctorPlatformRequest(
           patient: true,
           posts: { orderBy: { createdAt: "desc" }, take: 10 },
           replies: { orderBy: { createdAt: "desc" }, take: 10 },
-          tipsReceived: { orderBy: { createdAt: "desc" }, take: 20, include: { giver: { select: { name: true } } } },
-          _count: { select: { posts: true, consultsAs1: true, consultsAs2: true, tipsGiven: true } },
+          // Received tips are money only once paid; each row is labelled when it was a test.
+          tipsReceived: { where: { status: "PAID" }, orderBy: { createdAt: "desc" }, take: 20, include: { giver: { select: { name: true } } } },
+          // The same count as /dashboard: tips a provider confirmed (test tips are counted apart below).
+          _count: { select: { posts: true, consultsAs1: true, consultsAs2: true, tipsGiven: { where: REAL_PAID_TIP } } },
         },
       });
 
@@ -3767,8 +4332,8 @@ export async function handleDoctorPlatformRequest(
             patient: true,
             posts: { orderBy: { createdAt: "desc" }, take: 10 },
             replies: { orderBy: { createdAt: "desc" }, take: 10 },
-            tipsReceived: { orderBy: { createdAt: "desc" }, take: 20, include: { giver: { select: { name: true } } } },
-            _count: { select: { posts: true, consultsAs1: true, consultsAs2: true, tipsGiven: true } },
+            tipsReceived: { where: { status: "PAID" }, orderBy: { createdAt: "desc" }, take: 20, include: { giver: { select: { name: true } } } },
+            _count: { select: { posts: true, consultsAs1: true, consultsAs2: true, tipsGiven: { where: REAL_PAID_TIP } } },
           },
         });
         if (!user) {
@@ -3779,14 +4344,17 @@ export async function handleDoctorPlatformRequest(
 
       const consultCount =
         (user._count?.consultsAs1 ?? 0) + (user._count?.consultsAs2 ?? 0);
+      const tipsGivenTestCount = await prisma.platformTip.count({ where: { giverId: user.id, ...TEST_PAID_TIP } });
+      const labelled = { ...user, tipsReceived: user.tipsReceived.map((t) => ({ ...t, testPayment: isTestTip(t) })) };
 
       sendJson(res, 200, {
         ok: true,
-        user: safeUser(user),
+        user: safeUser(labelled),
         stats: {
           posts: user._count?.posts ?? 0,
           consultations: consultCount,
           tipsGivenCount: user._count?.tipsGiven ?? 0,
+          tipsGivenTestCount,
         },
         profile:
           user.role === "PATIENT"
@@ -3846,6 +4414,12 @@ export async function handleDoctorPlatformRequest(
         fee?: number;
         avatarUrl?: string;
       }>(req);
+
+      // A fee becomes an invoice amount: whole rupees within bounds, never negative or fractional.
+      if (body?.fee !== undefined && (typeof body.fee !== "number" || !Number.isInteger(body.fee) || body.fee < 0 || body.fee > MAX_FEE_INR)) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: `fee must be a whole number of rupees from 0 to ${MAX_FEE_INR}` });
+        return true;
+      }
 
       const user = await prisma.platformUser.findUnique({
         where: { id: auth.userId },
@@ -3922,7 +4496,7 @@ export async function handleDoctorPlatformRequest(
             ...(body?.hospital !== undefined ? { hospital: body.hospital.trim() || null } : {}),
             ...(body?.experience !== undefined ? { experience: Number(body.experience) || 0 } : {}),
             ...(body?.bio !== undefined ? { bio: body.bio.trim() || null } : {}),
-            ...(body?.fee !== undefined ? { fee: Number(body.fee) || 500 } : {}),
+            ...(body?.fee !== undefined ? { fee: Number(body.fee) } : {}),
             ...(body?.avatarUrl !== undefined ? { avatarUrl: String(body.avatarUrl).trim() || null } : {}),
           },
         });

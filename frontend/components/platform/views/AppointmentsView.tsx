@@ -200,10 +200,11 @@ function doctorLine(d: DoctorCard): string {
   return [d.specialty, d.verified ? "Verified" : ""].filter(Boolean).join(" · ");
 }
 
+/** The invoice is created when the doctor accepts the visit, not at booking (a declined visit is never billed). */
 function invoiceNote(fee: number | null): string {
-  return `After you confirm, the visit appears in Appointments and ${
+  return `After you confirm, the visit appears in Appointments. Once the doctor accepts it, ${
     fee != null ? `a ${rupees(fee)} invoice` : "its invoice"
-  } in Billing. Payments go through Stripe Checkout.`;
+  } is added to Billing, which says how it can be paid.`;
 }
 
 type DayCell = { iso: string; date: Date } | null;

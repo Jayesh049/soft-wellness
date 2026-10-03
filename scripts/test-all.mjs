@@ -30,8 +30,20 @@ function listTests(dir) {
 const tests = listTests(TESTS_DIR).filter((file) => file.includes(filter));
 const failures = [];
 
+// These suites write to the local database through an in-process server. The local
+// `prisma dev` server can stall between suites; probe it first and restart it if needed.
+const DB_SUITES = /tests\/security\/test-(sessions|payments|chat-safety)\.ts$/;
+
 for (const file of tests) {
   const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+  if (DB_SUITES.test(rel)) {
+    spawnSync(process.execPath, [path.join(ROOT, "scripts", "ensure-dev-db.mjs")], {
+      cwd: ROOT,
+      encoding: "utf8",
+      timeout: TIMEOUT_MS,
+      env: { ...process.env, USE_PRODUCTION_DB: "0", NODE_ENV: "test" },
+    });
+  }
   const started = Date.now();
   const run = spawnSync(
     process.execPath,

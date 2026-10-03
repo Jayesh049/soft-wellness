@@ -13,7 +13,7 @@
  */
 
 /** 1, true or yes (any case) switch every LLM call off. */
-function llmDisabled(): boolean {
+export function llmDisabled(): boolean {
   return ["1", "true", "yes"].includes((process.env.LLM_DISABLED ?? "").trim().toLowerCase());
 }
 
