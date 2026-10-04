@@ -10,3 +10,8 @@ MCP_API_BASE_URL=https://mcp-server-api-7go2.onrender.com
 # Long requests (report OCR, chat) are bounded by Vercel's timeout for proxied
 # external rewrites; check the limits page for your plan before relying on them.
 NEXT_PUBLIC_MCP_API_BASE_URL=https://mcp-server-api-7go2.onrender.com
+
+# Google Sign-In button (same Web Client ID as GOOGLE_CLIENT_ID on Render).
+# In Google Cloud Console, add https://mcp-server-amber-two.vercel.app as an
+# Authorized JavaScript origin (and your custom domain if you use one).
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com

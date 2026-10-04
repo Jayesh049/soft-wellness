@@ -67,6 +67,13 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
     if (q) setEmail(q);
   }, [searchParams]);
 
+  // Platform gate bounced here when the session cookie was missing or refused.
+  useEffect(() => {
+    if (searchParams.get("reason") === "session") {
+      setErr("Sign-in did not stick in this browser. Allow cookies for this site, then sign in again.");
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     if (!googleRoleFinish) return;
     try {
@@ -89,8 +96,8 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
     router.push(qs ? `/login?${qs}` : "/login");
   }
 
-  function enterApp(result: AuthResult) {
-    completeAuth(result, safeNextPath(searchParams.get("next")));
+  async function enterApp(result: AuthResult) {
+    await completeAuth(result, safeNextPath(searchParams.get("next")));
   }
 
   async function handleGoogle(idToken: string) {
@@ -103,7 +110,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
         regNo: regNo || "GOOGLE",
       });
       const result = normalizeAuthResult(raw);
-      handleGoogleResult(result, idToken);
+      await handleGoogleResult(result, idToken);
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Google failed");
     } finally {
@@ -111,7 +118,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
     }
   }
 
-  function handleGoogleResult(result: AuthResult, idToken: string) {
+  async function handleGoogleResult(result: AuthResult, idToken: string) {
     if (result.step === "needs_role") {
       sessionStorage.setItem("google_id_token", idToken);
       sessionStorage.setItem(
@@ -134,7 +141,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
       goSignIn(result.email);
       return;
     }
-    enterApp(result);
+    await enterApp(result);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -150,7 +157,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
         });
         sessionStorage.removeItem("google_id_token");
         sessionStorage.removeItem("google_signup");
-        handleGoogleResult(normalizeAuthResult(raw), googleIdToken);
+        await handleGoogleResult(normalizeAuthResult(raw), googleIdToken);
         return;
       }
 
@@ -168,12 +175,12 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
           goSignIn(result.email);
           return;
         }
-        enterApp(result);
+        await enterApp(result);
         return;
       }
 
       const raw = await loginEmail(email.trim(), password);
-      enterApp(normalizeAuthResult(raw));
+      await enterApp(normalizeAuthResult(raw));
     } catch (ex) {
       const msg = ex instanceof Error ? ex.message : "Request failed";
       const code = ex && typeof ex === "object" && "code" in ex ? String((ex as { code?: string }).code) : "";

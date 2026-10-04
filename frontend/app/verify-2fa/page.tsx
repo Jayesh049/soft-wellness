@@ -32,7 +32,7 @@ export default function Verify2faPage() {
     setBusy(true);
     try {
       const result = await verify2fa(pending, code.replace(/\s/g, ""));
-      completeAuth(normalizeAuthResult(result), new URLSearchParams(window.location.search).get("next"));
+      await completeAuth(normalizeAuthResult(result), new URLSearchParams(window.location.search).get("next"));
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Invalid code");
     } finally {

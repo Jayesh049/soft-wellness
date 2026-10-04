@@ -24,7 +24,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
             ? window.location.pathname + window.location.search
             : "/platform"
         );
-        router.replace(`/login?next=${next}`);
+        router.replace(`/login?next=${next}&reason=session`);
         return;
       }
       setReady(true);

@@ -1017,6 +1017,8 @@ async function completeSignIn(
   authTime: Date = new Date()
 ): Promise<void> {
   const session = await startSession(req, res, user, authTime);
+  // Session cookies must never be cached by a CDN or the browser.
+  res.setHeader("Cache-Control", "no-store, private, max-age=0");
   sendJson(res, status, {
     ok: true,
     step: "complete",

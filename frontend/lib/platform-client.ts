@@ -241,11 +241,25 @@ export async function verifyPlatformSession(): Promise<boolean> {
   }
 }
 
-export function completeAuth(result: AuthResult, nextPath?: string | null): void {
+/**
+ * Finish sign-in in the browser. Confirms the httpOnly session cookie is
+ * actually readable by this origin before leaving /login — otherwise the
+ * platform gate bounces people straight back and it looks like login is stuck.
+ */
+export async function completeAuth(result: AuthResult, nextPath?: string | null): Promise<void> {
   if (result.step === "complete") {
     setSessionHint(true);
+    const ok = await verifyPlatformSession();
+    if (!ok) {
+      setSessionHint(false);
+      throw new Error(
+        "Signed in on the server, but this browser did not keep the session cookie. Allow cookies for this site, then try again."
+      );
+    }
     window.location.href = safeNextPath(nextPath, "/platform");
-  } else if (result.step === "2fa_required") {
+    return;
+  }
+  if (result.step === "2fa_required") {
     setPending2fa(result.pendingToken);
     const next = nextPath ? safeNextPath(nextPath, "") : "";
     window.location.href = `/verify-2fa${next ? `?next=${encodeURIComponent(next)}` : ""}`;

@@ -1,31 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { WELCOME_IMAGE } from "../ui/Loader";
 import { BrandGlyph } from "../ds/BrandMark";
 import { Icon } from "../ds/icons";
 import { useScrollLock } from "../ds/hooks";
 
 const SEEN_KEY = "aa-welcome-seen";
+const AUTH_PATHS = ["/login", "/signup", "/verify-2fa"];
 
 /**
  * Welcome splash, shown once per browser session (same key and behaviour as before).
  * Uses the illustration in /public/welcome when present, luminous organ art otherwise.
+ * Skipped on sign-in routes so it cannot cover the login form.
  */
 export function WelcomeSplash() {
+  const pathname = usePathname() ?? "";
+  const onAuth = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const [show, setShow] = useState(false);
   const [closing, setClosing] = useState(false);
   const [broken, setBroken] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
-  useScrollLock(show && !closing);
+  useScrollLock(show && !closing && !onAuth);
 
   useEffect(() => {
+    if (onAuth) {
+      setShow(false);
+      return;
+    }
     try {
       if (!sessionStorage.getItem(SEEN_KEY)) setShow(true);
     } catch {
       /* private mode — just skip the splash */
     }
-  }, []);
+  }, [onAuth]);
 
   useEffect(() => {
     if (!show) return;
