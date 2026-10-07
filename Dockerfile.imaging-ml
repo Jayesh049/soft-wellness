@@ -17,6 +17,15 @@ COPY ml/requirements-imaging.txt ml/requirements-imaging.txt
 RUN pip install --no-cache-dir -r ml/requirements-imaging.txt
 
 
+# The served files only: model.torchscript and torch-meta.json per slug. Backups,
+# legacy pipelines, staging output and anything else under ml/artifacts never ship.
+FROM base AS served-models
+COPY ml/artifacts/imaging /tmp/imaging
+RUN find /tmp/imaging -type f ! -name model.torchscript ! -name torch-meta.json -delete \
+    && find /tmp/imaging -type d -empty -delete \
+    && mkdir -p /tmp/imaging
+
+
 FROM base AS server
 
 RUN pip install --no-cache-dir flask==3.1.0 gunicorn==23.0.0
@@ -25,8 +34,8 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 
 COPY ml/scripts ./ml/scripts
 COPY ml/serve_imaging ./ml/serve_imaging
-COPY ml/artifacts ./ml/artifacts
-# Which models may be served, and the hash of each evaluated artifact.
+COPY --from=served-models /tmp/imaging ./ml/artifacts/imaging
+# Which models may be served, and the hash of each evaluated artifact and torch-meta.json.
 COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.json
 
 # The server only reads the artifacts, so it runs as an unprivileged user.

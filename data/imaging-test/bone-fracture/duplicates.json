@@ -1,0 +1,22 @@
+{
+  "slug": "bone-fracture",
+  "verdict": "inconclusive",
+  "exactCrossSplit": 0,
+  "crossRate": 0.0327,
+  "baseRate": 0.6964,
+  "excessRate": -0.6637,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 8556,
+  "holdoutImages": 2138,
+  "unreadableImages": 0,
+  "testManifestSha256": "0a3ce9865ee82fd66b58b0415c704f60fdad8fa8cf614cf99676d7ed3709c3e8",
+  "trainManifestSha256": "bfe49788b84b37c135879957d53a0e04c12d18233be76dca2f79d68892b758e1",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 17,
+  "medianBaseDistance": 3,
+  "note": "70% of distinct holdout images already match each other within this distance, so the hash cannot distinguish duplicates from look-alikes for this modality; no duplication verdict",
+  "checkedAt": "2026-10-07T09:11:45+00:00"
+}

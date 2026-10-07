@@ -3,12 +3,15 @@
  *
  * Covers (all against http://127.0.0.1:3333 by default):
  *   - GET /api/health
- *   - GET /api/diseases  (20 slugs, categories, inputSpec, evaluation)
- *   - POST /api/diseases/:slug/predict for ALL 20 diseases
+ *   - GET /api/diseases  (every slug in src/diseases/registry.ts, categories, inputSpec, evaluation)
+ *   - POST /api/diseases/:slug/predict for every disease
  *       * imaging: a served model answers 200 with the evaluated artifact hash;
- *         a model that is not served (no artifact, no held-out evaluation,
- *         leakage verdict, or no sidecar) answers 503 model_unavailable.
+ *         a model that is not served (withdrawn, no artifact, no held-out
+ *         evaluation, leakage or duplicate verdict, or no sidecar) answers 503
+ *         model_unavailable with its reason and no number.
  *         Nothing ever answers with a substitute score.
+ *       * the counts and the expected served set are read from the registry and
+ *         data/imaging-test/metrics-summary.json, never typed in here.
  *       * 6 clinical rules + 2 signal/questionnaire rules (high-risk exercises),
  *         and a missing required input answers 400 invalid_input.
  *   - GET /api/diseases/:slug/care-plan (synthetic care plan structure)
@@ -25,7 +28,26 @@
  *   IMAGING_EXPECT_SERVED=1 node scripts/test-medical-hub.mjs # the sidecar is up: servable models must answer 200
  *   REQUIRE_SEEDED=1 node scripts/test-medical-hub.mjs        # the question bank and Ayurveda corpus must be indexed
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Every disease in src/diseases/registry.ts as { slug, category }, read from the source text. */
+function registryDiseases() {
+  const text = readFileSync(join(ROOT, "src", "diseases", "registry.ts"), "utf8");
+  const re = /slug:\s*"([a-z0-9-]+)",\s*name:\s*"[^"]*",\s*category:\s*"(imaging|clinical|signal)"/g;
+  return [...text.matchAll(re)].map((m) => ({ slug: m[1], category: m[2] }));
+}
+
+/** The rows of data/imaging-test/metrics-summary.json (the file the API reads). */
+function summaryRows() {
+  return JSON.parse(readFileSync(join(ROOT, "data", "imaging-test", "metrics-summary.json"), "utf8")).diseases ?? {};
+}
+
+const NUMBER_KEYS = ["accuracy", "ci95", "n", "samples", "precision", "recall", "auroc", "aurocCi95", "metadataOnlyAccuracy", "sensitivity", "specificity", "brier", "ece"];
 
 const baseRaw = process.env.BASE_URL ?? "http://127.0.0.1:3333";
 const base = baseRaw.endsWith("/") ? baseRaw.slice(0, -1) : baseRaw;
@@ -206,7 +228,9 @@ async function main() {
 
   const diseasesRes = await getApi("/api/diseases");
   const diseases = diseasesRes.data.diseases ?? [];
-  assert("GET /api/diseases -> 20 diseases", diseases.length === 20, `count=${diseases.length}`);
+  const registry = registryDiseases();
+  const rows = summaryRows();
+  assert(`GET /api/diseases -> the ${registry.length} registry diseases`, diseases.length === registry.length && registry.every((r) => diseases.some((d) => d.slug === r.slug)), `api=${diseases.length} registry=${registry.length}`);
   const cats = new Set(diseases.map((d) => d.category));
   assert("disease categories include imaging+clinical+signal", cats.has("imaging") && cats.has("clinical") && cats.has("signal"), [...cats].join(","));
   assert("each disease has inputSpec + modelKind + evaluation", diseases.every((d) => !!d.inputSpec && !!d.modelKind && !!d.evaluation?.kind), "missing inputSpec/modelKind/evaluation");
@@ -218,19 +242,37 @@ async function main() {
   );
   assert(
     "an accuracy is reported only for a served held-out model",
-    diseases.every((d) => d.accuracy === null || (d.evaluation.kind === "held-out" && d.evaluation.servable && d.accuracy === d.evaluation.accuracy)),
+    diseases.every((d) => d.accuracy === null || (d.evaluation.kind === "held-out" && d.accuracy === d.evaluation.accuracy)),
     "accuracy without a served held-out evaluation"
   );
 
   // --- Imaging: served or 503, never a substitute score ----------------------
   const imaging = diseases.filter((d) => d.category === "imaging");
-  assert("12 imaging diseases", imaging.length === 12, `count=${imaging.length}`);
+  const registryImaging = registry.filter((r) => r.category === "imaging").map((r) => r.slug).sort();
+  assert(
+    `${registryImaging.length} imaging diseases, one summary row each`,
+    imaging.length === registryImaging.length && registryImaging.every((s) => s in rows),
+    `api=${imaging.length} registry=${registryImaging.length} summary=${Object.keys(rows).length}`
+  );
+  const expectedServed = registryImaging.filter((s) => rows[s]?.status === "measured" && rows[s]?.servable === true && !rows[s]?.withdrawn);
+  const apiServed = imaging.filter((d) => d.evaluation.kind === "held-out").map((d) => d.slug).sort();
+  assert(
+    `the API serves exactly the summary's servable set (${expectedServed.join(", ") || "none"})`,
+    JSON.stringify(apiServed) === JSON.stringify(expectedServed),
+    `api=${apiServed.join(",")} summary=${expectedServed.join(",")}`
+  );
+  for (const d of imaging.filter((x) => x.evaluation.kind === "not-served")) {
+    const leaked = NUMBER_KEYS.filter((k) => k in d.evaluation);
+    assert(`${d.slug}: not served (${d.evaluation.notServedReason}) and carries no number`, d.accuracy === null && leaked.length === 0, leaked.join(","));
+    if (rows[d.slug]?.withdrawn) assert(`${d.slug}: withdrawn in the summary, withdrawn in the API`, d.evaluation.notServedReason === "withdrawn", d.evaluation.notServedReason);
+  }
   for (const d of imaging) {
-    const servable = d.evaluation.kind === "held-out" && d.evaluation.servable === true;
+    const servable = d.evaluation.kind === "held-out";
     const res = await predict(d.slug, { imageBase64: pngBright, imageMimeType: "image/png" });
     if (!servable) {
       assertUnavailable(d.slug, res);
-      servedTable.push({ slug: d.slug, served: false, why: d.evaluation.kind === "held-out" ? `leakage ${d.evaluation.leakage}` : d.evaluation.reason });
+      assert(`${d.slug}: the 503 states the reason and no accuracy`, res.data.error === d.evaluation.reason && !/\d+(\.\d+)?\s?%/.test(String(res.data.error)), String(res.data.error).slice(0, 160));
+      servedTable.push({ slug: d.slug, served: false, why: d.evaluation.reason });
       continue;
     }
     if (res.status === 200) {

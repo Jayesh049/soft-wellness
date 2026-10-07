@@ -3,11 +3,40 @@
   "status": "ok",
   "model": "torchscript:resnet18",
   "artifactSha256": "34f1075051a9e0f80c28cab0ea197baef8dc3fb435c0fd8b70c6eb7dbdba22f3",
-  "evaluatedAt": "2026-10-02T13:04:58+00:00",
+  "metaSha256": "c7cbaaed005b6c80a9cdc8cbf2b2b07ae364db327c56a534d88cd5b4d8988724",
+  "testManifestSha256": "9ba964e78e6b98bb8f8dbf5f46a2a7464716c0d1e6910f6d3984958d44621164",
+  "evaluatedAt": "2026-10-07T09:02:22+00:00",
   "samples": 320,
+  "threshold": 0.67,
+  "thresholdSource": "torch-meta.json threshold, chosen on the validation split of the training tree",
   "accuracy": 0.9156,
-  "metadataOnlyAccuracy": 0.6,
-  "sourceFingerprintRisk": "ok",
+  "accuracyCi95": [
+    0.88,
+    0.9414
+  ],
+  "sensitivity": 0.9688,
+  "sensitivityCi95": [
+    0.9289,
+    0.9866
+  ],
+  "specificity": 0.8625,
+  "specificityCi95": [
+    0.8006,
+    0.9074
+  ],
+  "auroc": 0.974,
+  "aurocCi95": [
+    0.9552,
+    0.9879
+  ],
+  "aurocBootstrap": {
+    "resamples": 2000,
+    "seed": 20261007,
+    "method": "stratified (positives then negatives, with replacement), percentile 2.5-97.5"
+  },
+  "brier": 0.087,
+  "ece": 0.1094,
+  "eceBins": 10,
   "precision": 0.8757,
   "recall": 0.9688,
   "confusion": {
@@ -16,5 +45,9 @@
     "fn": 5,
     "tp": 155
   },
+  "metadataOnlyAccuracy": 0.6,
+  "sourceFingerprintRisk": "ok",
+  "predictionsFile": "predictions.csv",
+  "probabilityDecimals": 6,
   "note": "held-out"
 }

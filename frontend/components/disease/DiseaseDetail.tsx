@@ -7,7 +7,7 @@ import type { CarePlan, DiseasePipelineResult, DiseaseSummary } from "../../lib/
 import { fetchCarePlan, predictDisease } from "../../lib/api";
 import { appendHistory } from "../../lib/history";
 import { trainingPill } from "../../lib/disease-training-pill";
-import { accuracyPercent, evaluationOf } from "../../lib/evaluation";
+import { accuracyCiLabel, accuracyPercent, aurocLabel, evaluationOf } from "../../lib/evaluation";
 import { ApiError } from "../../lib/api";
 import { CATEGORY_META, diseaseIcon, diseaseOrgan, diseaseTitle, inputLabel, mistOrganUrl, modelKindLabel, organArtUrl, type OrganArt } from "../../lib/ds/disease-visuals";
 import { Icon, type IconName } from "../ds/icons";
@@ -23,7 +23,16 @@ import { formatBytes, humanize } from "../ds/format";
 import { ClinicalFields } from "./ClinicalFields";
 import { NextSteps, RISK, ResultView } from "./ResultView";
 import { CarePlanView } from "./CarePlanView";
-import { SEVERITY_META, SEVERITY_ORDER, openReportInAnalyzer, sampleLabel, useSampleManifests } from "../hub/useSampleManifests";
+import {
+  SEVERITY_META,
+  SEVERITY_ORDER,
+  noSamplesText,
+  openReportInAnalyzer,
+  sampleLabel,
+  sampleMimeType,
+  useSampleManifests,
+  type SampleImage
+} from "../hub/useSampleManifests";
 
 type ImagePayload = {
   imageBase64: string;
@@ -75,7 +84,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const reduced = usePrefersReducedMotion();
-  const { samples: allSamples, reports: allReports, loaded } = useSampleManifests();
+  const { samples: allSamples, skipped, reports: allReports, loaded } = useSampleManifests();
 
   const isImage = disease.inputSpec.kind === "image";
   const fields = disease.inputSpec.kind === "form" ? disease.inputSpec.fields : [];
@@ -85,9 +94,12 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
   const evaluation = evaluationOf(disease);
   // Known before any request: an imaging model the API will refuse with 503.
   const notServed = isImage && !evaluation.servable;
+  const withdrawn = disease.evaluation.kind === "not-served" && disease.evaluation.notServedReason === "withdrawn" ? disease.evaluation.withdrawn : null;
+  const heldOut = disease.evaluation.kind === "held-out" ? disease.evaluation : null;
+  const auroc = heldOut ? aurocLabel(heldOut) : null;
   const pill = trainingPill(disease);
 
-  const samples = useMemo(() => allSamples[disease.slug] ?? [], [allSamples, disease.slug]);
+  const samples = useMemo<SampleImage[]>(() => allSamples[disease.slug] ?? [], [allSamples, disease.slug]);
   const reports = useMemo(
     () =>
       allReports
@@ -102,6 +114,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
   const [image, setImage] = useState<ImagePayload | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [activeSample, setActiveSample] = useState<string | null>(null);
+  const activeSampleItem = activeSample ? (samples.find((s) => s.url === activeSample) ?? null) : null;
   const [form, setForm] = useState<FormValues>({});
   const [inputError, setInputError] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; detail?: string; code?: string | null } | null>(null);
@@ -224,7 +237,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
       setCarePlan(r.carePlan ?? null);
       setElapsedMs(took);
       try {
-        appendHistory(r);
+        appendHistory(r, disease);
       } catch {
         /* storage unavailable — the result still shows */
       }
@@ -256,7 +269,8 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
 
   const run = () => void runWith(null);
 
-  async function loadAndRunSample(url: string, index: number) {
+  async function loadAndRunSample(sample: SampleImage) {
+    const url = sample.url;
     clearTimers();
     setError(null);
     setInputError(null);
@@ -271,9 +285,10 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
       const bytes = new Uint8Array(await (await res.blob()).arrayBuffer());
       payload = {
         imageBase64: toBase64(bytes),
-        imageMimeType: "image/jpeg",
+        // The file's real type (a PNG sample is sent as image/png; the API checks the bytes).
+        imageMimeType: sampleMimeType(bytes, url),
         imageByteLength: bytes.byteLength,
-        fileName: url.split("/").pop() ?? "sample.jpg"
+        fileName: url.split("/").pop() ?? "sample"
       };
     } catch {
       if (!alive.current) return;
@@ -285,7 +300,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
     if (!alive.current) return;
     setImage(payload);
     setPreviewSrc(url);
-    await runWith(payload, `${sampleLabel(index, samples.length)} · example image`);
+    await runWith(payload, `${sampleLabel(sample, samples)} · held-out example`);
   }
 
   // Deep link from the Test Lab: /diseases/{slug}?sample=N runs that image once.
@@ -296,7 +311,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
     const n = Number.parseInt(sp, 10);
     if (Number.isFinite(n) && n >= 1 && n <= samples.length) {
       ranSampleRef.current = true;
-      void loadAndRunSample(samples[n - 1]!, n - 1);
+      void loadAndRunSample(samples[n - 1]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, samples]);
@@ -381,6 +396,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
 
   const showResult = phase === "done" && result != null;
   const scanForVisual = isImage ? samples[0] : undefined;
+  const scanCaption = scanForVisual ? `${sampleLabel(scanForVisual, samples)} · held-out example` : undefined;
 
   return (
     <div className="ds-detail">
@@ -405,16 +421,25 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
 
           <dl className="ds-detail__facts">
             <div className={acc == null ? "ds-detail__fact--text" : undefined}>
-              <dt>{disease.evaluation.kind === "held-out" ? "Held-out accuracy" : "Evaluation"}</dt>
-              <dd className="ds-num" title={evaluation.detail}>
-                {acc != null ? `${acc}%` : evaluation.headline}
+              <dt>{heldOut ? "Held-out accuracy" : isImage ? "Status" : "Evaluation"}</dt>
+              <dd className={heldOut || !isImage ? "ds-num" : undefined} title={evaluation.detail}>
+                {heldOut ? `${(heldOut.accuracy * 100).toFixed(1)}%` : evaluation.headline}
               </dd>
             </div>
-            {disease.evaluation.kind === "held-out" && disease.evaluation.servable ? (
+            {heldOut ? (
               <div className="ds-detail__fact--text">
                 <dt>Test set</dt>
-                <dd className="ds-num">
-                  n={disease.evaluation.n} · CI {(disease.evaluation.ci95[0] * 100).toFixed(0)}–{(disease.evaluation.ci95[1] * 100).toFixed(0)}%
+                <dd className="ds-num" title={accuracyCiLabel(heldOut)}>
+                  n={heldOut.n} · CI {(heldOut.ci95[0] * 100).toFixed(1)}–{(heldOut.ci95[1] * 100).toFixed(1)}%
+                </dd>
+              </div>
+            ) : null}
+            {heldOut && auroc ? (
+              <div className="ds-detail__fact--text">
+                <dt>AUROC</dt>
+                <dd className="ds-num" title={auroc}>
+                  {heldOut.auroc!.toFixed(3)}
+                  {heldOut.aurocCi95 ? ` · CI ${heldOut.aurocCi95[0].toFixed(2)}–${heldOut.aurocCi95[1].toFixed(2)}` : ""}
                 </dd>
               </div>
             ) : null}
@@ -435,7 +460,8 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
         <DetailVisual
           organ={diseaseOrgan(disease.slug)}
           icon={diseaseIcon(disease.slug, disease.category)}
-          scan={scanForVisual}
+          scan={scanForVisual?.url}
+          scanCaption={scanCaption}
           waitingForManifest={isImage && !loaded}
         />
       </header>
@@ -443,7 +469,8 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
       <div className="ds-callout ds-callout--sage ds-detail__method">
         <Icon name="info" size={17} />
         <div>
-          <strong>Method.</strong> {disease.modelNotes} · Synthetic / non-PHI only.{" "}
+          <strong>Method.</strong> {disease.modelNotes} ·{" "}
+          {isImage ? "Upload only images without names, dates or other personal details." : "Synthetic / non-PHI only."}{" "}
           <Link className="ds-link" href="/hub">
             Disease Hub
           </Link>{" "}
@@ -455,11 +482,17 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
       </div>
 
       {notServed ? (
-        <div className="ds-callout ds-callout--warning ds-detail__not-served" role="status">
+        <div className="ds-callout ds-callout--warning ds-detail__not-served" role="status" data-reason={disease.evaluation.kind === "not-served" ? disease.evaluation.notServedReason : undefined}>
           <Icon name="circle-x" size={17} />
           <div>
-            <strong>This model is not being served.</strong> {evaluation.detail} Uploads are disabled; the API answers 503 instead of a
-            guess.{" "}
+            {withdrawn ? (
+              <>
+                <strong>Not available while this model is retrained.</strong> {withdrawn.reason}
+              </>
+            ) : (
+              <strong>{evaluation.detail}</strong>
+            )}{" "}
+            The run buttons are turned off; the API answers 503 instead of a guess.{" "}
             <Link className="ds-link" href="/ml/training-status">
               Model status
             </Link>
@@ -476,7 +509,9 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
                 Input
               </h2>
               <div className="ds-card__sub">
-                {isImage ? `${inputLabel(disease)} · upload your own or run an example image` : "Enter the values you have — leave unknown fields empty"}
+                {isImage
+                  ? `${inputLabel(disease)} · ${samples.length ? "upload your own or run a held-out example" : "upload your own image"}`
+                  : "Enter the values you have; leave unknown fields empty"}
               </div>
             </div>
             <Badge tone="outline" size="sm" icon={isImage ? "image" : "clipboard-list"}>
@@ -491,9 +526,9 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={preview} alt={`Selected input: ${image.fileName}`} />
                   {phase === "model" ? <span className="ds-detail__scanline" aria-hidden /> : null}
-                  {activeSample ? (
+                  {activeSampleItem ? (
                     <figcaption className="ds-detail__preview-cap">
-                      <Icon name="flask-conical" size={13} /> {sampleLabel(samples.indexOf(activeSample), samples.length)} · example image
+                      <Icon name="flask-conical" size={13} /> {sampleLabel(activeSampleItem, samples)} · held-out example
                     </figcaption>
                   ) : null}
                 </figure>
@@ -543,23 +578,24 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
           {isImage && samples.length > 0 ? (
             <div className="ds-detail__samples">
               <div className="ds-detail__label">
-                <Icon name="flask-conical" size={14} /> Example images · {samples.length}
+                <Icon name="flask-conical" size={14} /> Held-out example images · {samples.length}
               </div>
               <div className="ds-detail__thumbs">
-                {samples.map((s, i) => {
-                  const label = sampleLabel(i, samples.length);
+                {samples.map((s) => {
+                  const label = sampleLabel(s, samples);
                   return (
                     <button
-                      key={s}
+                      key={s.url}
                       type="button"
                       className="ds-detail__thumb"
-                      data-active={activeSample === s ? "true" : undefined}
-                      onClick={() => void loadAndRunSample(s, i)}
+                      data-active={activeSample === s.url ? "true" : undefined}
+                      data-label={s.label}
+                      onClick={() => void loadAndRunSample(s)}
                       disabled={busy || notServed}
-                      aria-label={`Run the ${label} example image`}
+                      aria-label={`Run the ${label} example image (the dataset labels it ${s.label})`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s} alt="" loading="lazy" decoding="async" />
+                      <img src={s.url} alt="" loading="lazy" decoding="async" />
                       <span className="ds-detail__thumb-play" aria-hidden>
                         <Icon name="play" size={14} />
                       </span>
@@ -571,9 +607,13 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
               <p className="ds-detail__hint">
                 {notServed
                   ? "These example images cannot be run while the model is not served."
-                  : `Click any example to run the model instantly. These images come from the training pool${acc != null ? `; the ${acc}% was measured on a separate held-out set` : ""}.`}
+                  : "Click any example to run the model. These images come from the model's held-out test set, and Positive or Negative is the dataset's label, so you can compare the answer with it. One image says little about accuracy."}
               </p>
             </div>
+          ) : isImage && loaded ? (
+            <p className="ds-detail__hint ds-detail__no-samples">
+              <Icon name="info" size={14} /> {noSamplesText(disease.slug, skipped)}
+            </p>
           ) : null}
 
           {!isImage && reports.length > 0 ? (
@@ -630,7 +670,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
                 variant="secondary"
                 size="lg"
                 iconLeft="play"
-                onClick={() => void loadAndRunSample(samples[0]!, 0)}
+                onClick={() => void loadAndRunSample(samples[0]!)}
                 disabled={busy || notServed}
                 title={notServed ? "This model is not being served" : "Load an example image and run the model"}
               >
@@ -704,7 +744,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
                           variant="primary"
                           iconLeft="refresh-cw"
                           onClick={() => {
-                            if (failedAt === "input" && activeSample) void loadAndRunSample(activeSample, Math.max(0, samples.indexOf(activeSample)));
+                            if (failedAt === "input" && activeSampleItem) void loadAndRunSample(activeSampleItem);
                             else run();
                           }}
                         >
@@ -773,11 +813,13 @@ function DetailVisual({
   organ,
   icon,
   scan,
+  scanCaption,
   waitingForManifest
 }: {
   organ: OrganArt;
   icon: IconName;
   scan?: string;
+  scanCaption?: string;
   waitingForManifest: boolean;
 }) {
   if (waitingForManifest) {
@@ -793,7 +835,7 @@ function DetailVisual({
         <span className="ds-detail__corner ds-detail__corner--bl" aria-hidden />
         <span className="ds-detail__corner ds-detail__corner--br" aria-hidden />
         <figcaption>
-          <Icon name="scan-line" size={13} /> Example image · Case 1
+          <Icon name="scan-line" size={13} /> {scanCaption ?? "Held-out example"}
         </figcaption>
       </figure>
     );

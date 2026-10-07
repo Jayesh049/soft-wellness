@@ -18,6 +18,7 @@ import { humanize } from "../ds/format";
 import {
   SEVERITY_META,
   SEVERITY_ORDER,
+  noSamplesText,
   openReportInAnalyzer,
   sampleLabel,
   useSampleManifests,
@@ -35,7 +36,7 @@ function sevMeta(sev: string) {
 export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
   const router = useRouter();
   const params = useSearchParams();
-  const { samples, reports, loaded } = useSampleManifests();
+  const { samples, skipped, reports, loaded } = useSampleManifests();
   const [tab, setTab] = useState<Tab>(params?.get("tab") === "reports" ? "reports" : "imaging");
   const [sev, setSev] = useState<SevFilter>("all");
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -108,7 +109,7 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       <PageHeader
         eyebrow="Test Lab"
         title="Model Validation Lab"
-        description="Example images and lab reports for every disease model. Open any one to run it live. The images are drawn from the training pool, so a single prediction here says nothing about the held-out accuracy."
+        description="Example images and lab reports for every disease model. Open any one to run it live. The images come from each model's held-out test set with the dataset's label, so you can compare an answer with it; a single prediction still says little about accuracy."
         aside={
           <>
             <Badge tone="outline" icon="images" size="lg">
@@ -125,10 +126,10 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
         <MetricCard
           value={imaging.length}
           label="Imaging models"
-          caption={loaded ? `${withSets.length} with a staged test set` : "Loading test sets…"}
+          caption={loaded ? `${withSets.length} with held-out example images` : "Loading test sets…"}
           icon="scan-line"
         />
-        <MetricCard value={totalImages} label="Example images" caption="From the training pool · run any one in its detector" icon="images" tone="ai" />
+        <MetricCard value={totalImages} label="Example images" caption="From the held-out test sets · labelled positive or negative" icon="images" tone="ai" />
         <MetricCard
           value={reports.length}
           label="Lab-report tests"
@@ -141,9 +142,11 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       <div className="ds-callout ds-callout--sage ds-tl__note">
         <Icon name="shield-check" size={17} />
         <div>
-          <strong>Example set, not the test set.</strong> Non-PHI samples only, drawn from the training download pool. Held-out
-          accuracy was measured on a separate test set (data/imaging-test) that is not shown here, so one prediction on these
-          images neither confirms nor contradicts it, and no result here is a diagnosis.
+          <strong>Held-out examples.</strong> Up to four positive and four negative images from each model&apos;s held-out test set
+          (data/imaging-test), never from its training images. Segmentation masks are left out, and so is any image that matches a
+          training image byte for byte or looks like a resized, flipped or rotated copy of one when small thumbnails are compared.
+          That comparison can miss a copy that was cropped or edited more heavily. One prediction neither confirms nor contradicts
+          the held-out accuracy, and no result here is a diagnosis.
         </div>
       </div>
 
@@ -161,7 +164,8 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
       <TabPanel idBase="ds-tl" id="imaging" active={tab === "imaging"}>
         <h2 className="ds-visually-hidden">Imaging tests</h2>
         <p className="ds-tl__lede">
-          Click any image to expand it, then run it in its detector. The last image in each set is the healthy control.
+          Click any image to expand it, then run it in its detector. Each image carries the dataset&apos;s label: Positive shows
+          the condition, Negative does not.
         </p>
         <div className="ds-tl__grid ds-stagger">
           {imaging.map((d, i) => {
@@ -202,18 +206,19 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
                 ) : set.length ? (
                   <div className="ds-tl-card__thumbs">
                     {set.map((s, k) => {
-                      const label = sampleLabel(k, set.length);
+                      const label = sampleLabel(s, set);
                       return (
                         <button
-                          key={s}
+                          key={s.url}
                           type="button"
                           className="ds-tl-thumb"
+                          data-label={s.label}
                           onClick={(e) => openSample(e, d.slug, k)}
                           aria-label={`Preview ${diseaseTitle(d)} ${label}`}
                           aria-haspopup="dialog"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={s} alt="" loading="lazy" decoding="async" />
+                          <img src={s.url} alt="" loading="lazy" decoding="async" />
                           <span className="ds-tl-thumb__zoom" aria-hidden>
                             <Icon name="maximize-2" size={13} />
                           </span>
@@ -224,12 +229,16 @@ export function ValidationLab({ diseases }: { diseases: DiseaseSummary[] }) {
                   </div>
                 ) : (
                   <p className="ds-tl-card__empty">
-                    <Icon name="info" size={14} /> No image set staged yet — this model is validated via lab reports.
+                    <Icon name="info" size={14} /> {noSamplesText(d.slug, skipped)}
                   </p>
                 )}
 
                 <footer className="ds-tl-card__foot">
-                  <span className="ds-tl-card__count">{set.length ? `${set.length} example images` : "No example images"}</span>
+                  <span className="ds-tl-card__count">
+                    {set.length
+                      ? `${set.filter((s) => s.label === "positive").length} positive · ${set.filter((s) => s.label === "negative").length} negative`
+                      : "No example images"}
+                  </span>
                   <Link href={`/diseases/${d.slug}`} className="ds-tl-card__go">
                     Open detector <Icon name="arrow-right" size={14} />
                   </Link>

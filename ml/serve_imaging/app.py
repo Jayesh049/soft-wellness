@@ -5,8 +5,9 @@ Imaging inference sidecar.
 Serves the transfer-learned TorchScript classifiers over HTTP so the Node API
 never fabricates an image result. It only serves a model that
 data/imaging-test/metrics-summary.json marks as servable (measured on a
-held-out set and not explained by image metadata), and every answer carries
-the SHA-256 of the artifact file so the API can check it is the evaluated one.
+held-out set, not withdrawn, not explained by image metadata, no train/test
+duplicates), and every answer carries the SHA-256 of the artifact file so the
+API can check it is the evaluated one.
 
 Routes:
   GET  /health                       liveness only (no model details)
@@ -14,13 +15,21 @@ Routes:
   POST /v1/imaging/<slug>/predict   {"imageBase64": "..."}  ->  probability + label + modelSha256
 
 Anything that cannot be served answers 503 with the reason. There is no
-fallback model and no stub. A model is served only when the file on disk is
-the exact artifact the summary evaluated (SHA-256), so a retrained file is
-refused until it is re-evaluated. IMAGING_ML_SECRET, when set, gates every
-route except /health.
+fallback model and no stub. A model is served only when BOTH files on disk are
+the exact ones the summary evaluated: model.torchscript (artifactSha256) and
+torch-meta.json (metaSha256, CRLF read as LF), which holds the threshold and the
+preprocessing. The loaded model is cached by those two hashes and is reloaded
+when either file changes; the hashes are taken from the very bytes that are
+loaded, so a file swapped between the check and the load is refused rather than
+served. Any doubt fails closed. IMAGING_ML_SECRET, when set, gates every route
+except /health.
 
-IMAGING_SERVE_UNVALIDATED=1 serves every artifact regardless of the summary.
-It exists for the research lab only and must never be set in production.
+IMAGING_SERVE_UNVALIDATED=1 serves every artifact the summary would refuse,
+except a withdrawn one: a model withdrawn in the summary or in
+ml/scripts/imaging_disease_config.json is never served. It exists for the
+research lab only and must never be set in production. It never makes a number
+public either: /v1/imaging/models quotes the measured fields of a row only when
+the summary marks that row servable.
 """
 from __future__ import annotations
 
@@ -30,6 +39,7 @@ import hashlib
 import io
 import json
 import os
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -39,10 +49,21 @@ from flask import Flask, jsonify, request
 REPO = Path(__file__).resolve().parents[2]
 ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
 SUMMARY_PATH = REPO / "data" / "imaging-test" / "metrics-summary.json"
+CONFIG_PATH = REPO / "ml" / "scripts" / "imaging_disease_config.json"
 
 app = Flask(__name__)
 
 SHARED_SECRET = os.environ.get("IMAGING_ML_SECRET", "")
+
+# What a user is told for each notServedReason code (the same wording as the app).
+NOT_SERVED_TEXT = {
+    "withdrawn": "Not available while this model is retrained.",
+    "leakage": "Not served: its test score can be explained by image size or file details, not the disease.",
+    "duplicates": "Not served: some test images also appear in its training data.",
+    "stale": "Not served: the model changed after it was evaluated.",
+    "not-evaluated": "Not served: this model has not been evaluated on held-out images.",
+    "no-model": "No model yet.",
+}
 
 
 def _decode_image(raw: str) -> bytes:
@@ -62,60 +83,142 @@ def _summary_row(slug: str) -> dict[str, Any]:
         summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-    return (summary.get("diseases") or {}).get(slug) or {}
+    row = (summary.get("diseases") or {}).get(slug)
+    return row if isinstance(row, dict) else {}
 
 
-def _why_not_served(slug: str) -> str | None:
-    """None when the model may be served, otherwise the reason."""
-    if os.getenv("IMAGING_SERVE_UNVALIDATED") == "1":
-        return None
-    row = _summary_row(slug)
-    if not row:
-        return "no evaluation on record for this model (run build_metrics_summary.py)"
-    if row.get("status") != "measured":
-        return row.get("note") or "the model has not been evaluated on a held-out set"
-    if not row.get("servable"):
-        return f"the evaluation flags leakage '{row.get('leakage')}': image metadata explains part or all of the accuracy, so it is not a disease-detection rate"
-    model_path = ART_ROOT / slug / "model.torchscript"
-    if not model_path.exists():
-        return "no model artifact on disk"
-    if row.get("artifactSha256") != _sha256(model_path):
-        return "the artifact on disk is not the file that was evaluated; re-run the evaluation and the summary"
-    return None
+def _meta_hash(data: bytes) -> str:
+    """torch-meta.json hash as build_metrics_summary.py records it (ml/scripts/imaging_metrics.py)."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
-@lru_cache(maxsize=64)
-def _sha256_cached(path: str, size: int, mtime_ns: int) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+@lru_cache(maxsize=128)
+def _hash_cached(path: str, meta: bool, size: int, mtime_ns: int, ctime_ns: int, ino: int) -> str:
+    data = Path(path).read_bytes()
+    return _meta_hash(data) if meta else hashlib.sha256(data).hexdigest()
+
+
+def _file_hash(path: Path, *, meta: bool = False) -> str:
+    """Hash of a file, cached per (size, mtime, ctime, inode) so a replaced file is re-hashed."""
+    st = path.stat()
+    return _hash_cached(str(path), meta, st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino)
 
 
 def _sha256(path: Path) -> str:
-    """SHA-256 of a file, hashed once per (path, size, mtime) per worker."""
-    st = path.stat()
-    return _sha256_cached(str(path), st.st_size, st.st_mtime_ns)
+    return _file_hash(path)
+
+
+def _config_withdrawal(slug: str) -> dict | None:
+    """The 'withdrawn' object of a slug in imaging_disease_config.json, or None.
+
+    A second source next to the summary, so a missing or outdated summary cannot
+    put a withdrawn model back in service.
+    """
+    try:
+        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    diseases = cfg.get("diseases") if isinstance(cfg, dict) else None
+    for d in diseases if isinstance(diseases, list) else []:
+        if isinstance(d, dict) and d.get("slug") == slug and d.get("withdrawn") is not None:
+            w = d["withdrawn"]
+            return w if isinstance(w, dict) else {}
+    return None
+
+
+def _withdrawal_text(row: dict[str, Any], slug: str) -> str | None:
+    """The withdrawn text when the summary row or the config withdraws the model, else None."""
+    w = None
+    if row.get("notServedReason") == "withdrawn" or row.get("status") == "withdrawn" or row.get("withdrawn"):
+        w = row.get("withdrawn") if isinstance(row.get("withdrawn"), dict) else {}
+    if w is None:
+        w = _config_withdrawal(slug)
+    if w is None:
+        return None
+    reason = w.get("reason") if isinstance(w.get("reason"), str) else None
+    return f"{NOT_SERVED_TEXT['withdrawn']} {reason.strip()}" if reason and reason.strip() else NOT_SERVED_TEXT["withdrawn"]
+
+
+def _why_not_served(slug: str) -> str | None:
+    """None when the model may be served, otherwise the reason. Fails closed."""
+    row = _summary_row(slug)
+    # Withdrawal is checked first: not even the research override serves a withdrawn model.
+    withdrawn = _withdrawal_text(row, slug)
+    if withdrawn is not None:
+        return withdrawn
+    if os.getenv("IMAGING_SERVE_UNVALIDATED") == "1":
+        return None
+    if not row:
+        return "no evaluation on record for this model (run build_metrics_summary.py)"
+    code = row.get("notServedReason")
+    if code in NOT_SERVED_TEXT:
+        return NOT_SERVED_TEXT[code]
+    if row.get("status") != "measured" or row.get("servable") is not True or code is not None or row.get("withdrawn"):
+        return NOT_SERVED_TEXT["not-evaluated"]
+    model_path = ART_ROOT / slug / "model.torchscript"
+    meta_path = ART_ROOT / slug / "torch-meta.json"
+    if not model_path.exists() or not meta_path.exists():
+        return "no model artifact on disk"
+    expected_model, expected_meta = row.get("artifactSha256"), row.get("metaSha256")
+    if not isinstance(expected_model, str) or not isinstance(expected_meta, str):
+        return NOT_SERVED_TEXT["stale"]
+    if expected_model != _file_hash(model_path) or expected_meta != _file_hash(meta_path, meta=True):
+        return "the model or its torch-meta.json on disk is not the file that was evaluated; re-run the evaluation and the summary"
+    return None
 
 
 def _authorized() -> bool:
     return not SHARED_SECRET or request.headers.get("X-Disease-ML-Secret") == SHARED_SECRET
 
 
-@lru_cache(maxsize=32)
-def _load_torch(slug: str):
-    """(model, meta, sha256) for an artifact on disk, or None when it does not exist."""
+class _Loaded:
+    __slots__ = ("model", "meta", "model_sha", "meta_sha")
+
+    def __init__(self, model: Any, meta: dict, model_sha: str, meta_sha: str):
+        self.model = model
+        self.meta = meta
+        self.model_sha = model_sha
+        self.meta_sha = meta_sha
+
+
+_CACHE: dict[str, _Loaded] = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def _jit_load(model_bytes: bytes):
+    import torch  # noqa: PLC0415
+
+    model = torch.jit.load(io.BytesIO(model_bytes), map_location="cpu")
+    model.eval()
+    return model
+
+
+def _load_torch(slug: str, expected: tuple[str, str] | None = None) -> _Loaded | None:
+    """The model for a slug, keyed on the SHA-256 of model.torchscript and torch-meta.json.
+
+    A cached model is reused only while both files still hash to what it was loaded
+    from; otherwise the files are read again and the hashes come from those bytes.
+    With `expected` = (artifactSha256, metaSha256), bytes that do not match are
+    refused (None). None as well when either file is missing.
+    """
     model_path = ART_ROOT / slug / "model.torchscript"
     meta_path = ART_ROOT / slug / "torch-meta.json"
     if not model_path.exists() or not meta_path.exists():
         return None
-    import torch  # noqa: PLC0415
-
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    model = torch.jit.load(str(model_path), map_location="cpu")
-    model.eval()
-    return model, meta, _sha256(model_path)
+    current = (_file_hash(model_path), _file_hash(meta_path, meta=True))
+    with _CACHE_LOCK:
+        hit = _CACHE.get(slug)
+        if hit is not None and (hit.model_sha, hit.meta_sha) == current and (expected is None or expected == current):
+            return hit
+        model_bytes = model_path.read_bytes()
+        meta_bytes = meta_path.read_bytes()
+        loaded_hashes = (hashlib.sha256(model_bytes).hexdigest(), _meta_hash(meta_bytes))
+        if expected is not None and loaded_hashes != expected:
+            _CACHE.pop(slug, None)
+            return None
+        entry = _Loaded(_jit_load(model_bytes), json.loads(meta_bytes.decode("utf-8")), *loaded_hashes)
+        _CACHE[slug] = entry
+        return entry
 
 
 def _torch_available() -> bool:
@@ -126,12 +229,24 @@ def _torch_available() -> bool:
     return True
 
 
-def _predict(slug: str, image: bytes) -> dict[str, Any]:
+def _expected_hashes(slug: str) -> tuple[str, str] | None:
+    """(artifactSha256, metaSha256) the summary evaluated, or None under the research override.
+
+    Only called after _why_not_served() returned None, so a withdrawn model never
+    gets here, with or without the override.
+    """
+    if os.getenv("IMAGING_SERVE_UNVALIDATED") == "1":
+        return None
+    row = _summary_row(slug)
+    return (str(row.get("artifactSha256")), str(row.get("metaSha256")))
+
+
+def _predict(loaded: _Loaded, image: bytes) -> dict[str, Any]:
     import numpy as np  # noqa: PLC0415
     import torch  # noqa: PLC0415
     from PIL import Image  # noqa: PLC0415
 
-    model, meta, sha = _load_torch(slug)
+    model, meta, sha = loaded.model, loaded.meta, loaded.model_sha
     size = int(meta.get("imageSize", 224))
     mean = np.array(meta.get("mean", [0.485, 0.456, 0.406]), dtype=np.float32)
     std = np.array(meta.get("std", [0.229, 0.224, 0.225]), dtype=np.float32)
@@ -178,8 +293,13 @@ def models():
                 continue
             reason = _why_not_served(d.name)
             row = _summary_row(d.name)
-            # The accuracy of a model that is not served is not quoted anywhere, this listing included.
-            keys = ("status", "samples", "accuracy", "ci95", "leakage", "evaluatedAt") if reason is None else ("status", "leakage", "evaluatedAt")
+            # The numbers of a model the summary does not mark servable are not quoted
+            # anywhere, this listing included, even when the research override serves it.
+            keys = (
+                ("status", "samples", "accuracy", "ci95", "auroc", "aurocCi95", "leakage", "evaluatedAt", "notServedReason")
+                if reason is None and row.get("servable") is True
+                else ("status", "leakage", "evaluatedAt", "notServedReason")
+            )
             out.append(
                 {
                     "slug": d.name,
@@ -208,11 +328,18 @@ def predict(slug: str):
         return jsonify({"ok": False, "code": "model_unavailable", "error": f"'{slug}' is not served: {reason}"}), 503
     if not _torch_available():
         return jsonify({"ok": False, "code": "model_unavailable", "error": "torch is not installed in this service"}), 503
-    if _load_torch(slug) is None:
-        return jsonify({"ok": False, "code": "model_unavailable", "error": f"no trained model artifact for '{slug}'"}), 503
+    loaded = _load_torch(slug, _expected_hashes(slug))
+    if loaded is None:
+        return jsonify(
+            {
+                "ok": False,
+                "code": "model_unavailable",
+                "error": f"'{slug}' is not served: the model files on disk are missing or are not the evaluated ones",
+            }
+        ), 503
 
     try:
-        result = _predict(slug, image)
+        result = _predict(loaded, image)
     except Exception as exc:  # noqa: BLE001 - surface the reason, never a substitute score
         return jsonify({"ok": False, "error": f"inference failed: {exc}"}), 500
 

@@ -27,7 +27,7 @@ export const diseases: DiseaseConfig[] = [
     category: "imaging",
     modality: "imaging",
     description:
-      "Detect likely tumor-vs-no-tumor patterns from a brain MRI image (synthetic test only).",
+      "Detect likely tumor-vs-no-tumor patterns from a brain MRI image.",
     modelKind: "self-trained",
     modelNotes:
       "No evaluated model yet: the transfer-learning pipeline (npm run imaging:pipeline) has not been run for brain MRI. Predictions are unavailable until it is.",
@@ -355,13 +355,13 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Classify breast ultrasound images as benign vs likely malignant.",
     modelKind: "self-trained",
-    modelNotes: "TorchScript ResNet18 transfer model on breast ultrasound images (not mammography), evaluated on a held-out set.",
+    modelNotes: "TorchScript ResNet18 transfer model on breast ultrasound images (not mammography).",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "breast-cancer",
       positiveLabel: "mass_suspicious",
       negativeLabel: "benign_or_normal",
-      rationaleBase: "Mammographic finding classification."
+      rationaleBase: "Breast ultrasound lesion classification (benign or normal vs suspicious)."
     }),
     treatments: [
       { forRiskLevel: "low", steps: ["Continue routine screening per age-based guideline."] },
@@ -392,7 +392,7 @@ export const diseases: DiseaseConfig[] = [
       "Educational classifier for lung histopathology tiles (adenocarcinoma vs benign tissue). Not a chest-CT nodule reader.",
     modelKind: "self-trained",
     modelNotes:
-      "TorchScript MobileNetV3 trained on LC25000 lung tiles. Held-out accuracy is measured; not validated for clinical use.",
+      "TorchScript MobileNetV3 trained on LC25000 lung tiles. Not validated for clinical use.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "lung-cancer",
@@ -427,7 +427,7 @@ export const diseases: DiseaseConfig[] = [
     modality: "imaging",
     description: "Detect fractures on extremity X-rays.",
     modelKind: "self-trained",
-    modelNotes: "TorchScript ResNet18 transfer model on bone X-rays, evaluated on a held-out set. Accuracy is modest; treat the output as a weak signal.",
+    modelNotes: "TorchScript ResNet18 transfer model on bone X-rays.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "bone-fracture",
@@ -464,7 +464,7 @@ export const diseases: DiseaseConfig[] = [
       "Identify atrophy patterns suggestive of Alzheimer's disease from brain MRI.",
     modelKind: "self-trained",
     modelNotes:
-      "TorchScript ResNet18 transfer model on brain MRI slices, evaluated on a held-out set.",
+      "TorchScript ResNet18 transfer model on brain MRI slices.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
     predict: imagingMlPredict({
       slug: "alzheimers",
@@ -924,7 +924,8 @@ export function listDiseases(): DiseaseSummary[] {
       modelNotes: d.modelNotes,
       inputSpec: d.inputSpec,
       evaluation,
-      accuracy: evaluation.kind === "held-out" && evaluation.servable ? evaluation.accuracy : null
+      // Only a served model has a held-out evaluation; a not-served one carries no number.
+      accuracy: evaluation.kind === "held-out" ? evaluation.accuracy : null
     };
   });
 }

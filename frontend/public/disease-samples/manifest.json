@@ -1,1 +1,352 @@
-{"alzheimers":["/disease-samples/alzheimers/1.jpg","/disease-samples/alzheimers/2.jpg","/disease-samples/alzheimers/3.jpg","/disease-samples/alzheimers/4.jpg","/disease-samples/alzheimers/5.jpg"],"bone-fracture":["/disease-samples/bone-fracture/1.jpg","/disease-samples/bone-fracture/2.jpg","/disease-samples/bone-fracture/3.jpg","/disease-samples/bone-fracture/4.jpg","/disease-samples/bone-fracture/5.jpg"],"brain-tumor":["/disease-samples/brain-tumor/1.jpg","/disease-samples/brain-tumor/2.jpg","/disease-samples/brain-tumor/3.jpg","/disease-samples/brain-tumor/4.jpg","/disease-samples/brain-tumor/5.jpg"],"breast-cancer":["/disease-samples/breast-cancer/1.jpg","/disease-samples/breast-cancer/2.jpg","/disease-samples/breast-cancer/3.jpg","/disease-samples/breast-cancer/4.jpg","/disease-samples/breast-cancer/5.jpg"],"cataract":["/disease-samples/cataract/1.jpg","/disease-samples/cataract/2.jpg","/disease-samples/cataract/3.jpg","/disease-samples/cataract/4.jpg","/disease-samples/cataract/5.jpg"],"covid-19":["/disease-samples/covid-19/1.jpg","/disease-samples/covid-19/2.jpg","/disease-samples/covid-19/3.jpg","/disease-samples/covid-19/4.jpg","/disease-samples/covid-19/5.jpg"],"diabetic-retinopathy":["/disease-samples/diabetic-retinopathy/1.jpg","/disease-samples/diabetic-retinopathy/2.jpg","/disease-samples/diabetic-retinopathy/3.jpg","/disease-samples/diabetic-retinopathy/4.jpg","/disease-samples/diabetic-retinopathy/5.jpg"],"glaucoma":["/disease-samples/glaucoma/1.jpg","/disease-samples/glaucoma/2.jpg","/disease-samples/glaucoma/3.jpg","/disease-samples/glaucoma/4.jpg","/disease-samples/glaucoma/5.jpg"],"lung-cancer":["/disease-samples/lung-cancer/1.jpg","/disease-samples/lung-cancer/2.jpg","/disease-samples/lung-cancer/3.jpg","/disease-samples/lung-cancer/4.jpg","/disease-samples/lung-cancer/5.jpg"],"pneumonia":["/disease-samples/pneumonia/1.jpg","/disease-samples/pneumonia/2.jpg","/disease-samples/pneumonia/3.jpg","/disease-samples/pneumonia/4.jpg","/disease-samples/pneumonia/5.jpg"],"skin-cancer":["/disease-samples/skin-cancer/1.jpg","/disease-samples/skin-cancer/2.jpg","/disease-samples/skin-cancer/3.jpg","/disease-samples/skin-cancer/4.jpg","/disease-samples/skin-cancer/5.jpg"],"tuberculosis":["/disease-samples/tuberculosis/1.jpg","/disease-samples/tuberculosis/2.jpg","/disease-samples/tuberculosis/3.jpg","/disease-samples/tuberculosis/4.jpg","/disease-samples/tuberculosis/5.jpg"]}
+{
+  "breast-cancer": [
+    {
+      "url": "/disease-samples/breast-cancer/positive-1.png",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_c9b70c19b69c0a.png",
+      "sha256": "91c94dfd63d3f244200c10805b2c339eb66fded2c15bec8255d5bf539ed68485"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/positive-2.png",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_cbd8c3e2fdad0c.png",
+      "sha256": "93ad8b7c48f8d9c27ecdd840784ede932585872d94bafc550007bf5f27e12a07"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/positive-3.png",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_ccce8207ca455a.png",
+      "sha256": "204f8b384bc126c0fa55ad739a668b8bcb69cf934c95fced3af66722d7e19716"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/positive-4.png",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_ce655ccdd8a1b2.png",
+      "sha256": "fe85d9e46bc70431ea4336f6d38920367442cd4ffdba4ba2373278d3f7bccfea"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/negative-1.png",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_c8564a16463630.png",
+      "sha256": "bf86a2910756add7da53a9a3980a5f6da9cd8d874758a029f70310d0c71da065"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/negative-2.png",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_c86ce21ed446f0.png",
+      "sha256": "e0aa3329b8b034e32f51b19329c6a1958795f5ac28407766707348c07123861d"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/negative-3.png",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_ca86ef74262301.png",
+      "sha256": "86bbcafb71f7656e09f17bf740b932f59e0c141e3ab5573b8aa3610af166758c"
+    },
+    {
+      "url": "/disease-samples/breast-cancer/negative-4.png",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_caeb4a178ffb12.png",
+      "sha256": "a0477d10f33f5063197affcc83054f3a7af309c2c7d5bc5050037f28a97070af"
+    }
+  ],
+  "cataract": [
+    {
+      "url": "/disease-samples/cataract/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/cataract/positive/hf_data_train-00000-of-00002.parquet_568.jpg",
+      "sha256": "a8324423b6e640457d3484004663200852913e7084a4824ae955fb5ac8eb8df1"
+    },
+    {
+      "url": "/disease-samples/cataract/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/cataract/positive/hf_data_train-00000-of-00002.parquet_605.jpg",
+      "sha256": "cdc02ab3101efa4fbd408a6e493076db1e2d3378b6ee2acc43bcab0ade7146a9"
+    },
+    {
+      "url": "/disease-samples/cataract/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/cataract/positive/hf_data_train-00000-of-00002.parquet_652.jpg",
+      "sha256": "1861283927b1e393275bf4744c252ca62f47266b856b20760a30a2a3d43bc1e4"
+    },
+    {
+      "url": "/disease-samples/cataract/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/cataract/positive/hf_data_train-00000-of-00002.parquet_656.jpg",
+      "sha256": "cc0dbf27fef0907ac0abb52013ac7da471a34e9ba9d4d9e0cade8e080ff7f67f"
+    },
+    {
+      "url": "/disease-samples/cataract/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/cataract/negative/hf_data_train-00000-of-00002.parquet_56.jpg",
+      "sha256": "4ea5baabc8b515fa63027d8d6415e2856a77441b9cbfbf1f365c3ed45305305e"
+    },
+    {
+      "url": "/disease-samples/cataract/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/cataract/negative/hf_data_train-00000-of-00002.parquet_57.jpg",
+      "sha256": "c2ff70401b12482826fb495980ef817f1f7725531febd4cac1d6f26c9a1a638b"
+    },
+    {
+      "url": "/disease-samples/cataract/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/cataract/negative/hf_data_train-00000-of-00002.parquet_577.jpg",
+      "sha256": "101bdee868637fa844dbb6efd8bab0d8829b0929496b479277514ad082619db3"
+    },
+    {
+      "url": "/disease-samples/cataract/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/cataract/negative/hf_data_train-00000-of-00002.parquet_581.jpg",
+      "sha256": "2b4b4f7c640c83c8459f99f51a25bbe3359fe7da0b97ecd01bddde55cca2929a"
+    }
+  ],
+  "glaucoma": [
+    {
+      "url": "/disease-samples/glaucoma/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/glaucoma/positive/hf_data_train-00000-of-00002.parquet_638.jpg",
+      "sha256": "b91dba4b052990053fbb0a4617daf540066fd25fdebfd1cd6ccb18045783023b"
+    },
+    {
+      "url": "/disease-samples/glaucoma/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/glaucoma/positive/hf_data_train-00000-of-00002.parquet_654.jpg",
+      "sha256": "060f849f33feb4e078d2cafa315066f4bbf4b6d993675423bc757140d47eb305"
+    },
+    {
+      "url": "/disease-samples/glaucoma/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/glaucoma/positive/hf_data_train-00000-of-00002.parquet_664.jpg",
+      "sha256": "17ca161c8a81091a4c5305e493903df60d73bf864c72190090c42b6c88de24db"
+    },
+    {
+      "url": "/disease-samples/glaucoma/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/glaucoma/positive/hf_data_train-00000-of-00002.parquet_687.jpg",
+      "sha256": "737c50246ef943927df72dcaa0b5dba47cd332e43a3ed482a8b3566770a9c933"
+    },
+    {
+      "url": "/disease-samples/glaucoma/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/glaucoma/negative/hf_data_train-00000-of-00002.parquet_56.jpg",
+      "sha256": "4ea5baabc8b515fa63027d8d6415e2856a77441b9cbfbf1f365c3ed45305305e"
+    },
+    {
+      "url": "/disease-samples/glaucoma/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/glaucoma/negative/hf_data_train-00000-of-00002.parquet_57.jpg",
+      "sha256": "c2ff70401b12482826fb495980ef817f1f7725531febd4cac1d6f26c9a1a638b"
+    },
+    {
+      "url": "/disease-samples/glaucoma/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/glaucoma/negative/hf_data_train-00000-of-00002.parquet_577.jpg",
+      "sha256": "101bdee868637fa844dbb6efd8bab0d8829b0929496b479277514ad082619db3"
+    },
+    {
+      "url": "/disease-samples/glaucoma/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/glaucoma/negative/hf_data_train-00000-of-00002.parquet_581.jpg",
+      "sha256": "2b4b4f7c640c83c8459f99f51a25bbe3359fe7da0b97ecd01bddde55cca2929a"
+    }
+  ],
+  "lung-cancer": [
+    {
+      "url": "/disease-samples/lung-cancer/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_783.jpg",
+      "sha256": "4ad7579adc57e8e1533e62658f741ed59ccd798fd410ae39ef9be84be11e3395"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_784.jpg",
+      "sha256": "55902fff704b2f8123a4d5d5030fa8b9893dd0714cd529b49ecc9277e0de520f"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_785.jpg",
+      "sha256": "7c9e6b040c928575e27826776b33806fa3540d7088c1452a5a0c0b96cb105049"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_786.jpg",
+      "sha256": "f980dc9d849598929447f3f610fa4153954735fc28fb84031e57a601e0b0766a"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_784.jpg",
+      "sha256": "dbb43989b84a2cc5848e469d0fde33c49c487b18821aa1f65133121843f2390e"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_785.jpg",
+      "sha256": "6418b5e10f10a720aba08728b3e5210a2fb1d12fa1daac9bdaaf97080a6659f4"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_786.jpg",
+      "sha256": "52314467d9a1343313ff3bafb55d0888a972f4651d085a5bbe655e5e5d0db6f3"
+    },
+    {
+      "url": "/disease-samples/lung-cancer/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_787.jpg",
+      "sha256": "38a4bb2ae71ed9a5d22529bd830bbd90ae9bcf021e14394322f174a5e990ab32"
+    }
+  ],
+  "pneumonia": [
+    {
+      "url": "/disease-samples/pneumonia/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/pneumonia/positive/hf_data_train-00004-of-00007-a9c8211f3c8dc3e2.parquet_231.jpg",
+      "sha256": "c5f995b528de7bcef50bcc1c75699b4e35eb7d9718e1470e5bc8e8652d3ead68"
+    },
+    {
+      "url": "/disease-samples/pneumonia/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/pneumonia/positive/hf_data_train-00004-of-00007-a9c8211f3c8dc3e2.parquet_232.jpg",
+      "sha256": "58a1d56033b806b2964bbb79cb22ffd260acd8bf3908b3202915489af88fe636"
+    },
+    {
+      "url": "/disease-samples/pneumonia/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/pneumonia/positive/hf_data_train-00004-of-00007-a9c8211f3c8dc3e2.parquet_233.jpg",
+      "sha256": "3ecdf9b58bcb2d216aac3a661ef27972ae98cbceac716f936122d7354111db2b"
+    },
+    {
+      "url": "/disease-samples/pneumonia/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/pneumonia/positive/hf_data_train-00004-of-00007-a9c8211f3c8dc3e2.parquet_234.jpg",
+      "sha256": "2f5ef38a761685bb60312a68a22e96466c5e8f5450ace1c96c6724f5062f3a02"
+    },
+    {
+      "url": "/disease-samples/pneumonia/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/pneumonia/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_675.jpg",
+      "sha256": "9dbc34e8785ba61a245f5138a73564a3251e1ffba056e9ff24dc9be5656c07ae"
+    },
+    {
+      "url": "/disease-samples/pneumonia/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/pneumonia/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_676.jpg",
+      "sha256": "b7a01e57c71fac051f162cd5460059c6cf8601e4e59068a6222986339f7e6a25"
+    },
+    {
+      "url": "/disease-samples/pneumonia/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/pneumonia/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_678.jpg",
+      "sha256": "8c2d84981dfa53d0e0376975850b4a60e9b213c5552b3f0496571b99fd12aad9"
+    },
+    {
+      "url": "/disease-samples/pneumonia/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/pneumonia/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_679.jpg",
+      "sha256": "7abe3ab475fb3518d48d236c98e70689d3ddb873565b9c00142963d86553ea9c"
+    }
+  ],
+  "skin-cancer": [
+    {
+      "url": "/disease-samples/skin-cancer/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/skin-cancer/positive/hf_data_train-00000-of-00001-01148daec2698532.parquet_6929.jpg",
+      "sha256": "f54f2d90446111b76b94421fee0e0bcaa50a0514a2dd9e2f1944b6b900ea506b"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/skin-cancer/positive/hf_data_train-00000-of-00001-01148daec2698532.parquet_6930.jpg",
+      "sha256": "18b73265bdd8e8e5f07395bbf1552718aa8d84e24b97c88ec8406f38725124e5"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/skin-cancer/positive/hf_data_train-00000-of-00001-01148daec2698532.parquet_6931.jpg",
+      "sha256": "b756c826158839c4520aafa638184d1659e802f7198fd788e1ad92edd6d65198"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/skin-cancer/positive/hf_data_train-00000-of-00001-01148daec2698532.parquet_6932.jpg",
+      "sha256": "5c51350e68ac45738da7bf6c2d13ff949bacce6b33159debdbf0d08b2a2a7537"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/skin-cancer/negative/hf_data_train-00000-of-00001-01148daec2698532.parquet_675.jpg",
+      "sha256": "cf22996ab1e951b477ef53d11e74cecaa8ad603808d6dcc772c0611865f750f9"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/skin-cancer/negative/hf_data_train-00000-of-00001-01148daec2698532.parquet_676.jpg",
+      "sha256": "b46c750b8fc61d7586ff8bac3ab0b4c3e3d9e02ef6cd82695298ce7a358bf9ad"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/skin-cancer/negative/hf_data_train-00000-of-00001-01148daec2698532.parquet_677.jpg",
+      "sha256": "fb74303945d5ded4c3fc2692fc95c0e49799a8a11f5bdf087f4b0c75e9c1b6e1"
+    },
+    {
+      "url": "/disease-samples/skin-cancer/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/skin-cancer/negative/hf_data_train-00000-of-00001-01148daec2698532.parquet_678.jpg",
+      "sha256": "5558638c50f5a33e684a92c44c154ac52412c2e6d11e665d637a78dd873672f3"
+    }
+  ],
+  "tuberculosis": [
+    {
+      "url": "/disease-samples/tuberculosis/positive-1.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/tuberculosis/positive/hf_data_train-00006-of-00007-b29e956b713d7411.parquet_829.jpg",
+      "sha256": "5f9268275ad417f579df1a067b5484577aef4c65425d44b9058acdbc10a26fd1"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/positive-2.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/tuberculosis/positive/hf_data_train-00006-of-00007-b29e956b713d7411.parquet_830.jpg",
+      "sha256": "b80a96fc19c0aa3b650eb7b537307f0c797886f64f390bda3ecd3fa5e0e5b971"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/positive-3.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/tuberculosis/positive/hf_data_train-00006-of-00007-b29e956b713d7411.parquet_831.jpg",
+      "sha256": "008a3cf0a75e7d0b1cf7349225fa5de369a43563eb772dca29bb045d23a8173c"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/positive-4.jpg",
+      "label": "positive",
+      "sourceFile": "data/imaging-test/tuberculosis/positive/hf_data_train-00006-of-00007-b29e956b713d7411.parquet_832.jpg",
+      "sha256": "4228132d8b703308226e29f836f1ce50e06c30cc34ece91a3807c22d6041703c"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/negative-1.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/tuberculosis/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_875.jpg",
+      "sha256": "70b7c0144fe62f073d70d501f7b1ddfe14336ba91c53c36aa4486fffb26f9ce6"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/negative-2.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/tuberculosis/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_876.jpg",
+      "sha256": "9bd77963033181da906b3bc515d8a5dd092c5c98df9a28a9fb9ac7a500b4aaae"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/negative-3.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/tuberculosis/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_877.jpg",
+      "sha256": "4c3cb443fa9cc0906dca0898eeeb0af9549c4b1aab8df8c90def15189e9edb2e"
+    },
+    {
+      "url": "/disease-samples/tuberculosis/negative-4.jpg",
+      "label": "negative",
+      "sourceFile": "data/imaging-test/tuberculosis/negative/hf_data_train-00001-of-00007-e4cfd75a336aefb7.parquet_878.jpg",
+      "sha256": "2da922ad65361c0a3c188c24f6b618c452240e515c4a9e04d61759a481ccd3bb"
+    }
+  ]
+}

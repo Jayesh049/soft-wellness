@@ -1,5 +1,5 @@
 import { ModelUnavailableError, ValidationError } from "../errors.js";
-import { imagingEvaluation, isImagingModelServable, unavailableReason } from "../evaluation.js";
+import { evaluatedArtifactSha256, imagingEvaluation, isImagingModelServable, mayAnswer, unavailableReason } from "../evaluation.js";
 import type { DiseasePredictInput, Prediction, RiskLevel } from "../types.js";
 import { predictWithSidecar } from "./imagingSidecar.js";
 
@@ -48,17 +48,41 @@ export async function predictImagingDisease(
   }
 
   const r = await predictWithSidecar(slug, input.imageBase64);
+  // The summary may have been rebuilt while the sidecar ran (a model withdrawn, or
+  // re-evaluated with another artifact). One snapshot taken now decides whether the
+  // answer may be returned, which file it must come from, and what the rationale quotes.
+  const evaluation = imagingEvaluation(slug);
+  if (evaluation.kind !== "held-out" && !mayAnswer(evaluation)) {
+    throw new ModelUnavailableError(slug, evaluation.reason);
+  }
+  if (evaluation.kind === "held-out" && r.modelSha256 !== evaluation.artifactSha256) {
+    throw new ModelUnavailableError(
+      slug,
+      "The model being served is not the one that was evaluated, so its accuracy is unknown. Rebuild the metrics summary or redeploy the evaluated artifact."
+    );
+  }
+  if (evaluation.kind !== "held-out") {
+    // Research override: the sidecar's own hash check only covers served models, so
+    // a measured-but-blocked model is still bound to the file that was evaluated.
+    const evaluated = evaluatedArtifactSha256(slug);
+    if (evaluated && r.modelSha256 !== evaluated) {
+      throw new ModelUnavailableError(
+        slug,
+        "The model being served is not the one that was evaluated, so its accuracy is unknown. Rebuild the metrics summary or redeploy the evaluated artifact."
+      );
+    }
+  }
   const p = r.positiveProbability;
   const { positive, riskLevel, confidence } = imagingBands(p, r.threshold);
-  const evaluation = imagingEvaluation(slug);
   const measured =
-    evaluation.kind === "held-out" && evaluation.servable
+    evaluation.kind === "held-out"
       ? `Held-out accuracy ${(evaluation.accuracy * 100).toFixed(1)}% on ${evaluation.n} images ` +
-        `(95% CI ${(evaluation.ci95[0] * 100).toFixed(1)}–${(evaluation.ci95[1] * 100).toFixed(1)}%).`
-      : evaluation.kind === "held-out"
-        ? `Served under the research override. Leakage check: ${evaluation.leakage}; the measured ` +
-          `${(evaluation.accuracy * 100).toFixed(1)}% is not a disease-detection rate.`
-        : "Served under the research override; no held-out evaluation applies.";
+        `(95% CI ${(evaluation.ci95[0] * 100).toFixed(1)}–${(evaluation.ci95[1] * 100).toFixed(1)}%).` +
+        (evaluation.auroc !== null
+          ? ` AUROC ${evaluation.auroc.toFixed(3)}` +
+            (evaluation.aurocCi95 ? ` (95% CI ${evaluation.aurocCi95[0].toFixed(3)}–${evaluation.aurocCi95[1].toFixed(3)}).` : ".")
+          : "")
+      : `Answered under the research override although the model is not cleared to answer (${evaluation.reason}). No held-out number applies to this answer.`;
 
   return {
     classification: positive ? positiveLabel : negativeLabel,

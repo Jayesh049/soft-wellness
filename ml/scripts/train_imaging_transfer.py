@@ -6,7 +6,24 @@ Fine-tunes a torchvision ImageNet backbone (default: mobilenet_v3_small) with
 augmentation, class weights, and early stopping on validation AUC. Exports
 TorchScript (+ optional ONNX) for ml/serve_imaging.
 
-CPU-first. On a machine without GPU this is slow — train one slug at a time.
+The served files are never overwritten. The new model.torchscript and
+torch-meta.json go to ml/artifacts/imaging-staging/<slug>/ (git-ignored); the
+script prints how to promote them into ml/artifacts/imaging/<slug>/, after which
+the model must be evaluated on the hold-out and checked for duplicates before the
+summary lets it answer.
+
+Per-epoch checkpoints go outside the repository (and outside OneDrive), to
+TRAIN_CHECKPOINT_DIR, default %LOCALAPPDATA%/soft-wellness-train (or the system
+temp folder). --resume continues from that checkpoint only when the training
+images are byte-for-byte the ones it was started on and the settings match.
+
+torch-meta.json records the seeds (python, numpy, torch), every hyperparameter,
+library versions and trainingManifestSha256, the SHA-256 of the training-image
+manifest (see imaging_metrics.py). validation.auc is the AUROC on a validation
+split carved from the training tree, used for early stopping and the threshold;
+it is not a held-out score.
+
+CPU-first. On a machine without GPU this is slow; train one slug at a time.
 
 Usage:
   pip install -r ml/requirements-imaging-torch.txt
@@ -17,20 +34,41 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import random
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 from imaging_common import IMAGE_EXTS, REPO, disease_dir, load_config
+from imaging_metrics import auroc, file_sha256, manifest_sha256
 from PIL import Image
 
 ART_ROOT = REPO / "ml" / "artifacts" / "imaging"
+STAGING_ROOT = REPO / "ml" / "artifacts" / "imaging-staging"
+CHECKPOINT_ROOT = Path(
+    os.environ.get("TRAIN_CHECKPOINT_DIR")
+    or os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "soft-wellness-train")
+)
 LIVE_STATUS_PATH = REPO / ".tools" / "imaging-task-status.json"
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 MIN_PER_CLASS = 8
+# Fixed parts of the recipe, recorded in torch-meta.json with the CLI hyperparameters.
+WARMUP_FROZEN_EPOCHS = 2
+UNFROZEN_LR_DIVISOR = 5
+WEIGHT_DECAY = 1e-4
+EARLY_STOP_MIN_DELTA = 1e-4
+THRESHOLD_GRID = (0.05, 0.95, 91)
+AUGMENTATION = {
+    "resize": "square, bilinear",
+    "randomHorizontalFlip": 0.5,
+    "randomAffine": {"degrees": 8, "translate": [0.04, 0.04], "scale": [0.92, 1.08]},
+    "colorJitter": {"brightness": 0.15, "contrast": 0.15},
+}
 
 
 def _list_class(slug: str, label: str) -> list[Path]:
@@ -41,7 +79,7 @@ def _list_class(slug: str, label: str) -> list[Path]:
 
 
 def _update_live_status(slug: str, **fields: object) -> None:
-    """Mirror training progress into .tools/imaging-task-status.json for --status/--watch."""
+    """Mirror training progress into .tools/imaging-task-status.json, for anyone watching a long run."""
     try:
         data: dict = {}
         if LIVE_STATUS_PATH.exists():
@@ -138,27 +176,13 @@ def _freeze_backbone(model, head_name: str, freeze: bool) -> None:
 
 
 def _roc_auc(y_true: np.ndarray, y_score: np.ndarray) -> float:
-    order = np.argsort(-y_score)
-    y = y_true[order]
-    pos = float((y == 1).sum())
-    neg = float((y == 0).sum())
-    if pos == 0 or neg == 0:
-        return 0.5
-    tp = 0.0
-    fp = 0.0
-    auc = 0.0
-    prev_fpr = 0.0
-    prev_tpr = 0.0
-    for label in y:
-        if label == 1:
-            tp += 1
-        else:
-            fp += 1
-        tpr = tp / pos
-        fpr = fp / neg
-        auc += (fpr - prev_fpr) * (tpr + prev_tpr) / 2
-        prev_fpr, prev_tpr = fpr, tpr
-    return float(auc)
+    """Validation AUROC with tied scores counted one half (imaging_metrics.auroc).
+
+    0.5 when the split lacks a class, which _split prevents for any slug that
+    passes MIN_PER_CLASS.
+    """
+    auc = auroc([int(y) for y in y_true], [float(s) for s in y_score])
+    return 0.5 if auc is None else float(auc)
 
 
 def _best_threshold(y_true: np.ndarray, y_score: np.ndarray) -> float:
@@ -166,15 +190,78 @@ def _best_threshold(y_true: np.ndarray, y_score: np.ndarray) -> float:
     if len(y_true) == 0:
         return 0.5
     best_t, best_acc = 0.5, -1.0
-    for t in np.linspace(0.05, 0.95, 91):
+    for t in np.linspace(*THRESHOLD_GRID):
         acc = float(((y_score >= t) == y_true).mean())
         if acc > best_acc:
             best_acc, best_t = acc, float(t)
     return best_t
 
 
+def _seed_everything(seed: int) -> None:
+    """Seed python, numpy and torch (CPU and, when present, CUDA)."""
+    import torch
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _training_manifest(slug: str, pos: list[Path], neg: list[Path]) -> tuple[str, int]:
+    """(SHA-256 of the training-image manifest, image count), same format as the hold-out manifest."""
+    base = disease_dir(slug, "positive").parent
+    entries = [(p.relative_to(base).as_posix(), file_sha256(p), 1) for p in pos]
+    entries += [(p.relative_to(base).as_posix(), file_sha256(p), 0) for p in neg]
+    return manifest_sha256(entries), len(entries)
+
+
+def resume_decision(ckpt: dict, *, slug: str, backbone: str, training_manifest: str, hyper: dict) -> tuple[str, str]:
+    """("resume" | "fresh" | "refuse", why) for a checkpoint found with --resume.
+
+    A checkpoint for another slug or backbone is ignored (fresh start). One whose
+    training images or settings differ is refused: continuing it would mix two
+    training sets or two recipes in one model, and its torch-meta.json would then
+    describe neither.
+    """
+    if ckpt.get("slug") != slug or ckpt.get("backbone") != backbone:
+        return "fresh", "checkpoint is for another slug or backbone"
+    if ckpt.get("trainingManifestSha256") != training_manifest:
+        return "refuse", (
+            f"it was trained on images with manifest {str(ckpt.get('trainingManifestSha256'))[:12]}, but the "
+            f"training tree now hashes to {training_manifest[:12]}. Delete the checkpoint or restore the images."
+        )
+    if ckpt.get("hyper") != hyper:
+        return "refuse", "it was started with different settings; rerun with the same arguments or delete the checkpoint."
+    return "resume", "same images and settings"
+
+
 def _checkpoint_path(slug: str) -> Path:
-    return ART_ROOT / slug / "train-checkpoint.pt"
+    """Per-epoch checkpoint, outside the repository so OneDrive never syncs or locks it."""
+    return CHECKPOINT_ROOT / slug / "train-checkpoint.pt"
+
+
+def _staging_dir(slug: str) -> Path:
+    """Where train_one writes model.torchscript, torch-meta.json and model.onnx.
+
+    Never the served folder: a new model reaches ml/artifacts/imaging/<slug> only by
+    an explicit promotion, and answers only after it is evaluated on the hold-out.
+    train_one names no other output folder (ml/tests/test_train_imaging_transfer.py).
+    """
+    return STAGING_ROOT / slug
+
+
+def _promotion_hint(slug: str, staged: Path) -> str:
+    """How to promote a staged model by hand; the trainer itself never writes there."""
+    served = ART_ROOT / slug
+    return (
+        "  The served model is unchanged. To promote this one, copy both files, then evaluate it:\n"
+        f"    copy {staged.relative_to(REPO)}/model.torchscript and torch-meta.json into {served.relative_to(REPO)}/\n"
+        f"    python ml/scripts/eval_imaging.py --test-root data/imaging-test --slug {slug}\n"
+        f"    python ml/scripts/check_duplicate_leakage.py --slug {slug}\n"
+        "    python ml/scripts/build_metrics_summary.py\n"
+        "  Until all three have run, the summary marks the promoted model stale and it does not answer."
+    )
 
 
 def _save_checkpoint(
@@ -190,10 +277,12 @@ def _save_checkpoint(
     stale: int,
     history: list[dict],
     hyper: dict,
+    training_manifest: str,
 ) -> None:
     import torch
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
     torch.save(
         {
             "slug": slug,
@@ -206,9 +295,17 @@ def _save_checkpoint(
             "stale": stale,
             "history": history,
             "hyper": hyper,
+            "trainingManifestSha256": training_manifest,
+            # Restored on --resume so the remaining epochs draw the same random stream.
+            "rng": {
+                "python": random.getstate(),
+                "numpy": np.random.get_state(),
+                "torch": torch.get_rng_state(),
+            },
         },
-        path,
+        tmp,
     )
+    tmp.replace(path)
 
 
 def train_one(
@@ -223,9 +320,11 @@ def train_one(
     patience: int,
     export_onnx: bool,
     pretrained: bool,
+    seed: int,
     resume: bool = False,
 ) -> dict | None:
     import torch
+    import torchvision
     from torch.utils.data import DataLoader
 
     cfg = load_config()
@@ -245,11 +344,23 @@ def train_one(
         )
         return None
 
-    pos_tr, pos_va = _split(pos, val_frac, seed=42)
-    neg_tr, neg_va = _split(neg, val_frac, seed=43)
+    training_manifest, n_training_images = _training_manifest(slug, pos, neg)
+    print(f"  training manifest {training_manifest[:12]} ({n_training_images} images)", flush=True)
+
+    _seed_everything(seed)
+    seeds = {
+        "python": seed,
+        "numpy": seed,
+        "torch": seed,
+        "valSplitPositive": seed,
+        "valSplitNegative": seed + 1,
+        "trainShuffle": seed + 2,
+    }
+    pos_tr, pos_va = _split(pos, val_frac, seed=seeds["valSplitPositive"])
+    neg_tr, neg_va = _split(neg, val_frac, seed=seeds["valSplitNegative"])
     train_items = [(p, 1) for p in pos_tr] + [(p, 0) for p in neg_tr]
     val_items = [(p, 1) for p in pos_va] + [(p, 0) for p in neg_va]
-    random.Random(7).shuffle(train_items)
+    random.Random(seeds["trainShuffle"]).shuffle(train_items)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     n_pos = sum(1 for _, y in train_items if y == 1)
@@ -279,13 +390,31 @@ def train_one(
         flush=True,
     )
     ckpt_path = _checkpoint_path(slug)
+    # Every setting that shapes the model. Recorded in torch-meta.json, and a resume
+    # with different values is refused.
     hyper = {
+        "backbone": backbone,
+        "pretrained": pretrained,
+        "epochs": epochs,
         "batch_size": batch_size,
         "lr": lr,
+        "lr_unfrozen": lr / UNFROZEN_LR_DIVISOR,
+        "warmup_frozen_epochs": WARMUP_FROZEN_EPOCHS if epochs > WARMUP_FROZEN_EPOCHS else 0,
+        "optimizer": "AdamW",
+        "weight_decay": WEIGHT_DECAY,
+        "loss": "BCEWithLogitsLoss",
+        "pos_weight": round(n_neg / max(n_pos, 1), 6),
         "image_size": image_size,
         "val_frac": val_frac,
         "patience": patience,
-        "pretrained": pretrained,
+        "early_stop_metric": "validation AUROC",
+        "early_stop_min_delta": EARLY_STOP_MIN_DELTA,
+        "threshold_grid": {"start": THRESHOLD_GRID[0], "stop": THRESHOLD_GRID[1], "steps": THRESHOLD_GRID[2]},
+        "threshold_rule": "maximise validation accuracy",
+        "augmentation": AUGMENTATION,
+        "normalisation": {"mean": list(IMAGENET_MEAN), "std": list(IMAGENET_STD)},
+        "min_per_class": MIN_PER_CLASS,
+        "seed": seed,
     }
     start_epoch = 0
     best_auc = -1.0
@@ -294,19 +423,28 @@ def train_one(
     history: list[dict] = []
 
     if resume and ckpt_path.exists():
-        import torch
-
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        if ckpt.get("slug") == slug and ckpt.get("backbone") == backbone:
+        action, message = resume_decision(
+            ckpt, slug=slug, backbone=backbone, training_manifest=training_manifest, hyper=hyper
+        )
+        if action == "fresh":
+            print(f"  {message}, starting fresh", flush=True)
+        elif action == "refuse":
+            print(f"  REFUSED: {ckpt_path}: {message}", file=sys.stderr)
+            return None
+        else:
             model.load_state_dict(ckpt["model_state"])
             start_epoch = int(ckpt["epoch"])
             best_auc = float(ckpt["best_auc"])
             best_state = ckpt.get("best_state")
             stale = int(ckpt.get("stale", 0))
             history = list(ckpt.get("history", []))
+            rng = ckpt.get("rng") or {}
+            if rng:
+                random.setstate(rng["python"])
+                np.random.set_state(rng["numpy"])
+                torch.set_rng_state(rng["torch"])
             print(f"  resumed from epoch {start_epoch}/{epochs}  best_val_auc={best_auc:.3f}", flush=True)
-        else:
-            print("  checkpoint backbone/slug mismatch — starting fresh", flush=True)
 
     _update_live_status(
         slug,
@@ -347,14 +485,15 @@ def train_one(
         return float(np.mean(losses) if losses else 0.0), np.array(ys), np.array(ps)
 
     # Head-only warmup, then unfreeze.
-    phases = [(min(2, epochs), True), (max(0, epochs - 2), False)] if epochs > 2 else [(epochs, False)]
+    warm = hyper["warmup_frozen_epochs"]
+    phases = [(warm, True), (epochs - warm, False)] if warm else [(epochs, False)]
     epoch_i = 0
     for phase_epochs, freeze in phases:
         _freeze_backbone(model, head_name, freeze)
         opt = torch.optim.AdamW(
             (p for p in model.parameters() if p.requires_grad),
-            lr=lr if freeze else lr / 5,
-            weight_decay=1e-4,
+            lr=lr if freeze else hyper["lr_unfrozen"],
+            weight_decay=WEIGHT_DECAY,
         )
         for _ in range(phase_epochs):
             epoch_i += 1
@@ -380,7 +519,7 @@ def train_one(
                 f"val_auc={auc:.3f}  val_acc={acc*100:.1f}%  frozen={freeze}",
                 flush=True,
             )
-            if auc > best_auc + 1e-4:
+            if auc > best_auc + EARLY_STOP_MIN_DELTA:
                 best_auc = auc
                 best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
                 stale = 0
@@ -410,6 +549,7 @@ def train_one(
                 stale=stale,
                 history=history,
                 hyper=hyper,
+                training_manifest=training_manifest,
             )
         if stale >= patience:
             break
@@ -425,7 +565,8 @@ def train_one(
 
     model.to("cpu")
 
-    art = ART_ROOT / slug
+    # Never the served folder (see _staging_dir).
+    art = _staging_dir(slug)
     art.mkdir(parents=True, exist_ok=True)
 
     scripted = torch.jit.script(model)
@@ -449,10 +590,13 @@ def train_one(
             print(f"  ONNX export skipped: {exc}", file=sys.stderr)
             onnx_path = None
 
-    held_out = {
-        "valAuc": round(float(best_auc), 4),
+    validation = {
+        "auc": round(float(best_auc), 4),
         "samples": {"train": len(train_items), "val": len(val_items)},
-        "note": "validation split of training tree — run eval_imaging.py --test-root for source-held-out",
+        "note": (
+            "AUROC on a validation split carved from the training tree, used for early stopping and "
+            "the threshold; not a held-out score (eval_imaging.py --test-root data/imaging-test measures that)"
+        ),
     }
     # Record whether the training classes were separable from image metadata alone.
     # ml/serve_imaging refuses to serve a model flagged "suspect", because its accuracy
@@ -479,14 +623,25 @@ def train_one(
         "threshold": round(threshold, 4),
         "positiveLabel": disease.get("positiveLabel", "positive"),
         "negativeLabel": disease.get("negativeLabel", "negative"),
-        "heldOut": held_out,
+        "validation": validation,
         "sourceFingerprintRisk": leak.get("status"),
         "metadataOnlyAccuracy": leak.get("metadataOnlyAccuracy"),
         "trainedAt": datetime.now(timezone.utc).isoformat(),
         "history": history,
         "pretrained": pretrained,
+        "seeds": seeds,
+        "hyperparameters": hyper,
+        "trainingManifestSha256": training_manifest,
+        "trainingImages": {"total": n_training_images, "positive": len(pos), "negative": len(neg)},
+        "versions": {
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "torchvision": torchvision.__version__,
+            "numpy": np.__version__,
+        },
     }
-    (art / "torch-meta.json").write_text(json.dumps(torch_meta, indent=2), encoding="utf-8")
+    with (art / "torch-meta.json").open("w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(torch_meta, indent=2) + "\n")
     if ckpt_path.exists():
         ckpt_path.unlink()
 
@@ -494,16 +649,18 @@ def train_one(
         "slug": slug,
         "mode": "torch_transfer",
         "backbone": backbone,
-        "valAuc": held_out["valAuc"],
+        "validationAuc": validation["auc"],
         "nTrain": len(train_items),
         "nVal": len(val_items),
-        "artifact": str(ts_path.relative_to(REPO)),
+        "staged": str(ts_path.relative_to(REPO)),
         "onnx": str(onnx_path.relative_to(REPO)) if onnx_path else None,
+        "trainingManifestSha256": training_manifest,
         "sourceFingerprintRisk": leak.get("status"),
         "metadataOnlyAccuracy": leak.get("metadataOnlyAccuracy"),
-        "disclaimer": "Educational triage signal only — not a clinical diagnosis.",
+        "disclaimer": "Educational triage signal only, not a clinical diagnosis.",
     }
-    print(f"  wrote {ts_path}  val_auc={best_auc:.3f}")
+    print(f"  staged {ts_path.relative_to(REPO)} and torch-meta.json  validation_auc={best_auc:.3f}")
+    print(_promotion_hint(slug, art))
     return summary
 
 
@@ -519,7 +676,15 @@ def main() -> None:
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--export-onnx", action="store_true")
     ap.add_argument("--no-pretrained", action="store_true")
-    ap.add_argument("--resume", action="store_true", help="Continue from train-checkpoint.pt if present")
+    ap.add_argument("--seed", type=int, default=42, help="seeds python, numpy and torch; recorded in torch-meta.json")
+    ap.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            f"continue from {CHECKPOINT_ROOT}/<slug>/train-checkpoint.pt (TRAIN_CHECKPOINT_DIR); refused when the "
+            "training images or settings differ from the ones it was started with"
+        ),
+    )
     args = ap.parse_args()
 
     cfg = load_config()
@@ -537,6 +702,7 @@ def main() -> None:
             patience=args.patience,
             export_onnx=args.export_onnx,
             pretrained=not args.no_pretrained,
+            seed=args.seed,
             resume=args.resume,
         )
         if row:

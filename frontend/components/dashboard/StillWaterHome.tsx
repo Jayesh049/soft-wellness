@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { diseaseTitle } from "../../lib/ds/disease-visuals";
+import { aurocLabel } from "../../lib/evaluation";
 import { Icon, type IconName } from "../ds/icons";
 import { LiveDot } from "../ds/Badge";
 import { Ripples } from "../ds/Ambient";
@@ -57,6 +58,15 @@ function AccuracyRing({ value, name, meta, index }: { value: number; name: strin
   );
 }
 
+/** "X-ray · n=207 · CI 88–95% · AUROC 0.978 (95% CI 0.961–0.991)" for a served model's ring. */
+function ringMeta(d: DiseaseSummary): string {
+  const modality = (d.name.match(/\(([^)]+)\)\s*$/)?.[1] ?? "Imaging").replace(/^\w/, (c) => c.toUpperCase());
+  if (d.evaluation.kind !== "held-out") return modality;
+  const e = d.evaluation;
+  const auroc = aurocLabel(e);
+  return `${modality} · n=${e.n} · CI ${(e.ci95[0] * 100).toFixed(0)}–${(e.ci95[1] * 100).toFixed(0)}%${auroc ? ` · ${auroc}` : ""}`;
+}
+
 export function StillWaterHome({
   diseases,
   health,
@@ -72,10 +82,9 @@ export function StillWaterHome({
 
   const imaging = diseases.filter((d) => d.category === "imaging");
   const clinical = diseases.filter((d) => d.category === "clinical");
-  const rings = imaging
-    .filter((d) => typeof d.accuracy === "number")
-    .sort((a, b) => (b.accuracy as number) - (a.accuracy as number))
-    .slice(0, 4);
+  const served = imaging.filter((d) => d.evaluation.kind === "held-out" && typeof d.accuracy === "number");
+  const servedImaging = served.length;
+  const rings = served.sort((a, b) => (b.accuracy as number) - (a.accuracy as number)).slice(0, 4);
 
   function ask(text: string) {
     const t = text.trim();
@@ -100,8 +109,8 @@ export function StillWaterHome({
     {
       href: "/hub?category=imaging",
       title: "Check an image",
-      body: `${imaging.length || "Twelve"} imaging models — chest X-ray, brain MRI, retina, skin and more — each with validation images.`,
-      foot: sampleCount ? `${sampleCount} validation images` : `${imaging.length} imaging models`,
+      body: `${imaging.length || "Twelve"} imaging conditions: chest X-ray, brain MRI, retina, skin and more. ${servedImaging} currently answer; each page says why the others do not.`,
+      foot: sampleCount ? `${sampleCount} held-out example images` : `${imaging.length} imaging conditions`,
       icon: "scan-line",
       tint: "lav"
     },
@@ -200,38 +209,40 @@ export function StillWaterHome({
         </div>
       </Reveal>
 
-      {rings.length ? (
-        <Reveal as="section" className="ds-water__section" aria-labelledby="ds-water-trust">
-          <div className="ds-water__trust">
-            <div className="ds-water__trust-copy">
-              <h2 id="ds-water-trust" className="ds-water__trust-title">
-                Measured, not promised
-              </h2>
+      {/* Always shown: with no served model the section says so instead of disappearing. */}
+      <Reveal as="section" className="ds-water__section" aria-labelledby="ds-water-trust">
+        <div className="ds-water__trust">
+          <div className="ds-water__trust-copy">
+            <h2 id="ds-water-trust" className="ds-water__trust-title">
+              Measured, not promised
+            </h2>
+            {rings.length ? (
               <p>
                 Held-out accuracy for {rings.length === 4 ? "four" : rings.length} imaging models, from each one’s own test split. Educational
-                datasets — not validated for clinical use.
+                datasets, not validated for clinical use.
               </p>
-              <Link className="ds-water__link" href="/hub">
-                See all {diseases.length} models
-                <Icon name="arrow-right" size={16} />
-              </Link>
-            </div>
+            ) : (
+              <p>
+                No imaging model is served right now, so none reports a held-out score here. Each disease page says why its model does not
+                answer.
+              </p>
+            )}
+            <Link className="ds-water__link" href="/hub">
+              See all {diseases.length} models
+              <Icon name="arrow-right" size={16} />
+            </Link>
+          </div>
+          {rings.length ? (
             <div className="ds-water__rings">
               {rings.map((d, i) => (
-                <AccuracyRing
-                  key={d.slug}
-                  index={i}
-                  value={d.accuracy as number}
-                  name={diseaseTitle(d)}
-                  meta={(d.name.match(/\(([^)]+)\)\s*$/)?.[1] ?? "Imaging").replace(/^\w/, (c) => c.toUpperCase())}
-                />
+                <AccuracyRing key={d.slug} index={i} value={d.accuracy as number} name={diseaseTitle(d)} meta={ringMeta(d)} />
               ))}
             </div>
-          </div>
-        </Reveal>
-      ) : null}
+          ) : null}
+        </div>
+      </Reveal>
 
-      <p className="ds-water__foot">Agents Assemble · Educational, synthetic data only · Not a substitute for professional medical advice.</p>
+      <p className="ds-water__foot">Agents Assemble · Educational use only · Not a substitute for professional medical advice.</p>
     </div>
   );
 }

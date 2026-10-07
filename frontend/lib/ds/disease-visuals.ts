@@ -51,7 +51,7 @@ export const CATEGORY_META: Record<
     label: "Imaging",
     plural: "Imaging models",
     icon: "scan-line",
-    description: "Brain MRI · chest X-ray · retina · skin · mammography · histopathology",
+    description: "Brain MRI · chest X-ray · retina · skin · breast ultrasound · histopathology",
     inputs: "Image upload"
   },
   clinical: {
@@ -95,12 +95,12 @@ export function diseaseOrganArt(slug: string): string {
   return organArtUrl(VISUALS[slug]?.organ ?? "brain");
 }
 
-/** Card / header imagery: a real validation scan for imaging models, luminous organ art otherwise. */
+/** Card / header imagery: a held-out example scan for imaging models, luminous organ art otherwise. */
 export function diseaseImage(
   d: Pick<DiseaseSummary, "slug" | "category">,
-  samples?: Record<string, string[]>
+  samples?: Record<string, Array<{ url: string }>>
 ): { src: string; kind: "scan" | "organ" } {
-  const scan = d.category === "imaging" ? samples?.[d.slug]?.[0] : undefined;
+  const scan = d.category === "imaging" ? samples?.[d.slug]?.[0]?.url : undefined;
   if (scan) return { src: scan, kind: "scan" };
   const organ = VISUALS[d.slug]?.organ ?? "brain";
   return { src: organArtUrl(organ), kind: "organ" };

@@ -1,0 +1,22 @@
+{
+  "slug": "pneumonia",
+  "verdict": "ok",
+  "exactCrossSplit": 0,
+  "crossRate": 0.0844,
+  "baseRate": 0.0375,
+  "excessRate": 0.0469,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 1280,
+  "holdoutImages": 320,
+  "unreadableImages": 0,
+  "testManifestSha256": "1099a2cebd919babff76e7a727e1cc56e2d9b6499cbea089530ffb8db2448f77",
+  "trainManifestSha256": "42884fee8fbe5f36b926e0cad13a2f0d57bcb1400d87db6223e6764a75bd2c8b",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 20,
+  "medianBaseDistance": 24,
+  "note": "no exact copies; cross-split match rate is within the hash's false-match base rate",
+  "checkedAt": "2026-10-07T09:13:18+00:00"
+}

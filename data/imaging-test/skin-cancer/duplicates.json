@@ -1,0 +1,22 @@
+{
+  "slug": "skin-cancer",
+  "verdict": "ok",
+  "exactCrossSplit": 0,
+  "crossRate": 0.0437,
+  "baseRate": 0.075,
+  "excessRate": -0.0312,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 1280,
+  "holdoutImages": 320,
+  "unreadableImages": 0,
+  "testManifestSha256": "9ba964e78e6b98bb8f8dbf5f46a2a7464716c0d1e6910f6d3984958d44621164",
+  "trainManifestSha256": "5c8f603f193e6699bdf9fb3f99b78b627708258a5db1677cb4c8b3bc5e27a252",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 23,
+  "medianBaseDistance": 25,
+  "note": "no exact copies; cross-split match rate is within the hash's false-match base rate",
+  "checkedAt": "2026-10-07T09:13:28+00:00"
+}

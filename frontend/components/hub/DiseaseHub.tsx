@@ -113,7 +113,7 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
           icon="layout-grid"
         />
         <MetricCard value={realFormulas} label="Published formulas" caption="ADA · Framingham · CKD-EPI · NAFLD · ACC/AHA · CHA₂DS₂-VASc" icon="stethoscope" />
-        <MetricCard value={trainedImaging} label="Served imaging models" caption={`of ${imaging.length} · evaluated on held-out images`} icon="scan-line" tone="ai" />
+        <MetricCard value={trainedImaging} label="Served imaging models" caption={`of ${imaging.length} · passed the held-out evaluation gate`} icon="scan-line" tone="ai" />
         <MetricCard value="Daily" label="Care plan refresh" caption="Synthetic plans, date-seeded" icon="calendar-days" tone="warning" />
       </div>
 
@@ -197,8 +197,9 @@ export function DiseaseHub({ diseases }: { diseases: DiseaseSummary[] }) {
           <Icon name="scan-line" size={17} />
           <div>
             <strong>Imaging models.</strong> Image predictions come only from the TorchScript sidecar (
-            <code className="ds-inline-code">IMAGING_ML_URL</code>), and only for models whose held-out evaluation passed the
-            metadata-leakage check. A model marked “Not served” answers 503 instead of a guess. Retrain with{" "}
+            <code className="ds-inline-code">IMAGING_ML_URL</code>), and only for models that pass the evaluation gate: measured on
+            held-out images, not withdrawn, no shortcut leakage, and no test image that also sits in the training set. A model
+            marked Withdrawn, Not served, Not evaluated or No model answers 503 instead of a guess and shows no accuracy. Retrain with{" "}
             <code className="ds-inline-code">npm run imaging:pipeline</code>. See{" "}
             <a className="ds-link" href="/about#credentials">
               About &amp; Sources

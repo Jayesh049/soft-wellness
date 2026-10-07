@@ -1,0 +1,7 @@
+{
+  "alzheimers": "The labels in this model's held-out set are known to be wrong, so no example images are shown until the data is rebuilt.",
+  "bone-fracture": "The labels in this model's held-out set are known to be wrong, so no example images are shown until the data is rebuilt.",
+  "brain-tumor": "No held-out test set exists for this model yet, so there are no example images.",
+  "covid-19": "No held-out test set exists for this model yet, so there are no example images.",
+  "diabetic-retinopathy": "No held-out test set exists for this model yet, so there are no example images."
+}

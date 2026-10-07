@@ -29,11 +29,13 @@ source is single-archive), "ok" (metadata carries little class signal).
 Usage:
   python ml/scripts/check_shortcut_leakage.py                 # every slug with data
   python ml/scripts/check_shortcut_leakage.py --slug cataract
+  python ml/scripts/check_shortcut_leakage.py --slug cataract --gate   # exit 1 unless ok or bytes-signal
 """
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -41,8 +43,14 @@ from PIL import Image
 from sklearn.model_selection import cross_val_score
 from sklearn.tree import DecisionTreeClassifier
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from imaging_metrics import IMAGE_EXTS  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
+# Verdicts a served model may carry. "suspect" (and "invalid", which the summary
+# builder derives when metadata alone reaches the model's accuracy) never pass, and
+# neither does a check that could not run.
+GATE_PASS = ("ok", "bytes-signal")
 # Accuracy this far above the majority-class rate counts as a real signal rather than
 # noise from the cross-validation folds.
 SUSPECT_MARGIN = 0.10
@@ -119,21 +127,42 @@ def check(slug: str, root: Path, limit: int) -> dict:
     }
 
 
-def main() -> None:
+def gate_failures(results: list[dict]) -> list[str]:
+    """Slugs whose verdict may not be served: suspect, invalid, or a check that did not run."""
+    return [f"{r['slug']} ({r['status']})" for r in results if r.get("status") not in GATE_PASS]
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slug", default="")
     ap.add_argument("--data-root", default="data/imaging")
     ap.add_argument("--limit", type=int, default=600, help="max images per class")
     ap.add_argument("--json", action="store_true", help="emit JSON only")
-    args = ap.parse_args()
+    ap.add_argument(
+        "--gate",
+        action="store_true",
+        help="exit 1 unless every checked slug is ok or bytes-signal (suspect, invalid or insufficient data fail)",
+    )
+    args = ap.parse_args(argv)
 
     root = REPO / args.data_root
-    slugs = [args.slug] if args.slug else sorted(d.name for d in root.iterdir() if d.is_dir() and not d.name.startswith("_"))
+    if args.slug:
+        slugs = [args.slug]
+    else:
+        # "_zip_cache" and ".hf_cache" are download caches, not slugs: a cache counted as a
+        # slug reads "insufficient data" and would fail --gate on every run.
+        slugs = sorted(d.name for d in root.iterdir() if d.is_dir() and not d.name.startswith(("_", "."))) if root.is_dir() else []
 
     results = [check(s, root, args.limit) for s in slugs]
+    exit_code = 0
+    if args.gate:
+        failing = gate_failures(results)
+        if failing or not results:
+            print(f"shortcut-leakage gate FAILED: {', '.join(failing) or 'no slug checked'}", file=sys.stderr)
+            exit_code = 1
     if args.json:
         print(json.dumps(results, indent=2))
-        return
+        return exit_code
 
     print(f"\nMetadata-only separability ({root})")
     print(f"{'disease':22} {'geometry':>9} {'+bytes':>9} {'majority':>9} {'n':>6}  status")
@@ -154,7 +183,8 @@ def main() -> None:
         "bytes-signal: geometry is uninformative but compressed size predicts the class —\n"
         "on a single-source dataset that is plausibly real texture signal, not a leak."
     )
+    return exit_code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

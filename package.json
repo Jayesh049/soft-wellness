@@ -124,7 +124,9 @@
     "imaging:leakage": "python ml/scripts/check_shortcut_leakage.py",
     "imaging:duplicates": "python ml/scripts/check_duplicate_leakage.py",
     "imaging:find": "python ml/scripts/find_imaging_datasets.py",
-    "imaging:pipeline": "bash ml/scripts/run_imaging_pipeline.sh"
+    "imaging:pipeline": "bash ml/scripts/run_imaging_pipeline.sh",
+    "imaging:setup:dev": "pip install -r ml/requirements-imaging-dev.txt",
+    "imaging:test": "python -m pytest ml -q"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1090.0",

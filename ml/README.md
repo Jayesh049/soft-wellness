@@ -1,4 +1,44 @@
-# Disease Wikipedia ETL + criticality demo model
+# Python ML: imaging models, disease Wikipedia ETL, criticality demo
+
+This folder holds three separate things: the imaging models (training, evaluation,
+the serving gate and the sidecar), the disease Wikipedia ETL with its criticality
+demo model, and the Flask disease-corpus service.
+
+## Imaging models
+
+Twelve imaging diseases share one pipeline. The code is here; the images are not in
+git (`data/imaging/<slug>/` for training, `data/imaging-test/<slug>/` for the hold-out).
+
+| Path | What it is |
+|---|---|
+| `scripts/imaging_disease_config.json` | Sources, label mappings, `withdrawn` entries, `labelAudit` notes, licences and the `legacyTrainingManifest` pins |
+| `scripts/download_imaging_datasets.py` | Downloads into `data/imaging/<slug>/{positive,negative}` (`npm run imaging:download`) |
+| `scripts/split_imaging_holdout.py` | Moves a hold-out into `data/imaging-test/<slug>/` (pass `--frac 0.2`; its own default is 0.15) |
+| `scripts/train_imaging_transfer.py` | Fine-tunes a torchvision backbone and writes `artifacts/imaging-staging/<slug>/`, never the served folder |
+| `scripts/eval_imaging.py` | Evaluates the served model on the hold-out; writes `metrics.json` and `predictions.csv` |
+| `scripts/check_shortcut_leakage.py` | Metadata-only baseline (`--gate` exits 1 unless `ok` or `bytes-signal`) |
+| `scripts/check_duplicate_leakage.py` | Byte-identical and near-duplicate check across the split; writes `duplicates.json` (`--gate`) |
+| `scripts/build_metrics_summary.py` | The serving gate; writes `data/imaging-test/metrics-summary.json` (`--check` verifies without writing, and CI runs it) |
+| `scripts/imaging_metrics.py`, `scripts/imaging_common.py` | Shared metrics (AUROC, Wilson, Brier, ECE, bootstrap), manifest and meta hashes, image helpers |
+| `scripts/run_imaging_pipeline.sh` | All of the above in order (`npm run imaging:pipeline`; `SKIP_TRAIN=1` evaluates the served models without downloading or re-splitting) |
+| `serve_imaging/app.py` | The sidecar (port 8091) that serves `artifacts/imaging/<slug>/model.torchscript` |
+| `tests/` | pytest suite for all of the above (`npm run imaging:test`) |
+
+The served files are `artifacts/imaging/<slug>/model.torchscript` and
+`torch-meta.json`. Promoting a staged model is a manual copy, followed by
+`eval_imaging.py`, `check_duplicate_leakage.py` and `build_metrics_summary.py`; until
+all three have run the summary marks it stale and it does not answer.
+
+`data/imaging-test/metrics-summary.json` is the only source of imaging numbers, and
+only a row with `servable: true` answers. What is measured and how the gate decides:
+[`../docs/disease-accuracy.md`](../docs/disease-accuracy.md). The data and its
+sources: [`../data/imaging/README.md`](../data/imaging/README.md).
+
+Setup: `npm run imaging:setup` installs the download, training and evaluation
+requirements (torch included); `npm run imaging:setup:dev` installs the exact test
+pins in `requirements-imaging-dev.txt`, which CI's `ml-tests` job uses on Python 3.12.
+
+## Disease Wikipedia ETL + criticality demo model
 
 Educational pipeline: fetches English Wikipedia summaries and selected sections for each disease **`slug`** in [`config/diseases.json`](config/diseases.json) (aligned with [`../src/diseases/registry.ts`](../src/diseases/registry.ts)), inserts into Postgres tables defined in [`../prisma/schema.prisma`](../prisma/schema.prisma), then optionally trains a small sklearn regressor on the stored text + metadata.
 

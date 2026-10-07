@@ -3,6 +3,7 @@
   "testRoot": "data/imaging-test",
   "maxPerClass": 2000,
   "imageSize": 128,
+  "legacyTrainingManifestNote": "For a model whose torch-meta.json predates trainingManifestSha256: legacyTrainingManifest.sha256 is the manifest hash (imaging_metrics.manifest_sha256) of data/imaging/<slug> on pinnedOn, and images is its image count, which equals the train plus validation samples that model's torch-meta.json records. build_metrics_summary.py accepts a duplicates.json only when its trainManifestSha256 equals the model's own trainingManifestSha256 or, failing that, this pin, so a changed training tree or a re-carved split cannot pass the duplicate gate for a model trained before it. A retrained model records its own manifest, which takes precedence.",
   "diseases": [
     {
       "slug": "brain-tumor",
@@ -13,6 +14,8 @@
         {
           "type": "hf_zip",
           "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "zipFiles": [
             "Training.zip"
           ],
@@ -38,6 +41,8 @@
         {
           "type": "hf_snapshot",
           "dataset": "hawking32/covid_chestXray",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "pathPrefix": "train/",
           "positiveFolderNames": [
             "COVID19",
@@ -55,10 +60,17 @@
       "displayName": "Skin lesion",
       "positiveLabel": "lesion_likely_malignant",
       "negativeLabel": "lesion_likely_benign",
+      "legacyTrainingManifest": {
+        "sha256": "5c8f603f193e6699bdf9fb3f99b78b627708258a5db1677cb4c8b3bc5e27a252",
+        "images": 1280,
+        "pinnedOn": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "parquetGlob": "data/",
           "maxParquetFiles": 1,
           "maxShardMB": 800,
@@ -79,6 +91,8 @@
         {
           "type": "hf_parquet",
           "dataset": "Rami/Diabetic_Retinopathy_Preprocessed_Dataset_256x256",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "parquetGlob": "data/train",
           "maxParquetFiles": 1,
           "imageColumn": "image",
@@ -104,10 +118,17 @@
       "displayName": "Glaucoma",
       "positiveLabel": "glaucoma_suspected",
       "negativeLabel": "no_glaucoma_findings",
+      "legacyTrainingManifest": {
+        "sha256": "1291f3ce4428c3668f3de78a57edd43d00d6eb3b8b760645beff9d75af817401",
+        "images": 915,
+        "pinnedOn": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
           "positiveValues": ["2"],
@@ -124,10 +145,17 @@
       "displayName": "Cataract",
       "positiveLabel": "cataract_likely",
       "negativeLabel": "no_cataract_findings",
+      "legacyTrainingManifest": {
+        "sha256": "71d2a4c355549f3414c0ee5ad94759dfedd7c343b654c4144819fafa90d75a1b",
+        "images": 936,
+        "pinnedOn": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
           "positiveValues": [
@@ -145,13 +173,24 @@
     },
     {
       "slug": "breast-cancer",
-      "displayName": "Breast cancer (mammogram)",
+      "displayName": "Breast cancer (ultrasound)",
       "positiveLabel": "mass_suspicious",
       "negativeLabel": "benign_or_normal",
+      "legacyTrainingManifest": {
+        "sha256": "70efdbeafd5f7b406583046220ecd0225705a4ba0ad6164b7a8b9c6c1cf311e3",
+        "images": 831,
+        "pinnedOn": "2026-10-07"
+      },
+      "withdrawn": {
+        "reason": "391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets.",
+        "since": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_snapshot",
           "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "pathPrefix": "Breast_Ultrasound_Images/",
           "positiveFolderNames": [
             "malignant"
@@ -168,10 +207,21 @@
       "displayName": "Lung cancer (histopathology)",
       "positiveLabel": "lung_carcinoma",
       "negativeLabel": "benign_lung_tissue",
+      "legacyTrainingManifest": {
+        "sha256": "c1541821b4bf724718fcbffacd66502beed791bd7e7df9c517e8a7db9846eb79",
+        "images": 1920,
+        "pinnedOn": "2026-10-07"
+      },
+      "withdrawn": {
+        "reason": "Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split.",
+        "since": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "Alwaly/Lung_and_Colon_Cancer",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
           "positiveValues": [
@@ -194,10 +244,17 @@
       "displayName": "Tuberculosis (chest X-ray)",
       "positiveLabel": "tb_findings",
       "negativeLabel": "no_tb_findings",
+      "legacyTrainingManifest": {
+        "sha256": "87b058e15b12a84e776089ba0450c50cde743c94cf73d59e7384175294eec487",
+        "images": 1242,
+        "pinnedOn": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
           "positiveValues": [
@@ -218,10 +275,22 @@
       "displayName": "Bone fracture (X-ray)",
       "positiveLabel": "fracture_detected",
       "negativeLabel": "no_fracture",
+      "legacyTrainingManifest": {
+        "sha256": "bfe49788b84b37c135879957d53a0e04c12d18233be76dca2f79d68892b758e1",
+        "images": 8556,
+        "pinnedOn": "2026-10-07"
+      },
+      "withdrawn": {
+        "reason": "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.",
+        "since": "2026-10-07"
+      },
+      "labelAudit": "The Hemg/bone-fracture-detection dataset card defines label 0 as 'fractured' and label 1 as 'not fractured'. The source below maps 1 to positive (fracture) and 0 to negative, so every image from that source is trained with the opposite label. Unchanged in this phase on purpose; Phase 4b rebuilds the data with the card's mapping.",
       "sources": [
         {
           "type": "hf_snapshot",
           "dataset": "JishnuSatwik/BoneFractureDataset",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "pathPrefix": "Dataset/",
           "positiveFolderNames": [
             "positive"
@@ -233,6 +302,8 @@
         {
           "type": "hf_parquet",
           "dataset": "Hemg/bone-fracture-detection",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "parquetGlob": "data/",
           "maxParquetFiles": 20,
           "maxShardMB": 2000,
@@ -249,10 +320,22 @@
       "displayName": "Alzheimer's (brain MRI)",
       "positiveLabel": "atrophy_pattern_suggestive",
       "negativeLabel": "no_atrophy_pattern",
+      "legacyTrainingManifest": {
+        "sha256": "f4b91501e1db7862c642fbfc52bff63678034bcfc6ad8a62e0b9cc2bcf45ba44",
+        "images": 1144,
+        "pinnedOn": "2026-10-07"
+      },
+      "withdrawn": {
+        "reason": "Its training labels were wrong: label 0 in the source data means Mild Demented, but it was used as the healthy class, so non-demented scans were trained as disease.",
+        "since": "2026-10-07"
+      },
+      "labelAudit": "The Falah/Alzheimer_MRI dataset card defines label 0 as Mild_Demented, 1 as Moderate_Demented, 2 as Non_Demented and 3 as Very_Mild_Demented. The source below uses 0 as the negative (healthy) class and 1, 2, 3 as positive, so Mild Demented scans were trained as healthy and Non Demented scans as disease. Unchanged in this phase on purpose; Phase 4b rebuilds the data with the card's mapping.",
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "Falah/Alzheimer_MRI",
+          "licence": "apache-2.0",
+          "licenceNote": "from the Hugging Face dataset card (license: apache-2.0)",
           "parquetGlob": "data/train",
           "maxParquetFiles": 1,
           "imageColumn": "image",
@@ -274,10 +357,17 @@
       "displayName": "Pneumonia (chest X-ray)",
       "positiveLabel": "pneumonia_findings",
       "negativeLabel": "normal_chest_xray",
+      "legacyTrainingManifest": {
+        "sha256": "42884fee8fbe5f36b926e0cad13a2f0d57bcb1400d87db6223e6764a75bd2c8b",
+        "images": 1280,
+        "pinnedOn": "2026-10-07"
+      },
       "sources": [
         {
           "type": "hf_parquet",
           "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
+          "licence": null,
+          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
           "positiveValues": [

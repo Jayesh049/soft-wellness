@@ -5,6 +5,14 @@
  * `ml/scripts/build_metrics_summary.py` from the held-out evaluation that
  * `ml/scripts/eval_imaging.py` writes. Nothing here is typed in by hand.
  *
+ * A model answers only when the summary marks it servable AND this file agrees:
+ * measured on its hold-out with the hashes of the evaluated artifact, torch-meta.json
+ * and hold-out on record, not withdrawn, a shortcut-leakage verdict of "ok" or
+ * "bytes-signal", and a duplicate check with verdict "ok" and no byte-identical
+ * image across train and test. Anything else is "not-served", and a not-served
+ * evaluation carries no measured number at all: only the status, the reason
+ * code, the reason text and the dataset name.
+ *
  * Rule-based diseases (formulas and questionnaires): the number of
  * implementation tests that pass, from `src/diseases/models/clinical-fidelity-meta.json`
  * (written by `scripts/eval-disease-accuracy.ts`). That is a check that the
@@ -20,8 +28,38 @@ const REPO_ROOT = path.join(__dirname, "..", "..");
 
 export type LeakageStatus = "ok" | "bytes-signal" | "suspect" | "invalid" | "unknown";
 
+/** Status of an imaging row in the summary. */
+export type ImagingStatus = "measured" | "no-model" | "stale" | "withdrawn";
+
+/** Why an imaging model does not answer. One code per row, from the summary contract. */
+export type NotServedReason = "withdrawn" | "leakage" | "duplicates" | "stale" | "not-evaluated" | "no-model";
+
+const NOT_SERVED_REASONS: readonly NotServedReason[] = ["withdrawn", "leakage", "duplicates", "stale", "not-evaluated", "no-model"];
+
+/** The text a user sees for each code. A withdrawn model adds its own reason after it. */
+export const NOT_SERVED_TEXT: Record<NotServedReason, string> = {
+  withdrawn: "Not available while this model is retrained.",
+  leakage: "Not served: its test score can be explained by image size or file details, not the disease.",
+  duplicates: "Not served: some test images also appear in its training data.",
+  stale: "Not served: the model changed after it was evaluated.",
+  "not-evaluated": "Not served: this model has not been evaluated on held-out images.",
+  "no-model": "No model yet."
+};
+
+export type DuplicateVerdict = "ok" | "leaking" | "inconclusive" | "not-run";
+
+export type DuplicateCheck = {
+  verdict: DuplicateVerdict;
+  /** Byte-identical images found in both the training and the held-out folder. */
+  exactCrossSplit: number;
+  crossRate: number | null;
+  baseRate: number | null;
+};
+
+/** A served imaging model and what its held-out set measured. */
 export type HeldOutEvaluation = {
   kind: "held-out";
+  status: "measured";
   /** For example "torchscript:resnet18". */
   model: string;
   /** Images in the held-out set. */
@@ -31,16 +69,52 @@ export type HeldOutEvaluation = {
   ci95: [number, number];
   precision: number | null;
   recall: number | null;
+  auroc: number | null;
+  /** Bootstrap 95% interval for the AUROC. */
+  aurocCi95: [number, number] | null;
+  sensitivity: number | null;
+  sensitivityCi95: [number, number] | null;
+  specificity: number | null;
+  specificityCi95: [number, number] | null;
+  brier: number | null;
+  /** Expected calibration error, 10 equal-width bins. */
+  ece: number | null;
+  /** Decision threshold the evaluation used. */
+  threshold: number | null;
   /** Accuracy a decision tree reaches from image metadata alone (size, bytes). */
   metadataOnlyAccuracy: number | null;
-  leakage: LeakageStatus;
-  /** True when the model may answer predictions: measured, and not a leakage artifact. */
-  servable: boolean;
+  leakage: "ok" | "bytes-signal";
+  duplicates: DuplicateCheck;
+  /** Always true: a model that may not answer is a NotServedEvaluation instead. */
+  servable: true;
+  notServedReason: null;
   /** SHA-256 of the evaluated artifact. The sidecar must serve exactly this file. */
   artifactSha256: string | null;
+  /** SHA-256 of torch-meta.json as evaluated. */
+  metaSha256: string | null;
+  /** SHA-256 of the evaluated hold-out manifest. */
+  testManifestSha256: string | null;
   evaluatedAt: string | null;
   dataset: string | null;
   note: string | null;
+};
+
+/**
+ * An imaging model that does not answer. It never carries a measured number:
+ * no accuracy, interval, sample size, precision, recall, AUROC, sensitivity,
+ * specificity, Brier, ECE or metadata-only score.
+ */
+export type NotServedEvaluation = {
+  kind: "not-served";
+  status: ImagingStatus | "unknown";
+  servable: false;
+  notServedReason: NotServedReason;
+  /** The user-facing sentence for the code (with the withdrawal reason when withdrawn). */
+  reason: string;
+  withdrawn: { reason: string; since: string | null } | null;
+  /** False when no artifact exists at all. */
+  hasModel: boolean;
+  dataset: string | null;
 };
 
 export type RuleTestsEvaluation = {
@@ -57,9 +131,10 @@ export type NotEvaluated = {
   hasModel: boolean;
 };
 
-export type Evaluation = HeldOutEvaluation | RuleTestsEvaluation | NotEvaluated;
+export type Evaluation = HeldOutEvaluation | NotServedEvaluation | RuleTestsEvaluation | NotEvaluated;
 
-type SummaryRow = {
+/** One row of metrics-summary.json, as written by build_metrics_summary.py. */
+export type SummaryRow = {
   status?: string;
   model?: string;
   samples?: number;
@@ -67,10 +142,24 @@ type SummaryRow = {
   ci95?: [number, number];
   precision?: number;
   recall?: number;
+  auroc?: number | null;
+  aurocCi95?: [number, number] | null;
+  sensitivity?: number | null;
+  sensitivityCi95?: [number, number] | null;
+  specificity?: number | null;
+  specificityCi95?: [number, number] | null;
+  brier?: number | null;
+  ece?: number | null;
+  threshold?: number | null;
   metadataOnlyAccuracy?: number | null;
   leakage?: string;
   servable?: boolean;
+  notServedReason?: string | null;
+  withdrawn?: { reason?: string; since?: string } | null;
+  duplicates?: { verdict?: string; exactCrossSplit?: number; crossRate?: number | null; baseRate?: number | null } | null;
   artifactSha256?: string | null;
+  metaSha256?: string | null;
+  testManifestSha256?: string | null;
   evaluatedAt?: string | null;
   dataset?: string | null;
   note?: string | null;
@@ -103,6 +192,21 @@ function readJsonCached<T>(file: string): T | null {
   }
 }
 
+let summaryForTests: Summary | null = null;
+
+/**
+ * Tests only: read this summary instead of the file on disk (null goes back to the file).
+ * Lets the tests check every gate path with fixture rows while the real summary is rebuilt.
+ */
+export function overrideImagingSummaryForTests(summary: Summary | null): void {
+  summaryForTests = summary;
+}
+
+function summaryRow(slug: string): SummaryRow | undefined {
+  const summary = summaryForTests ?? readJsonCached<Summary>(SUMMARY_PATH);
+  return summary?.diseases?.[slug];
+}
+
 export function imagingSummaryPath(): string {
   return SUMMARY_PATH;
 }
@@ -112,69 +216,186 @@ function leakageOf(raw: string | undefined): LeakageStatus {
   return "unknown";
 }
 
-/** The held-out evaluation of an imaging model, or why there is none. */
-export function imagingEvaluation(slug: string): Evaluation {
-  const row = readJsonCached<Summary>(SUMMARY_PATH)?.diseases?.[slug];
-  if (!row) {
-    return { kind: "not-evaluated", reason: "No trained model has been evaluated for this condition.", hasModel: false };
+const finite = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+const isSha256 = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+
+function pair(v: unknown): [number, number] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const a = finite(v[0]);
+  const b = finite(v[1]);
+  return a === null || b === null ? null : [a, b];
+}
+
+function duplicatesOf(raw: SummaryRow["duplicates"]): DuplicateCheck {
+  const v = raw?.verdict;
+  const verdict: DuplicateVerdict = v === "ok" || v === "leaking" || v === "inconclusive" ? v : "not-run";
+  const exact = finite(raw?.exactCrossSplit);
+  return {
+    verdict,
+    // A missing count is not a zero: it fails the gate below.
+    exactCrossSplit: exact === null ? -1 : exact,
+    crossRate: finite(raw?.crossRate),
+    baseRate: finite(raw?.baseRate)
+  };
+}
+
+function withdrawnOf(row: SummaryRow): { reason: string; since: string | null } | null {
+  const w = row.withdrawn;
+  if (w && typeof w === "object") {
+    const reason = typeof w.reason === "string" && w.reason.trim() ? w.reason.trim() : "It was withdrawn until it is retrained.";
+    return { reason, since: typeof w.since === "string" ? w.since : null };
   }
-  if (row.status === "no-model") {
-    return { kind: "not-evaluated", reason: "No trained model exists for this condition.", hasModel: false };
+  if (row.status === "withdrawn") return { reason: "It was withdrawn until it is retrained.", since: null };
+  return null;
+}
+
+/**
+ * The gate, as this app sees it: null when the row may answer, otherwise why not.
+ * It repeats the summary builder's checks so a hand-edited or old summary cannot
+ * serve a model the contract blocks.
+ */
+function gateFailure(row: SummaryRow | undefined): NotServedReason | null {
+  if (!row || row.status === "no-model") return "no-model";
+  if (withdrawnOf(row)) return "withdrawn";
+  if (row.status === "stale") return "stale";
+  if (row.status !== "measured" || finite(row.accuracy) === null || finite(row.samples) === null || (row.samples ?? 0) <= 0) {
+    return "not-evaluated";
   }
-  if (row.status !== "measured" || typeof row.accuracy !== "number" || typeof row.samples !== "number") {
-    return { kind: "not-evaluated", reason: row.note || "A model exists but it has not been evaluated on a held-out test set.", hasModel: true };
+  // The hash binding must be on record, as the builder requires: without the hashes of
+  // the artifact, torch-meta.json and hold-out it was measured with, nobody can tell
+  // whether the files being served are the ones that were evaluated.
+  if (!isSha256(row.artifactSha256) || !isSha256(row.metaSha256) || !isSha256(row.testManifestSha256)) return "stale";
+  const leakage = leakageOf(row.leakage);
+  if (leakage === "suspect" || leakage === "invalid") return "leakage";
+  // An unknown verdict means the leakage check did not run: not served, never assumed clean.
+  if (leakage === "unknown") return "not-evaluated";
+  const dup = duplicatesOf(row.duplicates);
+  if (dup.verdict === "leaking" || dup.exactCrossSplit > 0) return "duplicates";
+  if (dup.verdict !== "ok" || dup.exactCrossSplit !== 0) return "not-evaluated";
+  if (row.servable !== true) return "not-evaluated";
+  return null;
+}
+
+function statusOf(row: SummaryRow | undefined): ImagingStatus | "unknown" {
+  if (!row) return "no-model";
+  if (withdrawnOf(row)) return "withdrawn";
+  const s = row.status;
+  return s === "measured" || s === "no-model" || s === "stale" || s === "withdrawn" ? s : "unknown";
+}
+
+/** The user-facing sentence for a reason code. */
+export function notServedText(code: NotServedReason, withdrawnReason?: string | null): string {
+  const base = NOT_SERVED_TEXT[code];
+  return code === "withdrawn" && withdrawnReason ? `${base} ${withdrawnReason}` : base;
+}
+
+/**
+ * The evaluation for one summary row. Pure: the tests call it with fixture rows.
+ * A not-served result is built from an allow-list of fields, so no measured
+ * number can leak into it whatever the row holds.
+ */
+export function evaluateSummaryRow(row: SummaryRow | undefined): HeldOutEvaluation | NotServedEvaluation {
+  const failure = gateFailure(row);
+  if (failure !== null || !row) {
+    // The summary's own code wins when it also refuses the row; this file's code
+    // is used when the summary has none or wrongly marked the row servable.
+    const summaryCode = row && row.servable !== true && NOT_SERVED_REASONS.includes(row.notServedReason as NotServedReason)
+      ? (row.notServedReason as NotServedReason)
+      : null;
+    const code = failure === "withdrawn" || failure === "no-model" ? failure : summaryCode ?? failure ?? "not-evaluated";
+    const withdrawn = row ? withdrawnOf(row) : null;
+    const status = statusOf(row);
+    return {
+      kind: "not-served",
+      status,
+      servable: false,
+      notServedReason: code,
+      reason: notServedText(code, withdrawn?.reason),
+      withdrawn,
+      hasModel: Boolean(row) && status !== "no-model",
+      dataset: typeof row?.dataset === "string" ? row.dataset : null
+    };
   }
+  const accuracy = row.accuracy as number;
+  const n = row.samples as number;
   return {
     kind: "held-out",
+    status: "measured",
     model: row.model ?? "unknown",
-    n: row.samples,
-    accuracy: row.accuracy,
-    ci95: row.ci95 ?? wilsonInterval(row.accuracy, row.samples),
-    precision: typeof row.precision === "number" ? row.precision : null,
-    recall: typeof row.recall === "number" ? row.recall : null,
-    metadataOnlyAccuracy: typeof row.metadataOnlyAccuracy === "number" ? row.metadataOnlyAccuracy : null,
-    leakage: leakageOf(row.leakage),
-    servable: row.servable === true,
+    n,
+    accuracy,
+    ci95: pair(row.ci95) ?? wilsonInterval(accuracy, n),
+    precision: finite(row.precision),
+    recall: finite(row.recall),
+    auroc: finite(row.auroc),
+    aurocCi95: pair(row.aurocCi95),
+    sensitivity: finite(row.sensitivity),
+    sensitivityCi95: pair(row.sensitivityCi95),
+    specificity: finite(row.specificity),
+    specificityCi95: pair(row.specificityCi95),
+    brier: finite(row.brier),
+    ece: finite(row.ece),
+    threshold: finite(row.threshold),
+    metadataOnlyAccuracy: finite(row.metadataOnlyAccuracy),
+    leakage: leakageOf(row.leakage) as "ok" | "bytes-signal",
+    duplicates: duplicatesOf(row.duplicates),
+    servable: true,
+    notServedReason: null,
     artifactSha256: row.artifactSha256 ?? null,
+    metaSha256: row.metaSha256 ?? null,
+    testManifestSha256: row.testManifestSha256 ?? null,
     evaluatedAt: row.evaluatedAt ?? null,
     dataset: row.dataset ?? null,
     note: row.note ?? null
   };
 }
 
-/** Why an imaging model may not answer predictions, in one sentence. */
+/** The held-out evaluation of an imaging model, or why it does not answer. */
+export function imagingEvaluation(slug: string): HeldOutEvaluation | NotServedEvaluation {
+  return evaluateSummaryRow(summaryRow(slug));
+}
+
+/** Why an imaging model may not answer predictions, in one or two sentences. */
 export function unavailableReason(slug: string): string {
   const e = imagingEvaluation(slug);
-  if (e.kind === "not-evaluated") return e.reason;
-  if (e.kind === "held-out" && !e.servable) {
-    if (e.leakage === "invalid") {
-      return "The model's accuracy is explained by image metadata alone (file size and dimensions), so it has not learned the condition. It is not served until it is retrained on a single-source dataset.";
-    }
-    if (e.leakage === "suspect") {
-      return "Image metadata alone separates the classes, so the model's accuracy is partly a provenance artifact. It is not served until it is retrained on a single-source dataset.";
-    }
-    if (e.leakage === "unknown") {
-      return "The image metadata leakage check has not been run for this model, so its accuracy cannot be trusted. It is not served until the evaluation is re-run.";
-    }
-    return e.note || "The model did not pass the evaluation gate.";
-  }
+  if (e.kind === "not-served") return e.reason;
   return "The model is not being served right now.";
 }
 
 /**
  * Whether predictions may be answered for this imaging model.
- * IMAGING_SERVE_UNVALIDATED=1 is a research-only override and must never be set in production.
+ * IMAGING_SERVE_UNVALIDATED=1 is a research-only override and must never be set
+ * in production. It never serves a withdrawn model: those are known to be wrong
+ * (wrong labels or a test set that was not independent), not merely unchecked.
  */
 export function isImagingModelServable(slug: string): boolean {
-  if (process.env.IMAGING_SERVE_UNVALIDATED === "1") return true;
-  const e = imagingEvaluation(slug);
-  return e.kind === "held-out" && e.servable;
+  return mayAnswer(imagingEvaluation(slug));
 }
 
-/** Whether an artifact exists for an imaging slug, according to the summary ("no-model" means none). */
-export function imagingModelStatus(slug: string): "no-model" | "no-holdout" | "measured" | "unknown" {
-  const status = readJsonCached<Summary>(SUMMARY_PATH)?.diseases?.[slug]?.status;
-  return status === "no-model" || status === "no-holdout" || status === "measured" ? status : "unknown";
+/**
+ * The same decision for an evaluation already in hand, so a caller that reads the
+ * summary once (before and after a sidecar call) decides on one snapshot.
+ */
+export function mayAnswer(e: HeldOutEvaluation | NotServedEvaluation): boolean {
+  if (e.kind === "held-out") return true;
+  if (process.env.IMAGING_SERVE_UNVALIDATED === "1") return e.notServedReason !== "withdrawn";
+  return false;
+}
+
+/**
+ * The artifact hash the summary recorded for a measured model, whether or not it
+ * is served. Only for the research override's hash check in predictImaging.ts;
+ * it is never shown to a user.
+ */
+export function evaluatedArtifactSha256(slug: string): string | null {
+  const row = summaryRow(slug);
+  return row && row.status !== "no-model" && typeof row.artifactSha256 === "string" ? row.artifactSha256 : null;
+}
+
+/** The summary's status for an imaging slug ("no-model" when there is no row). */
+export function imagingModelStatus(slug: string): ImagingStatus | "unknown" {
+  return statusOf(summaryRow(slug));
 }
 
 type FidelityMeta = { bySlug?: Record<string, { pass?: number; total?: number }> };

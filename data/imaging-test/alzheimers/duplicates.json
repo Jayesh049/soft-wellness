@@ -1,0 +1,22 @@
+{
+  "slug": "alzheimers",
+  "verdict": "inconclusive",
+  "exactCrossSplit": 0,
+  "crossRate": 0.993,
+  "baseRate": 0.9371,
+  "excessRate": 0.0559,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 1144,
+  "holdoutImages": 286,
+  "unreadableImages": 0,
+  "testManifestSha256": "591e40278380d1a0b29cd6ef80e21f457c27fb3f353dff4cd8e4c934944914ef",
+  "trainManifestSha256": "f4b91501e1db7862c642fbfc52bff63678034bcfc6ad8a62e0b9cc2bcf45ba44",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 2,
+  "medianBaseDistance": 3,
+  "note": "94% of distinct holdout images already match each other within this distance, so the hash cannot distinguish duplicates from look-alikes for this modality; no duplication verdict",
+  "checkedAt": "2026-10-07T09:06:49+00:00"
+}

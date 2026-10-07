@@ -1,0 +1,22 @@
+{
+  "slug": "cataract",
+  "verdict": "inconclusive",
+  "exactCrossSplit": 0,
+  "crossRate": 0.5451,
+  "baseRate": 0.4292,
+  "excessRate": 0.1159,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 936,
+  "holdoutImages": 233,
+  "unreadableImages": 0,
+  "testManifestSha256": "bb76588176b516d51c9fc89f283cf858382929a1916d82544a3e4ba12f42fbb2",
+  "trainManifestSha256": "71d2a4c355549f3414c0ee5ad94759dfedd7c343b654c4144819fafa90d75a1b",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 4,
+  "medianBaseDistance": 7,
+  "note": "43% of distinct holdout images already match each other within this distance, so the hash cannot distinguish duplicates from look-alikes for this modality; no duplication verdict",
+  "checkedAt": "2026-10-07T09:12:16+00:00"
+}

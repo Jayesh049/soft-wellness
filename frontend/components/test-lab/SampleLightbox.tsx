@@ -9,7 +9,7 @@ import { Portal, usePresence } from "../ds/Overlay";
 import { usePrefersReducedMotion, useScrollLock } from "../ds/hooks";
 import { Button } from "../ds/Button";
 import { Icon } from "../ds/icons";
-import { sampleLabel } from "../hub/useSampleManifests";
+import { sampleLabel, type SampleImage } from "../hub/useSampleManifests";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -28,7 +28,7 @@ export function SampleLightbox({
 }: {
   open: boolean;
   disease: DiseaseSummary | null;
-  samples: string[];
+  samples: SampleImage[];
   index: number;
   origin: DOMRect | null;
   onIndex: (i: number) => void;
@@ -79,10 +79,12 @@ export function SampleLightbox({
   }, [open, index, n, onIndex]);
 
   if (!mounted || !disease) return null;
-  const src = samples[index];
-  const label = sampleLabel(index, n);
+  const sample = samples[index];
+  const src = sample?.url;
+  const label = sample ? sampleLabel(sample, samples) : "";
   const title = diseaseTitle(disease);
   const acc = accuracyPercent(disease);
+  const evaluation = evaluationOf(disease);
 
   return (
     <Portal>
@@ -99,7 +101,7 @@ export function SampleLightbox({
           <div className="ds-lightbox__side">
             <div className="ds-row ds-row--between" style={{ alignItems: "flex-start" }}>
               <span className="ds-eyebrow ds-eyebrow--brand">
-                <Icon name="flask-conical" size={13} /> Example image (training pool)
+                <Icon name="flask-conical" size={13} /> Held-out example image
               </span>
               <button type="button" className="ds-icon-btn" onClick={onClose} aria-label="Close preview" style={{ margin: "-8px -8px 0 0" }}>
                 <Icon name="x" size={18} />
@@ -115,8 +117,16 @@ export function SampleLightbox({
 
             <dl className="ds-tl-lb__facts">
               <div>
-                <dt>Held-out accuracy</dt>
-                <dd className="ds-num" title={evaluationOf(disease).detail}>{acc != null ? `${acc}%` : evaluationOf(disease).headline}</dd>
+                <dt>{acc != null ? "Held-out accuracy" : "Status"}</dt>
+                <dd className={acc != null ? "ds-num" : undefined} title={evaluation.detail}>
+                  {acc != null ? `${acc}%` : evaluation.headline}
+                </dd>
+              </div>
+              <div>
+                <dt>Dataset label</dt>
+                <dd title="The label the dataset gives this held-out image. Positive: shows the condition. Negative: does not.">
+                  {sample?.label === "positive" ? "Positive" : "Negative"}
+                </dd>
               </div>
               <div>
                 <dt>Model</dt>
@@ -132,30 +142,42 @@ export function SampleLightbox({
               <div className="ds-tl-lb__strip" role="group" aria-label="All example images">
                 {samples.map((s, i) => (
                   <button
-                    key={s}
+                    key={s.url}
                     type="button"
                     className="ds-tl-lb__mini"
                     data-active={i === index ? "true" : undefined}
-                    aria-label={`Show ${sampleLabel(i, n)}`}
+                    aria-label={`Show ${sampleLabel(s, samples)}`}
                     aria-pressed={i === index}
                     onClick={() => onIndex(i)}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={s} alt="" loading="lazy" decoding="async" />
+                    <img src={s.url} alt="" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>
             ) : null}
 
             <p className="ds-tiny" style={{ margin: 0 }}>
-              Running opens the detector and sends this exact image to{" "}
-              <code className="ds-inline-code">POST /api/diseases/{disease.slug}/predict</code>.
+              {evaluation.servable ? (
+                <>
+                  Running opens the detector and sends this exact image to{" "}
+                  <code className="ds-inline-code">POST /api/diseases/{disease.slug}/predict</code>.
+                </>
+              ) : (
+                <>{evaluation.detail} The image can be viewed but not run.</>
+              )}
             </p>
 
             <div className="ds-tl-lb__actions">
-              <Button variant="primary" href={`/diseases/${disease.slug}?sample=${index + 1}`} iconLeft="play" block>
-                Run in detector
-              </Button>
+              {evaluation.servable ? (
+                <Button variant="primary" href={`/diseases/${disease.slug}?sample=${index + 1}`} iconLeft="play" block>
+                  Run in detector
+                </Button>
+              ) : (
+                <Button variant="primary" iconLeft="play" block disabled title="This model is not being served">
+                  Run in detector
+                </Button>
+              )}
               <Button variant="ghost" href={`/diseases/${disease.slug}`} iconRight="arrow-right" block>
                 Open detector
               </Button>

@@ -1,0 +1,22 @@
+{
+  "slug": "tuberculosis",
+  "verdict": "leaking",
+  "exactCrossSplit": 0,
+  "crossRate": 0.0874,
+  "baseRate": 0.0194,
+  "excessRate": 0.068,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 1242,
+  "holdoutImages": 309,
+  "unreadableImages": 0,
+  "testManifestSha256": "a1e013a2f8b38a0ffd6206097afad19b8c0d65b19d4df3c1c3f7da1431468764",
+  "trainManifestSha256": "87b058e15b12a84e776089ba0450c50cde743c94cf73d59e7384175294eec487",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 21,
+  "medianBaseDistance": 25,
+  "note": "8.7% of the holdout matches a training image against a 1.9% false-match base rate; the held-out score is inflated by memorised images and needs a split grouped by source case",
+  "checkedAt": "2026-10-07T09:13:47+00:00"
+}

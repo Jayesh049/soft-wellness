@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from imaging_metrics import IMAGE_EXTS  # one extension set for training, hold-out and checks
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path(__file__).resolve().parent / "imaging_disease_config.json"
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"}
 
 
 def load_config() -> dict[str, Any]:

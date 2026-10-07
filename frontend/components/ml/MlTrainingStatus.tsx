@@ -14,10 +14,23 @@ type ModelStatus = {
   id: string;
   label: string;
   category: string;
+  /** A model file exists (imaging: according to the metrics summary). */
   trained: boolean;
+  /** Imaging only: whether the model passed the evaluation gate and answers. */
+  served?: boolean;
+  /** Imaging only: why it does not answer (withdrawn, leakage, duplicates, stale, not-evaluated, no-model). */
+  notServedReason?: string | null;
   path: string;
   trainCmd: string;
   notes: string;
+};
+
+const NOT_SERVED_LABEL: Record<string, string> = {
+  withdrawn: "Withdrawn",
+  leakage: "Not served",
+  duplicates: "Not served",
+  stale: "Not served",
+  "not-evaluated": "Not evaluated"
 };
 
 type StatusResponse = {
@@ -36,15 +49,28 @@ function isBuiltIn(m: ModelStatus) {
   return m.path === "(built-in)" || /built-in/i.test(m.trainCmd);
 }
 
+/** A trained imaging model that the evaluation gate refuses: it has a file but does not answer. */
+function isBlocked(m: ModelStatus): boolean {
+  return m.category === "imaging" && m.trained && m.served === false;
+}
+
 function stateOf(m: ModelStatus): Status {
   if (isBuiltIn(m)) return "built-in";
+  if (isBlocked(m)) return "degraded";
   if (m.trained) return "ready";
   return m.category === "corpus" ? "optional" : "missing";
+}
+
+/** A model that answers: built in, or trained and (for imaging) served. */
+function isReady(m: ModelStatus): boolean {
+  const st = stateOf(m);
+  return st === "ready" || st === "built-in";
 }
 
 function ModelRow({ m }: { m: ModelStatus }) {
   const st = stateOf(m);
   const builtIn = st === "built-in";
+  const blocked = st === "degraded";
   return (
     <li className={`ds-ml-model ds-ml-model--${st}`}>
       <div className="ds-ml-model__head">
@@ -58,10 +84,10 @@ function ModelRow({ m }: { m: ModelStatus }) {
             </div>
           ) : null}
         </div>
-        <StatusBadge status={st} />
+        <StatusBadge status={st} label={blocked ? (NOT_SERVED_LABEL[m.notServedReason ?? ""] ?? "Not served") : undefined} />
       </div>
       <p className="ds-ml-model__notes">
-        {m.trained && !builtIn ? <Icon name="circle-check" size={14} /> : null}
+        {m.trained && !builtIn && !blocked ? <Icon name="circle-check" size={14} /> : null}
         {m.notes}
       </p>
       {!builtIn ? (
@@ -103,12 +129,14 @@ export function MlTrainingStatus() {
   }, [load]);
 
   const models = data?.models ?? [];
-  const ready = models.filter((m) => m.trained).length;
+  // "Ready" means the model answers: a trained imaging model the evaluation gate refuses is not ready.
+  const ready = models.filter(isReady).length;
   const total = models.length;
   const missing = models.filter((m) => stateOf(m) === "missing").length;
   const optional = models.filter((m) => stateOf(m) === "optional").length;
   const builtIn = models.filter((m) => stateOf(m) === "built-in").length;
   const trainedFiles = models.filter((m) => stateOf(m) === "ready").length;
+  const blockedCount = models.filter(isBlocked).length;
 
   return (
     <div className="ds-ml">
@@ -156,7 +184,12 @@ export function MlTrainingStatus() {
       ) : (
         <>
           <div className="ds-ml__metrics">
-            <MetricCard value={trainedFiles} label="Trained" caption="Model files found on disk" icon="circle-check" />
+            <MetricCard
+              value={trainedFiles}
+              label="Trained and served"
+              caption={blockedCount ? `${blockedCount} more have a model file but are not served` : "Model files found and answering"}
+              icon="circle-check"
+            />
             <MetricCard value={missing} label="Not trained" caption={missing ? "Run the command shown on each card" : "Nothing missing"} icon="circle-x" tone="warning" />
             <MetricCard value={optional} label="Optional" caption="Enrichment only — safe to skip" icon="layers" tone="ai" />
             <MetricCard value={builtIn} label="Built-in" caption="Always available, no training" icon="cpu" />
@@ -172,7 +205,7 @@ export function MlTrainingStatus() {
           {CATS.map((cat) => {
             const list = models.filter((m) => m.category === cat.id);
             if (!list.length) return null;
-            const done = list.filter((m) => m.trained).length;
+            const done = list.filter(isReady).length;
             return (
               <section key={cat.id} className="ds-ml__cat" aria-labelledby={`ml-cat-${cat.id}`}>
                 <div className="ds-ml__cat-head">

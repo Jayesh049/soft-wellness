@@ -86,8 +86,12 @@ export function ResultView({
           <dd>{inputDescription}</dd>
         </div>
         <div>
-          <dt>{disease.evaluation.kind === "held-out" ? "Test accuracy" : "Evaluation"}</dt>
-          <dd title={evaluationOf(disease).detail}>{evaluationOf(disease).headline}</dd>
+          <dt>{disease.evaluation.kind === "held-out" ? "Held-out accuracy" : disease.category === "imaging" ? "Status" : "Evaluation"}</dt>
+          <dd title={evaluationOf(disease).detail}>
+            {disease.evaluation.kind === "held-out"
+              ? `${(disease.evaluation.accuracy * 100).toFixed(1)}% · n=${disease.evaluation.n} · CI ${(disease.evaluation.ci95[0] * 100).toFixed(0)}–${(disease.evaluation.ci95[1] * 100).toFixed(0)}%`
+              : evaluationOf(disease).headline}
+          </dd>
         </div>
         <div>
           <dt>Processed</dt>
@@ -121,8 +125,11 @@ export function ResultView({
       <div className="ds-callout ds-callout--warning" style={{ marginTop: 16 }}>
         <Icon name="shield-alert" size={17} />
         <div>
-          <strong>Limitations.</strong> Educational decision-support on synthetic / non-PHI data. This is not a diagnosis —
-          confirm any finding with a qualified clinician.
+          <strong>Limitations.</strong>{" "}
+          {disease.category === "imaging"
+            ? "Educational decision-support from a model trained on public research images; not validated for clinical use."
+            : "Educational decision-support on synthetic / non-PHI data."}{" "}
+          This is not a diagnosis: confirm any finding with a qualified clinician.
         </div>
       </div>
     </div>

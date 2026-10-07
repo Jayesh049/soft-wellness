@@ -1,0 +1,12 @@
+# Imaging pipeline tests (ml/tests). Exact pins, all published with CPython 3.12
+# wheels; the CI job installs these on Python 3.12. torch is not needed: the
+# tests cover the metrics, the checks, the split, the summary and the sidecar gate
+# without loading a model.
+#   pip install -r ml/requirements-imaging-dev.txt
+#   cd ml && python -m pytest -q
+pytest==9.1.1
+numpy==2.4.6
+pillow==11.3.0
+scikit-learn==1.9.0
+scipy==1.18.1
+flask==3.1.3

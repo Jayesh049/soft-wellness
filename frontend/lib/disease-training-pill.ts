@@ -18,8 +18,12 @@ export function trainingPill(d: DiseaseSummary): TrainingPill {
     return { className: "tp-none", label: "heuristic" };
   }
   const e = d.evaluation;
-  if (e.kind === "held-out") {
-    return e.servable ? { className: "tp-rule", label: "served" } : { className: "tp-stub", label: "not served" };
+  if (e.kind === "held-out") return { className: "tp-rule", label: "served" };
+  if (e.kind === "not-served") {
+    if (e.notServedReason === "withdrawn") return { className: "tp-stub", label: "withdrawn" };
+    if (e.notServedReason === "no-model") return { className: "tp-stub", label: "no model" };
+    if (e.notServedReason === "not-evaluated") return { className: "tp-stub", label: "not evaluated" };
+    return { className: "tp-stub", label: "not served" };
   }
   if (e.kind === "not-evaluated" && e.hasModel) return { className: "tp-stub", label: "not evaluated" };
   return { className: "tp-stub", label: "no model" };

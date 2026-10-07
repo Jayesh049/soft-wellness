@@ -209,15 +209,23 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                           {modelLabelOf(d, modelKindLabel(d.modelKind))} <span className="ds-faint">· {trainingPill(d).label}</span>
                         </td>
                         <td className="ds-num" style={{ textAlign: "right" }} title={evaluationOf(d).detail}>
-                          {d.evaluation.kind === "held-out" && d.evaluation.servable ? (
+                          {d.evaluation.kind === "held-out" ? (
                             <>
                               {(d.evaluation.accuracy * 100).toFixed(1)}%{" "}
                               <span className="ds-faint">
                                 n={d.evaluation.n} · CI {(d.evaluation.ci95[0] * 100).toFixed(0)}–{(d.evaluation.ci95[1] * 100).toFixed(0)}%
+                                {d.evaluation.auroc != null
+                                  ? ` · AUROC ${d.evaluation.auroc.toFixed(3)}${
+                                      d.evaluation.aurocCi95 ? ` (${d.evaluation.aurocCi95[0].toFixed(2)}–${d.evaluation.aurocCi95[1].toFixed(2)})` : ""
+                                    }`
+                                  : ""}
                               </span>
                             </>
-                          ) : d.evaluation.kind === "held-out" ? (
-                            <span className="ds-faint">Not served · {evaluationOf(d).blockedBy}</span>
+                          ) : d.evaluation.kind === "not-served" ? (
+                            <span className="ds-faint" data-reason={d.evaluation.notServedReason}>
+                              {evaluationOf(d).headline}
+                              {evaluationOf(d).headline === "Not served" ? ` · ${evaluationOf(d).blockedBy}` : ""}
+                            </span>
                           ) : d.evaluation.kind === "rule-tests" ? (
                             <span className="ds-faint">
                               {d.evaluation.passed}/{d.evaluation.total} rule tests
@@ -242,7 +250,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                 Training status
               </Button>
               <Button variant="ghost" size="sm" href="/test-lab" iconLeft="flask-conical">
-                Validation samples in the Test Lab
+                Held-out examples in the Test Lab
               </Button>
             </div>
           </Section>
@@ -347,7 +355,9 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
               <li>
                 <Icon name="flask-conical" size={16} />
                 <span>
-                  <strong>Validation images and lab reports</strong> in the Test Lab are an educational, non-PHI test set.
+                  <strong>Example images</strong> in the Test Lab are real public research images from each model&apos;s held-out
+                  test set, shown with the dataset&apos;s positive or negative label; they are not synthetic. The{" "}
+                  <strong>lab reports</strong> there are an educational, non-PHI test set.
                 </span>
               </li>
               <li>
@@ -370,8 +380,8 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
               {[
                 { t: "Not a diagnosis", d: "Everything here is educational decision support. Confirm any finding with a qualified clinician." },
                 { t: "Confidence isn’t likelihood", d: "Model confidence is the probability a model assigns to its own prediction — not the chance a condition is present." },
-                { t: "Accuracy can drop on new data", d: "Held-out accuracy is measured on validation sets. Different scanners, labs or populations can perform worse." },
-                { t: "No model, no answer", d: "An imaging model that is not served (no trained file, no held-out evaluation, or a leakage verdict) answers 503 instead of a substitute score. Nothing falls back to a stub." },
+                { t: "Accuracy can drop on new data", d: "Held-out accuracy is measured on each model's own held-out test set. Different scanners, labs or populations can perform worse." },
+                { t: "No model, no answer", d: "An imaging model that is not served (withdrawn for retraining, no trained file, no held-out evaluation, a shortcut-leakage verdict, test images that also sit in the training set, or a model that changed after it was evaluated) answers 503 instead of a substitute score. Nothing falls back to a stub." },
                 { t: "Language models make mistakes", d: "Answers can be incomplete or wrong even with sources. Check anything important with a professional." },
                 { t: "Reports can be misread", d: "Scanned or unusual PDFs may have values missed or misread. Compare flags with your original report." }
               ].map((l) => (
@@ -404,8 +414,8 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
                   <Icon name="target" size={17} /> Accuracy
                 </h3>
                 <ol>
-                  <li>Imaging models report held-out accuracy with the sample size and a Wilson 95% interval, only while the served file is the evaluated one (SHA-256 checked on every answer).</li>
-                  <li>A model whose accuracy is explained by image metadata (file size, dimensions) is not served and shows no number.</li>
+                  <li>Imaging models report held-out accuracy with the sample size and a Wilson 95% interval, and AUROC with a bootstrap 95% interval where it was measured, only while the served file is the evaluated one (SHA-256 checked on every answer).</li>
+                  <li>A model that is not served (withdrawn, shortcut leakage, test images also in training, changed since evaluation, or not evaluated) shows no number anywhere in the app or the API, only the reason.</li>
                   <li>Rule-based diseases report implementation tests against the published formula, never an accuracy.</li>
                   <li>Lab-report reading is scored on a labeled gold corpus.</li>
                 </ol>

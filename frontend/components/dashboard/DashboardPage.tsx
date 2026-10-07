@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { useRecentActivity, useSharedSystemHealth } from "../shell/hooks";
+import { parseSampleManifest, type SampleManifest } from "../hub/useSampleManifests";
 import { StillWaterHome } from "./StillWaterHome";
 import { NightGardenHome } from "./NightGardenHome";
 
-/** Validation-sample manifests served from /public (same files the Test Lab uses). */
+/** Held-out example-image manifest served from /public (same file the Test Lab uses). */
 function useSampleManifest() {
-  const [samples, setSamples] = useState<Record<string, string[]>>({});
+  const [samples, setSamples] = useState<SampleManifest>({});
   useEffect(() => {
     let cancelled = false;
     void fetch("/disease-samples/manifest.json")
       .then((r) => (r.ok ? r.json() : {}))
-      .then((m: Record<string, string[]>) => !cancelled && setSamples(m ?? {}))
+      .then((m: unknown) => !cancelled && setSamples(parseSampleManifest(m)))
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -41,7 +42,7 @@ export function DashboardPage({ diseases }: { diseases: DiseaseSummary[] }) {
         <StillWaterHome diseases={diseases} health={health} sampleCount={sampleCount} />
       </div>
       <div className="ds-when-dark">
-        <NightGardenHome diseases={diseases} health={health} samples={samples} activity={activity.items} activityLoading={activity.loading} />
+        <NightGardenHome diseases={diseases} health={health} activity={activity.items} activityLoading={activity.loading} />
       </div>
     </div>
   );

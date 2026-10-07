@@ -3,11 +3,16 @@
  *
  * - An imaging disease with no served model raises ModelUnavailableError; the
  *   old brightness/contrast stub must never come back.
+ * - A withdrawn model answers 503 model_unavailable with its withdrawal reason,
+ *   even under the research override, and the sidecar is never called.
+ * - A summary rebuilt while the sidecar runs decides the answer: a model withdrawn
+ *   or re-evaluated with another file during the call answers 503, not 200.
  * - A rule that is missing an input it needs raises ValidationError instead of
  *   assuming a value.
  * Run:  npx tsx tests/test-predict-honesty.ts
  */
-import { ModelUnavailableError, ValidationError } from "../src/diseases/errors.js";
+import { ModelUnavailableError, ValidationError, isClientFacingError } from "../src/diseases/errors.js";
+import { overrideImagingSummaryForTests } from "../src/diseases/evaluation.js";
 import { imagingBands } from "../src/diseases/predictors/predictImaging.js";
 import { listDiseases, runDiseasePipeline } from "../src/diseases/registry.js";
 import { calculateClinicalRisk } from "../src/diseases/riskCalculator.js";
@@ -42,6 +47,103 @@ for (const d of listDiseases().filter((x) => x.category === "imaging")) {
   check(err !== null, `${d.slug}: without a sidecar the prediction is unavailable (${err?.message.slice(0, 60) ?? "returned a result!"})`);
   const missing = await rejectsWith(() => runDiseasePipeline(d.slug, {}), ValidationError);
   check(missing !== null, `${d.slug}: no image is a validation error, not a guess`);
+}
+
+console.log("\nimaging: a withdrawn model answers 503 model_unavailable with its reason");
+{
+  const reason = "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.";
+  const measured = {
+    status: "withdrawn",
+    model: "torchscript:resnet18",
+    samples: 200,
+    accuracy: 0.9,
+    ci95: [0.85, 0.93] as [number, number],
+    leakage: "ok",
+    servable: false,
+    notServedReason: "withdrawn",
+    withdrawn: { reason, since: "2026-10-07" },
+    duplicates: { verdict: "ok", exactCrossSplit: 0, crossRate: 0, baseRate: 0 },
+    artifactSha256: "a".repeat(64)
+  };
+  overrideImagingSummaryForTests({ diseases: { "bone-fracture": measured } });
+  // A sidecar that would answer: the gate must refuse before it is ever called.
+  process.env.IMAGING_ML_URL = "http://127.0.0.1:9";
+  let sidecarCalled = false;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    sidecarCalled = true;
+    return new Response(JSON.stringify({ ok: true, positiveProbability: 0.9, threshold: 0.5, modelSha256: "a".repeat(64) }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    for (const override of [undefined, "1"]) {
+      if (override) process.env.IMAGING_SERVE_UNVALIDATED = override;
+      else delete process.env.IMAGING_SERVE_UNVALIDATED;
+      const err = await rejectsWith(() => runDiseasePipeline("bone-fracture", { imageBase64: TINY_PNG, imageMimeType: "image/png" }), ModelUnavailableError);
+      const label = override ? "with the research override" : "without the override";
+      check(err !== null && isClientFacingError(err) && err.status === 503 && err.code === "model_unavailable", `bone-fracture ${label}: 503 model_unavailable`);
+      check(err?.message === `Not available while this model is retrained. ${reason}`, `bone-fracture ${label}: the error is the withdrawn text with its reason (${err?.message.slice(0, 50) ?? "none"})`);
+      check(!/\d+(\.\d+)?\s?%/.test(err?.message ?? ""), `bone-fracture ${label}: the error quotes no accuracy`);
+    }
+    check(!sidecarCalled, "the sidecar is never called for a withdrawn model");
+
+    // The research override serves a leakage-blocked model only from the evaluated file,
+    // and its answer quotes no held-out number.
+    process.env.IMAGING_SERVE_UNVALIDATED = "1";
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": { ...measured, status: "measured", withdrawn: null, notServedReason: "leakage", leakage: "suspect" } } });
+    const ok = await runDiseasePipeline("bone-fracture", { imageBase64: TINY_PNG, imageMimeType: "image/png" }).catch((e: unknown) => e);
+    check(sidecarCalled && !(ok instanceof Error), `research override: a leakage-blocked model answers from the evaluated file (${ok instanceof Error ? ok.message : "answered"})`);
+    const rationale = ok instanceof Error ? "" : (ok as Awaited<ReturnType<typeof runDiseasePipeline>>).detection.rationale;
+    check(!/\d+(\.\d+)?\s?%/.test(rationale) && /research override/.test(rationale), "research override: the rationale names the override and quotes no accuracy");
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": { ...measured, status: "measured", withdrawn: null, notServedReason: "leakage", leakage: "suspect", artifactSha256: "b".repeat(64) } } });
+    const swapped = await rejectsWith(() => runDiseasePipeline("bone-fracture", { imageBase64: TINY_PNG, imageMimeType: "image/png" }), ModelUnavailableError);
+    check(swapped !== null && /not the one that was evaluated/.test(swapped.message), "research override: a file that is not the evaluated one is refused (hash binding)");
+
+    // The summary can be rebuilt while the sidecar runs. The answer follows the
+    // summary as it stands when the answer comes back, not the one read before the call.
+    delete process.env.IMAGING_SERVE_UNVALIDATED;
+    const served = {
+      ...measured,
+      status: "measured",
+      withdrawn: null,
+      notServedReason: null,
+      servable: true,
+      metaSha256: "c".repeat(64),
+      testManifestSha256: "d".repeat(64)
+    };
+    let swapTo: typeof served | typeof measured | null = null;
+    globalThis.fetch = (async () => {
+      sidecarCalled = true;
+      if (swapTo) overrideImagingSummaryForTests({ diseases: { "bone-fracture": swapTo } });
+      return new Response(JSON.stringify({ ok: true, positiveProbability: 0.9, threshold: 0.5, modelSha256: "a".repeat(64) }), { status: 200 });
+    }) as typeof fetch;
+    const predict = () => runDiseasePipeline("bone-fracture", { imageBase64: TINY_PNG, imageMimeType: "image/png" });
+
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": served } });
+    const plain = await predict().catch((e: unknown) => e);
+    const plainRationale = plain instanceof Error ? "" : (plain as Awaited<ReturnType<typeof runDiseasePipeline>>).detection.rationale;
+    check(/Held-out accuracy 90\.0% on 200 images/.test(plainRationale), `a served model answers and quotes its held-out accuracy (${plain instanceof Error ? plain.message : "answered"})`);
+
+    swapTo = measured;
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": served } });
+    const raced = await rejectsWith(predict, ModelUnavailableError);
+    check(
+      raced !== null && raced.message === `Not available while this model is retrained. ${reason}`,
+      `withdrawn while the sidecar ran: 503 with the withdrawn reason, not an answer under a research override that is not set (${raced?.message.slice(0, 50) ?? "answered!"})`
+    );
+
+    swapTo = { ...served, artifactSha256: "e".repeat(64) };
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": served } });
+    const reEvaluated = await rejectsWith(predict, ModelUnavailableError);
+    check(
+      reEvaluated !== null && /not the one that was evaluated/.test(reEvaluated.message),
+      "re-evaluated with another file while the sidecar ran: refused, so the old file's answer never quotes the new numbers"
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.IMAGING_ML_URL;
+    delete process.env.IMAGING_SERVE_UNVALIDATED;
+    overrideImagingSummaryForTests(null);
+  }
 }
 
 console.log("\nrules: missing inputs are errors, not defaults");

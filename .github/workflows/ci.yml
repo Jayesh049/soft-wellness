@@ -53,7 +53,8 @@ jobs:
           npx tsx tests/security/test-primitives.ts
           npx tsx tests/security/test-http-surface.ts
           npx tsx tests/security/test-safe-redirect.ts
-      # The imaging metrics summary must be exactly what the tracked evaluation files produce.
+      # The imaging metrics summary must be exactly what the tracked evaluation files produce,
+      # and every metrics.json must recompute from its predictions.csv (standard library only).
       - name: Imaging metrics summary is fresh
         run: python3 ml/scripts/build_metrics_summary.py --check
       - name: Install frontend deps
@@ -71,10 +72,32 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         working-directory: frontend
 
+  # Imaging pipeline tests (ml/tests): metrics, duplicate and leakage gates, the
+  # hold-out split, the summary's serving gate and the sidecar cache. No torch.
+  ml-tests:
+    name: Imaging pipeline tests (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/requirements-imaging-dev.txt
+      - name: Install test dependencies
+        run: pip install -r ml/requirements-imaging-dev.txt
+      - name: pytest
+        run: python -m pytest -q
+        working-directory: ml
+      # Same check as the static stage, here with numpy, so the AUROC bootstrap
+      # intervals in every metrics.json are recomputed as well.
+      - name: Imaging metrics summary is fresh (with the bootstrap check)
+        run: python ml/scripts/build_metrics_summary.py --check
+
   # ── Stage 2: build both apps ────────────────────────────────────────
   build:
     name: Build
-    needs: static
+    needs: [static, ml-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

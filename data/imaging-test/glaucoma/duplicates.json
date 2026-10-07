@@ -1,0 +1,22 @@
+{
+  "slug": "glaucoma",
+  "verdict": "inconclusive",
+  "exactCrossSplit": 0,
+  "crossRate": 0.4386,
+  "baseRate": 0.3026,
+  "excessRate": 0.136,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 915,
+  "holdoutImages": 228,
+  "unreadableImages": 0,
+  "testManifestSha256": "0f564ac3abbd4cdc7cedd7f1d3362208304c4c61e94ccaa3f31b3114cfb1c227",
+  "trainManifestSha256": "1291f3ce4428c3668f3de78a57edd43d00d6eb3b8b760645beff9d75af817401",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 7,
+  "medianBaseDistance": 10,
+  "note": "30% of distinct holdout images already match each other within this distance, so the hash cannot distinguish duplicates from look-alikes for this modality; no duplication verdict",
+  "checkedAt": "2026-10-07T09:12:28+00:00"
+}

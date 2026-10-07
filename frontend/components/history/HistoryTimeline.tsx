@@ -10,7 +10,8 @@ import {
   fetchAnswerHistory,
   type AnswerHistoryRow
 } from "../../lib/answer-history";
-import { clearHistory, loadHistory, removeHistoryItem, type HistoryItem } from "../../lib/history";
+import { clearHistory, historyModelFact, loadHistory, removeHistoryItem, type HistoryItem } from "../../lib/history";
+import { evaluationOf } from "../../lib/evaluation";
 import { isSignedInHint } from "../../lib/platform-client";
 import { loadReportOrganSession, type ReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseIcon, diseaseTitle } from "../../lib/ds/disease-visuals";
@@ -553,6 +554,7 @@ function EntryDetail({ entry, bySlug }: { entry: Entry; bySlug: Map<string, Dise
   const d = entry.det;
   const disease = bySlug.get(d.slug);
   const risk = RISK[d.riskLevel];
+  const modelFact = historyModelFact(d, disease);
   return (
     <div className="ds-hist__detail">
       <div className="ds-hist__det-top">
@@ -577,10 +579,27 @@ function EntryDetail({ entry, bySlug }: { entry: Entry; bySlug: Map<string, Dise
           <dt>Model</dt>
           <dd>{disease ? `${diseaseTitle(disease)} detector` : d.slug}</dd>
         </div>
-        {disease?.accuracy != null ? (
+        {modelFact.kind === "accuracy" ? (
           <div>
             <dt>Held-out accuracy</dt>
-            <dd className="ds-num">{Math.round(disease.accuracy * 100)}%</dd>
+            <dd className="ds-num" title={`${modelFact.n} held-out images, 95% CI ${(modelFact.ci95[0] * 100).toFixed(1)}–${(modelFact.ci95[1] * 100).toFixed(1)}%`}>
+              {(modelFact.accuracy * 100).toFixed(1)}% <span className="ds-faint">n={modelFact.n}</span>
+            </dd>
+          </div>
+        ) : modelFact.kind === "changed" ? (
+          <div>
+            <dt>Held-out accuracy</dt>
+            <dd title="The model was retrained or replaced after this result, so today's held-out number does not describe it.">Model since changed</dd>
+          </div>
+        ) : modelFact.kind === "not-recorded" ? (
+          <div>
+            <dt>Held-out accuracy</dt>
+            <dd title="This result was saved before the app recorded which model file answered, so no held-out number is shown for it.">Model version not recorded</dd>
+          </div>
+        ) : modelFact.kind === "not-served" ? (
+          <div>
+            <dt>Model today</dt>
+            <dd title={disease ? evaluationOf(disease).detail : undefined}>{modelFact.label}</dd>
           </div>
         ) : null}
         <div>

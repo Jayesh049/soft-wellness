@@ -64,7 +64,16 @@ ml/artifacts/*
 !ml/artifacts/tuberculosis/**
 !ml/artifacts/imaging/
 !ml/artifacts/imaging/**
+# Only model.torchscript and torch-meta.json per slug are served and tracked; never
+# backups, legacy sklearn pipelines or training checkpoints.
+ml/artifacts/imaging/**/*.bak
+ml/artifacts/imaging/**/pipeline.joblib
+ml/artifacts/imaging/**/train-checkpoint.pt
+ml/artifacts/imaging/train_summary.json
+# New models are written here by train_imaging_transfer.py and promoted by hand.
+ml/artifacts/imaging-staging/
 **/__pycache__/
+.pytest_cache/
 *.py[cod]
 ml/scripts/__pycache__/
 ml/flask_disease/**/__pycache__/
@@ -108,8 +117,12 @@ Loader/
 PhaseWiseImplementation/
 iq.bin
 
-# Held-out evaluation results per imaging model: small JSON, tracked so the
+# Held-out evaluation results per imaging model: small text files, tracked so the
 # metrics summary can be rebuilt and checked in CI (the images stay out).
+# predictions.csv lets --check recompute every number; duplicates.json is the
+# train/test duplicate verdict the serving gate reads.
 !data/imaging-test/*/
 data/imaging-test/*/*
 !data/imaging-test/*/metrics.json
+!data/imaging-test/*/predictions.csv
+!data/imaging-test/*/duplicates.json

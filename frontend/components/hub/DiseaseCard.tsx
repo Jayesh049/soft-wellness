@@ -8,6 +8,7 @@ import { CATEGORY_META, diseaseIcon, diseaseImage, diseaseOrgan, diseaseTitle, i
 import { OrganArt } from "../ds/OrganArt";
 import { Icon } from "../ds/icons";
 import { Badge } from "../ds/Badge";
+import type { SampleManifest } from "./useSampleManifests";
 
 export function DiseaseCard({
   d,
@@ -18,7 +19,7 @@ export function DiseaseCard({
   index = 0
 }: {
   d: DiseaseSummary;
-  samples?: Record<string, string[]>;
+  samples?: SampleManifest;
   reportCount: number;
   onCarePlan: (d: DiseaseSummary) => void;
   carePlanBusy?: boolean;
@@ -86,8 +87,8 @@ export function DiseaseCard({
             <dd>
               {d.category === "imaging"
                 ? sampleCount
-                  ? `${sampleCount} example images`
-                  : "No image set staged"
+                  ? `${sampleCount} held-out examples`
+                  : "No example images"
                 : reportCount
                   ? `${reportCount} lab report${reportCount === 1 ? "" : "s"}`
                   : "Form inputs only"}

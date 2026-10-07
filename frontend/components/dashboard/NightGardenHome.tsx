@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { DiseaseSummary } from "../../lib/types";
 import { diseaseIcon, diseaseOrgan, diseaseTitle, inputLabel, organArtUrl } from "../../lib/ds/disease-visuals";
+import { aurocLabel, evaluationOf } from "../../lib/evaluation";
+import { trainingPill } from "../../lib/disease-training-pill";
 import { Icon, type IconName } from "../ds/icons";
 import { StatusBadge } from "../ds/Badge";
 import { GoldDust } from "../ds/Ambient";
@@ -15,12 +17,27 @@ import type { ActivityItem, SystemHealth } from "../shell/hooks";
 /** Four models, one per organ system, shown as luminous cards. */
 const FEATURED = ["pneumonia", "alzheimers", "diabetic-retinopathy", "kidney-disease"];
 
-function cardStat(d: DiseaseSummary, samples: Record<string, string[]>): { label: string; value: string } {
-  // Rule-based clinical / signal models are scored on synthetic cases — never show their 100% as accuracy.
-  if (d.category !== "imaging") return { label: "Data", value: "Synthetic" };
-  if (typeof d.accuracy === "number") return { label: "Held-out accuracy", value: `${(d.accuracy * 100).toFixed(1)}%` };
-  const n = samples[d.slug]?.length ?? 0;
-  return { label: "Validation images", value: n ? String(n) : "—" };
+/**
+ * The one fact a featured card shows. A served imaging model shows its held-out
+ * accuracy; any other imaging model shows its status (Withdrawn, Not served,
+ * No model), never a number and never an image count that reads like a score.
+ */
+function cardStat(d: DiseaseSummary): { label: string; value: string; title?: string } {
+  // Rule-based clinical / signal models follow a published rule: never show their test pass rate as accuracy.
+  if (d.category !== "imaging") return { label: "Method", value: trainingPill(d).label };
+  const view = evaluationOf(d);
+  if (d.evaluation.kind === "held-out") {
+    return { label: "Held-out accuracy", value: `${(d.evaluation.accuracy * 100).toFixed(1)}%`, title: view.detail };
+  }
+  return { label: "Status", value: view.headline, title: view.detail };
+}
+
+/** "n=320 · CI 84–90% · AUROC 0.912 (95% CI 0.871–0.948)" for a served model. */
+function measuredMeta(d: DiseaseSummary): string {
+  if (d.evaluation.kind !== "held-out") return "";
+  const e = d.evaluation;
+  const auroc = aurocLabel(e);
+  return `n=${e.n} · CI ${(e.ci95[0] * 100).toFixed(0)}–${(e.ci95[1] * 100).toFixed(0)}%${auroc ? ` · ${auroc}` : ""}`;
 }
 
 function ActivityIcon({ kind }: { kind: ActivityItem["kind"] }) {
@@ -35,13 +52,11 @@ function ActivityIcon({ kind }: { kind: ActivityItem["kind"] }) {
 export function NightGardenHome({
   diseases,
   health,
-  samples,
   activity,
   activityLoading
 }: {
   diseases: DiseaseSummary[];
   health: SystemHealth;
-  samples: Record<string, string[]>;
   activity: ActivityItem[];
   activityLoading: boolean;
 }) {
@@ -96,9 +111,17 @@ export function NightGardenHome({
       {featured.length ? (
         <section className="ds-garden__organs" aria-label="Featured models">
           {featured.map((d, i) => {
-            const stat = cardStat(d, samples);
+            const stat = cardStat(d);
             return (
-              <Link key={d.slug} href={`/diseases/${d.slug}`} className="ds-garden__organ" data-glow="" style={{ ["--ds-i" as string]: i } as CSSProperties}>
+              <Link
+                key={d.slug}
+                href={`/diseases/${d.slug}`}
+                className="ds-garden__organ"
+                data-glow=""
+                data-served={d.category !== "imaging" || d.evaluation.kind === "held-out" ? "true" : "false"}
+                title={stat.title}
+                style={{ ["--ds-i" as string]: i } as CSSProperties}
+              >
                 <span className="ds-garden__organ-art" aria-hidden>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={organArtUrl(diseaseOrgan(d.slug))} alt="" width={160} height={160} loading="lazy" decoding="async" />
@@ -138,7 +161,7 @@ export function NightGardenHome({
                       <span>
                         <span className="ds-garden__model-name">{diseaseTitle(d)}</span>
                         <span className="ds-garden__model-meta">
-                          {inputLabel(d)}
+                          {inputLabel(d)} · {measuredMeta(d)}
                           {acc < 0.8 ? " · use with care" : ""}
                         </span>
                       </span>
@@ -195,7 +218,7 @@ export function NightGardenHome({
             <p className="ds-garden__empty">
               Detections you run, reports you analyze and questions you ask will gather here.{" "}
               <Link href="/test-lab" className="ds-link">
-                Try a validation sample
+                Try a held-out example image
               </Link>
             </p>
           ) : (
@@ -218,7 +241,7 @@ export function NightGardenHome({
         </Reveal>
       </div>
 
-      <p className="ds-garden__foot">Agents Assemble · Educational, synthetic data only · Not a substitute for professional medical advice.</p>
+      <p className="ds-garden__foot">Agents Assemble · Educational use only · Not a substitute for professional medical advice.</p>
     </div>
   );
 }

@@ -2,23 +2,52 @@ export type Modality = "imaging" | "clinical" | "signal";
 export type RiskLevel = "low" | "medium" | "high";
 export type ModelKind = "open-source-pretrained" | "self-trained" | "rule-based";
 
+/** Why an imaging model does not answer (the metrics-summary contract). */
+export type NotServedReason = "withdrawn" | "leakage" | "duplicates" | "stale" | "not-evaluated" | "no-model";
+
 /** Mirrors src/diseases/evaluation.ts on the backend. */
 export type Evaluation =
   | {
+      /** A served imaging model. Only this kind carries measured numbers. */
       kind: "held-out";
+      status: "measured";
       model: string;
       n: number;
       accuracy: number;
       ci95: [number, number];
       precision: number | null;
       recall: number | null;
+      auroc: number | null;
+      aurocCi95: [number, number] | null;
+      sensitivity: number | null;
+      sensitivityCi95: [number, number] | null;
+      specificity: number | null;
+      specificityCi95: [number, number] | null;
+      brier: number | null;
+      ece: number | null;
+      threshold: number | null;
       metadataOnlyAccuracy: number | null;
-      leakage: "ok" | "bytes-signal" | "suspect" | "invalid" | "unknown";
-      servable: boolean;
+      leakage: "ok" | "bytes-signal";
+      duplicates: { verdict: string; exactCrossSplit: number; crossRate: number | null; baseRate: number | null };
+      servable: true;
+      notServedReason: null;
       artifactSha256: string | null;
+      metaSha256: string | null;
+      testManifestSha256: string | null;
       evaluatedAt: string | null;
       dataset: string | null;
       note: string | null;
+    }
+  | {
+      /** An imaging model that does not answer: status, reason and dataset only, never a number. */
+      kind: "not-served";
+      status: "measured" | "no-model" | "stale" | "withdrawn" | "unknown";
+      servable: false;
+      notServedReason: NotServedReason;
+      reason: string;
+      withdrawn: { reason: string; since: string | null } | null;
+      hasModel: boolean;
+      dataset: string | null;
     }
   | { kind: "rule-tests"; passed: number; total: number; note: string }
   | { kind: "not-evaluated"; reason: string; hasModel: boolean };
@@ -50,7 +79,7 @@ export type DiseaseSummary = {
   inputSpec: DiseaseInputSpec;
   /** What is honestly known about the model. */
   evaluation: Evaluation;
-  /** Held-out accuracy (0..1) only when measured and served; null otherwise (and always for rules). */
+  /** Held-out accuracy (0..1) only when the model is served; null otherwise (and always for rules). */
   accuracy: number | null;
 };
 

@@ -14,6 +14,7 @@
  * No new dependencies. Run from the repo root.
  */
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { platform } from "node:os";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -362,8 +363,25 @@ await stage("3 · Frontend boot + route smoke", async () => {
     console.log("  ERR bundle skin check → " + e.message);
   }
 
-  // Test Lab static data: sample manifests + one real sample must resolve.
-  for (const asset of ["/disease-samples/manifest.json", "/disease-samples/tuberculosis/1.jpg", "/test-reports/manifest.json", "/test-reports/severe/severe-diabetes.txt", "/test-reports/samples/cbc-lipid-lft-diabetes.pdf"]) {
+  // Test Lab static data: sample manifests + one real sample of each label must resolve.
+  // The manifest is { slug: [{ url, label, sourceFile, sha256 }] } from stage-disease-samples.mjs.
+  const sampleAssets = [];
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(FE, "public", "disease-samples", "manifest.json"), "utf8"));
+    const all = Object.values(manifest).flat();
+    for (const label of ["positive", "negative"]) {
+      const s = all.find((x) => x && x.label === label && typeof x.url === "string");
+      if (s) sampleAssets.push(s.url);
+      else {
+        hardFail = true;
+        console.log(`  ERR disease-samples manifest has no ${label} sample`);
+      }
+    }
+  } catch (e) {
+    hardFail = true;
+    console.log("  ERR disease-samples manifest unreadable → " + e.message);
+  }
+  for (const asset of ["/disease-samples/manifest.json", ...sampleAssets, "/test-reports/manifest.json", "/test-reports/severe/severe-diabetes.txt", "/test-reports/samples/cbc-lipid-lft-diabetes.pdf"]) {
     try {
       const r = await fetch(base + asset, { redirect: "follow" });
       if (r.status !== 200) hardFail = true;

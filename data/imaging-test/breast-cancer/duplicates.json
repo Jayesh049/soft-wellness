@@ -1,0 +1,22 @@
+{
+  "slug": "breast-cancer",
+  "verdict": "leaking",
+  "exactCrossSplit": 0,
+  "crossRate": 0.3092,
+  "baseRate": 0.1353,
+  "excessRate": 0.1739,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 831,
+  "holdoutImages": 207,
+  "unreadableImages": 0,
+  "testManifestSha256": "370a8fe1e20f0909dd2f3c74473f6498a3f62486f40a5a798ab9e90635526647",
+  "trainManifestSha256": "70efdbeafd5f7b406583046220ecd0225705a4ba0ad6164b7a8b9c6c1cf311e3",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 11,
+  "medianBaseDistance": 19,
+  "note": "30.9% of the holdout matches a training image against a 13.5% false-match base rate; the held-out score is inflated by memorised images and needs a split grouped by source case",
+  "checkedAt": "2026-10-07T09:12:02+00:00"
+}

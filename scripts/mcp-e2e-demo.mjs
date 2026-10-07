@@ -28,9 +28,34 @@ function record({ title, layer, tool, request, status, response, ms, note }) {
   if (note) console.log(`     ${C.d}${note}${C.x}`);
 }
 
-function sampleImageB64() {
-  const p = join(root, "frontend", "public", "disease-samples", "brain-tumor", "1.jpg");
-  return existsSync(p) ? readFileSync(p).toString("base64") : "";
+/**
+ * One held-out example image from frontend/public/disease-samples/manifest.json
+ * ({ slug: [{ url, label, sourceFile, sha256 }] }): the negative sample of a model
+ * the metrics summary marks servable when there is one, else of the first staged
+ * model (which then answers 503 with its reason). Sent with its real MIME type.
+ */
+function sampleImage() {
+  try {
+    const manifest = JSON.parse(readFileSync(join(root, "frontend", "public", "disease-samples", "manifest.json"), "utf8"));
+    let rows = {};
+    try {
+      rows = JSON.parse(readFileSync(join(root, "data", "imaging-test", "metrics-summary.json"), "utf8")).diseases ?? {};
+    } catch {
+      /* no summary: fall back to the first staged model */
+    }
+    const slugs = Object.keys(manifest).sort();
+    const slug = slugs.find((s) => rows[s]?.servable === true && !rows[s]?.withdrawn) ?? slugs[0];
+    if (!slug) return null;
+    const list = manifest[slug];
+    const sample = list.find((x) => x.label === "negative") ?? list[0];
+    const p = join(root, "frontend", "public", ...sample.url.replace(/^\/+/, "").split("/"));
+    if (!existsSync(p)) return null;
+    const ext = p.split(".").pop().toLowerCase();
+    const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    return { slug, label: sample.label, base64: readFileSync(p).toString("base64"), mime };
+  } catch {
+    return null;
+  }
 }
 function sampleReportText() {
   const p = join(root, "frontend", "public", "test-reports", "severe", "severe-diabetes.txt");
@@ -136,7 +161,17 @@ async function main() {
     }
 
     // 4) tools/call — one per family
-    await callStep({ client, title: "Disease pipeline — Brain tumor (MRI sample)", tool: "disease_brain_tumor_pipeline", args: { imageBase64: sampleImageB64(), imageMimeType: "image/jpeg" } });
+    const img = sampleImage();
+    if (img) {
+      await callStep({
+        client,
+        title: `Disease pipeline: ${img.slug} (held-out ${img.label} example)`,
+        tool: `disease_${img.slug.replace(/-/g, "_")}_pipeline`,
+        args: { imageBase64: img.base64, imageMimeType: img.mime }
+      });
+    } else {
+      record({ title: "Disease pipeline (no held-out example image staged)", layer: "handleToolCall -> tool -> source", status: "DEGRADED", response: "run: node scripts/stage-disease-samples.mjs", note: "no sample in frontend/public/disease-samples/manifest.json" });
+    }
     await callStep({ client, title: "Report analysis — severe diabetes panel", tool: "analyze_patient_report_pdf", args: { pdfText: sampleReportText() } });
     await callStep({ client, title: "Care plan — diabetes (synthetic)", tool: "care_plan_for_disease", args: { diseaseSlug: "diabetes" } });
     await callStep({ client, title: "Ayurveda yoga (RAG + citations) — diabetes", tool: "suggest_ayurveda_yoga", args: { diseaseSlug: "diabetes" } });

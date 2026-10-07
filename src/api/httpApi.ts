@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDiseaseBySlug, listDiseases, runDiseasePipeline } from "../diseases/registry.js";
-import { imagingEvaluation, imagingModelStatus } from "../diseases/evaluation.js";
+import { imagingEvaluation } from "../diseases/evaluation.js";
 import { isClientFacingError } from "../diseases/errors.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
@@ -1020,18 +1020,23 @@ async function dispatchApiRequest(
       const e = imagingEvaluation(d.slug);
       const artifact = `ml/artifacts/imaging/${d.slug}/model.torchscript`;
       // The artifacts live with the sidecar, not on the API host; the summary says whether one exists.
-      const trained = imagingModelStatus(d.slug) !== "no-model";
+      // A file that exists is not a model that answers: `served` is the evaluation gate, and a
+      // model that is not served carries its reason and no measured number.
+      const trained = e.kind === "held-out" || e.hasModel;
       const notes =
         e.kind === "held-out"
-          ? `Held-out accuracy ${(e.accuracy * 100).toFixed(1)}% on ${e.n} images (95% CI ${(e.ci95[0] * 100).toFixed(1)}–${(e.ci95[1] * 100).toFixed(1)}%), leakage check: ${e.leakage}. ${e.servable ? "Served." : "Not served until retrained on a single-source dataset."}`
-          : e.kind === "not-evaluated"
-            ? e.reason
-            : "Not evaluated.";
+          ? `Held-out accuracy ${(e.accuracy * 100).toFixed(1)}% on ${e.n} images (95% CI ${(e.ci95[0] * 100).toFixed(1)}–${(e.ci95[1] * 100).toFixed(1)}%)` +
+            (e.auroc !== null ? `, AUROC ${e.auroc.toFixed(3)}${e.aurocCi95 ? ` (95% CI ${e.aurocCi95[0].toFixed(3)}–${e.aurocCi95[1].toFixed(3)})` : ""}` : "") +
+            `; leakage check: ${e.leakage}. Served.`
+          : e.reason;
       return {
         id: `imaging-${d.slug}`,
         label: `${d.name} (TorchScript)`,
         category: "imaging",
         trained,
+        served: e.kind === "held-out",
+        status: e.status,
+        notServedReason: e.notServedReason,
         path: artifact,
         trainCmd: "npm run imaging:pipeline",
         notes

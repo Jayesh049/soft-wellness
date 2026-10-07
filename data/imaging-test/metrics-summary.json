@@ -1,17 +1,24 @@
 {
-  "generatedAt": "2026-10-02T13:06:04+00:00",
+  "generatedAt": "2026-10-07T09:14:09+00:00",
   "generator": "ml/scripts/build_metrics_summary.py",
-  "readThisFirst": "Every number comes from eval_imaging.py on data/imaging-test (held-out images never used for training), and only from a run whose artifactSha256 equals the model file on disk. ci95 is a Wilson interval. metadataOnlyAccuracy is what a decision tree reaches from file size and dimensions alone; 'leakage' is the worse of the training-set and held-out verdicts. Only 'servable' models answer predictions.",
+  "readThisFirst": "Every number comes from eval_imaging.py on data/imaging-test (held-out images never used for training). accuracy, the Wilson intervals, sensitivity, specificity, precision, recall, auroc, brier, ece and the confusion counts are recomputed here from that run's predictions.csv at the threshold of the evaluated torch-meta.json (the one the sidecar decides with), and aurocCi95 too when numpy is installed. metadataOnlyAccuracy and the held-out leakage verdict need the hold-out images, which are not in git, so they are taken from the evaluation run as written. A row is servable only when it was measured on its hold-out, the model.torchscript and torch-meta.json on disk are the ones evaluated (artifactSha256, metaSha256), it is not withdrawn, the leakage verdict is ok or bytes-signal, and the duplicate check, run against the training images the model was trained on, is ok with zero byte-identical images across train and test. notServedReason says which condition failed. ci95, sensitivityCi95 and specificityCi95 are Wilson intervals from exact counts; aurocCi95 is a stratified bootstrap (2000 resamples, seed 20261007); ece uses 10 equal-width bins. metadataOnlyAccuracy is what a decision tree reaches from file size and dimensions alone; 'leakage' is the worse of the training-set and held-out verdicts. Rows that are not servable keep their numbers for audit only; the app shows none of them.",
   "diseases": {
     "alzheimers": {
-      "status": "measured",
+      "status": "withdrawn",
       "model": "torchscript:resnet18",
       "artifactSha256": "278a379b5442bd2d84f8439f54cce4e2dfe5eeeb6cb0711b03be12e074c47b29",
+      "metaSha256": "4ba4b2a7e7c1f8e38ca05200eed87c872345c9c2798c2423f0dabd8e3cb76670",
+      "testManifestSha256": "591e40278380d1a0b29cd6ef80e21f457c27fb3f353dff4cd8e4c934944914ef",
       "trainedAt": "2026-09-01T10:51:13.787397+00:00",
       "dataset": "Falah/Alzheimer_MRI",
-      "servable": true,
+      "duplicates": {
+        "verdict": "inconclusive",
+        "exactCrossSplit": 0,
+        "crossRate": 0.993,
+        "baseRate": 0.9371
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:02:07+00:00",
+      "evaluatedAt": "2026-10-07T08:55:50+00:00",
       "samples": 286,
       "accuracy": 0.8881,
       "ci95": [
@@ -26,22 +33,53 @@
         "fn": 26,
         "tp": 117
       },
+      "auroc": 0.9637,
+      "aurocCi95": [
+        0.9436,
+        0.9806
+      ],
+      "sensitivity": 0.8182,
+      "sensitivityCi95": [
+        0.7469,
+        0.8728
+      ],
+      "specificity": 0.958,
+      "specificityCi95": [
+        0.9115,
+        0.9806
+      ],
+      "brier": 0.1105,
+      "ece": 0.1121,
+      "threshold": 0.17,
       "metadataOnlyAccuracy": 0.5982,
+      "leakageHeldOut": "ok",
       "trainingMetadataOnlyAccuracy": 0.4895,
       "leakage": "ok",
-      "leakageHeldOut": "ok",
       "leakageTraining": "ok",
-      "note": null
+      "withdrawn": {
+        "reason": "Its training labels were wrong: label 0 in the source data means Mild Demented, but it was used as the healthy class, so non-demented scans were trained as disease.",
+        "since": "2026-10-07"
+      },
+      "servable": false,
+      "notServedReason": "withdrawn",
+      "note": "Withdrawn on 2026-10-07: Its training labels were wrong: label 0 in the source data means Mild Demented, but it was used as the healthy class, so non-demented scans were trained as disease. The duplicate check could not rule out copies of training images in the hold-out (inconclusive), so the evaluation is incomplete."
     },
     "bone-fracture": {
-      "status": "measured",
+      "status": "withdrawn",
       "model": "torchscript:resnet18",
       "artifactSha256": "ec473d1b697309f30810856749d1ca9a3109d95f41b485c90af5a94a0086a74f",
+      "metaSha256": "2d8f3d67be8d09ef6ee8dcac09b7e82b08b287f60f14befe633d36f048747a82",
+      "testManifestSha256": "0a3ce9865ee82fd66b58b0415c704f60fdad8fa8cf614cf99676d7ed3709c3e8",
       "trainedAt": "2026-09-04T14:18:50.864395+00:00",
       "dataset": "JishnuSatwik/BoneFractureDataset, Hemg/bone-fracture-detection",
-      "servable": true,
+      "duplicates": {
+        "verdict": "inconclusive",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0327,
+        "baseRate": 0.6964
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:03:42+00:00",
+      "evaluatedAt": "2026-10-07T08:59:24+00:00",
       "samples": 2138,
       "accuracy": 0.7058,
       "ci95": [
@@ -56,27 +94,77 @@
         "fn": 434,
         "tp": 605
       },
+      "auroc": 0.81,
+      "aurocCi95": [
+        0.7918,
+        0.8287
+      ],
+      "sensitivity": 0.5823,
+      "sensitivityCi95": [
+        0.5521,
+        0.6119
+      ],
+      "specificity": 0.8226,
+      "specificityCi95": [
+        0.7989,
+        0.844
+      ],
+      "brier": 0.2251,
+      "ece": 0.1975,
+      "threshold": 0.47,
       "metadataOnlyAccuracy": 0.5308,
+      "leakageHeldOut": "ok",
       "trainingMetadataOnlyAccuracy": 0.569,
       "leakage": "ok",
-      "leakageHeldOut": "ok",
       "leakageTraining": "ok",
-      "note": null
+      "withdrawn": {
+        "reason": "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.",
+        "since": "2026-10-07"
+      },
+      "servable": false,
+      "notServedReason": "withdrawn",
+      "note": "Withdrawn on 2026-10-07: Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture. The duplicate check could not rule out copies of training images in the hold-out (inconclusive), so the evaluation is incomplete."
     },
     "brain-tumor": {
       "status": "no-model",
       "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
+      "metaSha256": null,
+      "testManifestSha256": null,
+      "duplicates": {
+        "verdict": "not-run",
+        "exactCrossSplit": null,
+        "crossRate": null,
+        "baseRate": null
+      },
+      "auroc": null,
+      "aurocCi95": null,
+      "sensitivity": null,
+      "sensitivityCi95": null,
+      "specificity": null,
+      "specificityCi95": null,
+      "brier": null,
+      "ece": null,
+      "threshold": null,
+      "servable": false,
+      "notServedReason": "no-model",
       "note": "No transfer-learned model artifact exists."
     },
     "breast-cancer": {
-      "status": "measured",
+      "status": "withdrawn",
       "model": "torchscript:resnet18",
       "artifactSha256": "fdc45809174f127544c484e45cf11b0edf6476ed23e9a9bea8c4cf7460670eb7",
+      "metaSha256": "4d3c4199e5f81c55b6fb4d0e115df1d3262d5f6b2b754ec6cc3b02f89187329e",
+      "testManifestSha256": "370a8fe1e20f0909dd2f3c74473f6498a3f62486f40a5a798ab9e90635526647",
       "trainedAt": "2026-09-01T10:53:36.675535+00:00",
       "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
-      "servable": true,
+      "duplicates": {
+        "verdict": "leaking",
+        "exactCrossSplit": 0,
+        "crossRate": 0.3092,
+        "baseRate": 0.1353
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:03:54+00:00",
+      "evaluatedAt": "2026-10-07T08:59:55+00:00",
       "samples": 207,
       "accuracy": 0.9227,
       "ci95": [
@@ -91,26 +179,57 @@
         "fn": 11,
         "tp": 73
       },
+      "auroc": 0.9778,
+      "aurocCi95": [
+        0.9613,
+        0.9909
+      ],
+      "sensitivity": 0.869,
+      "sensitivityCi95": [
+        0.7805,
+        0.9253
+      ],
+      "specificity": 0.9593,
+      "specificityCi95": [
+        0.9084,
+        0.9825
+      ],
+      "brier": 0.0604,
+      "ece": 0.0484,
+      "threshold": 0.39,
       "metadataOnlyAccuracy": 0.5988,
+      "leakageHeldOut": "ok",
       "trainingMetadataOnlyAccuracy": 0.7064,
       "leakage": "bytes-signal",
-      "leakageHeldOut": "ok",
       "leakageTraining": "bytes-signal",
-      "note": null
+      "withdrawn": {
+        "reason": "391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets.",
+        "since": "2026-10-07"
+      },
+      "servable": false,
+      "notServedReason": "withdrawn",
+      "note": "Withdrawn on 2026-10-07: 391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets. Hold-out images are near-duplicates of training images above the hash's base rate."
     },
     "cataract": {
       "status": "measured",
       "model": "torchscript:mobilenet_v3_small",
       "artifactSha256": "ca4cc899de520a85b71dc84e46cbcf7f281dece639adf8b3ff91579bb36da63b",
+      "metaSha256": "e815e31d060dc53edf8fba11eff66924a40e6e692e67893ce908ab09e97d1418",
+      "testManifestSha256": "bb76588176b516d51c9fc89f283cf858382929a1916d82544a3e4ba12f42fbb2",
       "trainedAt": "2026-08-30T16:19:05.355450+00:00",
       "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
-      "servable": false,
+      "duplicates": {
+        "verdict": "inconclusive",
+        "exactCrossSplit": 0,
+        "crossRate": 0.5451,
+        "baseRate": 0.4292
+      },
       "evaluatedModel": "torchscript:mobilenet_v3_small",
-      "evaluatedAt": "2026-10-02T13:04:03+00:00",
+      "evaluatedAt": "2026-10-07T09:00:11+00:00",
       "samples": 233,
       "accuracy": 0.9742,
       "ci95": [
-        0.9449,
+        0.945,
         0.9881
       ],
       "precision": 0.982,
@@ -121,32 +240,97 @@
         "fn": 4,
         "tp": 109
       },
+      "auroc": 0.9951,
+      "aurocCi95": [
+        0.9882,
+        0.9996
+      ],
+      "sensitivity": 0.9646,
+      "sensitivityCi95": [
+        0.9125,
+        0.9862
+      ],
+      "specificity": 0.9833,
+      "specificityCi95": [
+        0.9413,
+        0.9954
+      ],
+      "brier": 0.0213,
+      "ece": 0.0202,
+      "threshold": 0.5,
       "metadataOnlyAccuracy": 0.884,
+      "leakageHeldOut": "suspect",
       "trainingMetadataOnlyAccuracy": 0.8964,
       "leakage": "suspect",
-      "leakageHeldOut": "suspect",
       "leakageTraining": "suspect",
-      "note": null
+      "servable": false,
+      "notServedReason": "leakage",
+      "note": "Image geometry alone separates the classes, so the score reflects the source archive, not the disease."
     },
     "covid-19": {
       "status": "no-model",
       "dataset": "hawking32/covid_chestXray",
+      "metaSha256": null,
+      "testManifestSha256": null,
+      "duplicates": {
+        "verdict": "not-run",
+        "exactCrossSplit": null,
+        "crossRate": null,
+        "baseRate": null
+      },
+      "auroc": null,
+      "aurocCi95": null,
+      "sensitivity": null,
+      "sensitivityCi95": null,
+      "specificity": null,
+      "specificityCi95": null,
+      "brier": null,
+      "ece": null,
+      "threshold": null,
+      "servable": false,
+      "notServedReason": "no-model",
       "note": "No transfer-learned model artifact exists."
     },
     "diabetic-retinopathy": {
       "status": "no-model",
       "dataset": "Rami/Diabetic_Retinopathy_Preprocessed_Dataset_256x256",
+      "metaSha256": null,
+      "testManifestSha256": null,
+      "duplicates": {
+        "verdict": "not-run",
+        "exactCrossSplit": null,
+        "crossRate": null,
+        "baseRate": null
+      },
+      "auroc": null,
+      "aurocCi95": null,
+      "sensitivity": null,
+      "sensitivityCi95": null,
+      "specificity": null,
+      "specificityCi95": null,
+      "brier": null,
+      "ece": null,
+      "threshold": null,
+      "servable": false,
+      "notServedReason": "no-model",
       "note": "No transfer-learned model artifact exists."
     },
     "glaucoma": {
       "status": "measured",
       "model": "torchscript:resnet18",
       "artifactSha256": "4e07825b4ae20a01df53b07aa792c43ab7277ffbb7145a57049e5e899d1a9d25",
+      "metaSha256": "acc31c6471515a138b0786d685ea130ca192c4ac8188b26fa142da87fb4fcc2c",
+      "testManifestSha256": "0f564ac3abbd4cdc7cedd7f1d3362208304c4c61e94ccaa3f31b3114cfb1c227",
       "trainedAt": "2026-09-01T10:27:51.002997+00:00",
       "dataset": "nks9/NKS_EYE_DISEASE_CLASSIFICATION",
-      "servable": false,
+      "duplicates": {
+        "verdict": "inconclusive",
+        "exactCrossSplit": 0,
+        "crossRate": 0.4386,
+        "baseRate": 0.3026
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:04:15+00:00",
+      "evaluatedAt": "2026-10-07T09:00:34+00:00",
       "samples": 228,
       "accuracy": 0.9254,
       "ci95": [
@@ -161,22 +345,49 @@
         "fn": 5,
         "tp": 103
       },
+      "auroc": 0.9816,
+      "aurocCi95": [
+        0.965,
+        0.9943
+      ],
+      "sensitivity": 0.9537,
+      "sensitivityCi95": [
+        0.8962,
+        0.9801
+      ],
+      "specificity": 0.9,
+      "specificityCi95": [
+        0.8333,
+        0.9419
+      ],
+      "brier": 0.0632,
+      "ece": 0.0589,
+      "threshold": 0.63,
       "metadataOnlyAccuracy": 0.8728,
+      "leakageHeldOut": "suspect",
       "trainingMetadataOnlyAccuracy": 0.8437,
       "leakage": "suspect",
-      "leakageHeldOut": "suspect",
       "leakageTraining": "suspect",
-      "note": null
+      "servable": false,
+      "notServedReason": "leakage",
+      "note": "Image geometry alone separates the classes, so the score reflects the source archive, not the disease."
     },
     "lung-cancer": {
-      "status": "measured",
+      "status": "withdrawn",
       "model": "torchscript:mobilenet_v3_small",
       "artifactSha256": "f0f6cd79352a0a4c19a0cd29ebba1e9df7b16c288970fee3cc62e0f1ddcb0a7d",
+      "metaSha256": "f756e73df5ca01689805f0c785c592c8692ef26481062ddf63385456bd74e168",
+      "testManifestSha256": "7244c4f700cc10f46d05a7d22c14f90c4fbc6a574cc07cc56177cb320ada357e",
       "trainedAt": "2026-08-30T18:19:14.169670+00:00",
       "dataset": "Alwaly/Lung_and_Colon_Cancer",
-      "servable": true,
+      "duplicates": {
+        "verdict": "leaking",
+        "exactCrossSplit": 11,
+        "crossRate": 0.0729,
+        "baseRate": 0.0083
+      },
       "evaluatedModel": "torchscript:mobilenet_v3_small",
-      "evaluatedAt": "2026-10-02T13:04:28+00:00",
+      "evaluatedAt": "2026-10-07T09:01:08+00:00",
       "samples": 480,
       "accuracy": 0.9646,
       "ci95": [
@@ -191,26 +402,57 @@
         "fn": 17,
         "tp": 223
       },
+      "auroc": 1.0,
+      "aurocCi95": [
+        0.9998,
+        1.0
+      ],
+      "sensitivity": 0.9292,
+      "sensitivityCi95": [
+        0.8895,
+        0.9553
+      ],
+      "specificity": 1.0,
+      "specificityCi95": [
+        0.9842,
+        1.0
+      ],
+      "brier": 0.031,
+      "ece": 0.0765,
+      "threshold": 0.5,
       "metadataOnlyAccuracy": 0.6271,
+      "leakageHeldOut": "bytes-signal",
       "trainingMetadataOnlyAccuracy": 0.6557,
       "leakage": "bytes-signal",
-      "leakageHeldOut": "bytes-signal",
       "leakageTraining": "bytes-signal",
-      "note": null
+      "withdrawn": {
+        "reason": "Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split.",
+        "since": "2026-10-07"
+      },
+      "servable": false,
+      "notServedReason": "withdrawn",
+      "note": "Withdrawn on 2026-10-07: Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split. 11 hold-out image(s) are byte-identical to training images."
     },
     "pneumonia": {
       "status": "measured",
       "model": "torchscript:resnet18",
       "artifactSha256": "87aa3b80cba90ad0e38538c995b33e1f7da9bf9ac4d213af355676903e679883",
+      "metaSha256": "35bf3ee9cb2217e19111589a6761c0fae11db3a17f4a7869b3959def5fdf4eb5",
+      "testManifestSha256": "1099a2cebd919babff76e7a727e1cc56e2d9b6499cbea089530ffb8db2448f77",
       "trainedAt": "2026-09-01T07:55:19.329150+00:00",
       "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
-      "servable": false,
+      "duplicates": {
+        "verdict": "ok",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0844,
+        "baseRate": 0.0375
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:04:44+00:00",
+      "evaluatedAt": "2026-10-07T09:01:46+00:00",
       "samples": 320,
       "accuracy": 0.9563,
       "ci95": [
-        0.928,
+        0.9279,
         0.9738
       ],
       "precision": 0.9932,
@@ -221,27 +463,54 @@
         "fn": 13,
         "tp": 147
       },
+      "auroc": 0.9938,
+      "aurocCi95": [
+        0.9829,
+        0.9999
+      ],
+      "sensitivity": 0.9187,
+      "sensitivityCi95": [
+        0.866,
+        0.9519
+      ],
+      "specificity": 0.9938,
+      "specificityCi95": [
+        0.9655,
+        0.9989
+      ],
+      "brier": 0.0319,
+      "ece": 0.0436,
+      "threshold": 0.5,
       "metadataOnlyAccuracy": 0.8063,
+      "leakageHeldOut": "bytes-signal",
       "trainingMetadataOnlyAccuracy": 0.8477,
       "leakage": "suspect",
-      "leakageHeldOut": "bytes-signal",
       "leakageTraining": "suspect",
-      "note": "The training-set check found the classes separable by image geometry (metadata alone 0.8477); the held-out verdict 'bytes-signal' does not remove that confound."
+      "servable": false,
+      "notServedReason": "leakage",
+      "note": "The training-set check found the classes separable by image geometry; the held-out verdict 'bytes-signal' does not remove that confound."
     },
     "skin-cancer": {
       "status": "measured",
       "model": "torchscript:resnet18",
       "artifactSha256": "34f1075051a9e0f80c28cab0ea197baef8dc3fb435c0fd8b70c6eb7dbdba22f3",
+      "metaSha256": "c7cbaaed005b6c80a9cdc8cbf2b2b07ae364db327c56a534d88cd5b4d8988724",
+      "testManifestSha256": "9ba964e78e6b98bb8f8dbf5f46a2a7464716c0d1e6910f6d3984958d44621164",
       "trainedAt": "2026-09-01T10:23:33.849494+00:00",
       "dataset": "Hemg/Melanoma-Cancer-Image-Dataset",
-      "servable": true,
+      "duplicates": {
+        "verdict": "ok",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0437,
+        "baseRate": 0.075
+      },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-02T13:04:58+00:00",
+      "evaluatedAt": "2026-10-07T09:02:22+00:00",
       "samples": 320,
       "accuracy": 0.9156,
       "ci95": [
         0.88,
-        0.9413
+        0.9414
       ],
       "precision": 0.8757,
       "recall": 0.9688,
@@ -251,22 +520,49 @@
         "fn": 5,
         "tp": 155
       },
+      "auroc": 0.974,
+      "aurocCi95": [
+        0.9552,
+        0.9879
+      ],
+      "sensitivity": 0.9688,
+      "sensitivityCi95": [
+        0.9289,
+        0.9866
+      ],
+      "specificity": 0.8625,
+      "specificityCi95": [
+        0.8006,
+        0.9074
+      ],
+      "brier": 0.087,
+      "ece": 0.1094,
+      "threshold": 0.67,
       "metadataOnlyAccuracy": 0.6,
+      "leakageHeldOut": "ok",
       "trainingMetadataOnlyAccuracy": 0.6562,
       "leakage": "bytes-signal",
-      "leakageHeldOut": "ok",
       "leakageTraining": "bytes-signal",
+      "servable": true,
+      "notServedReason": null,
       "note": null
     },
     "tuberculosis": {
       "status": "measured",
       "model": "torchscript:mobilenet_v3_small",
       "artifactSha256": "58044fd7ac30bd44d95935c7bb9c4ad2305ab84d0526bf632598b118315f8b2d",
+      "metaSha256": "217e2715cc7485368395f3708ddbb70cb564347811d84762b10b562b10305ad2",
+      "testManifestSha256": "a1e013a2f8b38a0ffd6206097afad19b8c0d65b19d4df3c1c3f7da1431468764",
       "trainedAt": "2026-08-30T16:21:35.919898+00:00",
       "dataset": "fahmiaziz/pneumonia-covid-tuberculosis",
-      "servable": false,
+      "duplicates": {
+        "verdict": "leaking",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0874,
+        "baseRate": 0.0194
+      },
       "evaluatedModel": "torchscript:mobilenet_v3_small",
-      "evaluatedAt": "2026-10-02T13:05:08+00:00",
+      "evaluatedAt": "2026-10-07T09:02:48+00:00",
       "samples": 309,
       "accuracy": 0.9385,
       "ci95": [
@@ -281,11 +577,31 @@
         "fn": 19,
         "tp": 75
       },
+      "auroc": 0.9999,
+      "aurocCi95": [
+        0.9994,
+        1.0
+      ],
+      "sensitivity": 0.7979,
+      "sensitivityCi95": [
+        0.7057,
+        0.8666
+      ],
+      "specificity": 1.0,
+      "specificityCi95": [
+        0.9824,
+        1.0
+      ],
+      "brier": 0.0467,
+      "ece": 0.1121,
+      "threshold": 0.5,
       "metadataOnlyAccuracy": 0.9968,
+      "leakageHeldOut": "suspect",
       "trainingMetadataOnlyAccuracy": 1.0,
       "leakage": "invalid",
-      "leakageHeldOut": "suspect",
       "leakageTraining": "suspect",
+      "servable": false,
+      "notServedReason": "leakage",
       "note": "Image metadata alone reaches the model's accuracy, so the score is a provenance artifact."
     }
   }
