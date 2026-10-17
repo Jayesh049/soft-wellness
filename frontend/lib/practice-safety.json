@@ -1,0 +1,83 @@
+{
+  "generatedBy": "scripts/export-practice-safety.ts from src/lifestyle/buildProtocol.ts",
+  "byOrgan": {
+    "heart": [
+      {
+        "id": "dhanurasana",
+        "name": "Dhanurasana",
+        "english": "Bow Pose",
+        "caution": "Avoid with hypertension, hernia, ulcer, or in pregnancy"
+      },
+      {
+        "id": "sarvangasana",
+        "name": "Sarvangasana",
+        "english": "Shoulder Stand",
+        "caution": "Avoid with high blood pressure, glaucoma, neck injury, or during menstruation"
+      },
+      {
+        "id": "viparita-karani",
+        "name": "Viparita Karani",
+        "english": "Legs-Up-the-Wall",
+        "caution": "Avoid with glaucoma or uncontrolled high blood pressure"
+      },
+      {
+        "id": "kapalabhati",
+        "name": "Kapalabhati",
+        "english": "Skull-Shining Breath",
+        "caution": "Avoid with high blood pressure, heart disease, hernia, ulcer, epilepsy, or in pregnancy"
+      },
+      {
+        "id": "bhastrika",
+        "name": "Bhastrika",
+        "english": "Bellows Breath",
+        "caution": "Avoid with high blood pressure, heart disease, hernia, or in pregnancy"
+      },
+      {
+        "id": "surya-namaskar",
+        "name": "Surya Namaskar",
+        "english": "Sun Salutation",
+        "caution": "Avoid with uncontrolled hypertension, hernia, or in late pregnancy"
+      }
+    ],
+    "brain": [
+      {
+        "id": "sarvangasana",
+        "name": "Sarvangasana",
+        "english": "Shoulder Stand",
+        "caution": "Avoid with high blood pressure, glaucoma, neck injury, or during menstruation"
+      },
+      {
+        "id": "viparita-karani",
+        "name": "Viparita Karani",
+        "english": "Legs-Up-the-Wall",
+        "caution": "Avoid with glaucoma or uncontrolled high blood pressure"
+      },
+      {
+        "id": "tratak",
+        "name": "Tratak",
+        "english": "Steady Gazing",
+        "caution": "Avoid with glaucoma, epilepsy or after recent eye surgery"
+      },
+      {
+        "id": "kapalabhati",
+        "name": "Kapalabhati",
+        "english": "Skull-Shining Breath",
+        "caution": "Avoid with high blood pressure, heart disease, hernia, ulcer, epilepsy, or in pregnancy"
+      }
+    ],
+    "lungs": [
+      {
+        "id": "bhastrika",
+        "name": "Bhastrika",
+        "english": "Bellows Breath",
+        "caution": "Never during an acute respiratory infection or asthma attack"
+      },
+      {
+        "id": "sitali",
+        "name": "Sitali / Sitkari",
+        "english": "Cooling Breath",
+        "caution": "Avoid in cold weather, with a cough, cold, or asthma"
+      }
+    ]
+  }
+}

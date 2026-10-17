@@ -165,15 +165,9 @@ export function HealthJournalProvider({ children }: { children: ReactNode }) {
     warmJournalEntries();
     try {
       const checks = localStorage.getItem(`hj_checks_${s.analyzedAt}`);
-      if (checks) {
-        setChecked(new Set(JSON.parse(checks) as string[]));
-      } else {
-        const seed = new Set<string>();
-        for (const a of restored.medicalAnalysis ?? []) {
-          if (isAbnormal(a)) seed.add(`${a.elementKey}:0`);
-        }
-        setChecked(seed);
-      }
+      // Only the ticks the reader made: nothing starts done. The first step of
+      // every flagged result used to start ticked in Lifestyle and Lab results.
+      setChecked(new Set(checks ? (JSON.parse(checks) as string[]) : []));
     } catch {
       /* ignore */
     }

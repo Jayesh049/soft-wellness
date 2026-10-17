@@ -12,6 +12,9 @@
  *   - advice for the wrong direction ("Low:" lines for a high value).
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { analyzeReportText } from "../src/report/analyzeReport.js";
 import { valueInKbUnit, convertUnit, interpretRow, NO_UNIT_NOR_RANGE_TEXT } from "../src/report/interpretLab.js";
 import { detectDiseasesFromText } from "../src/report/detectDiseasesFromText.js";
@@ -28,6 +31,7 @@ function check(cond: boolean, msg: string, got?: unknown) {
   }
 }
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const M = "Age/Sex: 52 Years / Male\n";
 const els = indexElementsByKey();
 const hits = (t: string) => analyzeReportText(t).detectedDiseases;
@@ -293,6 +297,34 @@ for (const t of ["Age/Sex: 6 Y / M\nFasting Blood Glucose 38 mg/dL 60 - 100", M 
   const k = analyzeReportText(M + "Potassium 6.1 mEq/L 3.5 - 5.1");
   const pot = analyzeElementsDeterministic(k.labCatalog, k.organReport.patient).find((m) => m.elementKey === "potassium");
   check(pot !== undefined && !pot.howToFix.some((l) => /banana/i.test(l)), "a high potassium gets no banana line", pot?.howToFix);
+}
+
+console.log("\n17) The range is shown in the value's own unit (Part 2 report UI review)");
+{
+  // The shipped sample: WBC 7500 cells/cu.mm was set against "4 to 10 x10^3/µL"
+  // (flagged High before Phase 5b, and still shown in the other unit after it).
+  const sample = readFileSync(join(ROOT, "frontend", "public", "test-reports", "samples", "cbc-lipid-lft-diabetes.txt"), "utf8");
+  const a = analyzeReportText(sample);
+  const labs = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  const organ = (key: string) => a.organReport.organs.flatMap((o) => o.elements).find((e) => e.key === key);
+  const wbc = labs.find((m) => m.elementKey === "wbc");
+  check(wbc?.status === "normal" && organ("wbc")?.status === "normal", "WBC 7500 cells/cu.mm is in range on Lab results and the Body map", [wbc?.status, organ("wbc")?.status]);
+  check(/^4000 . 10000 cells\/cu\.mm$/.test(wbc?.referenceText ?? ""), "its range is written in cells/cu.mm, like the value", wbc?.referenceText);
+  check(organ("wbc")?.rangeText === wbc?.referenceText, "and the Body map shows the same range", organ("wbc")?.rangeText);
+  const plt = labs.find((m) => m.elementKey === "platelets");
+  check(plt?.status === "normal" && /^150000 . 410000 \/cumm$/.test(plt.referenceText ?? ""), "platelets 250000 /cumm against 150000 to 410000 /cumm", plt?.referenceText);
+  const alt = labs.find((m) => m.elementKey === "alt");
+  check(alt?.status === "high", "a high ALT in U/L is still high", alt?.status);
+}
+{
+  const glucose = interpretRow({ value: 5.2, unit: "mmol/L" }, els.get("fasting-glucose"), { sex: "M", age: 52 });
+  check(glucose.status === "normal" && /mmol\/L$/.test(glucose.range.text) && !/mg\/dL/.test(glucose.range.text), "a glucose in mmol/L is judged and shown in mmol/L", glucose.range.text);
+  const same = interpretRow({ value: 8.2, unit: "10^3/µL" }, els.get("wbc"), { sex: "M", age: 40 });
+  check(/^4 . 10 10\^3\/µL$/.test(same.range.text), "a row already in the library's unit keeps the library's text", same.range.text);
+  const lakhs = interpretRow({ value: 2.5, unit: "lakhs/cumm" }, els.get("platelets"), { sex: "M", age: 40 });
+  check(lakhs.status === "normal" && /^1\.5 . 4\.1 lakhs\/cumm$/.test(lakhs.range.text), "platelets in lakhs show a range in lakhs", lakhs.range.text);
+  const odd = interpretRow({ value: 30, unit: "IU/L" }, els.get("alt"), { sex: "M", age: 40 });
+  check(/ U\/L$/.test(odd.range.text) && !/IU/.test(odd.range.text), "a unit that cannot be converted keeps the library's text", odd.range.text);
 }
 
 if (failed) {

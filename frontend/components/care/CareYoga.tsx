@@ -11,6 +11,8 @@ import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseDisplayName } from "../../lib/nutrition-kb";
 import type { DiseaseHit, YogaRecommendation, Exercise, ReportPatient } from "../../lib/types";
 import { childActivityGuide, type ChildActivityGuide } from "../report/journal/child-activity";
+import { countNeedsAttention } from "../../lib/needs-attention";
+import { leftOutFor } from "../../lib/practice-safety";
 import { PageHeader } from "../ds/PageHeader";
 import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
@@ -162,6 +164,25 @@ function fromRecommendation(y: YogaRecommendation): YogaCardData {
   };
 }
 
+/**
+ * The card without the practices the plan leaves out for these flagged organs
+ * (lib/practice-safety.ts), and one line in its caution naming them.
+ */
+function withoutLeftOut(card: YogaCardData, flaggedOrgans: string[]): YogaCardData {
+  if (!flaggedOrgans.length) return card;
+  const removed: string[] = [];
+  const keep = (items: Item[]) =>
+    items.filter((it) => {
+      const out = leftOutFor(it.name, flaggedOrgans);
+      if (out) removed.push(it.name);
+      return !out;
+    });
+  const next = { ...card, asanas: keep(card.asanas), pranayama: keep(card.pranayama), exercise: keep(card.exercise) };
+  if (!removed.length) return card;
+  const caution = card.caution.trim().replace(/[.;,]?$/, ".");
+  return { ...next, caution: `${caution} Left out for your safety, as in your plan: ${removed.join(", ")}.` };
+}
+
 function Group({ lbl, icon, group, items }: { lbl: string; icon: IconName; group: "asana" | "breath" | "move"; items: Item[] }) {
   if (!items.length) return null;
   return (
@@ -237,12 +258,15 @@ export function CareYoga() {
   const [patient, setPatient] = useState<ReportPatient | null>(null);
   const [planForChild, setPlanForChild] = useState(false);
   const [hasReport, setHasReport] = useState(false);
+  // Organs with a result out of range: the plan's safety rule leaves out practices for them.
+  const [flaggedOrgans, setFlaggedOrgans] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const s = loadReportOrganSession();
     if (s?.organReport?.organs?.length) {
       setHasReport(true);
+      setFlaggedOrgans(countNeedsAttention(s.organReport.organs).organs.map((o) => o.slug));
       setDiseases(s.detectedDiseases ?? null);
       setRec(s.yogaRecommendation ?? null);
       setLifestyle(s.carePlan?.exercises ?? null);
@@ -302,8 +326,9 @@ export function CareYoga() {
     // A child with no activity card from the analyzer still gets the WHO activity for the age.
     if (childGuide && !(rec && (rec.asanas.length || rec.pranayama.length))) out.push(fromChildGuide(childGuide));
     if (out.length === 0) out.push({ id: "general", ...GENERAL });
-    return out;
-  }, [hasReport, rec, diseases, lifestyle, childGuide, planForChild]);
+    // The same safety rule as the 7, 14 or 21-day plan.
+    return out.map((card) => withoutLeftOut(card, flaggedOrgans));
+  }, [hasReport, rec, diseases, lifestyle, childGuide, planForChild, flaggedOrgans]);
 
   if (!ready)
     return (

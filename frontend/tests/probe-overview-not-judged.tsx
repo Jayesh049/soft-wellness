@@ -78,6 +78,26 @@ console.log("\nOverview with values that could not be judged");
   check("a marker that is informational by nature still reads 'Reference only'", statusPhrase(semen) === "Reference only");
 }
 
+console.log("\nThe organ count is the shared one (lib/needs-attention.ts), as on Body map and Body Health Lab");
+{
+  const alt = row("alt", "ALT (SGPT)", "high");
+  const el = (key: string, status: string) => ({ key, name: key, unit: "", normalText: "", whyNormalMatters: "", fixes: [], statusNote: "", status, measuredValue: 1 });
+  const organ = (slug: string, name: string, elements: unknown[]) => ({ organSlug: slug, organName: name, bodyRegion: "chest", summary: "", elements, hasData: true, overallStatus: "high" });
+  const organReport = {
+    organs: [organ("liver", "Liver", [el("alt", "high")]), organ("immune", "Immune System", [el("crp", "high")]), organ("blood", "Blood", [el("wbc", "normal")])],
+    organsWithData: 3,
+    totalMeasured: 3
+  };
+  const html = renderToStaticMarkup(
+    <OverviewView analyses={[alt]} needs={[alt]} analyzedAt={0} onNav={() => undefined} result={{ organReport } as unknown as ReportAnalysisResult} />
+  );
+  check(
+    "the organs come from the report's organs, each with a result out of range",
+    /<strong>2<\/strong><span>Organs involved<\/span><small>Liver, Immune System<\/small>/.test(html),
+    html.match(/<strong>\d+<\/strong><span>Organs? involved<\/span><small>[^<]*<\/small>/)?.[0] ?? "no organ figure"
+  );
+}
+
 console.log("\nNotes from the analysis, in plain words");
 {
   const hb = row("hemoglobin", "Hemoglobin", "low");

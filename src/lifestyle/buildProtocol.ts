@@ -101,6 +101,28 @@ function safetyFilter(organs: string[]): { keep: (p: Practice) => boolean; exclu
   return { keep: (p) => !blocked.has(p.id), excluded };
 }
 
+/**
+ * The practices safetyFilter leaves out for each organ it has a rule for, with
+ * the caution that rules each one out. scripts/export-practice-safety.ts writes
+ * this to frontend/lib/practice-safety.json, so /care/yoga leaves out the same
+ * practices as the plan (tests/test-yoga-safety.ts fails when the two differ).
+ */
+export function practiceSafetyExport(): {
+  generatedBy: string;
+  byOrgan: Record<string, Array<{ id: string; name: string; english: string; caution: string }>>;
+} {
+  const byOrgan: Record<string, Array<{ id: string; name: string; english: string; caution: string }>> = {};
+  for (const [organ, rule] of Object.entries(ORGAN_CONTRAINDICATIONS)) {
+    byOrgan[organ] = PRACTICES.filter((p) => rule.test(p.cautions.join(" "))).map((p) => ({
+      id: p.id,
+      name: p.name,
+      english: p.english,
+      caution: p.cautions.find((c) => rule.test(c)) ?? p.cautions[0] ?? ""
+    }));
+  }
+  return { generatedBy: "scripts/export-practice-safety.ts from src/lifestyle/buildProtocol.ts", byOrgan };
+}
+
 /** Round-robin pick across organs so no single organ dominates the plan. */
 function poolFor(organs: string[], kind: PracticeKind, keep: (p: Practice) => boolean): ScheduledItem[] {
   const perOrgan = organs.map((o) => practicesForOrgan(o, kind).filter(keep));
@@ -133,10 +155,13 @@ function levelOf(id: string): Practice["level"] {
 
 export function buildProtocol(opts: { organs: string[]; days: ProtocolLength }): Protocol {
   // De-dupe, keep report order, and always fall back to a whole-body plan.
-  const organs = [...new Set(opts.organs.filter(Boolean))].slice(0, 4);
+  const flagged = [...new Set(opts.organs.filter(Boolean))];
+  const organs = flagged.slice(0, 4);
   if (organs.length === 0) organs.push("heart", "brain");
 
-  const { keep, excluded } = safetyFilter(organs);
+  // Safety reads every flagged organ, not only the four the plan is built
+  // around: a fifth flagged heart still rules out Kapalabhati for the liver.
+  const { keep, excluded } = safetyFilter([...new Set([...organs, ...flagged])]);
   const asanas = poolFor(organs, "asana", keep);
   const pranayamas = poolFor(organs, "pranayama", keep);
   const exercises = poolFor(organs, "exercise", keep);

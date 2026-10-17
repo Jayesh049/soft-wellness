@@ -81,6 +81,26 @@ for (const [key, value, expected, expectLabel] of cases) {
   );
 }
 
+// 5. No impossible band: a range that starts at 0 (ESR 0 to 10, AST 0 to 34)
+// used to get a "Low" band below 0, which the reference library showed as
+// "Low: below 0". No band may end at or below 0 with nothing under it.
+const belowZero = (bands: Array<{ min?: number; max?: number }>) => bands.some((b) => b.min === undefined && b.max !== undefined && b.max <= 0);
+for (const r of REFERENCE_RANGES) {
+  check(`no band below 0: ${r.key}`, !belowZero(r.bands), JSON.stringify(r.bands[0]));
+  for (const v of r.variants ?? []) check(`no band below 0: ${r.key} variant`, !belowZero(v.bands), JSON.stringify(v.bands[0]));
+}
+for (const [key, value, expected] of [
+  ["esr", 0, "normal"],
+  ["esr", 10, "normal"],
+  ["esr", 25, "high"],
+  ["ast", 0, "normal"],
+  ["basophils", 0, "normal"],
+  ["crp", 5, "high"]
+] as const) {
+  const band = classifyValue(value, referenceForKey(key)!.bands);
+  check(`a zero-based range still grades: ${key}=${value} → ${expected}`, band?.status === expected, `got ${band?.status}`);
+}
+
 console.log(`\nreference-range KB: ${REFERENCE_RANGES.length} elements`);
 console.log(failures === 0 ? "REFERENCE-RANGE TESTS PASS" : `REFERENCE-RANGE TESTS FAIL (${failures})`);
 process.exit(failures === 0 ? 0 : 1);

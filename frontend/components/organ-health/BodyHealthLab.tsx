@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { OrganReport, OrganReportEntry, ElementStatus } from "../../lib/types";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
+import { countNeedsAttention } from "../../lib/needs-attention";
 import { apiUrl } from "../../lib/api-base";
 import { sessionFetch } from "../../lib/session-fetch";
 import { OrganIconLarge } from "./organIcons";
@@ -102,23 +103,6 @@ function Badge({ tone }: { tone: Tone }) {
       <span className="lb-bdot" aria-hidden /> {TONE_LABEL[tone]}
     </em>
   );
-}
-
-/**
- * Results on this report, each test once (a test can sit under two organs):
- * how many could be judged against a range, and how many of those are in range.
- */
-function resultCounts(report: OrganReport): { read: number; judged: number; inRange: number } {
-  const byKey = new Map<string, ElementStatus>();
-  for (const o of report.organs) {
-    for (const e of o.elements) {
-      if (e.measuredValue === undefined || byKey.has(e.key)) continue;
-      byKey.set(e.key, e.status);
-    }
-  }
-  const statuses = [...byKey.values()];
-  const judged = statuses.filter((s) => s === "normal" || s === "high" || s === "low");
-  return { read: statuses.length, judged: judged.length, inRange: judged.filter((s) => s === "normal").length };
 }
 
 /* ── Assistant (wires to /api/chat/patient with graceful fallback) ── */
@@ -303,7 +287,8 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
 
   const organ = report?.organs.find((o) => o.organSlug === selSlug) ?? null;
 
-  const counts = useMemo(() => (report ? resultCounts(report) : { read: 0, judged: 0, inRange: 0 }), [report]);
+  // Each test once; the same count as Overview and Body map (lib/needs-attention.ts).
+  const counts = useMemo(() => countNeedsAttention(report?.organs), [report]);
 
   if (!ready) {
     return (
@@ -340,7 +325,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
   // Foods already in the organ's list are not repeated under each test.
   const organFoods = foodsEntry ? [...foodsEntry.eat, ...foodsEntry.goEasy].map((f) => f.name) : [];
-  const attention = counts.judged - counts.inRange;
+  const attention = counts.results;
   const inRangePct = counts.judged ? Math.round((counts.inRange / counts.judged) * 100) : 0;
 
   return (

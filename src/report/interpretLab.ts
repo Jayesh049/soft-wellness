@@ -446,6 +446,31 @@ export function valueInKbUnit(
   return convertUnit(value, measuredUnit, kbUnit, key) ?? value;
 }
 
+/**
+ * The library's normal range, written in the unit the report printed the value
+ * in. The verdict already converts the value (valueInKbUnit), but the range was
+ * shown in the library's unit, so a WBC of 7500 cells/cu.mm stood next to a
+ * range of 4 to 10 x10^3/µL and the Lab results gauge placed it far off the
+ * scale. Now the range reads 4000 to 10000 cells/cu.mm. The library's own text
+ * is kept when the row has no unit, the units match, or a limit cannot be
+ * converted.
+ */
+export function normalTextInRowUnit(bands: RefBand[], kbUnit: string, rowUnit: string | undefined, key?: string): string {
+  const normal = bands.find((b) => b.status === "normal");
+  const unit = rowUnit?.trim();
+  if (!normal || !unit || normUnit(unit) === normUnit(kbUnit)) return bandsNormalText(bands, kbUnit);
+  const inRowUnit = (limit: number | undefined) => {
+    if (limit === undefined) return undefined;
+    const v = convertUnit(limit, kbUnit, unit, key);
+    // Three significant figures: 61.88 umol/L reads 61.9, 4000 stays 4000.
+    return v === undefined ? null : Number(v.toPrecision(3));
+  };
+  const min = inRowUnit(normal.min);
+  const max = inRowUnit(normal.max);
+  if (min === null || max === null) return bandsNormalText(bands, kbUnit);
+  return bandsNormalText([{ ...normal, min, max }], unit);
+}
+
 function pickVariant(
   el: { variants?: ReferenceVariant[] },
   patient?: Patient
@@ -598,7 +623,7 @@ export function interpretRow(
         return {
           status,
           flag: flagOf(status),
-          range: { text: bandsNormalText(bands, trained.unit), source: "trained" },
+          range: { text: normalTextInRowUnit(bands, trained.unit, row.unit, trained.key), source: "trained" },
           band: { label: band.label, status: band.status },
           rangeSource: source,
           printedRange

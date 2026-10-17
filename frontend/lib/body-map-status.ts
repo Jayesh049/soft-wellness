@@ -15,6 +15,7 @@ import type {
   OrganReportEntry
 } from "./types";
 import type { BodyMapFactor, BodyMapOrganDef } from "./body-map-data";
+import { isOutOfRange } from "./needs-attention";
 
 export type Tone = "critical" | "high" | "attention" | "good" | "nodata";
 
@@ -71,7 +72,7 @@ export function chipClass(tone: Tone): string {
 export function toneForEntry(entry: OrganReportEntry | null): Tone {
   if (!entry?.hasData) return "nodata";
   if (entry.hasCritical || entry.elements.some((e) => e.severity === "critical")) return "critical";
-  const abnormal = entry.elements.filter((e) => e.status === "low" || e.status === "high");
+  const abnormal = entry.elements.filter((e) => isOutOfRange(e.status));
   if (!abnormal.length) return "good";
   return abnormal.every((e) => e.severity === "borderline") ? "attention" : "high";
 }
@@ -145,28 +146,41 @@ export function matchFactor(
 }
 
 /**
+ * Systems with no panel that still never take a status from other tests: no
+ * lab test measures the eyes, and a high HbA1c or LDL is not an eye result.
+ */
+export const NEVER_BORROWS: ReadonlySet<string> = new Set(["eyes"]);
+
+/**
  * The entry the UI renders for a system: its real backend panel when one
  * exists, otherwise a synthetic entry assembled from whichever labs its
  * factors matched anywhere in the report.
+ *
+ * A system with its own panel is judged only by its own tests, even when the
+ * report has none of them (it then shows "Not tested"): the lungs by oxygen
+ * saturation, never by a low haemoglobin. It used to borrow, so a blood panel
+ * marked the lungs (and the brain, from vitamin D) "Needs attention". The
+ * detail sheet still lists the related tests with their values.
  */
 export function resolveEntry(
   def: BodyMapOrganDef,
   own: OrganReportEntry | null,
   pool: OrganElementResult[]
 ): OrganReportEntry | null {
-  if (own?.hasData) return own;
-  if (!pool.length) return own;
+  if (own || NEVER_BORROWS.has(def.slug)) return own;
+  if (!pool.length) return null;
 
+  // From here the system has no panel of its own.
   const seen = new Set<string>();
   const elements: OrganElementResult[] = [];
   for (const factor of def.factors) {
-    const { element } = matchFactor(own, pool, factor);
+    const { element } = matchFactor(null, pool, factor);
     if (element && !seen.has(element.key)) {
       seen.add(element.key);
       elements.push(element);
     }
   }
-  if (!elements.length) return own;
+  if (!elements.length) return null;
 
   let overallStatus: ElementStatus = "not-found";
   for (const el of elements) {
@@ -177,10 +191,8 @@ export function resolveEntry(
     organSlug: def.slug,
     organName: def.label,
     hasCritical: elements.some((el) => el.severity === "critical"),
-    bodyRegion: own?.bodyRegion ?? "chest",
-    summary:
-      own?.summary ||
-      "Read from related tests elsewhere in your report, since it has no section for this system.",
+    bodyRegion: "chest",
+    summary: "Read from related tests elsewhere in your report, since it has no section for this system.",
     elements,
     hasData: true,
     overallStatus

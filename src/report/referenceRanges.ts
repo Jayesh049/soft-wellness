@@ -77,8 +77,14 @@ export type ReferenceRange = {
  * Keep entries terse and consistent. Every element ends up with an ordered set
  * of bands that tile (-∞, +∞), so any value classifies into exactly one.       */
 
-/** Normal within [low, high], both limits included; below = Low, above = High. */
+/**
+ * Normal within [low, high], both limits included; below = Low, above = High.
+ * A range that starts at 0 (ESR 0 to 10, AST 0 to 34) has no Low side: these
+ * values cannot read below zero, so it is an upper limit only (atMost). The
+ * Low band it used to get ("below 0") was shown in the reference library.
+ */
 function between(low: number, high: number): RefBand[] {
+  if (low <= 0) return atMost(high);
   return [
     { max: low, label: "Low", status: "low" },
     { min: low, max: high, maxInclusive: true, label: "Normal", status: "normal" },

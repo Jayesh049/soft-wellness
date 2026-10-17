@@ -9,6 +9,7 @@
 import { useId } from "react";
 import type { ElementOrganAnalysis, ReportAnalysisResult, ReproductiveFinding } from "../../../lib/types";
 import { HJ_HEADINGS } from "../../../lib/health-journal-nav";
+import { countNeedsAttention } from "../../../lib/needs-attention";
 import {
   JournalBadge,
   JournalButton,
@@ -128,7 +129,8 @@ export function OverviewView({
   result?: ReportAnalysisResult | null;
 }) {
   const ids = useId();
-  const organs = [...new Set(needs.map((a) => a.organName).filter(Boolean))];
+  // The same organ count as Body map and Body Health Lab (lib/needs-attention.ts).
+  const organs = countNeedsAttention(result?.organReport?.organs).organs.map((o) => o.name);
   const topActions = needs
     .flatMap((a) =>
       (a.howToFix ?? []).slice(0, 1).map((step) => ({ marker: a.elementName, step }))

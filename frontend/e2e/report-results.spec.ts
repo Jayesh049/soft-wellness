@@ -22,6 +22,9 @@ import { API } from "./platform-session";
  *    yoga, tummy time instead, ranges are the lab's printed ones;
  *  - a prediabetes (ADA risk range) is labelled as one on every page;
  *  - a report with no readable values is never shown as an all-clear;
+ *  - the shipped sample: a count's range in the count's own unit, no Lungs or
+ *    Eyes status from a blood panel, and /care/yoga leaves out what the plan
+ *    leaves out for the heart results;
  *  - "Download Report" prints every section, not only the open one.
  */
 
@@ -260,6 +263,29 @@ test.describe("results pages after a report is analysed", () => {
     await page.goto("/report/results/nutrition");
     await expect(page.getByText(/No lab values were read from this report/)).toBeVisible();
     await expect(page.getByText(/everything is in range|every value we read is in range/i)).toHaveCount(0);
+  });
+
+  test("shipped sample: ranges in the value's unit, no lungs or eyes from blood, /care/yoga as safe as the plan", async ({ page, request }) => {
+    const result = await analyze(request, repoFile("frontend", "public", "test-reports", "samples", "cbc-lipid-lft-diabetes.txt"));
+    await useReport(page, result);
+
+    // WBC 7500 cells/cu.mm used to stand next to a range in x10^3/µL.
+    await page.goto("/report/results/labs");
+    await page.getByRole("button", { name: /^All results/ }).click();
+    await expect(page.getByText(/4000 to 10000 cells\/cu\.mm/).first()).toBeVisible();
+
+    // A low haemoglobin is not a lung result, a high HbA1c is not an eye result.
+    await page.goto("/report/results/bodymap");
+    for (const name of ["Lungs", "Eyes"]) {
+      await expect(page.locator(".hj-cinema-rail-item").filter({ hasText: name }).locator(".hj-cinema-rail-status")).toHaveText("Not tested");
+    }
+
+    // The heart results need attention, so the plan leaves Kapalabhati and Viparita Karani out; so does /care/yoga.
+    await page.goto("/care/yoga");
+    await expect(page.locator(".yg-caution").filter({ hasText: /Left out for your safety/ }).first()).toBeVisible();
+    const practices = await texts(page, ".yg-item b");
+    expect(practices.length).toBeGreaterThan(0);
+    expect(practices.filter((p) => /kapal|viparita/i.test(p))).toEqual([]);
   });
 
   test("Download Report prints every journal section", async ({ page, request }) => {
