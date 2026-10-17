@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Plan — 7 / 14 / 21-day practice schedule.
- * Layout matches the selected timeline UI: progress + expandable day rows
- * (each part with practice photos), then a How-to section using existing
- * /yoga images from the protocol API.
+ * Plan: 7 / 14 / 21-day practice schedule.
+ * Progress and today's focus, a calm note on what was left out for safety,
+ * day rows that open one at a time (all closed at first), every practice's
+ * how-to card, then one photo credits note at the end.
  */
 import { useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
@@ -13,6 +13,8 @@ import { PoseFigure } from "../../../lib/pose-figure";
 import { BreathPacer, type BreathPattern } from "./BreathPacer";
 import { HjModuleLoader } from "./HjModuleLoader";
 import { childActivityGuide, type ChildActivityGuide } from "./child-activity";
+import { JournalErrorState, SegmentedControl } from "./shared";
+import { plainDashes } from "./plain-text";
 
 type PracticeKind = "asana" | "pranayama" | "exercise";
 
@@ -78,13 +80,18 @@ type Protocol = {
   totalMinutes: number;
 };
 
-const KIND_ICON: Record<PracticeKind, string> = { asana: "🧘", pranayama: "🌬", exercise: "🏃" };
+/** Tabler line icons, the set the journal nav uses. */
+const KIND_ICON: Record<PracticeKind, string> = { asana: "ti-yoga", pranayama: "ti-wind", exercise: "ti-run" };
 const KIND_LABEL: Record<PracticeKind, string> = {
   asana: "Asana",
   pranayama: "Pranayama",
   exercise: "Exercise"
 };
-const LENGTHS: Array<7 | 14 | 21> = [7, 14, 21];
+const LENGTH_OPTIONS: ReadonlyArray<{ value: "7" | "14" | "21"; label: string }> = [
+  { value: "7", label: "7 days" },
+  { value: "14", label: "14 days" },
+  { value: "21", label: "21 days" }
+];
 
 function videoHref(q: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
@@ -95,12 +102,23 @@ function dayItems(day: ProtocolDay): ScheduledItem[] {
 }
 
 function howToSteps(text: string): string[] {
-  const parts = text
+  const parts = plainDashes(text)
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
   if (parts.length >= 2) return parts.slice(0, 5);
-  return text ? [text] : ["Start with a few deep breaths, then move slowly through each practice."];
+  return text ? [plainDashes(text)] : ["Start with a few deep breaths, then move slowly through each practice."];
+}
+
+/**
+ * The protocol's reason reads 'Excluded because its caution conflicts with your
+ * flagged panel: "Avoid with ..."'. The journal shows the caution itself.
+ */
+function exclusionCaution(reason: string): string {
+  const quoted = reason.match(/"([^"]+)"/)?.[1];
+  if (!quoted) return plainDashes(reason);
+  const caution = plainDashes(quoted).replace(/\.$/, "");
+  return `${caution.charAt(0).toUpperCase()}${caution.slice(1)}.`;
 }
 
 function PracticeMedia({
@@ -120,7 +138,7 @@ function PracticeMedia({
     return (
       <figure className={`hj-plan-media ${className}`.trim()} style={{ width: size, height: size }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={`${practice.name} — ${practice.english}`} onError={() => setBroken(true)} loading="lazy" />
+        <img src={src} alt={`${practice.name} (${practice.english})`} onError={() => setBroken(true)} loading="lazy" />
       </figure>
     );
   }
@@ -145,20 +163,20 @@ function PracticeCard({
       <div className="hj-plan-practice-head">
         <PracticeMedia practice={practice} image={image} size={112} />
         <div>
-          <h4>
+          <h3>
             {practice.name} <span className="hj-plan-en">{practice.english}</span>
-          </h4>
-          <p className="hj-plan-purpose">{practice.purpose}</p>
+          </h3>
+          <p className="hj-plan-purpose">{plainDashes(practice.purpose)}</p>
           <p className="hj-plan-dose">
-            <span aria-hidden>{KIND_ICON[practice.kind]}</span> {KIND_LABEL[practice.kind]} ·{" "}
-            <strong>{practice.durationText}</strong> · {practice.frequency}
-            {practice.level === "intermediate" ? <em className="hj-plan-lvl">week 2+</em> : null}
+            <i className={`ti ${KIND_ICON[practice.kind]}`} aria-hidden /> {KIND_LABEL[practice.kind]} ·{" "}
+            <strong>{plainDashes(practice.durationText)}</strong> · {plainDashes(practice.frequency)}
+            {practice.level === "intermediate" ? <em className="hj-plan-lvl">From week 2</em> : null}
           </p>
         </div>
       </div>
 
       <p className="hj-plan-howto">
-        <strong>How to do:</strong> {practice.howTo}
+        <strong>How to do it:</strong> {plainDashes(practice.howTo)}
       </p>
 
       {practice.breath ? <BreathPacer pattern={practice.breath} name={practice.name} /> : null}
@@ -166,27 +184,23 @@ function PracticeCard({
       {practice.cautions.length ? (
         <ul className="hj-plan-cautions">
           {practice.cautions.map((c) => (
-            <li key={c}>⚠ {c}</li>
+            <li key={c}>
+              <i className="ti ti-alert-triangle" aria-hidden />
+              {plainDashes(c)}
+            </li>
           ))}
         </ul>
       ) : null}
 
       <footer className="hj-plan-practice-foot">
-        <span className="hj-plan-src">📖 {practice.sources.join(" · ")}</span>
+        <span className="hj-plan-src">
+          <i className="ti ti-book" aria-hidden />
+          {practice.sources.join(" · ")}
+        </span>
         <a href={videoHref(practice.videoQuery)} target="_blank" rel="noopener noreferrer">
-          Watch demo ↗
+          Find videos on YouTube
+          <i className="ti ti-external-link" aria-hidden />
         </a>
-        {image?.sourcePage ? (
-          <a href={image.sourcePage} target="_blank" rel="noopener noreferrer" className="hj-plan-credit">
-            photo: {image.artist} · {image.licence} ↗
-          </a>
-        ) : image ? (
-          <span className="hj-plan-credit">
-            photo: {image.artist || "Studio model"} · {image.licence || "Generated for Health Journal"}
-          </span>
-        ) : (
-          <span className="hj-plan-credit">figure: illustration</span>
-        )}
       </footer>
     </article>
   );
@@ -219,19 +233,21 @@ function DayTimelineRow({
   const featured = activeId ? byId.get(activeId) : null;
   const featuredImage = featured ? images[featured.id] : undefined;
   const steps = howToSteps(featured?.howTo ?? day.focus);
+  const bodyId = `hj-pv2-day-${day.day}-body`;
 
   const selectPractice = (id: string) => {
     setSelectedId(id);
-    // Reveal the full how-to card under the gallery (same cards as “All practices”).
+    // Reveal the full how-to card under the gallery (same cards as "All practices").
     requestAnimationFrame(() => {
       const el = document.getElementById(`day-${day.day}-practice-${id}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" });
     });
   };
 
   return (
     <div className={`hj-pv2-day${done ? " done" : ""}${open ? " open" : ""}${day.intensity === "recovery" ? " recovery" : ""}`}>
-      <div className="hj-pv2-day-rail" aria-hidden>
+      <div className="hj-pv2-day-rail">
         <button
           type="button"
           className={`hj-pv2-check${done ? " on" : ""}`}
@@ -239,41 +255,57 @@ function DayTimelineRow({
           aria-pressed={done}
           aria-label={`Mark day ${day.day} ${done ? "not done" : "done"}`}
         >
-          {done ? "✓" : day.day}
+          {done ? <i className="ti ti-check" aria-hidden /> : day.day}
         </button>
-        <i />
+        <i aria-hidden />
       </div>
 
       <div className="hj-pv2-day-main">
-        <button type="button" className="hj-pv2-day-summary" onClick={onOpen} aria-expanded={open}>
+        <button
+          type="button"
+          className="hj-pv2-day-summary"
+          onClick={onOpen}
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+        >
           <div>
             <strong>Day {day.day}</strong>
-            <span className="hj-pv2-phase">{day.phase}</span>
+            {/* The week's name shows once, on its first day; a recovery day says so. */}
+            {day.intensity === "recovery" ? (
+              <span className="hj-pv2-phase">Recovery day</span>
+            ) : (day.day - 1) % 7 === 0 ? (
+              <span className="hj-pv2-phase">
+                Week {day.week}: {day.phase}
+              </span>
+            ) : null}
           </div>
           <em>{day.minutes} min</em>
+          <i className={`ti ti-chevron-down hj-pv2-day-chev`} aria-hidden />
         </button>
 
         {open ? (
-          <div className="hj-pv2-day-body">
+          <div className="hj-pv2-day-body" id={bodyId}>
             <header className="hj-pv2-day-body-head">
-              <div>
-                <span className="hj-pv2-phase">{day.phase}</span>
-                <p>{day.focus}</p>
-              </div>
+              <p>{plainDashes(day.focus)}</p>
               <div className="hj-pv2-day-actions">
-                <strong>Estimated time: {day.minutes} min</strong>
                 <button
                   type="button"
                   className={`hj-pv2-complete-btn${done ? " done" : ""}`}
                   onClick={onToggle}
                 >
-                  {done ? `Day ${day.day} complete ✓` : `Mark Day ${day.day} complete`}
+                  {done ? (
+                    <>
+                      <i className="ti ti-check" aria-hidden /> Day {day.day} complete
+                    </>
+                  ) : (
+                    `Mark Day ${day.day} complete`
+                  )}
                 </button>
               </div>
             </header>
 
             <div className="hj-pv2-parts">
-              <h5>Each practice in this day</h5>
+              <h3>Practices for this day</h3>
               <div className="hj-pv2-gallery">
                 {items.map((item) => {
                   const practice = byId.get(item.practiceId);
@@ -289,17 +321,17 @@ function DayTimelineRow({
                       aria-pressed={on}
                     >
                       <PracticeMedia practice={practice} image={images[practice.id]} size={72} />
-                      <strong>{practice.name}</strong>
-                      <small>{item.durationText}</small>
+                      <strong title={practice.name}>{practice.name}</strong>
+                      <small>{plainDashes(item.durationText)}</small>
                       {tip.length ? (
-                        <div className="hj-pv2-thumb-howto">
-                          <span>How to do</span>
-                          <ol>
-                            {tip.map((step, idx) => (
-                              <li key={`${practice.id}-tip-${idx}`}>{step}</li>
-                            ))}
-                          </ol>
-                        </div>
+                        <span className="hj-pv2-thumb-howto">
+                          <span>How to do it</span>
+                          {tip.map((step, idx) => (
+                            <span className="hj-pv2-thumb-step" key={`${practice.id}-tip-${idx}`}>
+                              {idx + 1}. {step}
+                            </span>
+                          ))}
+                        </span>
                       ) : null}
                     </button>
                   );
@@ -311,7 +343,7 @@ function DayTimelineRow({
               <div className="hj-pv2-selected">
                 <div className="hj-pv2-day-split">
                   <div>
-                    <h5>How to practice · {featured.name}</h5>
+                    <h3>How to practice {featured.name}</h3>
                     <ol className="hj-pv2-steps">
                       {steps.map((step, idx) => (
                         <li key={`${day.day}-step-${idx}`}>{step}</li>
@@ -322,12 +354,12 @@ function DayTimelineRow({
                     <PracticeMedia practice={featured} image={featuredImage} size={220} className="hero" />
                     <figcaption>
                       <strong>{featured.name}</strong>
-                      <span>{featured.durationText}</span>
+                      <span>{plainDashes(featured.durationText)}</span>
                     </figcaption>
                   </figure>
                 </div>
 
-                <h5 className="hj-pv2-detail-title">Full practice card</h5>
+                <p className="hj-pv2-detail-title">Full practice card</p>
                 <PracticeCard
                   practice={featured}
                   image={featuredImage}
@@ -339,6 +371,52 @@ function DayTimelineRow({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * One credits note for every photo in the plan. A photo from Wikimedia
+ * Commons keeps its licence attribution (author, license, link to its page).
+ */
+function PhotoCredits({ practices, images }: { practices: Practice[]; images: Record<string, ImageEntry> }) {
+  const commons = practices.filter((p) => images[p.id]?.sourcePage);
+  const studio = practices.filter((p) => images[p.id] && !images[p.id]!.sourcePage);
+  const drawn = practices.filter((p) => !images[p.id]);
+  if (!practices.length) return null;
+  return (
+    <details className="hj-pv2-credits">
+      <summary>
+        <i className="ti ti-photo" aria-hidden />
+        Photo credits
+        <i className="ti ti-chevron-down hj-pv2-credits-chev" aria-hidden />
+      </summary>
+      {commons.length ? (
+        <ul>
+          {commons.map((p) => {
+            const image = images[p.id]!;
+            return (
+              <li key={p.id}>
+                {p.name}:{" "}
+                <a href={image.sourcePage} target="_blank" rel="noopener noreferrer">
+                  photo by {image.artist || "an unnamed author"}, {image.licence || "license on its page"}
+                </a>
+                , from Wikimedia Commons.
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {studio.length ? (
+        <p>
+          {studio.length === practices.length
+            ? "Every practice photo in this plan is a studio image made for the Health Journal."
+            : studio.length === 1
+              ? "1 practice photo in this plan is a studio image made for the Health Journal."
+              : `${studio.length} practice photos in this plan are studio images made for the Health Journal.`}
+        </p>
+      ) : null}
+      {drawn.length ? <p>Practices without a photo show a drawn figure.</p> : null}
+    </details>
   );
 }
 
@@ -355,7 +433,7 @@ function ChildPlan({ guide }: { guide: ChildActivityGuide }) {
           the same every day: there is no day-by-day training plan for a child.
         </p>
       </div>
-      <h3 className="hj-pv2-section-title">{guide.title}: every day</h3>
+      <h2 className="hj-pv2-section-title">{guide.title}: every day</h2>
       <ul className="hj-lv2-child-acts">
         {guide.items.map((act) => (
           <li key={act.name}>
@@ -383,8 +461,11 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
     images: Record<string, ImageEntry>;
   } | null>(null);
   const [failed, setFailed] = useState(false);
+  // Bumped by "Try again" to fetch the plan once more.
+  const [attempt, setAttempt] = useState(0);
   const [done, setDone] = useState<Set<number>>(new Set());
-  const [openDay, setOpenDay] = useState(1);
+  // Every day starts closed; -1 means no day is open.
+  const [openDay, setOpenDay] = useState(-1);
 
   const organs = useMemo(() => {
     const out: string[] = [];
@@ -406,7 +487,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
     let cancelled = false;
     setData(null);
     setFailed(false);
-    setOpenDay(1);
+    setOpenDay(-1);
     const qs = `organs=${encodeURIComponent(organs.join(","))}&days=${days}`;
     void fetch(apiUrl(`/api/lifestyle/protocol?${qs}`))
       .then((r) => (r.ok ? r.json() : null))
@@ -432,7 +513,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
     return () => {
       cancelled = true;
     };
-  }, [organs, days, childGuide]);
+  }, [organs, days, childGuide, attempt]);
 
   const byId = useMemo(() => new Map((data?.practices ?? []).map((p) => [p.id, p])), [data]);
 
@@ -460,36 +541,26 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
   return (
     <section className="hj-view hj-plan-v2">
       <div className="hj-plan-head">
-        <p className="hj-view-lead">
-          Day-by-day asana, pranayama and movement for your flagged organs. Load builds each week, with
-          recovery on every 7th day.
-        </p>
-        <div className="hj-plan-switch" role="tablist" aria-label="Plan length">
-          {LENGTHS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="tab"
-              aria-selected={days === n}
-              className={days === n ? "on" : ""}
-              onClick={() => setDays(n)}
-            >
-              {n} Days
-            </button>
-          ))}
-        </div>
+        {organs.length ? (
+          <p className="hj-plan-for">
+            Plan focus: <strong>{organs.map((o) => organNames.get(o) ?? o).join(" · ")}</strong>
+          </p>
+        ) : (
+          <p className="hj-plan-for">No results need attention, so this is a general whole-body plan.</p>
+        )}
+        <SegmentedControl
+          className="hj-plan-switch"
+          options={LENGTH_OPTIONS}
+          value={String(days) as "7" | "14" | "21"}
+          onChange={(v) => setDays(Number(v) as 7 | 14 | 21)}
+          label="Plan length"
+        />
       </div>
 
-      {organs.length ? (
-        <p className="hj-plan-for">
-          Plan focus: <strong>{organs.map((o) => organNames.get(o) ?? o).join(" · ")}</strong>
-        </p>
-      ) : (
-        <p className="hj-plan-for">No flagged markers — showing a general whole-body plan.</p>
-      )}
-
       {data === null && !failed ? <HjModuleLoader label="Building your plan…" /> : null}
-      {failed ? <p className="hj-empty">Could not load the plan. Check that the backend is running.</p> : null}
+      {failed ? (
+        <JournalErrorState title="The plan did not load" onRetry={() => setAttempt((n) => n + 1)} />
+      ) : null}
 
       {data ? (
         <>
@@ -498,9 +569,10 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
               <div
                 className="hj-pv2-ring"
                 style={{ ["--p" as string]: `${progressPct}` }}
+                role="img"
                 aria-label={`${done.size} of ${data.protocol.days} days complete`}
               >
-                <div>
+                <div aria-hidden>
                   <strong>
                     {done.size} of {data.protocol.days}
                   </strong>
@@ -508,7 +580,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
                 </div>
               </div>
               <div className="hj-pv2-progress-copy">
-                <h3>Your {data.protocol.days}-Day Progress</h3>
+                <h2>Your {data.protocol.days}-day progress</h2>
                 <div className="hj-pv2-dots" aria-hidden>
                   {data.protocol.schedule.map((d) => (
                     <i key={d.day} className={done.has(d.day) ? "done" : d.day === todayDay ? "today" : ""}>
@@ -518,20 +590,19 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
                 </div>
                 <p>
                   {done.size === 0
-                    ? "Great start — open Day 1 and begin with the first practice."
+                    ? "Open Day 1 when you are ready and begin with the first practice."
                     : done.size >= data.protocol.days
                       ? "Plan complete. Keep the habits that felt best for your body."
-                      : `Nice work. You’ve completed ${done.size} day${done.size === 1 ? "" : "s"} — keep showing up.`}
+                      : `You have completed ${done.size} day${done.size === 1 ? "" : "s"}. Keep going at your own pace.`}
                 </p>
               </div>
             </article>
 
             <article className="hj-pv2-card focus">
-              <span className="hj-pv2-focus-kicker">Today’s focus</span>
-              <h3>
-                Day {todayDay} · {phaseToday?.name ?? todayMeta?.phase ?? "Foundation"}
-              </h3>
-              <p>{phaseToday?.goal ?? todayMeta?.focus ?? "Build the habit with gentle, steady practice."}</p>
+              <span className="hj-pv2-focus-kicker">Today&apos;s focus</span>
+              {/* The week's name ("Foundation") is on the day rows; it is not repeated here. */}
+              <h2>Day {todayDay}</h2>
+              <p>{plainDashes(phaseToday?.goal ?? todayMeta?.focus ?? "Build the habit with gentle, steady practice.")}</p>
               <button
                 type="button"
                 className={`hj-pv2-complete-btn primary${done.has(todayDay) ? " done" : ""}`}
@@ -540,29 +611,43 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
                   toggleDay(todayDay);
                 }}
               >
-                {done.has(todayDay) ? `Day ${todayDay} complete ✓` : `Mark Day ${todayDay} complete`}
+                {done.has(todayDay) ? (
+                  <>
+                    <i className="ti ti-check" aria-hidden /> Day {todayDay} complete
+                  </>
+                ) : (
+                  `Mark Day ${todayDay} complete`
+                )}
               </button>
-              <div className="hj-pv2-tip">
-                <span aria-hidden>✦</span>
-                Tip: Listen to your body. Move slowly. Rest when needed.
-              </div>
+              <p className="hj-pv2-tip">
+                <i className="ti ti-leaf" aria-hidden />
+                Listen to your body. Move slowly, and rest when you need to.
+              </p>
             </article>
           </div>
 
           {data.protocol.excluded.length ? (
-            <div className="hj-plan-excluded">
-              <strong>Removed for safety:</strong>
+            <details className="hj-plan-excluded">
+              <summary>
+                <i className="ti ti-shield-check" aria-hidden />
+                Left out for your safety ({data.protocol.excluded.length})
+                <i className="ti ti-chevron-down hj-plan-excluded-chev" aria-hidden />
+              </summary>
+              <p>
+                These practices are not in your plan, because their own cautions mention a condition related to the
+                results that need attention.
+              </p>
               <ul>
                 {data.protocol.excluded.map((e) => (
                   <li key={e.name}>
-                    <b>{e.name}</b> — {e.reason}
+                    <b>{e.name}</b>: {exclusionCaution(e.reason)}
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           ) : null}
 
-          <h3 className="hj-pv2-section-title">Day-by-day schedule</h3>
+          <h2 className="hj-pv2-section-title">Day-by-day schedule</h2>
           <div className="hj-pv2-timeline">
             {data.protocol.schedule.map((d) => (
               <DayTimelineRow
@@ -578,23 +663,25 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
             ))}
           </div>
 
-          <h3 className="hj-pv2-section-title" id="hj-plan-howto">
-            All practices — how to do
-          </h3>
-          <p className="hj-pv2-howto-lead">Same yoga images already in your plan — open any card for steps, cautions and sources.</p>
+          <h2 className="hj-pv2-section-title" id="hj-plan-howto">
+            How to do each practice
+          </h2>
+          <p className="hj-pv2-howto-lead">Steps, cautions and sources for every practice in this plan.</p>
           <div className="hj-plan-practices">
             {data.practices.map((p) => (
               <PracticeCard key={p.id} practice={p} image={data.images[p.id]} />
             ))}
           </div>
+
+          <PhotoCredits practices={data.practices} images={data.images} />
         </>
       ) : null}
 
       <p className="hj-nut-disclaimer">
         Practices and descriptions come from classical texts (Hatha Yoga Pradipika, Gheranda Samhita, Ashtanga
         Hridaya and related sources). <strong>The day-by-day schedule and durations are a structured training
-        plan, not a direct scripture quotation.</strong> Photos are from Wikimedia Commons under free licences
-        (credit on each card). Educational support only — check with a doctor or qualified teacher before
+        plan, not a direct scripture quotation.</strong> Any photo from Wikimedia Commons is credited with its author
+        and license under Photo credits. Educational support only: check with a doctor or qualified teacher before
         starting new practices.
       </p>
     </section>

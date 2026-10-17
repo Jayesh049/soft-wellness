@@ -54,7 +54,7 @@ const HOW_TO_EAT: Record<string, string> = {
   "Leafy greens": "Serve lightly cooked in dal, soup, or vegetables on most days.",
   "Beans & legumes": "Soak when appropriate and cook thoroughly; include as dal, beans, or a mixed meal.",
   "Citrus & berries": "Use fresh fruit as a snack or alongside a meal.",
-  "Sunlight (10–20 min)": "Safe sun exposure varies by skin type, season, location, and medical advice.",
+  "Sunlight (10 to 20 min)": "Safe sun exposure varies by skin type, season, location, and medical advice.",
   "Fatty fish (salmon, sardine)": "Choose grilled, baked, or steamed fish in moderate portions.",
   "Egg yolk": "Serve well cooked as part of a balanced meal.",
   "Sun-exposed mushrooms": "Cook mushrooms thoroughly and use them in a meal.",
@@ -129,7 +129,7 @@ const B12_FOLATE: FoodItem[] = [
 ];
 
 const VIT_D: FoodItem[] = [
-  F("🌞", "Sunlight (10–20 min)", "herb", "skin makes vitamin D", [WHO]),
+  F("🌞", "Sunlight (10 to 20 min)", "herb", "skin makes vitamin D", [WHO]),
   F("🐟", "Fatty fish (salmon, sardine)", "protein", "richest food source", [NIH], "nonveg"),
   F("🥚", "Egg yolk", "protein", "vitamin D", [NIH], "egg"),
   F("🍄", "Sun-exposed mushrooms", "vegetable", "plant vitamin D", [HARV]),
@@ -145,11 +145,11 @@ const CALCIUM: FoodItem[] = [
 ];
 
 const LIPID_LOWER: FoodItem[] = [
-  F("🌾", "Oats / whole grains", "grain", "soluble fibre lowers LDL", [HARV]),
+  F("🌾", "Oats / whole grains", "grain", "soluble fiber lowers LDL", [HARV]),
   F("🥜", "Nuts (almond, walnut)", "protein", "good fats", [HARV]),
   F("🐟", "Fatty fish (omega-3)", "protein", "lowers triglycerides", [HARV], "nonveg"),
   F("🌱", "Flax & chia seeds", "protein", "plant omega-3 (ALA)", [HARV]),
-  F("🥬", "Leafy greens", "vegetable", "fibre & antioxidants", [NIN]),
+  F("🥬", "Leafy greens", "vegetable", "fiber & antioxidants", [NIN]),
   F("🧄", "Garlic", "herb", "supports cholesterol", [BHAVA])
 ];
 const LIPID_GOEASY: FoodItem[] = [
@@ -174,7 +174,7 @@ const SUGAR_LOWER: FoodItem[] = [
   F("🌱", "Fenugreek (methi)", "herb", "slows sugar absorption", [CHARAKA]),
   F("🫐", "Jamun (black plum)", "fruit", "classical anti-diabetic fruit", [BHAVA, DHANV]),
   F("🌾", "Barley & millets", "grain", "low-GI grains", [CHARAKA]),
-  F("🫛", "Whole pulses", "protein", "low-GI protein + fibre", [NIN])
+  F("🫛", "Whole pulses", "protein", "low-GI protein + fiber", [NIN])
 ];
 const SUGAR_GOEASY: FoodItem[] = [
   F("🍚", "White rice & maida", "grain", "spike blood sugar", [ADA]),
@@ -198,7 +198,7 @@ const LIVER_GOEASY: FoodItem[] = [
 const KIDNEY_EASE: FoodItem[] = [
   F("💧", "Adequate water", "drink", "keeps filtration smooth", [WHO]),
   F("🥒", "Bottle gourd (lauki)", "vegetable", "cooling, gentle diuretic", [BHAVA]),
-  F("🍎", "Apple", "fruit", "low-potassium, fibre", [NIN]),
+  F("🍎", "Apple", "fruit", "low-potassium, fiber", [NIN]),
   F("🫐", "Berries", "fruit", "antioxidants, low potassium", [HARV])
 ];
 const KIDNEY_GOEASY: FoodItem[] = [
@@ -210,7 +210,7 @@ const URIC_LOWER: FoodItem[] = [
   F("💧", "Plenty of water", "drink", "flushes out urate", [WHO]),
   F("🍒", "Cherries & berries", "fruit", "lower uric acid", [HARV]),
   F("🍋", "Citrus / amla", "fruit", "vitamin C lowers urate", [NIH]),
-  F("🥬", "Vegetables", "vegetable", "alkalising, low purine", [NIN])
+  F("🥬", "Vegetables", "vegetable", "alkalizing, low purine", [NIN])
 ];
 const URIC_GOEASY: FoodItem[] = [
   F("🥩", "Red & organ meat", "protein", "high purine", [NIH], "nonveg"),
@@ -225,7 +225,7 @@ const THYROID_HYPO: FoodItem[] = [
   F("🥛", "Dairy / curd", "protein", "iodine & vitamin D", [NIN]),
   F("🫐", "Amla", "fruit", "vitamin C, rasayana", [BHAVA])
 ];
-const THYROID_GOEASY: FoodItem[] = [F("🥦", "Excess raw cruciferous", "vegetable", "goitrogens — cook them", [HARV])];
+const THYROID_GOEASY: FoodItem[] = [F("🥦", "Excess raw cruciferous", "vegetable", "goitrogens: cook them", [HARV])];
 
 const PROTEIN_ALBUMIN: FoodItem[] = [
   F("🥚", "Eggs", "protein", "complete protein", [NIH], "egg"),
@@ -271,7 +271,7 @@ const POTASSIUM_RAISE: FoodItem[] = [
 
 const GENERIC_MAINTAIN: FoodItem[] = [
   F("🥗", "Balanced plate", "vegetable", "half veg/fruit, whole grains, protein", [HARV]),
-  F("🥬", "Vegetables & fruit", "vegetable", "vitamins, minerals, fibre", [NIN]),
+  F("🥬", "Vegetables & fruit", "vegetable", "vitamins, minerals, fiber", [NIN]),
   F("💧", "Water & whole foods", "drink", "keep it steady", [WHO])
 ];
 
@@ -280,12 +280,12 @@ export type ElementFix = { why: string; eat: FoodItem[]; goEasy?: FoodItem[]; no
 export type ElementFixSet = { low?: ElementFix; high?: ElementFix; maintain?: ElementFix };
 export type ResolvedElementFix = ElementFix & { direction: "low" | "high" | "maintain" };
 
-const MEDICAL_NOTE = (why: string): ElementFix => ({ why, eat: [], note: "This is corrected medically, not mainly by diet — discuss with your doctor." });
+const MEDICAL_NOTE = (why: string): ElementFix => ({ why, eat: [], note: "This is treated medically, not mainly by diet. Discuss it with your doctor." });
 
 export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   // ── Liver ──
-  alt: { high: { why: "Raised ALT usually means liver-cell stress — fatty liver, alcohol, medicines or viral hepatitis.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
-  ast: { high: { why: "Raised AST points to liver (or muscle) cell injury — fatty liver, alcohol or medication.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
+  alt: { high: { why: "Raised ALT usually means liver-cell stress, from fatty liver, alcohol, medicines or viral hepatitis.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
+  ast: { high: { why: "Raised AST points to liver (or muscle) cell injury, for example from fatty liver, alcohol or medication.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
   alp: { high: { why: "High ALP can come from the liver/bile ducts or growing/repairing bone.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
   ggt: { high: { why: "High GGT tracks alcohol intake and bile-duct/fatty-liver stress.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
   bilirubin: { high: { why: "High bilirubin means the liver is clearing it slowly, or red cells are breaking down faster.", eat: LIVER_SOOTHE, goEasy: LIVER_GOEASY } },
@@ -293,13 +293,13 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   "indirect-bilirubin": { high: { why: "High indirect bilirubin often means faster red-cell breakdown or Gilbert's syndrome.", eat: IRON_RAISE, goEasy: LIVER_GOEASY } },
   albumin: {
     low: { why: "Low albumin comes from low protein intake, liver disease, inflammation or kidney loss.", eat: PROTEIN_ALBUMIN },
-    high: { why: "High albumin is usually just dehydration — drink more water.", eat: [F("💧", "Water & fluids", "drink", "rehydrate", [WHO]), F("🥥", "Coconut water", "drink", "rehydrates with natural electrolytes", [NIN])] }
+    high: { why: "High albumin usually means dehydration: drink more water.", eat: [F("💧", "Water & fluids", "drink", "rehydrate", [WHO]), F("🥥", "Coconut water", "drink", "rehydrates with natural electrolytes", [NIN])] }
   },
   "total-protein": { low: { why: "Low total protein reflects poor protein intake, malabsorption or liver/kidney loss.", eat: PROTEIN_ALBUMIN } },
 
   // ── Kidney ──
-  creatinine: { high: { why: "High creatinine means the kidneys are filtering less well — diabetes, high BP, dehydration or nephrotoxins.", eat: KIDNEY_EASE, goEasy: KIDNEY_GOEASY } },
-  egfr: { low: { why: "Low eGFR means reduced kidney filtration — usually long-standing diabetes or high blood pressure.", eat: KIDNEY_EASE, goEasy: KIDNEY_GOEASY, note: "If eGFR is low, ask your doctor about potassium/protein limits." } },
+  creatinine: { high: { why: "High creatinine means the kidneys are filtering less well, often from diabetes, high blood pressure, dehydration or substances that harm the kidneys.", eat: KIDNEY_EASE, goEasy: KIDNEY_GOEASY } },
+  egfr: { low: { why: "Low eGFR means reduced kidney filtration, usually from long-standing diabetes or high blood pressure.", eat: KIDNEY_EASE, goEasy: KIDNEY_GOEASY, note: "If eGFR is low, ask your doctor about potassium/protein limits." } },
   urea: { high: { why: "High urea (BUN) comes from dehydration, high protein intake or reduced kidney clearance.", eat: KIDNEY_EASE, goEasy: KIDNEY_GOEASY } },
   "uric-acid": { high: { why: "High uric acid builds up from purine-rich food, alcohol, fructose or reduced excretion (gout risk).", eat: URIC_LOWER, goEasy: URIC_GOEASY } },
 
@@ -309,8 +309,8 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
     high: { why: "High sodium usually means dehydration or too much salt.", eat: [F("💧", "Water", "drink", "rehydrate", [WHO]), F("🥬", "Fresh vegetables & fruit", "vegetable", "potassium balances sodium", [NIN])], goEasy: [F("🧂", "Salt, pickles, papad", "vegetable", "cut added salt", [WHO])] }
   },
   potassium: {
-    low: { why: "Low potassium comes from vomiting/diarrhoea, diuretics or low intake.", eat: POTASSIUM_RAISE },
-    high: { why: "High potassium can come from kidney issues or some BP medicines — it needs care.", eat: [F("🍎", "Apple & berries", "fruit", "lower-potassium fruit", [NIN]), F("🍚", "White rice & refined grains", "grain", "low-potassium staple while levels settle", [NIN])], goEasy: [F("🍌", "Banana, coconut water, potato", "fruit", "high-potassium — limit", [WHO])], note: "High potassium can affect the heart — confirm with your doctor." }
+    low: { why: "Low potassium comes from vomiting/diarrhea, diuretics or low intake.", eat: POTASSIUM_RAISE },
+    high: { why: "High potassium can come from kidney issues or some blood pressure medicines, and it needs care.", eat: [F("🍎", "Apple & berries", "fruit", "lower-potassium fruit", [NIN]), F("🍚", "White rice & refined grains", "grain", "low-potassium staple while levels settle", [NIN])], goEasy: [F("🍌", "Banana, coconut water, potato", "fruit", "high in potassium: limit", [WHO])], note: "High potassium can affect the heart. Confirm with your doctor." }
   },
   chloride: { low: MEDICAL_NOTE("Chloride shifts with hydration and acid-base balance."), high: MEDICAL_NOTE("Chloride shifts with hydration and acid-base balance.") },
   bicarbonate: { low: MEDICAL_NOTE("Low bicarbonate reflects acid-base balance (metabolic acidosis)."), high: MEDICAL_NOTE("High bicarbonate reflects acid-base balance.") },
@@ -320,26 +320,26 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   },
 
   // ── Heart / lipids ──
-  ldl: { high: { why: "High LDL ('bad' cholesterol) comes from saturated/trans fat, refined carbs, low fibre, low activity or genetics.", eat: LIPID_LOWER, goEasy: LIPID_GOEASY } },
+  ldl: { high: { why: "High LDL ('bad' cholesterol) comes from saturated/trans fat, refined carbs, low fiber, low activity or genetics.", eat: LIPID_LOWER, goEasy: LIPID_GOEASY } },
   "total-cholesterol": { high: { why: "High total cholesterol reflects diet (saturated fat), weight, activity and genetics.", eat: LIPID_LOWER, goEasy: LIPID_GOEASY } },
   hdl: { low: { why: "Low HDL ('good' cholesterol) comes from inactivity, smoking, excess refined carbs or extra weight.", eat: HDL_RAISE, goEasy: HDL_GOEASY } },
   triglycerides: { high: { why: "High triglycerides come from sugar/refined carbs, alcohol, excess calories or uncontrolled diabetes.", eat: LIPID_LOWER, goEasy: SUGAR_GOEASY } },
-  "lipoprotein-a": { high: { why: "Lipoprotein(a) is largely genetic; a heart-healthy diet still helps overall risk.", eat: LIPID_LOWER, goEasy: LIPID_GOEASY, note: "Lp(a) is mostly inherited — focus on overall heart risk with your doctor." } },
+  "lipoprotein-a": { high: { why: "Lipoprotein(a) is largely genetic; a heart-healthy diet still helps overall risk.", eat: LIPID_LOWER, goEasy: LIPID_GOEASY, note: "Lp(a) is mostly inherited: focus on overall heart risk with your doctor." } },
   homocysteine: { high: { why: "High homocysteine usually means low B12, folate or B6.", eat: [...B12_FOLATE, F("🍌", "Banana (vitamin B6)", "fruit", "vitamin B6", [HARV])] } },
-  troponin: { high: MEDICAL_NOTE("Raised troponin signals heart-muscle injury — this is an urgent medical issue, not a diet matter.") },
-  bnp: { high: MEDICAL_NOTE("High BNP/NT-proBNP reflects heart strain — managed medically, not by diet.") },
+  troponin: { high: MEDICAL_NOTE("Raised troponin signals heart-muscle injury. This is an urgent medical issue, not a diet matter.") },
+  bnp: { high: MEDICAL_NOTE("High BNP/NT-proBNP reflects heart strain. It is managed medically, not by diet.") },
 
   // ── Pancreas / sugar ──
   "fasting-glucose": { high: { why: "High fasting glucose means insulin isn't keeping morning sugar in range (prediabetes/diabetes).", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
-  hba1c: { high: { why: "High HbA1c reflects high average blood glucose over ~3 months — insulin resistance or diabetes.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
-  "post-prandial-glucose": { high: { why: "High post-meal glucose means meals spike sugar too much — refined carbs and large portions.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
-  "fasting-insulin": { high: { why: "High fasting insulin signals insulin resistance — the body needs more insulin to manage sugar.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
+  hba1c: { high: { why: "High HbA1c reflects high average blood glucose over about 3 months, from insulin resistance or diabetes.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
+  "post-prandial-glucose": { high: { why: "High post-meal glucose means meals raise sugar too much, often from refined carbs and large portions.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
+  "fasting-insulin": { high: { why: "High fasting insulin signals insulin resistance: the body needs more insulin to manage sugar.", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
   "c-peptide": { high: { why: "High C-peptide tracks high insulin output (insulin resistance).", eat: SUGAR_LOWER, goEasy: SUGAR_GOEASY } },
 
   // ── Thyroid ──
   tsh: {
-    high: { why: "High TSH means an underactive thyroid (hypothyroid) — the body asks for more hormone.", eat: THYROID_HYPO, goEasy: THYROID_GOEASY, note: "Take thyroid medicine on an empty stomach, away from calcium/iron." },
-    low: { why: "Low TSH means an overactive thyroid (hyperthyroid).", eat: [F("🥬", "Calcium & antioxidant greens", "vegetable", "support bones during hyperthyroid", [NIN]), F("🥛", "Dairy", "protein", "calcium", [NIN])], goEasy: [F("🧂", "Excess iodine / kelp", "protein", "can worsen hyperthyroid", [NIH])], note: "Hyperthyroid needs medical treatment — diet is supportive only." }
+    high: { why: "High TSH means an underactive thyroid (hypothyroid): the body asks for more hormone.", eat: THYROID_HYPO, goEasy: THYROID_GOEASY, note: "Take thyroid medicine on an empty stomach, away from calcium/iron." },
+    low: { why: "Low TSH means an overactive thyroid (hyperthyroid).", eat: [F("🥬", "Calcium & antioxidant greens", "vegetable", "support bones during hyperthyroid", [NIN]), F("🥛", "Dairy", "protein", "calcium", [NIN])], goEasy: [F("🧂", "Excess iodine / kelp", "protein", "can worsen hyperthyroid", [NIH])], note: "Hyperthyroid needs medical treatment; diet only supports it." }
   },
   t4: { low: { why: "Low T4 reflects an underactive thyroid.", eat: THYROID_HYPO, goEasy: THYROID_GOEASY } },
   t3: { low: { why: "Low T3 reflects an underactive thyroid or illness.", eat: THYROID_HYPO, goEasy: THYROID_GOEASY } },
@@ -348,36 +348,36 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
   "anti-tpo": { high: { why: "High anti-TPO means the immune system is targeting the thyroid (autoimmune thyroiditis).", eat: IMMUNE_ANTI, goEasy: THYROID_GOEASY, note: "Autoimmune thyroid is managed medically; anti-inflammatory foods support overall health." } },
 
   // ── Blood / CBC ──
-  hemoglobin: { low: { why: "Low haemoglobin (anaemia) is usually iron, vitamin B12 or folate deficiency, or blood loss (periods, GI).", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
-  hematocrit: { low: { why: "Low haematocrit goes with anaemia — iron/B12/folate deficiency or blood loss.", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
-  rbc: { low: { why: "Low red-cell count reflects anaemia — nutrient deficiency or blood loss.", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
-  mch: { low: { why: "Low MCH tracks iron-deficiency anaemia (paler, low-haemoglobin cells).", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
+  hemoglobin: { low: { why: "Low hemoglobin (anemia) is usually iron, vitamin B12 or folate deficiency, or blood loss (periods, GI).", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
+  hematocrit: { low: { why: "Low hematocrit goes with anemia, from iron, B12 or folate deficiency or blood loss.", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
+  rbc: { low: { why: "Low red-cell count reflects anemia, from nutrient deficiency or blood loss.", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
+  mch: { low: { why: "Low MCH tracks iron-deficiency anemia (paler, low-hemoglobin cells).", eat: IRON_RAISE, goEasy: IRON_GOEASY } },
   mcv: {
     low: { why: "Low MCV (small red cells) points to iron deficiency or thalassemia trait.", eat: IRON_RAISE, goEasy: IRON_GOEASY },
     high: { why: "High MCV (large red cells) points to vitamin B12/folate deficiency, alcohol or thyroid.", eat: B12_FOLATE, goEasy: [F("🍺", "Alcohol", "drink", "raises MCV", [WHO])] }
   },
-  "rdw-cv": { high: { why: "High RDW means red cells vary in size — often early or mixed deficiency of iron, B12 or folate.", eat: [...IRON_RAISE.slice(0, 4), ...B12_FOLATE.slice(0, 2)], goEasy: IRON_GOEASY } },
+  "rdw-cv": { high: { why: "High RDW means red cells vary in size, often from an early or mixed deficiency of iron, B12 or folate.", eat: [...IRON_RAISE.slice(0, 4), ...B12_FOLATE.slice(0, 2)], goEasy: IRON_GOEASY } },
   platelets: {
     low: { why: "Low platelets can follow viral infection (e.g. dengue), B12/folate deficiency, or immune/marrow causes.", eat: PLATELET_RAISE, note: "Very low platelets or bleeding needs urgent medical care." },
     high: { why: "High platelets often follow infection/inflammation or iron deficiency.", eat: IMMUNE_ANTI }
   },
   wbc: {
     low: { why: "Low white cells (leukopenia) can follow viral infection, some medicines or nutrient deficiency.", eat: [...IMMUNE_ANTI, F("🥚", "Eggs & protein foods", "protein", "build immune cells", [NIH], "egg")], note: "Persistent low WBC needs a doctor's review." },
-    high: { why: "High white cells usually mean the body is fighting an infection or inflammation.", eat: IMMUNE_ANTI, note: "High WBC usually signals infection — see a doctor for the cause." }
+    high: { why: "High white cells usually mean the body is fighting an infection or inflammation.", eat: IMMUNE_ANTI, note: "High WBC usually signals infection. See a doctor for the cause." }
   },
   neutrophils: { high: MEDICAL_NOTE("High neutrophils usually mean a bacterial infection or stress response."), low: MEDICAL_NOTE("Low neutrophils can follow viral illness or some medicines.") },
   lymphocytes: { high: MEDICAL_NOTE("High lymphocytes often mean a viral infection."), low: MEDICAL_NOTE("Low lymphocytes can follow infection, stress or steroids.") },
   monocytes: { high: MEDICAL_NOTE("High monocytes can follow chronic infection or inflammation.") },
   eosinophils: { high: { why: "High eosinophils usually mean allergy, asthma or a parasite.", eat: IMMUNE_ANTI, note: "If persistent, check for allergy/parasite with a doctor." } },
-  basophils: { high: MEDICAL_NOTE("High basophils are uncommon — usually allergy or inflammation.") },
+  basophils: { high: MEDICAL_NOTE("High basophils are uncommon, usually from allergy or inflammation.") },
 
   // ── Clotting ──
-  "pt-inr": { high: MEDICAL_NOTE("A high INR means slower clotting — often warfarin dosing. Keep vitamin-K foods steady, don't suddenly change them."), low: MEDICAL_NOTE("Low INR means faster clotting — discuss dosing with your doctor.") },
-  aptt: { high: MEDICAL_NOTE("A prolonged aPTT relates to clotting factors or heparin — a medical matter.") },
-  fibrinogen: { high: MEDICAL_NOTE("High fibrinogen reflects inflammation; low can affect clotting — both are medical.") },
+  "pt-inr": { high: MEDICAL_NOTE("A high INR means slower clotting, often from warfarin dosing. Keep vitamin-K foods steady, don't suddenly change them."), low: MEDICAL_NOTE("Low INR means faster clotting. Discuss dosing with your doctor.") },
+  aptt: { high: MEDICAL_NOTE("A prolonged aPTT relates to clotting factors or heparin, a medical matter.") },
+  fibrinogen: { high: MEDICAL_NOTE("High fibrinogen reflects inflammation; low can affect clotting. Both are medical matters.") },
 
   // ── Oxygen ──
-  spo2: { low: { why: "Low SpO₂ means blood oxygen is low — a breathing/lung issue (or anaemia).", eat: IRON_RAISE, note: "Low oxygen needs prompt medical attention." } },
+  spo2: { low: { why: "Low SpO₂ means blood oxygen is low, from a breathing or lung issue (or anemia).", eat: IRON_RAISE, note: "Low oxygen needs prompt medical attention." } },
 
   // ── Bone / vitamins ──
   calcium: {
@@ -385,26 +385,26 @@ export const ELEMENT_FIX: Record<string, ElementFixSet> = {
     high: { why: "High calcium can come from the parathyroid gland, vitamin-D excess or other causes.", eat: [F("💧", "Plenty of water", "drink", "helps clear excess calcium", [WHO]), F("🍉", "Watermelon & hydrating fruit", "fruit", "fluid-rich, helps flushing", [NIN])], note: "High calcium needs a doctor to find the cause." }
   },
   "vitamin-d": { low: { why: "Low vitamin D comes from little sun exposure, darker skin, low intake or malabsorption.", eat: VIT_D } },
-  "vitamin-b12": { low: { why: "Low B12 comes from low animal-food intake (vegetarian/vegan), or poor absorption (age, metformin, pernicious anaemia).", eat: B12_FOLATE, note: "Strict vegetarians often need a B12 supplement — ask your doctor." } },
+  "vitamin-b12": { low: { why: "Low B12 comes from low animal-food intake (vegetarian/vegan), or poor absorption (age, metformin, pernicious anemia).", eat: B12_FOLATE, note: "Strict vegetarians often need a B12 supplement. Ask your doctor." } },
   folate: { low: { why: "Low folate comes from too few greens/legumes, alcohol, or pregnancy demands.", eat: B12_FOLATE } },
 
   // ── Inflammation / infection ──
-  crp: { high: { why: "High CRP signals inflammation or infection somewhere in the body.", eat: IMMUNE_ANTI, goEasy: [F("🍟", "Ultra-processed food", "protein", "pro-inflammatory", [HARV])], note: "Markedly high CRP points to infection/inflammation — see a doctor." } },
-  esr: { high: { why: "High ESR is a non-specific sign of inflammation or infection.", eat: IMMUNE_ANTI, note: "ESR alone isn't a diagnosis — review the cause with a doctor." } },
-  procalcitonin: { high: MEDICAL_NOTE("High procalcitonin suggests a bacterial infection — an urgent medical matter.") },
+  crp: { high: { why: "High CRP signals inflammation or infection somewhere in the body.", eat: IMMUNE_ANTI, goEasy: [F("🍟", "Ultra-processed food", "protein", "pro-inflammatory", [HARV])], note: "Markedly high CRP points to infection or inflammation. See a doctor." } },
+  esr: { high: { why: "High ESR is a non-specific sign of inflammation or infection.", eat: IMMUNE_ANTI, note: "ESR alone isn't a diagnosis. Review the cause with a doctor." } },
+  procalcitonin: { high: MEDICAL_NOTE("High procalcitonin suggests a bacterial infection, an urgent medical matter.") },
   ferritin: {
-    low: { why: "Low ferritin means low iron stores — the earliest sign of iron deficiency.", eat: IRON_RAISE, goEasy: IRON_GOEASY },
+    low: { why: "Low ferritin means low iron stores, the earliest sign of iron deficiency.", eat: IRON_RAISE, goEasy: IRON_GOEASY },
     high: { why: "High ferritin can mean inflammation or iron overload.", eat: IMMUNE_ANTI, note: "Persistently high ferritin needs a doctor to check for iron overload." }
   }
 };
 
 /* maintain notes for the most-viewed markers (normal rows) */
 const MAINTAIN: Record<string, ElementFix> = {
-  hemoglobin: { why: "It's healthy — keep iron and B12/folate steady.", eat: IRON_RAISE.slice(0, 4) },
-  ldl: { why: "It's in range — keep fibre up and saturated fat low.", eat: LIPID_LOWER.slice(0, 3) },
-  hba1c: { why: "Blood sugar is steady — keep low-GI meals and movement.", eat: SUGAR_LOWER.slice(0, 3) },
-  "vitamin-d": { why: "It's adequate — keep some sun and vitamin-D foods.", eat: VIT_D.slice(0, 3) },
-  calcium: { why: "It's in range — keep calcium foods coming.", eat: CALCIUM.slice(0, 3) }
+  hemoglobin: { why: "It is in range: keep iron and B12/folate steady.", eat: IRON_RAISE.slice(0, 4) },
+  ldl: { why: "It is in range: keep fiber up and saturated fat low.", eat: LIPID_LOWER.slice(0, 3) },
+  hba1c: { why: "Blood sugar is in range: keep low-GI meals and movement.", eat: SUGAR_LOWER.slice(0, 3) },
+  "vitamin-d": { why: "It is in range: keep some sun and vitamin-D foods.", eat: VIT_D.slice(0, 3) },
+  calcium: { why: "It is in range: keep calcium foods coming.", eat: CALCIUM.slice(0, 3) }
 };
 
 /* ── Semen parameters ─────────────────────────────────────────────────────
@@ -426,7 +426,7 @@ const shukraFix = (why: string, note?: string): ElementFixSet => ({
 
 Object.assign(ELEMENT_FIX, {
   "sperm-concentration": shukraFix(
-    "Low concentration (oligozoospermia) means fewer sperm per millilitre. Ayurveda calls this kshina shukra (depleted shukra dhatu). Modern studies link a Mediterranean-style diet with zinc, folate, selenium and antioxidants to better sperm quality.",
+    "Low concentration (oligozoospermia) means fewer sperm per milliliter. Ayurveda calls this kshina shukra (depleted shukra dhatu). Modern studies link a Mediterranean-style diet with zinc, folate, selenium and antioxidants to better sperm quality.",
     "Heat, smoking, alcohol and untreated varicocele are the biggest reversible causes."
   ),
   "total-sperm-count": shukraFix(
@@ -447,7 +447,7 @@ Object.assign(ELEMENT_FIX, {
   ),
   "semen-volume": shukraFix(
     "Low volume (hypospermia) usually reflects hydration, a short abstinence period, or an incomplete collection before it reflects anything structural.",
-    "Check that the sample was complete and that 2–5 days of abstinence were kept."
+    "Check that the sample was complete and that 2 to 5 days of abstinence were kept."
   ),
   "semen-round-cells": {
     high: MEDICAL_NOTE(
@@ -460,7 +460,7 @@ Object.assign(ELEMENT_FIX, {
   }
 });
 
-const GENERIC: ElementFix = { why: "This marker is in a healthy range.", eat: GENERIC_MAINTAIN };
+const GENERIC: ElementFix = { why: "This result is in range.", eat: GENERIC_MAINTAIN };
 
 /**
  * An out-of-range marker with no food plan of its own. Saying "healthy range"
@@ -532,9 +532,9 @@ function resolveElementFix(elementKey: string, status: ElementStatusInput): Reso
     return withSources(
       {
         why:
-          "This marker is reported for information only — it has no reference range, " +
+          "This test is reported for information only: it has no reference range, " +
           "so it cannot be labeled low or high. Review it with your doctor alongside " +
-          "the other markers.",
+          "the other results.",
         eat: []
       },
       "maintain"

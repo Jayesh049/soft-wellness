@@ -66,7 +66,8 @@ try {
   check("renders without throwing", false, (e as Error).message);
 }
 
-check("shows all three plan lengths", ["7 din", "14 din", "21 din"].every((s) => html.includes(s)));
+// The switch reads "7 days", "14 days", "21 days" (sentence case). The old "7 din" never matched the UI.
+check("shows all three plan lengths", ["7 days", "14 days", "21 days"].every((s) => html.includes(s)));
 check("names the organs it planned for", html.includes("Liver") && html.includes("Pancreas"));
 check("shows a loading state before data arrives", html.includes("Building your plan"));
 check(

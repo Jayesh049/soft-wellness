@@ -1,33 +1,31 @@
 "use client";
 
 /**
- * Lifestyle — Today + Library layout.
- * Left: Do today + yoga picks + Start Day Plan.
+ * Lifestyle: Today + Library layout.
+ * Left: Do today + yoga picks + the button to the day plan.
  * Right: practice library with photo cards (Open how-to) interleaved with
  * classical evidence quotes.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import type { ElementOrganAnalysis, ReportPatient, YogaRecommendation } from "../../../lib/types";
 import { PoseFigure } from "../../../lib/pose-figure";
 import { FormGuide } from "../../../lib/form-guide";
-import { type ClassicalPassage, type NavId, DownloadReportButton, LeafMark } from "./shared";
+import { useModalA11y } from "../../../lib/use-modal-a11y";
+import { HJ_HEADINGS } from "../../../lib/health-journal-nav";
+import {
+  type ClassicalPassage,
+  type NavId,
+  JournalButton,
+  JournalErrorState,
+  JournalHeader,
+  SegmentedControl
+} from "./shared";
 import { PassagePageViewer } from "./PassagePageViewer";
 import { useHealthJournal } from "../../../lib/use-health-journal-session";
 import { HjModuleLoader } from "./HjModuleLoader";
 import { CHILD_LIBRARY_NOTE, childActivityGuide, practiceSafeForChild, type ChildActivity } from "./child-activity";
-
-function formatUpdated(ts: number): string {
-  try {
-    return new Date(ts).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
-  } catch {
-    return "—";
-  }
-}
+import { cleanScannedText, clipText, plainDashes } from "./plain-text";
 
 type PracticeKind = "asana" | "pranayama" | "exercise";
 type PoseFilter = "all" | "standing" | "seated" | "backbend" | "twist" | "inversion" | "restorative";
@@ -94,20 +92,26 @@ const KIND_LABEL: Record<PracticeKind, string> = {
   exercise: "Exercise"
 };
 
+/** The small label on each photo card. */
 const KIND_BADGE: Record<PracticeKind, string> = {
-  asana: "YOGA",
-  pranayama: "BREATH",
-  exercise: "MOVE"
+  asana: "Yoga",
+  pranayama: "Breathing",
+  exercise: "Movement"
 };
 
-const POSE_FILTERS: { id: PoseFilter; label: string }[] = [
-  { id: "all", label: "All Asanas" },
-  { id: "standing", label: "Standing" },
-  { id: "seated", label: "Seated" },
-  { id: "backbend", label: "Backbend" },
-  { id: "twist", label: "Twist" },
-  { id: "inversion", label: "Inversion" },
-  { id: "restorative", label: "Restorative" }
+const KIND_OPTIONS = (["asana", "pranayama", "exercise"] as PracticeKind[]).map((k) => ({
+  value: k,
+  label: KIND_LABEL[k]
+}));
+
+const POSE_FILTERS: { value: PoseFilter; label: string }[] = [
+  { value: "all", label: "All poses" },
+  { value: "standing", label: "Standing" },
+  { value: "seated", label: "Seated" },
+  { value: "backbend", label: "Backbend" },
+  { value: "twist", label: "Twist" },
+  { value: "inversion", label: "Inversion" },
+  { value: "restorative", label: "Restorative" }
 ];
 
 const POSE_CAT: Partial<Record<string, PoseFilter[]>> = {
@@ -137,19 +141,6 @@ function matchesPoseFilter(id: string, filter: PoseFilter): boolean {
   return (POSE_CAT[id] ?? []).includes(filter);
 }
 
-function formatToday(): string {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    }).format(new Date());
-  } catch {
-    return new Date().toDateString();
-  }
-}
-
 function PracticeMedia({
   practice,
   image,
@@ -162,22 +153,22 @@ function PracticeMedia({
   const [broken, setBroken] = useState(false);
   return (
     <span className={className}>
-        {image && !broken ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+      {image && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           src={imageSrc(image)}
-          alt={`${practice.name} — ${practice.english}`}
-            loading="lazy"
-            onError={() => setBroken(true)}
-          />
-        ) : (
+          alt={`${practice.name} (${practice.english})`}
+          loading="lazy"
+          onError={() => setBroken(true)}
+        />
+      ) : (
         <PoseFigure practiceId={practice.id} kind={practice.kind} size={72} />
-        )}
-      </span>
+      )}
+    </span>
   );
 }
 
-/** Photo card — first-image style (YOGA badge, duration, Open how-to). */
+/** Photo card: kind label, duration and one "Open how-to" button. */
 function YogaLibCard({
   practice,
   image,
@@ -188,24 +179,22 @@ function YogaLibCard({
   onOpen: () => void;
 }) {
   return (
-    <article className="hj-lv2-card yoga">
+    <article className="hj-lv2-card yoga hj-lift">
       <div className="hj-lv2-card-media">
         <span className={`hj-lv2-badge ${practice.kind}`}>{KIND_BADGE[practice.kind]}</span>
         <PracticeMedia practice={practice} image={image} className="hj-lv2-card-img" />
       </div>
       <div className="hj-lv2-card-body">
-        <h4>{practice.name}</h4>
+        <h3>{practice.name}</h3>
         <p>{practice.english}</p>
         <span className="hj-lv2-dur">
-          <span aria-hidden>⏱</span> {practice.durationText}
+          <i className="ti ti-clock" aria-hidden /> {plainDashes(practice.durationText)}
         </span>
-    </div>
+      </div>
       <footer className="hj-lv2-card-foot">
-        <button type="button" onClick={onOpen}>
+        <button type="button" onClick={onOpen} aria-label={`Open how-to: ${practice.name}`}>
           Open how-to
-        </button>
-        <button type="button" className="hj-lv2-arrow" onClick={onOpen} aria-label="Open how-to">
-          →
+          <i className="ti ti-arrow-right" aria-hidden />
         </button>
       </footer>
     </article>
@@ -213,11 +202,13 @@ function YogaLibCard({
 }
 
 function cleanEvidenceText(s: string): string {
-  return s
-    .replace(/[^\S\n]+/g, " ")
-    .replace(/[^\x20-\x7E\u0900-\u097F\n'’"“”.,;:!?()\-–—]/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  return cleanScannedText(
+    s
+      .replace(/[^\S\n]+/g, " ")
+      .replace(/[^\x20-\x7Eऀ-ॿ\n'’"“”.,;:!?()\-–—]/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
 }
 
 function authorFromBook(title: string): string {
@@ -230,35 +221,32 @@ function authorFromBook(title: string): string {
   return "Classical text";
 }
 
-/** Wisdom Tile evidence card — parchment quote + Evidence opens page highlight. */
+/** A quote from a classical text; the button opens the cited page with the lines marked. */
 function EvidenceLibCard({ p, onOpen }: { p: Passage; onOpen: () => void }) {
   const book = p.sourceTitle.replace(/\s*\(.*$/, "");
   const author = authorFromBook(p.sourceTitle);
   const text = cleanEvidenceText(p.english ?? p.quote);
-  const short = text.length > 200 ? `${text.slice(0, 197)}…` : text;
-    return (
+  const short = clipText(text, 200);
+  return (
     <article className={`hj-wisdom${p.priority ? " priority" : ""}`}>
       <header className="hj-wisdom-top">
         <span className="hj-wisdom-leaf" aria-hidden>
-          ❦
+          <i className="ti ti-quote" />
         </span>
-        <span className="hj-wisdom-label">Wisdom tile</span>
+        <span className="hj-wisdom-label">From the classical texts</span>
       </header>
-      <p className="hj-wisdom-quote">“{short || "Passage matched from the classical corpus."}”</p>
+      <p className="hj-wisdom-quote">“{short || "A passage from the classical texts."}”</p>
       <div className="hj-wisdom-rule" aria-hidden>
         <span>✦</span>
       </div>
       <p className="hj-wisdom-attr">
-        <strong>— {author}</strong>
+        <strong>{author}</strong>
         <em>{book}</em>
       </p>
-      <span className="hj-wisdom-stamp" aria-hidden>
-        Classical text
-      </span>
       <footer className="hj-wisdom-foot">
-        <span>Evidence</span>
-        <button type="button" className="hj-wisdom-go" onClick={onOpen} aria-label="Open cited page">
-          →
+        <button type="button" className="hj-wisdom-go" onClick={onOpen}>
+          <i className="ti ti-book-2" aria-hidden />
+          Read the source page
         </button>
       </footer>
     </article>
@@ -275,35 +263,23 @@ function HowToModal({
   onClose: () => void;
 }) {
   const [showHowTo, setShowHowTo] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  // Focus moves into the card, Tab stays inside, Escape closes, focus returns.
+  useModalA11y(true, onClose, cardRef);
 
   return (
     <div className="hj-lv2-modal" role="dialog" aria-modal="true" aria-labelledby="hj-lv2-howto-title">
-      <button type="button" className="hj-lv2-modal-backdrop" aria-label="Close" onClick={onClose} />
-      <div className="hj-yoga-lib-card">
+      <button type="button" className="hj-lv2-modal-backdrop" aria-label="Close" tabIndex={-1} onClick={onClose} />
+      <div className="hj-yoga-lib-card" ref={cardRef}>
         <button type="button" className="hj-lv2-modal-x" onClick={onClose} aria-label="Close">
-          ×
+          <i className="ti ti-x" aria-hidden />
         </button>
         <header className="hj-yoga-lib-head">
           <span className="hj-yoga-lib-brand">
-            <span aria-hidden>❋</span> Yoga library card
+            <i className="ti ti-yoga" aria-hidden /> Practice card
           </span>
-          <span className="hj-yoga-lib-letter" aria-hidden>
-            {(practice.english || practice.name).charAt(0)}
-          </span>
-          <h3 id="hj-lv2-howto-title">{practice.english}</h3>
-          <p className="hj-yoga-lib-sa">
-            <span aria-hidden>❧</span>
-            {practice.name}
-            <span aria-hidden>❧</span>
-          </p>
+          <h2 id="hj-lv2-howto-title">{practice.english}</h2>
+          <p className="hj-yoga-lib-sa">{practice.name}</p>
         </header>
         <div className="hj-yoga-lib-split">
           <figure className="hj-yoga-lib-pane">
@@ -335,29 +311,32 @@ function HowToModal({
         </div>
         {showHowTo ? (
           <div className="hj-yoga-lib-body">
-            {practice.howTo ? <p>{practice.howTo}</p> : practice.purpose ? <p>{practice.purpose}</p> : null}
+            {practice.howTo ? (
+              <p>{plainDashes(practice.howTo)}</p>
+            ) : practice.purpose ? (
+              <p>{plainDashes(practice.purpose)}</p>
+            ) : null}
             <p className="hj-lv2-dur">
-              <span aria-hidden>⏱</span> {practice.durationText}
+              <i className="ti ti-clock" aria-hidden /> {plainDashes(practice.durationText)}
             </p>
             {practice.cautions?.length ? (
-              <p className="hj-lv2-modal-caution">⚠ {practice.cautions.slice(0, 3).join(" · ")}</p>
+              <p className="hj-lv2-modal-caution">
+                <i className="ti ti-alert-triangle" aria-hidden />
+                {plainDashes(practice.cautions.slice(0, 3).join(" · "))}
+              </p>
             ) : null}
           </div>
         ) : null}
         <footer className="hj-yoga-lib-foot">
-          <span className="hj-yoga-lib-foot-orn" aria-hidden>
-            ❧
-          </span>
           <button
             type="button"
             className="hj-yoga-lib-cta"
+            aria-expanded={showHowTo}
             onClick={() => setShowHowTo((v) => !v)}
           >
-            <span aria-hidden>📖</span>
-            {showHowTo ? "Hide how-to" : "Open how-to"}
-            <span aria-hidden>→</span>
+            <i className={`ti ${showHowTo ? "ti-chevron-up" : "ti-list-numbers"}`} aria-hidden />
+            {showHowTo ? "Hide the steps" : "Show the steps"}
           </button>
-          <span className="hj-yoga-lib-motto">Breathe. Align. Flourish.</span>
         </footer>
       </div>
     </div>
@@ -411,11 +390,15 @@ export function LifestyleView({
     practices: RegistryPractice[];
     images: Record<string, ImageEntry>;
   } | null>(null);
+  // The practice library failed to load (it used to spin forever); `attempt` reloads it.
+  const [registryFailed, setRegistryFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [kind, setKind] = useState<PracticeKind>("asana");
   const [poseFilter, setPoseFilter] = useState<PoseFilter>("all");
   const [showAll, setShowAll] = useState(false);
   const [howto, setHowto] = useState<RegistryPractice | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState<Passage | null>(null);
+  const closeHowto = useCallback(() => setHowto(null), []);
 
   const flaggedOrgans = useMemo(() => {
     const out: string[] = [];
@@ -432,37 +415,44 @@ export function LifestyleView({
 
   useEffect(() => {
     let cancelled = false;
+    setRegistryFailed(false);
     void fetch(apiUrl("/api/lifestyle/practices"))
       .then((r) => (r.ok ? r.json() : null))
       .then(async (d) => {
-        if (cancelled || !d?.ok) return;
+        if (cancelled) return;
+        if (!d?.ok) {
+          setRegistryFailed(true);
+          return;
+        }
         let images = (d.images ?? {}) as Record<string, ImageEntry>;
         if (!Object.keys(images).length) {
           try {
             const local = await fetch("/yoga/manifest.json").then((r) => (r.ok ? r.json() : {}));
             if (local && typeof local === "object") images = local as Record<string, ImageEntry>;
           } catch {
-            /* keep empty — PoseFigure fallback */
+            /* keep empty: PoseFigure fallback */
           }
         }
-        setRegistry({ practices: d.practices ?? [], images });
+        if (!cancelled) setRegistry({ practices: d.practices ?? [], images });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setRegistryFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const ACTION_PAGE = 5;
 
   const actions = useMemo(() => {
     const list: Array<{ key: string; step: string; marker: string }> = [];
-  const seen = new Set<string>();
-  for (const a of needs) {
-    (a.howToFix ?? []).forEach((step, i) => {
-      const norm = step.toLowerCase().replace(/\s+/g, " ").trim();
-      if (seen.has(norm)) return;
-      seen.add(norm);
+    const seen = new Set<string>();
+    for (const a of needs) {
+      (a.howToFix ?? []).forEach((step, i) => {
+        const norm = step.toLowerCase().replace(/\s+/g, " ").trim();
+        if (seen.has(norm)) return;
+        seen.add(norm);
         list.push({ key: `${a.elementKey}:${i}`, step, marker: a.elementName });
       });
     }
@@ -470,7 +460,7 @@ export function LifestyleView({
   }, [needs]);
 
   // When every action in the current page is checked, advance to the next
-  // 5 report actions ("Day 2", "Day 3", …). Stays on the last page when done.
+  // 5 report actions ("Day 2", "Day 3", and so on). Stays on the last page when done.
   const actionDayCount = Math.max(1, Math.ceil(actions.length / ACTION_PAGE) || 1);
   const actionDay = useMemo(() => {
     if (!actions.length) return 0;
@@ -563,33 +553,23 @@ export function LifestyleView({
     return fromPicks + Math.min(todayActions.length * 3, 15) || 45;
   }, [yogaPicks, todayActions.length]);
 
+  const heading = HJ_HEADINGS.lifestyle;
+
   return (
     <section className="hj-view hj-lv2">
-      <header className="hj-lv2-top">
-        <div className="hj-lv2-top-left">
-          <h1 className="hj-lv2-title">
-            <LeafMark className="hj-title-leaf" />
-            Lifestyle
-          </h1>
-          <p className="hj-lv2-sub">Yoga · Breath · Mindful Living</p>
-          <p className="hj-lv2-lead">Daily actions and yoga drawn from this report.</p>
-        </div>
-        <div className="hj-lv2-top-right">
-          <div className="hj-lv2-top-actions">
-            <DownloadReportButton />
-            <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
-          </div>
-          <div className="hj-lv2-top-tools">
-            <span className="hj-lv2-date">{formatToday()}</span>
-            <button type="button" className="hj-lv2-cal" onClick={() => onNav?.("plan")}>
-              <span aria-hidden>📅</span> Calendar view
-            </button>
-          </div>
-        </div>
-      </header>
+      <JournalHeader
+        title={heading.title}
+        subtitle={heading.sub}
+        analyzedAt={analyzedAt}
+        actions={
+          <JournalButton variant="ghost" size="sm" icon="ti-calendar-check" onClick={() => onNav?.("plan")}>
+            {HJ_HEADINGS.plan.title}
+          </JournalButton>
+        }
+      />
 
       <div className="hj-lv2-main">
-        {/* ── Left: Do today ─────────────────────────────────────────── */}
+        {/* Left: Do today */}
         <aside className="hj-lv2-today">
           <div className="hj-lv2-panel">
             <header className="hj-lv2-panel-h">
@@ -600,50 +580,51 @@ export function LifestyleView({
                     ? "Do today"
                     : `Day ${actionDay + 1} priorities`}
               </span>
-              <h3>Your priority actions</h3>
+              <h2>Your priority actions</h2>
               {actions.length > ACTION_PAGE ? (
                 <p className="hj-lv2-day-meta">
                   Day {actionDay + 1} of {actionDayCount}
                   {prevDayComplete && !allActionsDone ? (
-                    <em> · Day {actionDay} complete — here’s the next 5</em>
+                    <em> · Day {actionDay} done. Here are the next 5.</em>
                   ) : null}
-                  {allActionsDone ? <em> · Every report action checked</em> : null}
+                  {allActionsDone ? <em> · Every action from this report is ticked.</em> : null}
                 </p>
+              ) : null}
+              {todayActions.length ? (
+                <p className="hj-lv2-day-meta">Select an action once you have done it.</p>
               ) : null}
             </header>
             {prevDayComplete && !allActionsDone ? (
               <div className="hj-lv2-day-banner" role="status">
-                Day {actionDay} complete ✓ — showing next priorities
+                <i className="ti ti-circle-check" aria-hidden />
+                Day {actionDay} done. Showing the next priorities.
               </div>
             ) : null}
             {todayActions.length === 0 ? (
-              <p className="hj-empty">No flagged actions yet — explore the library on the right.</p>
+              <p className="hj-empty">No actions from this report yet. The practice library has ideas to start with.</p>
             ) : (
               <ol className="hj-lv2-actions">
                 {todayActions.map((t, i) => {
-                const on = checked.has(t.key);
-                return (
-                  <li key={t.key}>
-                    <button
-                      type="button"
+                  const on = checked.has(t.key);
+                  return (
+                    <li key={t.key}>
+                      <button
+                        type="button"
                         className={`hj-lv2-action${on ? " on" : ""}`}
-                      onClick={() => onToggle(t.key)}
-                      aria-pressed={on}
-                    >
+                        onClick={() => onToggle(t.key)}
+                        aria-pressed={on}
+                      >
                         <span className="hj-lv2-num" aria-hidden>
-                          {on ? "✓" : i + 1}
+                          {on ? <i className="ti ti-check" /> : i + 1}
                         </span>
                         <span className="hj-lv2-action-body">
-                          <strong>{t.step}</strong>
+                          <strong>{plainDashes(t.step)}</strong>
                           <em>{t.marker}</em>
-                      </span>
-                        <span className="hj-lv2-chev" aria-hidden>
-                          ›
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </div>
@@ -651,7 +632,7 @@ export function LifestyleView({
           {childGuide && childActivities ? (
             <div className="hj-lv2-panel picks hj-lv2-child">
               <header className="hj-lv2-panel-h">
-                <span className="hj-lv2-kicker">{childGuide.title}</span>
+                <h2 className="hj-lv2-kicker">{childGuide.title}</h2>
               </header>
               <ul className="hj-lv2-child-acts">
                 {childActivities.map((act) => (
@@ -671,11 +652,13 @@ export function LifestyleView({
           ) : (
             <div className="hj-lv2-panel picks">
               <header className="hj-lv2-panel-h">
-                <span className="hj-lv2-kicker">Yoga picks for you</span>
+                <h2 className="hj-lv2-kicker">Yoga picks for you</h2>
               </header>
               <div className="hj-lv2-picks">
-                {!registry ? (
-                  <HjModuleLoader label="Loading practices…" />
+                {registryFailed ? (
+                  <p className="hj-empty">The practices did not load.</p>
+                ) : !registry ? (
+                  <HjModuleLoader label="Loading practices" />
                 ) : yogaPicks.length === 0 ? (
                   <p className="hj-empty">No yoga picks for this report yet.</p>
                 ) : (
@@ -683,7 +666,7 @@ export function LifestyleView({
                     <button
                       type="button"
                       key={p.id}
-                      className="hj-lv2-pick"
+                      className="hj-lv2-pick hj-lift"
                       onClick={() => setHowto(p)}
                     >
                       <PracticeMedia
@@ -692,9 +675,7 @@ export function LifestyleView({
                         className="hj-lv2-pick-img"
                       />
                       <strong>{p.name}</strong>
-                      <span>
-                        {p.minutes ?? "\u2014"} min · {p.english}
-                      </span>
+                      <span>{p.minutes != null ? `${p.minutes} min · ${p.english}` : p.english}</span>
                     </button>
                   ))
                 )}
@@ -703,24 +684,22 @@ export function LifestyleView({
           )}
 
           <button type="button" className="hj-lv2-start" onClick={() => onNav?.("plan")}>
-            <span aria-hidden>▶</span> Start Day Plan
+            <i className="ti ti-calendar-check" aria-hidden /> Open your day plan
           </button>
-          <p className="hj-lv2-start-meta">
-            ~ {estMinutes} minutes · Mind, Body &amp; Breath
-          </p>
+          <p className="hj-lv2-start-meta">About {estMinutes} minutes for today&apos;s picks and actions</p>
 
-        {yoga && (yoga.asanas?.length || yoga.pranayama?.length) ? (
+          {yoga && (yoga.asanas?.length || yoga.pranayama?.length) ? (
             <p className="hj-lv2-disease-hint">
-              Also mapped for {yoga.diseaseName || "this report"} — see Plan for timing.
+              Also suggested for {yoga.diseaseName || "this report"}. The day plan has the timings.
             </p>
           ) : null}
         </aside>
 
-        {/* ── Right: Library (card style from visual evidence board) ─── */}
+        {/* Right: the practice library */}
         <div className="hj-lv2-library">
           <header className="hj-lv2-lib-h">
-            <span className="hj-lv2-kicker">Library</span>
-            <h3>Named practices from this report</h3>
+            <h2>Practice library</h2>
+            <p>Open a practice for its photo, form and steps.</p>
           </header>
           {childGuide ? (
             <p className="hj-lv2-child-note" role="note">
@@ -728,48 +707,41 @@ export function LifestyleView({
             </p>
           ) : null}
 
-          <div className="hj-lv2-tabs" role="tablist">
-            {(["asana", "pranayama", "exercise"] as PracticeKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={kind === k}
-                className={kind === k ? "on" : ""}
-                onClick={() => {
-                  setKind(k);
-                  setPoseFilter("all");
-                  setShowAll(false);
-                }}
-              >
-                {KIND_LABEL[k]}
-              </button>
-                  ))}
-                </div>
+          <SegmentedControl
+            className="hj-lv2-kinds"
+            options={KIND_OPTIONS}
+            value={kind}
+            onChange={(k) => {
+              setKind(k);
+              setPoseFilter("all");
+              setShowAll(false);
+            }}
+            label="Practice type"
+          />
 
           {kind === "asana" ? (
-            <div className="hj-lv2-filters">
-              {POSE_FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={poseFilter === f.id ? "on" : ""}
-                  onClick={() => {
-                    setPoseFilter(f.id);
-                    setShowAll(false);
-                  }}
-                >
-                  {f.label}
-                </button>
-                  ))}
-                </div>
-              ) : null}
+            <SegmentedControl
+              className="hj-lv2-filters"
+              options={POSE_FILTERS}
+              value={poseFilter}
+              onChange={(f) => {
+                setPoseFilter(f);
+                setShowAll(false);
+              }}
+              label="Pose type"
+            />
+          ) : null}
 
-          {!registry ? (
-            <HjModuleLoader label="Opening the practice library…" />
+          {registryFailed ? (
+            <JournalErrorState
+              title="The practice library did not load"
+              onRetry={() => setAttempt((n) => n + 1)}
+            />
+          ) : !registry ? (
+            <HjModuleLoader label="Opening the practice library" />
           ) : gridItems.length === 0 ? (
             <p className="hj-empty">
-              {childGuide ? "No practice in this tab is listed for a child of this age." : "No practices in this filter yet."}
+              {childGuide ? "No practice in this tab is listed for a child of this age." : "No practices match this filter."}
             </p>
           ) : (
             <div className="hj-lv2-grid">
@@ -796,25 +768,26 @@ export function LifestyleView({
             <button
               type="button"
               className="hj-lv2-more"
+              aria-expanded={showAll}
               onClick={() => setShowAll((v) => !v)}
             >
-              {showAll ? "Show less" : "Load more"} <span aria-hidden>▾</span>
+              {showAll ? "Show fewer practices" : "Show more practices"}
+              <i className={`ti ${showAll ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden />
             </button>
-            ) : null}
-          </div>
+          ) : null}
+        </div>
       </div>
 
       <p className="hj-nut-disclaimer">
-        Yoga and pranayama are drawn from classical texts (scanned books — Sanskrit meanings may be
-        machine-translated). Educational support only; check with your doctor or a qualified teacher
-        before starting new practices.
+        Yoga and pranayama come from classical texts (scanned books, so Sanskrit meanings may be machine-translated).
+        Educational support only: check with your doctor or a qualified teacher before starting a new practice.
       </p>
 
       {howto ? (
         <HowToModal
           practice={howto}
           image={registry?.images[howto.id]}
-          onClose={() => setHowto(null)}
+          onClose={closeHowto}
         />
       ) : null}
       {evidenceOpen ? (
