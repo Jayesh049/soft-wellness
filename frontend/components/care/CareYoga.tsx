@@ -8,8 +8,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
-import type { DiseaseHit, YogaRecommendation, Exercise } from "../../lib/types";
+import { diseaseDisplayName } from "../../lib/nutrition-kb";
+import type { DiseaseHit, YogaRecommendation, Exercise, ReportPatient } from "../../lib/types";
 import { LeafLoader } from "../ui/LeafLoader";
+import { childActivityGuide, type ChildActivityGuide } from "../report/journal/child-activity";
 
 type Item = { em: string; name: string; note: string; dur: string };
 type YogaCardData = {
@@ -103,6 +105,21 @@ const GENERAL: Omit<YogaCardData, "id"> = {
   src: ["Hatha Yoga Pradipika", "AYUSH"]
 };
 
+/** A child's card: the WHO activity for the age, no asanas or breathing practice. */
+function fromChildGuide(g: ChildActivityGuide): YogaCardData {
+  return {
+    id: "child-activity",
+    name: g.title,
+    em: "🧒",
+    goal: "active play, movement and sleep for the child's age",
+    asanas: [],
+    pranayama: [],
+    exercise: g.items.map((it) => ({ em: "🏃", name: it.name, note: it.detail, dur: "" })),
+    caution: g.caution,
+    src: [g.source]
+  };
+}
+
 function fromRecommendation(y: YogaRecommendation): YogaCardData {
   const map = (em: string) => (p: YogaRecommendation["asanas"][number]): Item => ({
     em, name: p.name, note: p.purpose ?? p.howTo ?? "", dur: p.duration ?? p.frequency ?? ""
@@ -165,6 +182,8 @@ export function CareYoga() {
   const [diseases, setDiseases] = useState<DiseaseHit[] | null>(null);
   const [rec, setRec] = useState<YogaRecommendation | null>(null);
   const [lifestyle, setLifestyle] = useState<Exercise[] | null>(null);
+  const [patient, setPatient] = useState<ReportPatient | null>(null);
+  const [planForChild, setPlanForChild] = useState(false);
   const [hasReport, setHasReport] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -175,15 +194,20 @@ export function CareYoga() {
       setDiseases(s.detectedDiseases ?? null);
       setRec(s.yogaRecommendation ?? null);
       setLifestyle(s.carePlan?.exercises ?? null);
+      setPlanForChild(s.carePlan?.audience === "child");
+      setPatient(s.organReport.patient ?? null);
     }
     setReady(true);
   }, []);
+
+  const childGuide = childActivityGuide(patient);
 
   const cards = useMemo<YogaCardData[]>(() => {
     if (!hasReport) return [];
     const out: YogaCardData[] = [];
     const seen = new Set<string>();
-    if (lifestyle && lifestyle.length) {
+    // A child sees care-plan exercises only from a plan written for a child.
+    if (lifestyle && lifestyle.length && (!childGuide || planForChild)) {
       out.push({
         id: "lifestyle",
         name: "Lifestyle & exercise",
@@ -196,25 +220,38 @@ export function CareYoga() {
         src: ["Your care plan"]
       });
     }
-    // A risk range (ADA prediabetes) is labelled as one, never shown as the
-    // disease. The report's own recommendation already carries the label.
-    const riskSlugs = new Set((diseases ?? []).filter((d) => d.tier === "risk").map((d) => d.slug));
-    const label = (slug: string, name: string) => (riskSlugs.has(slug) ? `${name} (risk range)` : name);
+    // A risk range (ADA prediabetes) is labelled as one, never shown as the disease.
+    const tierBySlug = new Map((diseases ?? []).map((d) => [d.slug, d.tier] as const));
+    const label = (slug: string, name: string) => diseaseDisplayName({ name, tier: tierBySlug.get(slug) });
     if (rec && (rec.asanas.length || rec.pranayama.length)) {
-      out.push(fromRecommendation(rec));
+      // For a child the analyzer sends the age's activity (no breathing practice).
+      // An adult-shaped plan reaching a child is replaced by the WHO guide.
+      if (childGuide && rec.pranayama.length > 0) {
+        out.push(fromChildGuide(childGuide));
+      } else {
+        const card = fromRecommendation(rec);
+        const named = { ...card, name: label(rec.diseaseSlug, card.name) };
+        // A child's activities are play and movement, listed as such rather than as asanas.
+        out.push(childGuide ? { ...named, asanas: [], exercise: card.asanas.map((a) => ({ ...a, em: "🏃" })) } : named);
+      }
       seen.add(rec.diseaseSlug);
     }
-    for (const d of diseases ?? []) {
-      if (seen.has(d.slug)) continue;
-      const c = CURATED[d.slug];
-      if (c) {
-        seen.add(d.slug);
-        out.push({ id: d.slug, ...c, name: label(d.slug, c.name) });
+    // The curated plans are written for adults (some use Kapalbhati): never for a child.
+    if (!childGuide) {
+      for (const d of diseases ?? []) {
+        if (seen.has(d.slug)) continue;
+        const c = CURATED[d.slug];
+        if (c) {
+          seen.add(d.slug);
+          out.push({ id: d.slug, ...c, name: label(d.slug, c.name) });
+        }
       }
     }
+    // A child with no activity card from the analyzer still gets the WHO activity for the age.
+    if (childGuide && !(rec && (rec.asanas.length || rec.pranayama.length))) out.push(fromChildGuide(childGuide));
     if (out.length === 0) out.push({ id: "general", ...GENERAL });
     return out;
-  }, [hasReport, rec, diseases, lifestyle]);
+  }, [hasReport, rec, diseases, lifestyle, childGuide, planForChild]);
 
   if (!ready)
     return (

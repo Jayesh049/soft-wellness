@@ -228,7 +228,9 @@ export function demoReportResult(): ReportAnalysisResult {
     detectedDiseases: [
       { slug: "heart-disease", name: "Heart disease risk", score: 0.55, evidence: ["LDL 165 mg/dL high (≥ 160)", "Triglycerides 210 mg/dL high (≥ 200)", "HDL 38 mg/dL low (< 40)"], evidenceSnippets: [] },
       { slug: "liver-disease", name: "Liver disease (clinical)", score: 0.5, evidence: ["ALT 78 U/L elevated (> 56)", "AST 64 U/L elevated (> 48)"], evidenceSnippets: [] },
-      { slug: "diabetes", name: "Diabetes / prediabetes", score: 0.45, evidence: ["HbA1c 6.4% in 5.7–6.4% (prediabetes, ADA)", "Fasting glucose 118 mg/dL in 100–125 (IFG, ADA)"], evidenceSnippets: [] }
+      // HbA1c 6.4% and fasting glucose 118 mg/dL are the ADA prediabetes range: a risk range, not diabetes
+      // (the analyzer marks such a hit tier "risk", and every surface labels it so).
+      { slug: "diabetes", name: "Diabetes / prediabetes", score: 0.45, evidence: ["HbA1c 6.4% in 5.7 to 6.4% (prediabetes, ADA)", "Fasting glucose 118 mg/dL in 100 to 125 (IFG, ADA)"], evidenceSnippets: [], tier: "risk" }
     ],
     primaryDisease: { slug: "heart-disease", name: "Heart disease risk", score: 0.55, evidence: [], evidenceSnippets: [] },
     carePlan: null,

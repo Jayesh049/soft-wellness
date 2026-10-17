@@ -1,16 +1,23 @@
 "use client";
 
-import type { LabCatalogRow, OrganReportEntry } from "../../lib/types";
+import { useMemo } from "react";
+import type { LabCatalogRow, OrganReportEntry, ReportPatient } from "../../lib/types";
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
 import { NutritionCard } from "../report/NutritionCard";
-import { nutritionForOrganSlug, ORGAN_NAME } from "../../lib/nutrition-kb";
+import { nutritionForOrgan, ORGAN_NAME } from "../../lib/nutrition-kb";
+import { loadReportOrganSession } from "../../lib/report-organ-session";
 
 type Props = {
   organ: OrganReportEntry;
   labCatalog?: LabCatalogRow[];
   onBack: () => void;
   onViewElements: () => void;
+  /**
+   * The report's patient. When the wizard does not pass it, the stored report's
+   * patient is used: a child's age rule then still applies (the safer side).
+   */
+  patient?: ReportPatient | null;
 };
 
 function MiniElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
@@ -32,7 +39,11 @@ function MiniElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
   );
 }
 
-export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: Props) {
+export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, patient: patientProp }: Props) {
+  const patient = useMemo(
+    () => patientProp ?? loadReportOrganSession()?.organReport?.patient ?? null,
+    [patientProp]
+  );
   const extracted = organ.elements.filter((el) => el.measuredValue !== undefined);
   const catalogForOrgan =
     labCatalog?.filter((r) => r.organSlug === organ.organSlug) ??
@@ -61,7 +72,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements }: 
       </div>
 
       {(() => {
-        const foods = nutritionForOrganSlug(organ.organSlug);
+        const foods = nutritionForOrgan(organ, patient);
         return foods ? (
           <NutritionCard
             title={`Foods that heal your ${ORGAN_NAME[organ.organSlug] ?? organ.organName}`}

@@ -2,6 +2,7 @@
 
 import { nutritionForElement } from "../../lib/nutrition-elements";
 import { sourceLabel, type FoodItem } from "../../lib/nutrition-kb";
+import type { ReportPatient } from "../../lib/types";
 
 function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
   return (
@@ -19,16 +20,21 @@ function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
  */
 export function ElementFoods({
   elementKey,
-  status
+  status,
+  patient
 }: {
   elementKey: string;
   status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
+  /** The report's patient: the foods follow the age (milk only under 6 months). */
+  patient?: ReportPatient | null;
 }) {
-  const fix = nutritionForElement(elementKey, status);
+  const fix = nutritionForElement(elementKey, status, patient);
   if (!fix) return null;
+  const outOfRange = status === "low" || status === "high" || status === "abnormal";
 
-  // Normal → one compact maintain line.
-  if (fix.direction === "maintain") {
+  // In range → one compact maintain line. An out-of-range marker with no plan
+  // of its own is not "kept here": it shows its why and note below instead.
+  if (fix.direction === "maintain" && !outOfRange) {
     if (fix.eat.length === 0) return null;
     return (
       <div className="el-foods">
@@ -42,11 +48,12 @@ export function ElementFoods({
     );
   }
 
-  const verb = fix.direction === "low" ? "Raise it with" : "Lower it with";
+  const verb = fix.direction === "low" ? "Raise it with" : fix.direction === "high" ? "Lower it with" : "A balanced plate";
+  const whyTag = fix.direction === "maintain" ? "Out of range" : `Why it's ${fix.direction}`;
   return (
     <div className="el-foods flag">
       <div className="el-why">
-        <span className="el-why-tag">🔎 Why it&apos;s {fix.direction}</span> {fix.why}
+        <span className="el-why-tag">🔎 {whyTag}</span> {fix.why}
       </div>
       {fix.eat.length > 0 && (
         <>

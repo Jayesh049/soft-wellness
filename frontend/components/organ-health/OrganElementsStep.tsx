@@ -1,17 +1,21 @@
 "use client";
 
-import type { OrganReportEntry } from "../../lib/types";
+import { useMemo } from "react";
+import type { OrganReportEntry, ReportPatient } from "../../lib/types";
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
 import { ElementFoods } from "../report/ElementFoods";
+import { loadReportOrganSession } from "../../lib/report-organ-session";
 
 type Props = {
   organ: OrganReportEntry;
   onBackOrgan: () => void;
   onBackBody: () => void;
+  /** The report's patient; falls back to the stored report's patient (see OrganExtractStep). */
+  patient?: ReportPatient | null;
 };
 
-function ElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
+function ElementRow({ el, patient }: { el: OrganReportEntry["elements"][number]; patient: ReportPatient | null }) {
   return (
     <div className={`organ-el organ-el-${el.status}`}>
       <div className="organ-el-head">
@@ -39,12 +43,16 @@ function ElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
           ))}
         </div>
       </div>
-      <ElementFoods elementKey={el.key} status={el.status} />
+      <ElementFoods elementKey={el.key} status={el.status} patient={patient} />
     </div>
   );
 }
 
-export function OrganElementsStep({ organ, onBackOrgan, onBackBody }: Props) {
+export function OrganElementsStep({ organ, onBackOrgan, onBackBody, patient: patientProp }: Props) {
+  const patient = useMemo(
+    () => patientProp ?? loadReportOrganSession()?.organReport?.patient ?? null,
+    [patientProp]
+  );
   return (
     <div className="oh-step oh-step-elements">
       <div className="oh-step-nav">
@@ -68,7 +76,7 @@ export function OrganElementsStep({ organ, onBackOrgan, onBackBody }: Props) {
 
       <div className="organ-el-list oh-elements-list">
         {organ.elements.map((el) => (
-          <ElementRow key={el.key} el={el} />
+          <ElementRow key={el.key} el={el} patient={patient} />
         ))}
       </div>
 

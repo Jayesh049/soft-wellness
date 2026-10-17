@@ -8,13 +8,14 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
-import type { ElementOrganAnalysis, YogaRecommendation } from "../../../lib/types";
+import type { ElementOrganAnalysis, ReportPatient, YogaRecommendation } from "../../../lib/types";
 import { PoseFigure } from "../../../lib/pose-figure";
 import { FormGuide } from "../../../lib/form-guide";
-import { type ClassicalPassage, type NavId, LeafMark } from "./shared";
+import { type ClassicalPassage, type NavId, DownloadReportButton, LeafMark } from "./shared";
 import { PassagePageViewer } from "./PassagePageViewer";
 import { useHealthJournal } from "../../../lib/use-health-journal-session";
 import { HjModuleLoader } from "./HjModuleLoader";
+import { CHILD_BREATHING_CAUTION, childActivityGuide, type ChildActivity } from "./child-activity";
 
 function formatUpdated(ts: number): string {
   try {
@@ -382,15 +383,26 @@ export function LifestyleView({
   yoga,
   checked,
   onToggle,
-  onNav
+  onNav,
+  patient
 }: {
   needs: ElementOrganAnalysis[];
   yoga: YogaRecommendation | null;
   checked: Set<string>;
   onToggle: (key: string) => void;
   onNav?: (id: NavId) => void;
+  /** The report's patient: a child gets activity for the age in place of yoga picks. */
+  patient?: ReportPatient | null;
 }) {
   const { analyzedAt } = useHealthJournal();
+  const childGuide = childActivityGuide(patient);
+  // For a child the analyzer sends the age's activities as the yoga list, with no
+  // breathing practice; any other shape is an adult plan, so the WHO guide is used.
+  const childActivities: ChildActivity[] | null = childGuide
+    ? yoga && yoga.pranayama.length === 0 && yoga.asanas.length > 0
+      ? yoga.asanas.map((p) => ({ name: p.name, detail: p.purpose ?? p.howTo ?? p.frequency ?? p.duration ?? "" }))
+      : childGuide.items
+    : null;
   const { packs, load } = useOrganPacks();
   const [registry, setRegistry] = useState<{
     practices: RegistryPractice[];
@@ -557,10 +569,7 @@ export function LifestyleView({
         </div>
         <div className="hj-lv2-top-right">
           <div className="hj-lv2-top-actions">
-            <button type="button" className="hj-download" onClick={() => window.print()}>
-              <i className="ti ti-download" aria-hidden />
-              Download Report
-            </button>
+            <DownloadReportButton />
             <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
           </div>
           <div className="hj-lv2-top-tools">
@@ -632,37 +641,59 @@ export function LifestyleView({
             )}
           </div>
 
-          <div className="hj-lv2-panel picks">
-            <header className="hj-lv2-panel-h">
-              <span className="hj-lv2-kicker">Yoga picks for you</span>
-            </header>
-            <div className="hj-lv2-picks">
-              {!registry ? (
-                <HjModuleLoader label="Loading practices…" />
-              ) : yogaPicks.length === 0 ? (
-                <p className="hj-empty">No yoga picks for this report yet.</p>
-              ) : (
-                yogaPicks.map((p) => (
-                  <button
-                    type="button"
-                    key={p.id}
-                    className="hj-lv2-pick"
-                    onClick={() => setHowto(p)}
-                  >
-                    <PracticeMedia
-                      practice={p}
-                      image={registry?.images[p.id]}
-                      className="hj-lv2-pick-img"
-                    />
-                    <strong>{p.name}</strong>
-                    <span>
-                      {p.minutes ?? "—"} min · {p.english}
-                    </span>
-                  </button>
-                ))
-              )}
+          {childGuide && childActivities ? (
+            <div className="hj-lv2-panel picks hj-lv2-child">
+              <header className="hj-lv2-panel-h">
+                <span className="hj-lv2-kicker">{childGuide.title}</span>
+              </header>
+              <ul className="hj-lv2-child-acts">
+                {childActivities.map((act) => (
+                  <li key={act.name}>
+                    <strong>{act.name}</strong>
+                    {act.detail ? <span>{act.detail}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="hj-lv2-child-src">
+                {childGuide.caution} Source:{" "}
+                <a href={childGuide.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  {childGuide.source}
+                </a>
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="hj-lv2-panel picks">
+              <header className="hj-lv2-panel-h">
+                <span className="hj-lv2-kicker">Yoga picks for you</span>
+              </header>
+              <div className="hj-lv2-picks">
+                {!registry ? (
+                  <HjModuleLoader label="Loading practices…" />
+                ) : yogaPicks.length === 0 ? (
+                  <p className="hj-empty">No yoga picks for this report yet.</p>
+                ) : (
+                  yogaPicks.map((p) => (
+                    <button
+                      type="button"
+                      key={p.id}
+                      className="hj-lv2-pick"
+                      onClick={() => setHowto(p)}
+                    >
+                      <PracticeMedia
+                        practice={p}
+                        image={registry?.images[p.id]}
+                        className="hj-lv2-pick-img"
+                      />
+                      <strong>{p.name}</strong>
+                      <span>
+                        {p.minutes ?? "\u2014"} min · {p.english}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
 
           <button type="button" className="hj-lv2-start" onClick={() => onNav?.("plan")}>
             <span aria-hidden>▶</span> Start Day Plan
@@ -684,6 +715,11 @@ export function LifestyleView({
             <span className="hj-lv2-kicker">Library</span>
             <h3>Named practices from this report</h3>
           </header>
+          {childGuide ? (
+            <p className="hj-lv2-child-note" role="note">
+              These practices are written for adults. {CHILD_BREATHING_CAUTION}
+            </p>
+          ) : null}
 
           <div className="hj-lv2-tabs" role="tablist">
             {(["asana", "pranayama", "exercise"] as PracticeKind[]).map((k) => (

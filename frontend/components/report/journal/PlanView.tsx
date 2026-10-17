@@ -8,10 +8,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
-import type { ElementOrganAnalysis } from "../../../lib/types";
+import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
 import { PoseFigure } from "../../../lib/pose-figure";
 import { BreathPacer, type BreathPattern } from "./BreathPacer";
 import { HjModuleLoader } from "./HjModuleLoader";
+import { childActivityGuide, type ChildActivityGuide } from "./child-activity";
 
 type PracticeKind = "asana" | "pranayama" | "exercise";
 
@@ -341,7 +342,40 @@ function DayTimelineRow({
   );
 }
 
-export function PlanView({ needs }: { needs: ElementOrganAnalysis[] }) {
+/**
+ * A child's plan: the WHO daily activity for the age. The adult protocol
+ * (asanas, pranayama with breath pacing) is never built for a child.
+ */
+function ChildPlan({ guide }: { guide: ChildActivityGuide }) {
+  return (
+    <section className="hj-view hj-plan-v2">
+      <div className="hj-plan-head">
+        <p className="hj-view-lead">
+          This report is for a child, so the plan is the daily activity the WHO advises for the child&apos;s age. It is
+          the same every day: there is no day-by-day training plan for a child.
+        </p>
+      </div>
+      <h3 className="hj-pv2-section-title">{guide.title}: every day</h3>
+      <ul className="hj-lv2-child-acts">
+        {guide.items.map((act) => (
+          <li key={act.name}>
+            <strong>{act.name}</strong>
+            <span>{act.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="hj-lv2-child-src">
+        {guide.caution} Source:{" "}
+        <a href={guide.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {guide.source}
+        </a>
+      </p>
+    </section>
+  );
+}
+
+export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; patient?: ReportPatient | null }) {
+  const childGuide = childActivityGuide(patient);
   const [days, setDays] = useState<7 | 14 | 21>(7);
   const [data, setData] = useState<{
     protocol: Protocol;
@@ -368,6 +402,7 @@ export function PlanView({ needs }: { needs: ElementOrganAnalysis[] }) {
   }, [needs]);
 
   useEffect(() => {
+    if (childGuide) return; // a child gets the activity for the age, never the adult protocol
     let cancelled = false;
     setData(null);
     setFailed(false);
@@ -397,7 +432,7 @@ export function PlanView({ needs }: { needs: ElementOrganAnalysis[] }) {
     return () => {
       cancelled = true;
     };
-  }, [organs, days]);
+  }, [organs, days, childGuide]);
 
   const byId = useMemo(() => new Map((data?.practices ?? []).map((p) => [p.id, p])), [data]);
 
@@ -419,6 +454,8 @@ export function PlanView({ needs }: { needs: ElementOrganAnalysis[] }) {
       else next.add(n);
       return next;
     });
+
+  if (childGuide) return <ChildPlan guide={childGuide} />;
 
   return (
     <section className="hj-view hj-plan-v2">

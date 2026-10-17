@@ -36,6 +36,9 @@ export function HealthJournalSection({ section }: { section: NavId }) {
   } = useHealthJournal();
 
   const go = (id: NavId) => router.push(hjPath(id));
+  // Age and sex as printed on the report: every food list, activity list and
+  // range in the journal follows it (an unknown age keeps the adult content).
+  const patient = result.organReport?.patient ?? session.organReport.patient ?? null;
 
   if (section === "overview") {
     return (
@@ -45,6 +48,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
         analyzedAt={analyzedAt}
         filename={session.filename}
         onNav={go}
+        result={result}
       />
     );
   }
@@ -57,6 +61,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
         checked={checked}
         onToggle={onToggle}
         vegOnly={vegOnly}
+        patient={patient}
       />
     );
   }
@@ -66,7 +71,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
   }
 
   if (section === "evidence") {
-    return <EvidenceView needs={needs} diseases={result.detectedDiseases ?? []} />;
+    return <EvidenceView needs={needs} diseases={result.detectedDiseases ?? []} patient={patient} />;
   }
 
   if (section === "journal") {
@@ -74,7 +79,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
   }
 
   if (section === "nutrition") {
-    return <NutritionView needs={needs} normals={normals} vegOnly={vegOnly} />;
+    return <NutritionView needs={needs} normals={normals} vegOnly={vegOnly} patient={patient} />;
   }
 
   if (section === "lifestyle") {
@@ -85,16 +90,17 @@ export function HealthJournalSection({ section }: { section: NavId }) {
         checked={checked}
         onToggle={onToggle}
         onNav={go}
+        patient={patient}
       />
     );
   }
 
   if (section === "plan") {
-    return <PlanView needs={needs} />;
+    return <PlanView needs={needs} patient={patient} />;
   }
 
   if (section === "trends") {
-    return <TrendsView />;
+    return <TrendsView patient={patient} />;
   }
 
   if (section === "notes") {

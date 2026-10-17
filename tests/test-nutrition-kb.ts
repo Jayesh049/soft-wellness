@@ -12,6 +12,9 @@
  * under tsx — we use a dynamic import and fall back to `.default` to read its
  * exports regardless of the interop shape.
  */
+import type { NutritionEntry } from "../frontend/lib/nutrition-kb.js";
+import type { OrganElementResult, OrganReport, OrganReportEntry, ReportPatient } from "../frontend/lib/types.js";
+
 type Kb = typeof import("../frontend/lib/nutrition-kb.js");
 
 const raw = (await import("../frontend/lib/nutrition-kb.js")) as any;
@@ -94,6 +97,178 @@ check(food.byOrgan.length >= 1, `report → byOrgan has entries (${food.byOrgan.
 const summary = foodsSummaryText(food);
 check(summary.includes("🍎") && summary.toLowerCase().includes("eat more"), "foodsSummaryText produces a shareable block");
 check(foodsSummaryText(nutritionForReport(null, null)) === "", "empty report → empty summary");
+
+/* ── Age bands, fertility plan, risk labels ───────────────────────────────
+ * The banned patterns below are written here on purpose, independent of the
+ * rule table in nutrition-kb.ts, so the test checks the rule, not the code.
+ * Sources: WHO (milk only to 6 months; no salt, sugar or honey in first
+ * foods), AAP (no honey under 1, whole nuts choke under 5, no caffeine for
+ * young children); alcohol, tobacco and herbal preparations never under 18. */
+type Banned = { label: string; re: RegExp; unless?: RegExp; under: number; side: "both" | "eat" };
+const BANNED: Banned[] = [
+  { label: "honey", re: /\bhoney\b/i, under: 12, side: "both" },
+  { label: "whole nuts", re: /\b(nuts?|almonds?|walnuts?|cashews?|peanuts?|pistachios?)\b/i, unless: /ground|butter|paste|powder/i, under: 60, side: "both" },
+  { label: "tea or coffee", re: /\b(tea|coffee|caffeine)\b/i, under: 144, side: "both" },
+  { label: "alcohol or tobacco", re: /\b(alcohol|beer|wine|tobacco)\b/i, under: 216, side: "both" },
+  { label: "herbal preparation", re: /ashwagandha|shatavari|kaunch|mucuna|safed musli|brahmi|shankhpushpi|arjuna|chyawanprash/i, under: 216, side: "both" },
+  { label: "added salt", re: /\bsalt\b/i, under: 12, side: "eat" },
+  { label: "milk drink", re: /\b(turmeric|warm|fortified)\s+milk\b/i, under: 12, side: "eat" },
+  { label: "herbal infusion", re: /\btulsi\b/i, under: 12, side: "both" }
+];
+const banned = (text: string, months: number, side: "eat" | "goEasy" | "note") =>
+  BANNED.filter((b) => months < b.under && (b.side === "both" || side === "eat") && b.re.test(text) && !(b.unless && b.unless.test(text)));
+
+const PATIENTS: Array<{ label: string; months: number | null; patient: ReportPatient }> = [
+  { label: "newborn 5 days", months: 5 / 30.4375, patient: { ageDays: 5, ageBand: "newborn" } },
+  { label: "infant 3 months", months: 91 / 30.4375, patient: { ageDays: 91, ageBand: "infant" } },
+  { label: "infant 8 months", months: 243 / 30.4375, patient: { ageDays: 243, ageBand: "infant" } },
+  { label: "toddler 2 years", months: 24, patient: { age: 2, ageBand: "toddler" } },
+  { label: "child 4 years", months: 48, patient: { age: 4, ageBand: "child" } },
+  { label: "child 8 years", months: 96, patient: { age: 8, ageBand: "child" } },
+  { label: "adolescent 15 years", months: 180, patient: { age: 15, ageBand: "adolescent" } },
+  { label: "adult 30 years", months: 360, patient: { age: 30, ageBand: "adult", sex: "M" } },
+  { label: "age unknown", months: null, patient: { sex: "F" } }
+];
+
+const { ageMonthsOf, entryForAge, nutritionForOrgan, diseaseDisplayName, MALE_FERTILITY, MILK_ONLY } = kb;
+
+/** One lab marker of a report, with only what the food rules read. */
+function element(key: string, status: OrganElementResult["status"]): OrganElementResult {
+  return { key, name: key, unit: "", normalText: "", whyNormalMatters: "", fixes: [], status, statusNote: "" };
+}
+
+console.log("\n4) age is read from the report header");
+for (const p of PATIENTS) {
+  const got = ageMonthsOf(p.patient);
+  const ok = p.months === null ? got === null : got !== null && Math.abs(got - p.months) < 0.01;
+  check(ok, `${p.label}: ${p.months === null ? "no age → null" : `${p.months.toFixed(1)} months`} (got ${got === null ? "null" : got.toFixed(1)})`);
+}
+check(ageMonthsOf({ ageBand: "infant" }) === 1, "band only (infant) → the band's lower edge, 1 month");
+check(ageMonthsOf(null) === null, "no patient → null");
+
+console.log("\n5) every organ and disease list, every age band: nothing below its age");
+for (const p of PATIENTS) {
+  const problems: string[] = [];
+  const entries: Array<[string, NutritionEntry | null]> = [
+    ...ORGAN_SLUGS.map((s): [string, NutritionEntry | null] => [`organ:${s}`, nutritionForOrganSlug(s, p.patient)]),
+    ...FOOD_DISEASES.map((s): [string, NutritionEntry | null] => {
+      const base = nutritionForDiseaseSlug(s);
+      return [`disease:${s}`, base ? entryForAge(base, p.months) : null];
+    })
+  ];
+  for (const [label, entry] of entries) {
+    if (!entry) {
+      problems.push(`${label}: no entry`);
+      continue;
+    }
+    for (const f of entry.eat) for (const b of banned(f.name, p.months ?? 9999, "eat")) problems.push(`${label} eat "${f.name}" (${b.label})`);
+    for (const f of entry.goEasy) for (const b of banned(f.name, p.months ?? 9999, "goEasy")) {
+      // The baby lists name honey and whole nuts as warnings ("never before 1 year", "choking risk").
+      if (/never before 1 year|choking risk/i.test(f.why)) continue;
+      problems.push(`${label} limit "${f.name}" (${b.label})`);
+    }
+    if (entry.note) for (const b of banned(entry.note, p.months ?? 9999, "note")) {
+      if (b.label === "honey" || b.label === "whole nuts" || b.label === "added salt") continue; // the feeding notes warn about these
+      problems.push(`${label} note (${b.label})`);
+    }
+    if (p.months !== null && p.months < 6) {
+      const onlyMilk = entry.eat.length === 1 && /breast milk|infant formula/i.test(entry.eat[0].name);
+      if (!onlyMilk) problems.push(`${label}: not milk only under 6 months`);
+    }
+  }
+  check(problems.length === 0, `${p.label}: ${entries.length} lists clean${problems.length ? ": " + problems.slice(0, 6).join("; ") : ""}`);
+}
+{
+  const adult = PATIENTS.find((p) => p.label === "adult 30 years")!.patient;
+  const unknown = PATIENTS.find((p) => p.label === "age unknown")!.patient;
+  const same = ORGAN_SLUGS.every(
+    (s) => nutritionForOrganSlug(s, adult) === nutritionForOrganSlug(s) && nutritionForOrganSlug(s, unknown) === nutritionForOrganSlug(s)
+  );
+  check(same, "an adult or an unknown age gets the lists unchanged");
+}
+{
+  const fourYears = nutritionForOrganSlug("heart", { age: 4 });
+  check(/choking/i.test(fourYears?.note ?? ""), "under 5: the note warns about whole nuts and choking");
+  const lungs8m = nutritionForOrganSlug("lungs", { ageDays: 243 });
+  check(!/honey/i.test(lungs8m?.eat.map((f) => f.name).join(" ") ?? ""), "8 months: no honey in the lungs foods");
+  check(!/steam/i.test(lungs8m?.note ?? ""), "child: no steam inhalation note (scald risk)");
+}
+
+console.log("\n6) male fertility plan: foods only, herbs only as 'talk to your doctor', no dose");
+{
+  const all = [...MALE_FERTILITY.eat, ...MALE_FERTILITY.goEasy];
+  const text = JSON.stringify(MALE_FERTILITY);
+  const note = MALE_FERTILITY.note ?? "";
+  check(MALE_FERTILITY.eat.every((f) => f.group !== "herb"), "no herb-group item in the eat list");
+  check(!all.some((f) => /ashwagandha|shatavari|kaunch|mucuna|safed musli/i.test(f.name)), "no herbal preparation as a food or a limit item");
+  check(!/bromelain/i.test(text), "no 'bromelain' (it is in pineapple, not banana)");
+  check(!/\d\s*(mg|mcg|µg|iu)\b/i.test(text), "no dose (number + mg, mcg or IU) anywhere");
+  check(/ashwagandha/i.test(note) && /talk to your doctor/i.test(note), "herbs named only in the note, with 'talk to your doctor'");
+  check(/walnut/i.test(MALE_FERTILITY.eat.map((f) => f.name).join(" ")), "walnuts and nuts are in the plan");
+  check(MALE_FERTILITY.eat.some((f) => /fish/i.test(f.name) && foodDiet(f) === "nonveg"), "oily fish, tagged non-veg");
+  check(/zinc/i.test(text) && /selenium/i.test(text), "zinc and selenium food sources named");
+  check(
+    MALE_FERTILITY.goEasy.some((f) => /processed/i.test(f.name)) && MALE_FERTILITY.goEasy.some((f) => /alcohol/i.test(f.name)),
+    "limits processed meat and alcohol"
+  );
+  auditEntry("MALE_FERTILITY", MALE_FERTILITY);
+}
+
+console.log("\n7) the reproductive organ drives a food card (the /care/foods and Nutrition plans agree)");
+{
+  const semenOrgan: OrganReportEntry = {
+    organSlug: "reproductive",
+    organName: "Reproductive System",
+    bodyRegion: "lower-abdomen",
+    summary: "",
+    hasData: true,
+    overallStatus: "low",
+    elements: [element("sperm-concentration", "low"), element("total-motility", "low")]
+  };
+  const semenReport = (patient?: ReportPatient): OrganReport => ({ organs: [semenOrgan], organsWithData: 1, totalMeasured: 2, patient });
+  const food = nutritionForReport(semenReport({ sex: "M", age: 30 }), []);
+  check(food.byOrgan.length === 1 && food.byOrgan[0].entry === MALE_FERTILITY, "a low semen analysis gets the male fertility card");
+  const noSex = nutritionForReport(semenReport(), []);
+  check(noSex.byOrgan[0]?.entry === MALE_FERTILITY, "sex not printed but a semen analysis: still the male plan");
+  const female = nutritionForOrgan({ organSlug: "reproductive", elements: [element("testosterone", "high")] }, { sex: "F", age: 27 });
+  check(
+    !!female && !/testes/i.test(JSON.stringify(female)) && /talk to your doctor/i.test(female.note ?? ""),
+    "a woman's reproductive markers get the general plan (no male-only lines)"
+  );
+  check(foodsSummaryText(food).includes("Walnuts"), "the consult share carries the fertility foods");
+  const normalOrgan: OrganReportEntry = {
+    ...semenOrgan,
+    overallStatus: "normal",
+    elements: semenOrgan.elements.map((e) => ({ ...e, status: "normal" as const }))
+  };
+  const allNormal = nutritionForReport({ organs: [normalOrgan], organsWithData: 1, totalMeasured: 2 }, []);
+  check(allNormal.byOrgan.length === 0, "an organ with every value in range drives no 'personalised' card");
+}
+
+console.log("\n8) babies: milk only under 6 months, first foods from 6 to 11 months");
+{
+  const liverOnly = (patient: ReportPatient): OrganReport => ({ ...report, organs: [report.organs[0]], patient });
+  const under6 = nutritionForReport(liverOnly({ ageDays: 60, ageBand: "infant" }), diseases);
+  check(
+    under6.byDisease.length === 0 && under6.byOrgan.length === 0 && under6.forAge?.entry === MILK_ONLY,
+    "2 months: one plan, breast milk or formula only"
+  );
+  check(/breast milk/i.test(foodsSummaryText(under6)), "2 months: the share says breast milk or formula");
+  const at8 = nutritionForReport(liverOnly({ ageDays: 243, ageBand: "infant" }), diseases);
+  check(/first foods/i.test(at8.forAge?.title ?? ""), "8 months: the first-foods card comes first");
+  const share = foodsSummaryText(at8);
+  const eatLine = share.split("\n").find((l) => l.startsWith("Eat more")) ?? "";
+  check(eatLine.length > 0 && !/honey|\btea\b|coffee|\bnuts?\b|walnut|almond/i.test(eatLine), "8 months: the share's 'Eat more' line has no honey, tea or nuts");
+  check(!/\btea\b|alcohol|green tea/i.test(share), "8 months: no tea or alcohol anywhere in the share");
+}
+
+console.log("\n9) a risk range is labelled as one");
+{
+  const food = nutritionForReport(report, [{ slug: "diabetes", name: "Diabetes", score: 0.45, evidence: [], evidenceSnippets: [], tier: "risk" }]);
+  check(food.byDisease[0]?.name === "Diabetes (risk range, not a diagnosis)", `risk-tier card labelled (${food.byDisease[0]?.name})`);
+  check(diseaseDisplayName({ name: "Diabetes (risk range)", tier: "risk" }) === "Diabetes (risk range)", "an already-labelled name is not labelled twice");
+  check(diseaseDisplayName({ name: "Diabetes" }) === "Diabetes", "a confirmed disease keeps its name");
+}
 
 console.log(failed === 0 ? "\n✓ all nutrition-KB checks passed" : `\n✗ ${failed} nutrition-KB check(s) failed`);
 process.exit(failed ? 1 : 0);

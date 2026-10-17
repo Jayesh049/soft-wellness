@@ -26,9 +26,10 @@ import {
 import { BodyMapCinema } from "./BodyMapCinema";
 import { OrganDetailSheet } from "./OrganDetailSheet";
 import { OrganVisibilityAtlas } from "./OrganVisibilityAtlas";
-import { LeafMark } from "./shared";
+import { DownloadReportButton, LeafMark } from "./shared";
 import { HjModuleLoader } from "./HjModuleLoader";
 import { useHealthJournal } from "../../../lib/use-health-journal-session";
+import { ageMonthsOf, isChildPatient, patientAgeText } from "../../../lib/nutrition-kb";
 
 type MapMode = "cinema" | "atlas";
 
@@ -192,6 +193,17 @@ export function BodyMapView({
   const genderLabel = gender === "female" ? "Female" : "Male";
   const maleEnabled = !lockedGender || lockedGender === "male";
   const femaleEnabled = !lockedGender || lockedGender === "female";
+  // Say what the map assumed: the outline is an adult one, and male when the sex is unknown.
+  const patient = report?.patient ?? null;
+  const ageText = patientAgeText(patient);
+  const sexChip = lockedGender
+    ? null
+    : `Sex not on the report: showing the ${genderLabel.toLowerCase()} outline`;
+  const ageChip = isChildPatient(patient)
+    ? `Age on the report: ${ageText ?? "a child"}. The outline is an adult body, for orientation only`
+    : ageMonthsOf(patient) === null
+      ? "Age not on the report"
+      : `Age on the report: ${ageText}`;
 
   return (
     <section className="hj-view hj-cinema-view">
@@ -208,10 +220,7 @@ export function BodyMapView({
         </div>
         <div className="hj-cinema-head-right">
           <div className="hj-cinema-head-actions">
-            <button type="button" className="hj-download" onClick={() => window.print()}>
-              <i className="ti ti-download" aria-hidden />
-              Download Report
-            </button>
+            <DownloadReportButton />
             <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
           </div>
           <div className="hj-cinema-head-controls">
@@ -265,6 +274,10 @@ export function BodyMapView({
               Locked to {lockedGender === "female" ? "female" : "male"} from this report
             </p>
           ) : null}
+          <div className="hj-bodymap-chips" aria-label="What the map assumes">
+            {sexChip ? <span className="hj-bodymap-chip">{sexChip}</span> : null}
+            <span className="hj-bodymap-chip">{ageChip}</span>
+          </div>
           <div className="hj-cinema-legend" aria-label="Status legend">
             {counts.critical > 0 ? (
               <span className="t-critical">

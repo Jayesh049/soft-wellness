@@ -28,9 +28,20 @@ const AFFIRMATION_ICON: Record<string, IconName> = {
   agni: "sun"
 };
 
+/** Said when a plan lists no medicines and carries no note of its own. */
+const DEFAULT_MEDICATION_NOTE =
+  "No medicines are listed for this plan. Any medicine and its dose are decided by your treating doctor.";
+const DEFAULT_CHILD_MEDICATION_NOTE =
+  "A child's medicine dose depends on weight and is set by the paediatrician, so no doses are shown. Aspirin is not given to anyone under 16 unless a specialist prescribes it.";
+
 /** Synthetic care plan from /api/diseases/:slug/care-plan — same content, calmer presentation. */
 export function CarePlanView({ plan }: { plan: CarePlan }) {
   const [doctor, setDoctor] = useState<Doctor | null>(null);
+  // A child's plan never shows a medicines table, even if one arrived.
+  const childPlan = plan.audience === "child";
+  const showMedicines = Boolean(doctor && doctor.medications.length > 0 && !childPlan);
+  const medicationNote =
+    plan.medicationNote?.trim() || (childPlan ? DEFAULT_CHILD_MEDICATION_NOTE : DEFAULT_MEDICATION_NOTE);
 
   return (
     <section className="ds-section ds-careplan" aria-labelledby="ds-careplan-h">
@@ -172,7 +183,7 @@ export function CarePlanView({ plan }: { plan: CarePlan }) {
                 <span className="ds-careplan__stat-k">Years of experience</span>
               </div>
               <div className="ds-careplan__stat">
-                <span className="ds-careplan__stat-v ds-num">{doctor.medications.length}</span>
+                <span className="ds-careplan__stat-v ds-num">{showMedicines ? doctor.medications.length : 0}</span>
                 <span className="ds-careplan__stat-k">Medications listed</span>
               </div>
               <div className="ds-careplan__stat">
@@ -182,43 +193,51 @@ export function CarePlanView({ plan }: { plan: CarePlan }) {
                 <span className="ds-careplan__stat-k">Location</span>
               </div>
             </div>
-            <div className="ds-row" style={{ justifyContent: "space-between" }}>
-              <span className="ds-eyebrow">Generated medication list — not prescribed by this clinician</span>
-              <Badge tone="danger" size="sm" icon="triangle-alert">
-                Illustrative only
-              </Badge>
-            </div>
-            <div className="ds-table-wrap" style={{ maxHeight: 340 }}>
-              <table className="ds-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Medication</th>
-                    <th>Dose · schedule</th>
-                    <th>Rationale</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {doctor.medications.map((m, j) => (
-                    <tr key={m.name + j}>
-                      <td className="ds-faint">{j + 1}</td>
-                      <td>
-                        <b style={{ fontWeight: 600 }}>{m.name}</b>
-                        {m.cautions.length ? (
-                          <div className="ds-field__error" style={{ marginTop: 3 }}>
-                            <Icon name="triangle-alert" size={12} /> {m.cautions.join(", ")}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td>
-                        {m.dose} · {m.schedule}
-                      </td>
-                      <td className="ds-muted">{m.rationale}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {showMedicines ? (
+              <>
+                <div className="ds-row" style={{ justifyContent: "space-between" }}>
+                  <span className="ds-eyebrow">Generated medication list: not prescribed by this clinician</span>
+                  <Badge tone="danger" size="sm" icon="triangle-alert">
+                    Illustrative only
+                  </Badge>
+                </div>
+                <div className="ds-table-wrap" style={{ maxHeight: 340 }}>
+                  <table className="ds-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Medication</th>
+                        <th>Dose · schedule</th>
+                        <th>Rationale</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {doctor.medications.map((m, j) => (
+                        <tr key={m.name + j}>
+                          <td className="ds-faint">{j + 1}</td>
+                          <td>
+                            <b style={{ fontWeight: 600 }}>{m.name}</b>
+                            {m.cautions.length ? (
+                              <div className="ds-field__error" style={{ marginTop: 3 }}>
+                                <Icon name="triangle-alert" size={12} /> {m.cautions.join(", ")}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td>
+                            {m.dose} · {m.schedule}
+                          </td>
+                          <td className="ds-muted">{m.rationale}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <p className="ds-callout ds-callout--sage" style={{ display: "block" }} data-testid="careplan-medication-note">
+                {medicationNote}
+              </p>
+            )}
             <p className="ds-tiny">Medication names are illustrative only and are not clinical advice. Never start or stop a medication without your treating doctor.</p>
           </div>
         ) : null}

@@ -5,12 +5,31 @@
  * veg/non-veg food split and classical-text passages), decorative marks and
  * status helpers. Extracted from HealthJournalResults.tsx.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { nutritionForElement } from "../../../lib/nutrition-elements";
-import { sourceLabel, isVegFood, type FoodItem } from "../../../lib/nutrition-kb";
-import type { ElementOrganAnalysis } from "../../../lib/types";
+import { sourceLabel, isVegFood, isChildPatient, type FoodItem } from "../../../lib/nutrition-kb";
+import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
 import { CalmInlineLoader } from "../../ui/CalmLoader";
+
+/**
+ * Opens the whole-journal print view, every section one after another
+ * (HealthJournalShell provides it). Outside the shell it prints the page.
+ */
+export const PrintAllContext = createContext<() => void>(() => {
+  if (typeof window !== "undefined") window.print();
+});
+
+/** "Download Report": prints every journal section, not only the one open. */
+export function DownloadReportButton() {
+  const printAll = useContext(PrintAllContext);
+  return (
+    <button type="button" className="hj-download" onClick={printAll}>
+      <i className="ti ti-download" aria-hidden />
+      Download Report
+    </button>
+  );
+}
 
 export type NavId =
   | "overview"
@@ -253,17 +272,20 @@ export function MarkerCard({
   analyzedAt,
   checked,
   onToggle,
-  vegOnly
+  vegOnly,
+  patient
 }: {
   a: ElementOrganAnalysis;
   analyzedAt: number;
   checked: Set<string>;
   onToggle: (key: string) => void;
   vegOnly: boolean;
+  /** The report's patient: foods follow the age, and a child gets no adult percentile. */
+  patient?: ReportPatient | null;
 }) {
   const abnormal = isAbnormal(a);
   const phrase = statusPhrase(a);
-  const fix = nutritionForElement(a.elementKey, a.status);
+  const fix = nutritionForElement(a.elementKey, a.status, patient);
   const actions = (a.howToFix?.length
     ? a.howToFix
     : fix?.note
@@ -326,7 +348,9 @@ export function MarkerCard({
       {a.printedRange && a.printedRange !== "—" ? (
         <p className="hj-range-printed">Your lab printed: {a.printedRange}</p>
       ) : null}
-      {a.measuredValue != null ? <PercentilePill elementKey={a.elementKey} value={a.measuredValue} /> : null}
+      {a.measuredValue != null && !isChildPatient(patient) ? (
+        <PercentilePill elementKey={a.elementKey} value={a.measuredValue} />
+      ) : null}
 
       <p className="hj-explain">
         {a.whatItMeans ||

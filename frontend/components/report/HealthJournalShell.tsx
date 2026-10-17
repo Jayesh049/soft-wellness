@@ -3,12 +3,17 @@
 /**
  * My Health Journal chrome — sidebar + header. Section body comes from children
  * (separate routes under /report/results/[section]).
+ *
+ * "Download Report" prints the whole journal: it mounts every section, one
+ * after another, in a print-only container and opens the print dialog. The
+ * browser's own print (Ctrl+P) still prints the section on screen.
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LeafMark, type NavId } from "./journal/shared";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { DownloadReportButton, LeafMark, PrintAllContext, type NavId } from "./journal/shared";
 import { HjModuleLoader } from "./journal/HjModuleLoader";
+import { HealthJournalSection } from "./HealthJournalSection";
 import { HJ_HEADINGS, HJ_NAV, hjPath, isHjSection } from "../../lib/health-journal-nav";
 import { ROUTE_LOADER_MIN_MS, waitAtLeast } from "../../lib/min-loader";
 import { HealthJournalProvider, useHealthJournal } from "../../lib/use-health-journal-session";
@@ -22,6 +27,12 @@ function formatUpdated(ts: number): string {
   }
 }
 
+/**
+ * Time for the print view's sections to load what they fetch (passages, the
+ * practice library, the journal list) before the print dialog opens.
+ */
+const PRINT_SETTLE_MS = 1500;
+
 function sectionFromPath(pathname: string): NavId {
   const parts = pathname.split("/").filter(Boolean);
   const idx = parts.indexOf("results");
@@ -34,12 +45,26 @@ function JournalChrome({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const nav = sectionFromPath(pathname);
-  const { analyzedAt, profileName, vegOnly, toggleVeg } = useHealthJournal();
+  const { analyzedAt, profileName, vegOnly, toggleVeg, session } = useHealthJournal();
   const { navSrc } = useDailyBotany();
   const heading = HJ_HEADINGS[nav];
   const showVegToggle = nav === "labs" || nav === "nutrition";
   const mainRef = useRef<HTMLElement | null>(null);
   const [sectionPulse, setSectionPulse] = useState(true);
+  const [printingAll, setPrintingAll] = useState(false);
+  const requestPrintAll = useCallback(() => setPrintingAll(true), []);
+
+  // Mount every section, give them a moment to load, print, then unmount.
+  useEffect(() => {
+    if (!printingAll) return;
+    const done = () => setPrintingAll(false);
+    window.addEventListener("afterprint", done);
+    const timer = window.setTimeout(() => window.print(), PRINT_SETTLE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [printingAll]);
 
   // `.hj-main` is the scroll container (not the window), and this layout stays
   // mounted across section routes — so Next's scroll restoration can't reach it
@@ -62,8 +87,8 @@ function JournalChrome({ children }: { children: ReactNode }) {
     };
   }, [nav]);
 
-  return (
-    <div className="hj-root">
+  const chrome = (
+    <div className={`hj-root${printingAll ? " hj-printing-all" : ""}`}>
       <aside className="hj-sidebar">
         <div className="hj-brand hj-brand-stack">
           <LeafLogo size={44} />
@@ -135,10 +160,7 @@ function JournalChrome({ children }: { children: ReactNode }) {
                   🌱 Veg only
                 </button>
               ) : null}
-              <button type="button" className="hj-download" onClick={() => window.print()}>
-                <i className="ti ti-download" aria-hidden />
-                Download Report
-              </button>
+              <DownloadReportButton />
               <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
             </div>
           </div>
@@ -166,8 +188,29 @@ function JournalChrome({ children }: { children: ReactNode }) {
           </button>
         </p>
       </main>
+
+      {printingAll ? (
+        <div className="hj-print-all" data-testid="hj-print-all">
+          <header className="hj-print-cover">
+            <h1>My Health Journal</h1>
+            <p>
+              Report analyzed {formatUpdated(analyzedAt)}
+              {session.filename ? ` · ${session.filename}` : ""}
+            </p>
+            <p>Educational support only, not a diagnosis.</p>
+          </header>
+          {HJ_NAV.map((item) => (
+            <section key={item.id} className="hj-print-section" data-section={item.id}>
+              <h2 className="hj-print-title">{HJ_HEADINGS[item.id].title}</h2>
+              <HealthJournalSection section={item.id} />
+            </section>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
+
+  return <PrintAllContext.Provider value={requestPrintAll}>{chrome}</PrintAllContext.Provider>;
 }
 
 export function HealthJournalShell({ children }: { children: ReactNode }) {

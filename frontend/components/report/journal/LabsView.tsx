@@ -5,8 +5,8 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutrition-elements";
-import { isVegFood } from "../../../lib/nutrition-kb";
-import type { ElementOrganAnalysis } from "../../../lib/types";
+import { isChildPatient, isVegFood, patientAgeText } from "../../../lib/nutrition-kb";
+import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
 import { formatValue, isAbnormal, statusPhrase } from "./shared";
 
 type TabId = "needs" | "normal" | "all";
@@ -28,9 +28,16 @@ function parseRange(text?: string): { low?: number; high?: number; kind: "betwee
   return null;
 }
 
-function rangeText(a: ElementOrganAnalysis): string | undefined {
-  const printed = a.printedRange;
+/**
+ * The range to show next to a value. For a child the lab's printed range comes
+ * first: it is set for the child's age and is the one the verdict used, where
+ * the standard range is an adult one.
+ */
+function rangeText(a: ElementOrganAnalysis, child = false): string | undefined {
+  // A dash ("\u2014") is the analyzer's "no printed range" placeholder.
+  const printed = a.printedRange && a.printedRange !== "\u2014" ? a.printedRange : undefined;
   const correct = a.referenceText;
+  if (child && printed && parseRange(printed)) return printed;
   if (correct && parseRange(correct)) return correct;
   if (printed && parseRange(printed)) return printed;
   return correct || printed;
@@ -52,8 +59,8 @@ function markerIcon(a: ElementOrganAnalysis): string {
   return "🔬";
 }
 
-function CompareGauge({ a }: { a: ElementOrganAnalysis }) {
-  const range = parseRange(rangeText(a));
+function CompareGauge({ a, child }: { a: ElementOrganAnalysis; child: boolean }) {
+  const range = parseRange(rangeText(a, child));
   const value = a.measuredValue;
   if (!range || value === undefined) return null;
 
@@ -124,7 +131,7 @@ function CompareGauge({ a }: { a: ElementOrganAnalysis }) {
   );
 }
 
-function SummaryCard({ a, onSelect }: { a: ElementOrganAnalysis; onSelect: () => void }) {
+function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: boolean; onSelect: () => void }) {
   const phrase = statusPhrase(a);
   const unit = (a.measuredUnit ?? "").trim();
   const value =
@@ -141,7 +148,7 @@ function SummaryCard({ a, onSelect }: { a: ElementOrganAnalysis; onSelect: () =>
         {value}
         {unit ? <small>{unit}</small> : null}
       </p>
-      <em>Ref. Range: {rangeText(a) ?? "—"}</em>
+      <em>Ref. Range: {rangeText(a, child) ?? "\u2014"}</em>
       <i className="ti ti-chevron-right" aria-hidden />
     </button>
   );
@@ -152,16 +159,19 @@ function DetailModal({
   checked,
   onToggle,
   vegOnly,
-  onClose
+  onClose,
+  patient
 }: {
   a: ElementOrganAnalysis;
   checked: Set<string>;
   onToggle: (key: string) => void;
   vegOnly: boolean;
   onClose: () => void;
+  patient?: ReportPatient | null;
 }) {
   const phrase = statusPhrase(a);
-  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status);
+  const child = isChildPatient(patient);
+  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient);
   const actions = (a.howToFix?.length
     ? a.howToFix
     : fix?.note
@@ -214,9 +224,14 @@ function DetailModal({
           <div className="hj-lab-your">
             <span>Your Result</span>
             <strong className={`s-${a.status}`}>{formatValue(a)}</strong>
-            <small>Reference Range: {rangeText(a) ?? "Not provided"}</small>
+            <small>Reference Range: {rangeText(a, child) ?? "Not provided"}</small>
+            {child ? (
+              <small className="hj-lab-child-range">
+                For a child, the lab&apos;s printed range for the child&apos;s age is used, not an adult range.
+              </small>
+            ) : null}
           </div>
-          <CompareGauge a={a} />
+          <CompareGauge a={a} child={child} />
         </div>
 
         <section className="hj-lab-modal-block">
@@ -275,14 +290,19 @@ export function LabsView({
   analyzedAt: _analyzedAt,
   checked,
   onToggle,
-  vegOnly
+  vegOnly,
+  patient
 }: {
   analyses: ElementOrganAnalysis[];
   analyzedAt: number;
   checked: Set<string>;
   onToggle: (key: string) => void;
   vegOnly: boolean;
+  /** The report's patient: a child's ranges are the lab's printed ones, and foods follow the age. */
+  patient?: ReportPatient | null;
 }) {
+  const child = isChildPatient(patient);
+  const ageText = patientAgeText(patient);
   const [tab, setTab] = useState<TabId>("needs");
   const needs = useMemo(() => analyses.filter(isAbnormal), [analyses]);
   const normals = useMemo(() => analyses.filter((a) => !isAbnormal(a)), [analyses]);
@@ -327,6 +347,14 @@ export function LabsView({
         </div>
       </div>
 
+      {child ? (
+        <p className="hj-lab-child-note">
+          This report is for a child{ageText ? ` (${ageText})` : ""}. Each value is judged against the range the lab
+          printed for the child&apos;s age. A value with no printed range is not marked high or low unless it reaches a
+          danger level.
+        </p>
+      ) : null}
+
       <div className="hj-lab-card-grid">
         {visible.length === 0 ? (
           <div className="hj-empty">
@@ -341,6 +369,7 @@ export function LabsView({
             <SummaryCard
               key={`${a.elementKey}-${a.organSlug}`}
               a={a}
+              child={child}
               onSelect={() => setSelectedKey(a.elementKey)}
             />
           ))
@@ -354,6 +383,7 @@ export function LabsView({
           onToggle={onToggle}
           vegOnly={vegOnly}
           onClose={() => setSelectedKey(null)}
+          patient={patient}
         />
       ) : null}
     </section>

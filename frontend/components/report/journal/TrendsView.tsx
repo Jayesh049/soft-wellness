@@ -3,18 +3,30 @@
 /**
  * Trends — how each marker moved across saved reports. Needs ≥2 journal
  * entries; until then it shows a gentle empty state.
+ *
+ * Only like is compared with like: a series is one marker in one unit (a
+ * glucose in mg/dL and one in mmol/L are two series, never one line). The
+ * percentile pill compares with adult reports, so a child's trends omit it.
  */
 import { useEffect, useMemo, useState } from "react";
 import { listEntries, type JournalEntry } from "../../../lib/journal-store";
+import { isChildPatient } from "../../../lib/nutrition-kb";
+import type { ReportPatient } from "../../../lib/types";
 import { formatCardDate, PercentilePill } from "./shared";
 import { HjModuleLoader } from "./HjModuleLoader";
 
 type Series = {
+  key: string;
   elementKey: string;
   elementName: string;
   unit?: string | null;
   points: Array<{ analyzedAt: string; value: number; status: string }>;
 };
+
+/** Units match after case and spacing are ignored ("mg/dL" and "mg/dl" are one unit). */
+function unitKey(unit?: string | null): string {
+  return (unit ?? "").replace(/\s+/g, "").toLowerCase();
+}
 
 function buildSeries(entries: JournalEntry[]): Series[] {
   const byKey = new Map<string, Series>();
@@ -22,22 +34,28 @@ function buildSeries(entries: JournalEntry[]): Series[] {
   for (const e of ordered) {
     for (const m of e.markers) {
       if (m.value == null) continue;
-      const s = byKey.get(m.elementKey) ?? {
+      const key = `${m.elementKey}|${unitKey(m.unit)}`;
+      const s = byKey.get(key) ?? {
+        key,
         elementKey: m.elementKey,
         elementName: m.elementName,
         unit: m.unit,
         points: []
       };
       s.points.push({ analyzedAt: e.analyzedAt, value: m.value, status: m.status });
-      byKey.set(m.elementKey, s);
+      byKey.set(key, s);
     }
   }
-  return [...byKey.values()]
-    .filter((s) => s.points.length >= 2)
+  const series = [...byKey.values()].filter((s) => s.points.length >= 2);
+  // A marker saved in two units shows each unit as its own series, named with the unit.
+  const keysPerMarker = new Map<string, number>();
+  for (const s of series) keysPerMarker.set(s.elementKey, (keysPerMarker.get(s.elementKey) ?? 0) + 1);
+  return series
+    .map((s) => ((keysPerMarker.get(s.elementKey) ?? 0) > 1 && s.unit ? { ...s, elementName: `${s.elementName} (${s.unit})` } : s))
     .sort((a, b) => b.points.length - a.points.length);
 }
 
-function TrendRow({ s }: { s: Series }) {
+function TrendRow({ s, showPercentile }: { s: Series; showPercentile: boolean }) {
   const last = s.points[s.points.length - 1]!;
   const prev = s.points[s.points.length - 2]!;
   const delta = last.value - prev.value;
@@ -65,12 +83,13 @@ function TrendRow({ s }: { s: Series }) {
       <p className="hj-trend-dates">
         {formatCardDate(s.points[0]!.analyzedAt)} – {formatCardDate(last.analyzedAt)} · {s.points.length} reports
       </p>
-      <PercentilePill elementKey={s.elementKey} value={last.value} />
+      {showPercentile ? <PercentilePill elementKey={s.elementKey} value={last.value} /> : null}
     </article>
   );
 }
 
-export function TrendsView() {
+export function TrendsView({ patient }: { patient?: ReportPatient | null } = {}) {
+  const child = isChildPatient(patient);
   const [entries, setEntries] = useState<JournalEntry[] | null>(null);
 
   useEffect(() => {
@@ -95,11 +114,17 @@ export function TrendsView() {
           marker move over time (e.g. LDL 104 → 98). 📈
         </p>
       ) : (
-        <div className="hj-trend-grid">
-          {series.slice(0, 12).map((s) => (
-            <TrendRow s={s} key={s.elementKey} />
-          ))}
-        </div>
+        <>
+          <p className="hj-trend-caveat">
+            Trends treat every saved report as the same person and compare a marker only with itself in the same unit.
+            {child ? " This report is for a child, so the comparison with adult reports is not shown." : ""}
+          </p>
+          <div className="hj-trend-grid">
+            {series.slice(0, 12).map((s) => (
+              <TrendRow s={s} key={s.key} showPercentile={!child} />
+            ))}
+          </div>
+        </>
       )}
     </section>
   );

@@ -16,7 +16,7 @@ import { sessionFetch } from "../../lib/session-fetch";
 import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
 import { ElementFoods } from "../report/ElementFoods";
-import { nutritionForOrganSlug } from "../../lib/nutrition-kb";
+import { nutritionForOrgan } from "../../lib/nutrition-kb";
 
 /* status → badge tone + colour token */
 type Tone = "good" | "high" | "low" | "nodata";
@@ -292,7 +292,9 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   const pct = Math.round((reviewed / report.organs.length) * 100);
   const next = report.organs.find((o) => o.overallStatus === "high" || o.overallStatus === "low");
   const model = organ ? MODEL_FILE[organ.organSlug] : undefined;
-  const foodsEntry = organ ? nutritionForOrganSlug(organ.organSlug) : null;
+  // Foods follow the report's patient: the age rules, and the fertility plan that fits.
+  const patient = report.patient ?? null;
+  const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
 
   return (
     <div className="body-lab">
@@ -473,7 +475,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                   .filter((e) => e.status === "high" || e.status === "low")
                   .slice(0, 3)
                   .map((e) => (
-                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} />
+                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} />
                   ))}
 
                 <AIAction organ={organ} />

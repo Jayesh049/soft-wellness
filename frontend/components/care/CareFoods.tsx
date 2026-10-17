@@ -7,7 +7,15 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
-import { nutritionForReport, entrySourceRefs, sourceLabel, type NutritionEntry } from "../../lib/nutrition-kb";
+import {
+  nutritionForReport,
+  entrySourceRefs,
+  sourceLabel,
+  ageMonthsOf,
+  isChildPatient,
+  patientAgeText,
+  type NutritionEntry
+} from "../../lib/nutrition-kb";
 import type { OrganReport, DiseaseHit } from "../../lib/types";
 import { LeafLoader } from "../ui/LeafLoader";
 
@@ -17,11 +25,12 @@ const EMOJI: Record<string, string> = {
   heart: "🫀", "heart-disease": "🫀", hypertension: "🫀",
   pancreas: "🩸", diabetes: "🩸",
   thyroid: "🦋", blood: "🩸", lungs: "🫁", bone: "🦴",
-  immune: "🛡️", brain: "🧠", stroke: "🧠"
+  immune: "🛡️", brain: "🧠", stroke: "🧠",
+  reproductive: "🧬", "for-age": "🍼"
 };
 const emojiFor = (key: string) => EMOJI[key] ?? "🍽️";
 
-type Card = { id: string; name: string; em: string; entry: NutritionEntry };
+type Card = { id: string; name: string; em: string; entry: NutritionEntry; sub?: string };
 
 function FoodCard({ c }: { c: Card }) {
   const srcs = entrySourceRefs(c.entry);
@@ -31,7 +40,7 @@ function FoodCard({ c }: { c: Card }) {
         <span className="em">{c.em}</span>
         <div>
           <h3>{c.name}</h3>
-          <span>Personalised from your report findings</span>
+          <span>{c.sub ?? "Personalised from your report findings"}</span>
         </div>
       </div>
       <div className="fd-cols">
@@ -90,6 +99,10 @@ export function CareFoods() {
     const food = nutritionForReport(report, diseases);
     const seen = new Set<string>();
     const out: Card[] = [];
+    // A baby's feeding for the age comes first (milk only under 6 months).
+    if (food.forAge) {
+      out.push({ id: "for-age", name: food.forAge.title, em: emojiFor("for-age"), entry: food.forAge.entry, sub: "For the baby's age (WHO)" });
+    }
     for (const d of food.byDisease) {
       if (seen.has(d.slug)) continue;
       seen.add(d.slug);
@@ -110,7 +123,7 @@ export function CareFoods() {
       </div>
     );
 
-  if (!report || cards.length === 0) {
+  if (!report) {
     return (
       <div className="care-empty">
         <div className="care-empty-card">
@@ -122,6 +135,33 @@ export function CareFoods() {
       </div>
     );
   }
+
+  // A report was analysed but no value is out of range: say so, never "analyze a report first".
+  if (cards.length === 0) {
+    const nothingRead = report.organsWithData === 0;
+    return (
+      <div className="care-empty">
+        <div className="care-empty-card">
+          <div className="care-empty-emoji">🥗</div>
+          <h2>{nothingRead ? "No values read" : "No food changes needed"}</h2>
+          <p>
+            {nothingRead
+              ? "No lab values were read from this report, so there is no food plan. Upload the lab's original PDF or a clearer scan."
+              : "Every value we read on this report is in range, so there is no personalised food plan. Keep a balanced plate."}
+          </p>
+          <a className="aa-btn aa-btn-pri" href="/report">Back to report →</a>
+        </div>
+      </div>
+    );
+  }
+
+  const patient = report.patient ?? null;
+  const ageText = patientAgeText(patient);
+  const ageCaption = isChildPatient(patient)
+    ? `Shown for a child of ${ageText ?? "the age on the report"}: foods that do not suit this age are left out, and portions are set by the paediatrician.`
+    : ageMonthsOf(patient) === null
+      ? "The report does not show an age, so these are adult food lists. If this report is for a child, follow the paediatrician's advice instead."
+      : null;
 
   return (
     <div className="aa-scroll">
@@ -137,6 +177,7 @@ export function CareFoods() {
             <span className="aa-pill amber">🌿 Ayurveda + clinical</span>
           </div>
         </div>
+        {ageCaption ? <p className="aa-disc fd-age-note">{ageCaption}</p> : null}
         <div className="cp-jump">
           {cards.map((c) => <a key={c.id} href={`#${c.id}`}>{c.em} {c.name}</a>)}
         </div>

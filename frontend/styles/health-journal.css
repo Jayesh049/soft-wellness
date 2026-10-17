@@ -1307,6 +1307,58 @@
   }
 }
 
+/* "Download Report": the whole journal, one section per printed page.
+   HealthJournalShell mounts .hj-print-all only while printing; it never shows
+   on screen, and Ctrl+P on its own still prints the open section. */
+.hj-print-all {
+  display: none;
+}
+
+@media print {
+  .hj-printing-all > .hj-sidebar,
+  .hj-printing-all > .hj-main {
+    display: none !important;
+  }
+
+  .hj-printing-all > .hj-print-all {
+    display: block;
+    color: #1f2a1c;
+  }
+
+  .hj-print-cover {
+    margin: 0 0 12pt;
+  }
+
+  .hj-print-cover h1 {
+    margin: 0 0 4pt;
+    font-size: 20pt;
+  }
+
+  .hj-print-cover p {
+    margin: 0 0 2pt;
+    font-size: 10pt;
+  }
+
+  .hj-print-section {
+    break-before: page;
+  }
+
+  .hj-print-title {
+    margin: 0 0 10pt;
+    padding-bottom: 4pt;
+    border-bottom: 1px solid #c9d3c2;
+    font-size: 16pt;
+  }
+
+  /* Buttons that only open things on screen. */
+  .hj-print-all .hj-download,
+  .hj-print-all .hj-overview-panel-link,
+  .hj-print-all .hj-lv2-more,
+  .hj-print-all .hj-plan-switch {
+    display: none !important;
+  }
+}
+
 /* ???????? Journal sections (Overview / Journal / Nutrition / ? ) ???????? */
 
 .hj-foods.three {
@@ -1633,6 +1685,81 @@
   font-size: 12px;
   color: var(--hj-muted);
   margin: 0;
+}
+
+/* Overview: what the analysis itself said (named findings, unclear scan lines, notes). */
+.hj-overview-named,
+.hj-overview-check,
+.hj-overview-notes {
+  min-height: 0;
+}
+.hj-overview-named-list,
+.hj-overview-check-list,
+.hj-overview-notes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hj-overview-named-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 2px;
+}
+.hj-overview-named-list li + li,
+.hj-overview-notes li + li {
+  border-top: 1px solid var(--hj-line);
+}
+.hj-overview-named-list strong {
+  font-family: var(--hj-sans);
+  font-size: 14px;
+  color: var(--hj-ink);
+}
+.hj-overview-named-list p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hj-muted);
+}
+.hj-overview-sev {
+  flex: 0 0 auto;
+  min-width: 70px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-olive-soft);
+  color: var(--hj-olive);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.hj-overview-sev.s-high,
+.hj-overview-sev.s-medium {
+  color: var(--hj-alert);
+  border-color: var(--hj-alert);
+  background: transparent;
+}
+.hj-overview-check-lead {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hj-muted);
+}
+.hj-overview-check-list li {
+  padding: 6px 0;
+}
+.hj-overview-check-list code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  color: var(--hj-ink);
+}
+.hj-overview-notes li {
+  padding: 9px 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hj-ink);
 }
 
 @media (max-width: 900px) {
@@ -8284,4 +8411,73 @@
   }
   .hj-vis-brand-right { justify-content: flex-start; }
   .hj-vis-brand-center { text-align: left; }
+}
+
+/* Patient-aware notes (age, sex, ranges) and a child's activity lists. */
+.hj-nut-age-note,
+.hj-lab-child-note,
+.hj-trend-caveat,
+.hj-evi-conditions,
+.hj-lv2-child-note {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--hj-line);
+  border-radius: 12px;
+  background: var(--hj-olive-soft);
+  color: var(--hj-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.hj-lab-child-range {
+  display: block;
+  margin-top: 4px;
+  color: var(--hj-muted);
+}
+.hj-bodymap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.hj-bodymap-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--hj-line);
+  border-radius: 999px;
+  background: var(--hj-card);
+  color: var(--hj-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.hj-lv2-child-acts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hj-lv2-child-acts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 2px;
+}
+.hj-lv2-child-acts li + li {
+  border-top: 1px solid var(--hj-line);
+}
+.hj-lv2-child-acts strong {
+  font-size: 13.5px;
+  color: var(--hj-ink);
+}
+.hj-lv2-child-acts span {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--hj-muted);
+}
+.hj-lv2-child-src {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--hj-muted);
+}
+.hj-lv2-child-src a {
+  color: var(--hj-olive);
 }

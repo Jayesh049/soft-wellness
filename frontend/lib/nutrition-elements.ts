@@ -5,8 +5,23 @@
  *
  * The cards render this under every marker row (always visible). Reuses the
  * FoodItem shape + source labels from ./nutrition-kb. Educational only.
+ *
+ * With the patient passed in, every answer goes through the same age rules as
+ * the report-level plan (nutrition-kb.ts): milk only under 6 months, and no
+ * honey, whole nuts, tea, alcohol or herbal preparations below their ages.
  */
-import type { FoodItem } from "./nutrition-kb";
+import {
+  MALE_FERTILITY,
+  FERTILITY_HERB_NOTE,
+  MILK_ONLY,
+  ADULT_MONTHS,
+  ageMonthsOf,
+  foodsForAge,
+  noteForAge,
+  childNotes,
+  type FoodItem
+} from "./nutrition-kb";
+import type { ReportPatient } from "./types";
 
 const ADA = "ADA";
 const NIN = "ICMR-NIN";
@@ -15,8 +30,6 @@ const HARV = "HARVARD";
 const NIH = "NIH";
 const MAYO = "MAYO";
 const CHARAKA = "charaka_samhita_sharma_1949";
-const SUSHRUTA = "sushruta_samhita_bhishagratna_1907";
-const VAGBHATA = "ashtanga_hridaya_vagbhata_sanskrit_1939";
 const BHAVA = "bhavaprakasha_nighantu_1933";
 const DHANV = "dhanvantari_nighantu_1896";
 
@@ -244,45 +257,16 @@ const POTASSIUM_RAISE: FoodItem[] = [
   F("🥔", "Potato & sweet potato", "vegetable", "potassium", [NIN])
 ];
 
-/* ── Shukra (reproductive) ────────────────────────────────────────────────
- * Ayurveda treats semen as *shukra dhatu*, the last of the seven dhatus, and
- * the drugs that build it are the **vajikarana** group — Charaka gives it a
- * whole chapter (Chikitsa Sthana 2), and Vagbhata's Ashtanga Hridaya keeps it
- * in Uttara Sthana 40. These are the dravyas those chapters name most often,
- * paired with the modern nutrient that matches (zinc, selenium, folate,
- * arginine, antioxidants — the ones with actual semen-parameter evidence).
+/* ── Semen parameters ─────────────────────────────────────────────────────
+ * The foods are the male fertility plan from nutrition-kb.ts (MALE_FERTILITY):
+ * a Mediterranean-style pattern with zinc and selenium sources, and the limit
+ * list (processed meat, trans fats, sugary drinks, alcohol, smoking, heat).
+ * Herbal preparations (ashwagandha, shatavari, kaunch beej, safed musli) are
+ * not foods: they appear only in the note, as something to raise with a
+ * doctor, never in a food list or a meal plan, and never with a dose.
  *
- * Note on how sperm respond: spermatogenesis takes ~74 days plus transit, so
- * a diet change shows up on a repeat test after about 3 months, not sooner.
- * That is stated in the element notes so nobody expects a 2-week turnaround.  */
-const SHUKRA_BUILD: FoodItem[] = [
-  F("🥛", "Milk & ghee (ksheera-ghrita)", "protein", "the classical shukra-vardhaka anupana; fat-soluble vitamin carrier", [VAGBHATA, CHARAKA]),
-  F("🌰", "Almonds & walnuts", "protein", "arginine, vitamin E and omega-3 — linked to motility and morphology", [BHAVA, NIH]),
-  F("🫘", "Urad dal (masha)", "protein", "named in vajikarana yogas; protein, folate and zinc", [CHARAKA, SUSHRUTA]),
-  F("🌱", "Ashwagandha", "herb", "classical vajikarana rasayana; studied for sperm count and motility", [VAGBHATA, CHARAKA]),
-  F("🌿", "Shatavari", "herb", "shukrala (semen-promoting) in the nighantus; cooling to pitta", [BHAVA, DHANV]),
-  F("🫒", "Kaunch beej (Mucuna)", "herb", "the classical shukra-stambhaka/vardhaka seed", [CHARAKA, BHAVA]),
-  F("🌻", "Pumpkin & sesame seeds (til)", "protein", "among the densest plant zinc sources — zinc is required for sperm production", [BHAVA, NIH]),
-  F("🍇", "Munakka & anjeer (raisins, figs)", "fruit", "madhura-snigdha dhatu-builders; iron and antioxidants", [BHAVA, DHANV]),
-  F("🍌", "Banana", "fruit", "bromelain, B6 and simple sugars that feed sperm metabolism", [NIN, BHAVA]),
-  F("🥬", "Dark leafy greens", "vegetable", "folate — low folate tracks with lower sperm count", [NIN, NIH]),
-  F("🍅", "Tomato (cooked)", "vegetable", "lycopene; the antioxidant with the most semen-parameter data", [HARV, NIH]),
-  F("🍊", "Amla & citrus", "fruit", "vitamin C protects sperm DNA from oxidative damage", [BHAVA, NIN]),
-  F("🧄", "Garlic & onion", "vegetable", "selenium and allicin; long used as a vrishya food", [DHANV, NIN]),
-  F("🍯", "Honey (madhu)", "herb", "classical anupana for vajikarana preparations", [VAGBHATA, BHAVA]),
-  F("🌾", "Safed musli", "herb", "vrishya rasayana of the nighantus", [BHAVA, DHANV]),
-  F("🥚", "Eggs", "protein", "complete protein, zinc, selenium, vitamin D", [NIH], "egg"),
-  F("🐟", "Fatty fish (omega-3)", "protein", "DHA is a structural lipid of the sperm membrane", [HARV, NIH], "nonveg")
-];
-
-/** What actively harms shukra — the apathya side of the same chapters. */
-const SHUKRA_AVOID: FoodItem[] = [
-  F("🚭", "Tobacco & alcohol", "drink", "both directly lower count, motility and morphology", [WHO, WHO]),
-  F("🔥", "Excess heat (hot tubs, laptop on lap, tight wear)", "herb", "the testes need to sit below core temperature", [WHO]),
-  F("🍟", "Deep-fried & ultra-processed food", "protein", "trans fat tracks with lower sperm count", [HARV]),
-  F("🌶️", "Excess ati-ushna/tikshna food (very hot, pungent)", "herb", "aggravates pitta, which the texts say burns shukra", [VAGBHATA, CHARAKA]),
-  F("🥤", "Sugary drinks", "drink", "linked to poorer motility", [HARV])
-];
+ * Spermatogenesis takes about 74 days plus transit, so a diet change shows up
+ * on a repeat test after about 3 months, not sooner.                          */
 
 const GENERIC_MAINTAIN: FoodItem[] = [
   F("🥗", "Balanced plate", "vegetable", "half veg/fruit, whole grains, protein", [HARV]),
@@ -423,29 +407,35 @@ const MAINTAIN: Record<string, ElementFix> = {
 };
 
 /* ── Semen parameters ─────────────────────────────────────────────────────
- * Built from SHUKRA_BUILD, with a per-marker "why" and the retest horizon.
+ * Built from MALE_FERTILITY, with a per-marker "why" and the retest horizon.
  * Only the `low` direction is defined: for every semen parameter higher is
- * better, so there is no "high" case to correct.                             */
-const RETEST = "Sperm take about 3 months to mature, so repeat the test after 3 months — not sooner.";
+ * better, so there is no "high" case to correct. Round cells (pyospermia) and
+ * pH are medical matters, not diet ones.                                     */
+const RETEST = "Sperm take about 3 months to mature, so repeat the test after about 3 months, not sooner.";
 
 const shukraFix = (why: string, note?: string): ElementFixSet => ({
-  low: { why, eat: SHUKRA_BUILD, goEasy: SHUKRA_AVOID, note: note ? `${note} ${RETEST}` : RETEST },
-  maintain: { why: "It is within the WHO reference limit — keep the same diet and habits going.", eat: SHUKRA_BUILD.slice(0, 6) }
+  low: {
+    why,
+    eat: MALE_FERTILITY.eat,
+    goEasy: MALE_FERTILITY.goEasy,
+    note: [note, RETEST, FERTILITY_HERB_NOTE].filter(Boolean).join(" ")
+  },
+  maintain: { why: "It is within the WHO reference limit. Keep the same diet and habits going.", eat: MALE_FERTILITY.eat.slice(0, 6) }
 });
 
 Object.assign(ELEMENT_FIX, {
   "sperm-concentration": shukraFix(
-    "Low concentration (oligozoospermia) means fewer sperm per millilitre. Ayurveda reads this as kshina shukra — depleted shukra dhatu — and treats it with vajikarana foods; modern work points to zinc, folate, selenium and antioxidants.",
+    "Low concentration (oligozoospermia) means fewer sperm per millilitre. Ayurveda calls this kshina shukra (depleted shukra dhatu). Modern studies link a Mediterranean-style diet with zinc, folate, selenium and antioxidants to better sperm quality.",
     "Heat, smoking, alcohol and untreated varicocele are the biggest reversible causes."
   ),
   "total-sperm-count": shukraFix(
-    "Total count is concentration × volume, so it reflects overall production by the testes. The same shukra-building diet applies, along with sleep and stress control that support the hormones driving production."
+    "Total count is concentration × volume, so it reflects overall production by the testes. The same eating pattern applies, along with sleep and stress control that support the hormones driving production."
   ),
   "total-motility": shukraFix(
-    "Low motility (asthenozoospermia) means fewer sperm are moving. Motility is energy-dependent, so it responds to antioxidants (lycopene, vitamin C/E), CoQ10 and omega-3, and to removing oxidative stress."
+    "Low motility (asthenozoospermia) means fewer sperm are moving. Motility depends on energy and is harmed by oxidative stress, so antioxidant-rich foods (lycopene, vitamin C and E) and omega-3 fats support it."
   ),
   "progressive-motility": shukraFix(
-    "Progressive motility is forward, straight-line movement — the movement that actually reaches the egg, and the most fertility-relevant of the motility measures. Same antioxidant and vajikarana support.",
+    "Progressive motility is forward, straight-line movement: the movement that actually reaches the egg, and the most fertility-relevant of the motility measures. The same antioxidant-rich eating pattern supports it.",
     "This is the number to watch on the repeat test."
   ),
   "sperm-morphology": shukraFix(
@@ -457,10 +447,28 @@ Object.assign(ELEMENT_FIX, {
   "semen-volume": shukraFix(
     "Low volume (hypospermia) usually reflects hydration, a short abstinence period, or an incomplete collection before it reflects anything structural.",
     "Check that the sample was complete and that 2–5 days of abstinence were kept."
-  )
+  ),
+  "semen-round-cells": {
+    high: MEDICAL_NOTE(
+      "Many round cells in semen (pyospermia, also called leukocytospermia) suggest an infection or inflammation in the genital tract, which can harm sperm. Food does not correct it: see your doctor or andrologist, who may test for infection."
+    )
+  },
+  "semen-ph": {
+    low: MEDICAL_NOTE("An acidic semen pH can point to a blockage of the ducts that carry seminal fluid. It needs a doctor's review, not a diet change."),
+    high: MEDICAL_NOTE("An alkaline semen pH can go with an infection of the prostate or seminal vesicles. It needs a doctor's review, not a diet change.")
+  }
 });
 
 const GENERIC: ElementFix = { why: "This marker is in a healthy range.", eat: GENERIC_MAINTAIN };
+
+/**
+ * An out-of-range marker with no food plan of its own. Saying "healthy range"
+ * or "it's healthy" here (the maintain text) was wrong for a high or low value.
+ */
+const NO_SPECIFIC_FOODS: ElementFix = {
+  why: "No specific food is known to correct this result. Keep a balanced plate and review the result with your doctor.",
+  eat: GENERIC_MAINTAIN
+};
 
 function withSources(fix: ElementFix, direction: ResolvedElementFix["direction"]): ResolvedElementFix {
   const set = new Set<string>(fix.sources ?? []);
@@ -468,15 +476,52 @@ function withSources(fix: ElementFix, direction: ResolvedElementFix["direction"]
   return { ...fix, direction, sources: [...set] };
 }
 
+type ElementStatusInput = "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
+
 /**
  * Resolve the per-element guidance for a marker + its status. Always returns
  * something usable (specific entry when available, else a maintain/generic note)
- * so every row can render.
+ * so every row can render. With the patient, the answer is made fit for the
+ * patient's age; without one (or an adult, or an unknown age) it is unchanged.
  */
 export function nutritionForElement(
   elementKey: string,
-  status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found"
+  status: ElementStatusInput,
+  patient?: ReportPatient | null
 ): ResolvedElementFix | null {
+  const fix = resolveElementFix(elementKey, status);
+  return fix ? fixForAge(fix, ageMonthsOf(patient)) : null;
+}
+
+/** The age rules applied to one marker's answer. Under 6 months the only food is milk. */
+function fixForAge(fix: ResolvedElementFix, months: number | null): ResolvedElementFix {
+  if (months === null || months >= ADULT_MONTHS) return fix;
+  if (months < 6) {
+    const hasFoods = fix.eat.length > 0;
+    return withSources(
+      {
+        why: fix.why,
+        eat: hasFoods ? MILK_ONLY.eat : [],
+        goEasy: hasFoods ? MILK_ONLY.goEasy : [],
+        // A medical note (no foods) stays: it says the doctor treats this.
+        note: [hasFoods ? undefined : fix.note, MILK_ONLY.note].filter(Boolean).join(" ")
+      },
+      fix.direction
+    );
+  }
+  const note = [noteForAge(fix.note, months), ...childNotes(months)].filter(Boolean).join(" ");
+  return withSources(
+    {
+      why: fix.why,
+      eat: foodsForAge(fix.eat, months, "eat"),
+      goEasy: foodsForAge(fix.goEasy ?? [], months, "goEasy"),
+      note
+    },
+    fix.direction
+  );
+}
+
+function resolveElementFix(elementKey: string, status: ElementStatusInput): ResolvedElementFix | null {
   if (!elementKey || status === "not-found") return null;
   const set = ELEMENT_FIX[elementKey];
   // No reference range exists for this marker, so there is nothing to correct
@@ -494,12 +539,14 @@ export function nutritionForElement(
       "maintain"
     );
   }
-  if (status === "low") return withSources(set?.low ?? set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, set?.low ? "low" : "maintain");
-  if (status === "high") return withSources(set?.high ?? set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, set?.high ? "high" : "maintain");
+  // An out-of-range value with no plan for its direction gets the neutral
+  // "no specific food" answer, never the "it's healthy" maintain text.
+  if (status === "low") return set?.low ? withSources(set.low, "low") : withSources(NO_SPECIFIC_FOODS, "maintain");
+  if (status === "high") return set?.high ? withSources(set.high, "high") : withSources(NO_SPECIFIC_FOODS, "maintain");
   if (status === "abnormal") {
     if (set?.high) return withSources(set.high, "high");
     if (set?.low) return withSources(set.low, "low");
-    return withSources(set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, "maintain");
+    return withSources(NO_SPECIFIC_FOODS, "maintain");
   }
   // normal
   return withSources(set?.maintain ?? MAINTAIN[elementKey] ?? GENERIC, "maintain");

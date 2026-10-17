@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { FoodIcon } from "../../../lib/food-icon";
 import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutrition-elements";
-import { isVegFood, sourceLabel, type FoodItem } from "../../../lib/nutrition-kb";
-import type { ElementOrganAnalysis } from "../../../lib/types";
+import { ageMonthsOf, isChildPatient, isVegFood, patientAgeText, sourceLabel, type FoodItem } from "../../../lib/nutrition-kb";
+import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
 import { passageProvenance, type ClassicalPassage } from "./shared";
 
 type Passage = ClassicalPassage & { kind?: "food" | "yoga" };
@@ -91,31 +91,13 @@ function correctRangeText(a: ElementOrganAnalysis): string | undefined {
 }
 
 /**
- * A marker is only genuinely disturbed if, when a numeric range is available,
- * the value actually sits OUTSIDE it. Prefer the lab's printed interval so
- * false "Low" verdicts from male-default trained bands don't pollute Nutrition.
+ * Group the out-of-range markers by organ. The analyzer's verdict is used as
+ * it is (the same one Overview and Lab Results show): a second check here
+ * against a re-parsed range made the three pages disagree on one value.
  */
-function isGenuinelyDisturbed(a: ElementOrganAnalysis): boolean {
-  if (a.status === "normal") return false;
-  if (a.status === "informational") return false;
-  const range = parseRange(gaugeRangeText(a));
-  const value = a.measuredValue;
-  if (range && value !== undefined) {
-    if (range.kind === "between" && range.low != null && range.high != null) {
-      const tol = (range.high - range.low) * 0.001;
-      if (value >= range.low - tol && value <= range.high + tol) return false;
-    } else if (range.kind === "atLeast" && range.low != null) {
-      if (value >= range.low) return false;
-    } else if (range.kind === "atMost" && range.high != null) {
-      if (value <= range.high) return false;
-    }
-  }
-  return true;
-}
-
-function groupByOrgan(needs: ElementOrganAnalysis[]): OrganGroup[] {
+function groupByOrgan(needs: ElementOrganAnalysis[], patient?: ReportPatient | null): OrganGroup[] {
   const groups = new Map<string, OrganGroup>();
-  for (const analysis of needs.filter(isGenuinelyDisturbed)) {
+  for (const analysis of needs) {
     const slug = analysis.organSlug || "general";
     const group = groups.get(slug) ?? {
       slug,
@@ -134,7 +116,7 @@ function groupByOrgan(needs: ElementOrganAnalysis[]): OrganGroup[] {
     } else {
       group.analyses.push(analysis);
     }
-    const fix = nutritionForElement(analysis.elementKey, analysis.status);
+    const fix = nutritionForElement(analysis.elementKey, analysis.status, patient);
     if (fix) {
       group.eat.push(...fix.eat);
       group.limit.push(...(fix.goEasy ?? []));
@@ -653,22 +635,37 @@ function MealPlan({
   days,
   marker,
   foods,
-  sources
+  sources,
+  ageMonths
 }: {
   days: 7 | 21;
   marker: ElementOrganAnalysis;
   foods: FoodItem[];
   sources: string[];
+  /** The patient's age in months; null when the report shows none. */
+  ageMonths: number | null;
 }) {
+  // Only foods go into meals: herbs, spices, sunlight and habits ("herb" group)
+  // are never rotated into breakfast, lunch or dinner.
+  const mealFoods = foods.filter((food) => food.group !== "herb");
   const schedule = Array.from({ length: days }, (_, dayIndex) => ({
     day: dayIndex + 1,
     foods: MEAL_SLOTS.map((slot, slotIndex) => ({
       slot,
-      food: foods[(dayIndex * MEAL_SLOTS.length + slotIndex) % Math.max(foods.length, 1)]
+      food: mealFoods[(dayIndex * MEAL_SLOTS.length + slotIndex) % Math.max(mealFoods.length, 1)]
     })).filter((entry) => entry.food)
   }));
 
-  if (!foods.length) {
+  if (ageMonths !== null && ageMonths < 6) {
+    return (
+      <p className="hj-nut-no-foods">
+        A meal plan is not made for a baby under 6 months: breast milk or infant formula only (WHO). The paediatrician
+        decides the next step for this result.
+      </p>
+    );
+  }
+
+  if (!mealFoods.length) {
     return <p className="hj-nut-no-foods">A meal plan is not generated because this marker requires medical management.</p>;
   }
 
@@ -734,16 +731,42 @@ function NormalMarkers({ normals }: { normals: ElementOrganAnalysis[] }) {
   );
 }
 
+/** Says whose foods these are: a child's age, or that the report shows no age. */
+function AgeNote({ patient }: { patient?: ReportPatient | null }) {
+  const age = patientAgeText(patient);
+  if (isChildPatient(patient)) {
+    return (
+      <p className="hj-nut-age-note">
+        Shown for a child of {age ?? "the age on the report"}: foods that do not suit this age (such as honey under 1,
+        whole nuts under 5, tea, coffee and herbal preparations) are left out.
+      </p>
+    );
+  }
+  if (ageMonthsOf(patient) === null) {
+    return (
+      <p className="hj-nut-age-note">
+        The report does not show an age, so these are adult food lists. If this report is for a child, follow the
+        paediatrician&apos;s advice instead.
+      </p>
+    );
+  }
+  return null;
+}
+
 export function NutritionView({
   needs,
   normals = [],
-  vegOnly
+  vegOnly,
+  patient
 }: {
   needs: ElementOrganAnalysis[];
   normals?: ElementOrganAnalysis[];
   vegOnly: boolean;
+  /** The report's patient: every list follows the age (milk only under 6 months). */
+  patient?: ReportPatient | null;
 }) {
-  const groups = useMemo(() => groupByOrgan(needs), [needs]);
+  const groups = useMemo(() => groupByOrgan(needs, patient), [needs, patient]);
+  const ageMonths = ageMonthsOf(patient);
   const [activeOrgan, setActiveOrgan] = useState(groups[0]?.slug ?? "");
   const [selectedKey, setSelectedKey] = useState(groups[0]?.analyses[0]?.elementKey ?? "");
   const [section, setSection] = useState<SupportSection>("foods");
@@ -751,7 +774,7 @@ export function NutritionView({
 
   const group = groups.find((item) => item.slug === activeOrgan) ?? groups[0];
   const selected = group?.analyses.find((item) => item.elementKey === selectedKey) ?? group?.analyses[0];
-  const selectedFix = selected ? nutritionForElement(selected.elementKey, selected.status) : null;
+  const selectedFix = selected ? nutritionForElement(selected.elementKey, selected.status, patient) : null;
   const selectedFoods = useMemo(() => {
     if (!selectedFix) return [];
     return vegOnly ? selectedFix.eat.filter(isVegFood) : selectedFix.eat;
@@ -788,9 +811,16 @@ export function NutritionView({
   }, [group]);
 
   if (!group || !selected) {
+    // "Nothing was read" is not "everything is in range": never an all-clear for an unread report.
+    const nothingRead = needs.length === 0 && normals.length === 0;
     return (
       <section className="hj-view">
-        <p className="hj-empty">✓ No disturbed markers — everything is in range. 🌿</p>
+        <AgeNote patient={patient} />
+        <p className="hj-empty">
+          {nothingRead
+            ? "No lab values were read from this report, so there is no food plan. Upload the lab's original PDF or a clearer scan."
+            : "✓ No disturbed markers: every value we read is in range. 🌿"}
+        </p>
         <NormalMarkers normals={normals} />
       </section>
     );
@@ -803,6 +833,7 @@ export function NutritionView({
 
   return (
     <section className="hj-view hj-nutrition-v2">
+      <AgeNote patient={patient} />
       <nav className="hj-nut-organ-tabs" aria-label="Disturbed marker systems">
         {groups.map((item) => (
           <button
@@ -856,8 +887,12 @@ export function NutritionView({
             ) : null}
           </>
         ) : null}
-        {section === "7-day" ? <MealPlan days={7} marker={selected} foods={selectedFoods} sources={planSources} /> : null}
-        {section === "21-day" ? <MealPlan days={21} marker={selected} foods={selectedFoods} sources={planSources} /> : null}
+        {section === "7-day" ? (
+          <MealPlan days={7} marker={selected} foods={selectedFoods} sources={planSources} ageMonths={ageMonths} />
+        ) : null}
+        {section === "21-day" ? (
+          <MealPlan days={21} marker={selected} foods={selectedFoods} sources={planSources} ageMonths={ageMonths} />
+        ) : null}
 
         <p className="hj-nut-disclaimer">
           Educational nutrition support only. High or low laboratory values can have causes that food alone cannot correct; review the result with a qualified clinician.

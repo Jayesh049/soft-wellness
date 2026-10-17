@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForElement } from "../../lib/nutrition-elements";
 import { sourceLabel } from "../../lib/nutrition-kb";
-import type { OrganReport, ElementOrganAnalysis, ElementStatus } from "../../lib/types";
+import type { OrganReport, ElementOrganAnalysis, ElementStatus, ReportPatient } from "../../lib/types";
 import { LeafLoader } from "../ui/LeafLoader";
 
 type Flag = "hi" | "lo" | "ok";
@@ -40,14 +40,16 @@ type Row = {
 };
 
 function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[]): Row[] {
+  // Foods follow the report's patient (milk only under 6 months; no honey, nuts, tea for young children).
+  const patient: ReportPatient | null = report.patient ?? null;
   const fix = (key: string, status: Row["status"], fallback: string) => {
-    const n = nutritionForElement(key, status);
+    const n = nutritionForElement(key, status, patient);
     if (!n) return fallback;
     const foods = n.eat.slice(0, 4).map((f) => f.name).join(", ");
     return `${n.why}${foods ? ` Try: ${foods}.` : ""}`;
   };
   const srcOf = (key: string, status: Row["status"]) =>
-    (nutritionForElement(key, status)?.sources ?? []).map(sourceLabel);
+    (nutritionForElement(key, status, patient)?.sources ?? []).map(sourceLabel);
 
   if (analysis && analysis.length) {
     return analysis.map((a) => {

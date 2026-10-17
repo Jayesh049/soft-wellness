@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { nutritionForElement } from "../../../lib/nutrition-elements";
-import type { ElementOrganAnalysis, DiseaseHit } from "../../../lib/types";
+import { diseaseDisplayName } from "../../../lib/nutrition-kb";
+import type { ElementOrganAnalysis, DiseaseHit, ReportPatient } from "../../../lib/types";
 import { passageProvenance, type ClassicalPassage } from "./shared";
 import { PassagePageViewer } from "./PassagePageViewer";
 import { HjModuleLoader } from "./HjModuleLoader";
@@ -69,10 +70,13 @@ function spineIndex(book: string): number {
 
 export function EvidenceView({
   needs,
-  diseases
+  diseases,
+  patient
 }: {
   needs: ElementOrganAnalysis[];
   diseases: DiseaseHit[];
+  /** The report's patient: the food terms looked up follow the age. */
+  patient?: ReportPatient | null;
 }) {
   const [groups, setGroups] = useState<EvidenceGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,7 +87,7 @@ export function EvidenceView({
     let cancelled = false;
     async function load() {
       const els = needs.slice(0, 8).map((a) => {
-        const foods = (nutritionForElement(a.elementKey, a.status)?.eat ?? [])
+        const foods = (nutritionForElement(a.elementKey, a.status, patient)?.eat ?? [])
           .slice(0, 4)
           .map((f) => f.name.split(/[/(]/)[0]!.trim())
           .join(";");
@@ -112,12 +116,14 @@ export function EvidenceView({
     return () => {
       cancelled = true;
     };
-  }, [needs, diseases]);
+  }, [needs, diseases, patient]);
 
-  const labelFor = (g: EvidenceGroup) =>
-    g.kind === "element"
-      ? needs.find((a) => a.elementKey === g.key)?.elementName ?? g.label
-      : diseases.find((d) => d.slug === g.key)?.name ?? g.label;
+  // A risk range (ADA prediabetes) is labelled as one, never as the disease.
+  const labelFor = (g: EvidenceGroup) => {
+    if (g.kind === "element") return needs.find((a) => a.elementKey === g.key)?.elementName ?? g.label;
+    const hit = diseases.find((d) => d.slug === g.key);
+    return hit ? diseaseDisplayName(hit) : g.label;
+  };
 
   const shelfItems = useMemo(() => {
     if (!groups) return [] as ShelfItem[];
@@ -174,6 +180,11 @@ export function EvidenceView({
             Explore recommendations by source. Tap a book to see the{" "}
             <strong>highlighted lines</strong> that matched your health — not the whole volume.
           </p>
+          {diseases.length > 0 ? (
+            <p className="hj-evi-conditions">
+              Conditions looked up: {diseases.slice(0, 3).map((d) => diseaseDisplayName(d)).join(", ")}
+            </p>
+          ) : null}
         </div>
       </header>
 
