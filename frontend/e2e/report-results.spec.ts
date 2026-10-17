@@ -210,6 +210,8 @@ test.describe("results pages after a report is analysed", () => {
     expect(await texts(page, ".fd-item.eat b")).not.toContainEqual(expect.stringMatching(/honey|green tea|alcohol|\bnuts?\b/i));
 
     await page.goto("/care/yoga");
+    // The page reads the report from this tab after it loads (a loader shows until then), and allInnerTexts does not wait.
+    await expect(page.locator(".yg-item b").filter({ hasText: /Tummy time/i }).first()).toBeVisible();
     const practices = await texts(page, ".yg-item b");
     expect(practices.join(" | ")).toMatch(/Tummy time/i);
     expect(practices.filter((p) => /kapal/i.test(p))).toEqual([]);
