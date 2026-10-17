@@ -1,8 +1,12 @@
 /**
- * Extract printed reference ranges from the three patient PDFs and compare
+ * Extract printed reference ranges from patient PDFs and compare them
  * against the trained KB in src/report/referenceRanges.ts.
  *
- * Usage: npx tsx scripts/compare-pdf-ranges.ts
+ * Usage: npx tsx scripts/compare-pdf-ranges.ts <pdf> [<pdf> ...]
+ *
+ * The PDFs are real patient reports and stay outside git. Their file names
+ * (often the patient's name) never reach the output: each PDF is labelled
+ * pdf-1, pdf-2, ... in the order given on the command line.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -17,11 +21,8 @@ import { matchRowToElement } from "../src/report/matchLabRowToElement.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
 
-const PDFS = [
-  "report.pdf",
-  "[patient].pdf",
-  "[patient], [patient].pdf"
-];
+const PDFS = process.argv.slice(2);
+const labelOf = (index: number): string => `pdf-${index + 1}`;
 
 type RowOut = {
   pdf: string;
@@ -59,9 +60,8 @@ function near(a?: number, b?: number, tol = 0.2): boolean {
   return Math.abs(a - b) / scale <= tol || Math.abs(a - b) < 0.05;
 }
 
-async function extractPdf(pdfName: string): Promise<RowOut[]> {
-  const pdfPath = path.join(ROOT, pdfName);
-  const raw = await fs.readFile(pdfPath);
+async function extractPdf(pdfPath: string, label: string): Promise<RowOut[]> {
+  const raw = await fs.readFile(path.resolve(ROOT, pdfPath));
   const { text } = await extractTextFromPdfBase64(raw.toString("base64"));
   const rows = parseLabTableRows(text);
   const index = indexElementsByAlias();
@@ -77,7 +77,7 @@ async function extractPdf(pdfName: string): Promise<RowOut[]> {
     const refHigh = row.refHigh ?? parsed?.high;
 
     const item: RowOut = {
-      pdf: pdfName,
+      pdf: label,
       testName: row.testName ?? "",
       value: row.value,
       unit: row.unit,
@@ -103,14 +103,19 @@ async function extractPdf(pdfName: string): Promise<RowOut[]> {
 }
 
 async function main() {
+  if (PDFS.length === 0) {
+    console.error("Usage: npx tsx scripts/compare-pdf-ranges.ts <pdf> [<pdf> ...]");
+    process.exit(2);
+  }
   const all: RowOut[] = [];
-  for (const pdf of PDFS) {
+  for (const [index, pdf] of PDFS.entries()) {
+    const label = labelOf(index);
     try {
-      const rows = await extractPdf(pdf);
+      const rows = await extractPdf(pdf, label);
       all.push(...rows);
-      console.log(`${pdf}: ${rows.length} rows, ${rows.filter((r) => r.mismatch).length} mismatches`);
+      console.log(`${label}: ${rows.length} rows, ${rows.filter((r) => r.mismatch).length} mismatches`);
     } catch (e) {
-      console.error(`FAIL ${pdf}:`, e instanceof Error ? e.message : e);
+      console.error(`FAIL ${label}:`, e instanceof Error ? e.message : e);
     }
   }
 
@@ -129,7 +134,7 @@ async function main() {
     JSON.stringify(
       {
         comparedAt: new Date().toISOString(),
-        pdfs: PDFS,
+        pdfs: PDFS.map((_, index) => labelOf(index)),
         totalRows: all.length,
         mismatchCount: mismatches.length,
         mismatches: [...byKey.entries()].map(([key, rows]) => ({

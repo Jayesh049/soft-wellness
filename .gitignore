@@ -103,6 +103,9 @@ data/medical-books/
 /report.html
 /report.pdf
 /ElevenLabs_image*.png
+# PDFs at the repository root are real patient reports or local outputs
+# (scripts/compare-pdf-ranges.ts reads them); never commit them
+/*.pdf
 
 # Playwright
 /test-results/
