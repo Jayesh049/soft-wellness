@@ -5,8 +5,8 @@ import { getDiseaseBySlug, listDiseases, runDiseasePipeline } from "../diseases/
 import { imagingEvaluation } from "../diseases/evaluation.js";
 import { isClientFacingError } from "../diseases/errors.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
-import { extractTextFromPdfBase64 } from "../report/pdfText.js";
 import { analyzeReportText, analyzeReportTextAsync } from "../report/analyzeReport.js";
+import { analyzeReportPdfBuffer, cancelReportJob, createReportJob, getReportJob } from "../report/reportJobs.js";
 import { extractTextFromCsvText, extractTextFromXlsxBase64 } from "../report/tabularText.js";
 import { prisma } from "../lib/prisma.js";
 import { answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
@@ -17,8 +17,15 @@ import {
   listAnswersForUser,
   persistAnswerSafe
 } from "../answers/persist.js";
-import { currentCallerKey, runWithRequestContext } from "../lib/requestContext.js";
-import { clientIp, JSON_BODY_LIMIT, PayloadTooLargeError, readJsonLimited, UPLOAD_BODY_LIMIT } from "../lib/httpSecurity.js";
+import { currentCallerKey, currentUserId, runWithRequestContext } from "../lib/requestContext.js";
+import {
+  clientIp,
+  JSON_BODY_LIMIT,
+  PayloadTooLargeError,
+  readBodyLimited,
+  readJsonLimited,
+  UPLOAD_BODY_LIMIT
+} from "../lib/httpSecurity.js";
 import { createRateLimiter, envInt, type RateLimiter } from "../lib/rateLimit.js";
 import { verifyTokenFromRequest } from "./platformAuth.js";
 import { MANUAL_QUESTIONS } from "../questions/catalogManual.js";
@@ -887,15 +894,32 @@ async function dispatchApiRequest(
 
   if (req.method === "POST" && url.pathname === "/api/report/analyze") {
     if (tooManyRequests(req, res, uploadLimiter)) return true;
-    const body =
-      (await readJsonBody<{
-        pdfBase64?: string;
-        pdfFilename?: string;
-        pdfText?: string;
-        fileBase64?: string;
-        filename?: string;
-        csvText?: string;
-      }>(req, UPLOAD_BODY_LIMIT)) ?? {};
+    let body: {
+      pdfBase64?: string;
+      pdfFilename?: string;
+      pdfText?: string;
+      fileBase64?: string;
+      filename?: string;
+      csvText?: string;
+    };
+    try {
+      body = (await readJsonBody<typeof body>(req, UPLOAD_BODY_LIMIT)) ?? {};
+    } catch (e) {
+      if (!(e instanceof PayloadTooLargeError)) throw e;
+      // This route keeps its JSON body cap (a base64 PDF costs several times its
+      // size in memory here); the job route takes a PDF of any size.
+      sendJson(res, 413, {
+        ok: false,
+        code: e.code,
+        error: `${e.message} Send a large PDF to POST /api/report/jobs as the raw file (Content-Type: application/pdf); that route has no size limit.`
+      });
+      return true;
+    }
+    // A browser that gives up (closed tab, proxy timeout) stops the work: OCR of a long scan is not left running for nobody.
+    const gone = new AbortController();
+    res.on("close", () => {
+      if (!res.writableFinished) gone.abort();
+    });
 
     try {
       if (body.pdfText && body.pdfText.trim().length > 0) {
@@ -907,26 +931,19 @@ async function dispatchApiRequest(
       const filename = body.filename ?? body.pdfFilename;
       const ext = (filename ?? "").toLowerCase();
 
-      // Back-compat: pdfBase64 / pdfFilename
+      // Back-compat: pdfBase64 / pdfFilename. No page or character cap, every
+      // scanned page read: the same reading as the job route.
       if (body.pdfBase64) {
-        const extracted = await extractTextFromPdfBase64(body.pdfBase64);
-        const analysis = await analyzeReportTextAsync(extracted.text, extracted.pages);
-        sendJson(res, 200, {
-          ...analysis,
-          input: { kind: "pdf", filename: body.pdfFilename, pages: extracted.pages, ocr: extracted.ocr }
-        });
+        const answer = await analyzeReportPdfBuffer(Buffer.from(body.pdfBase64, "base64"), { signal: gone.signal });
+        sendJson(res, 200, { ...answer, input: { ...answer.input, filename: body.pdfFilename } });
         return true;
       }
 
       // New: generic fileBase64 + filename
       if (body.fileBase64) {
         if (ext.endsWith(".pdf")) {
-          const extracted = await extractTextFromPdfBase64(body.fileBase64);
-          const analysis = await analyzeReportTextAsync(extracted.text, extracted.pages);
-          sendJson(res, 200, {
-            ...analysis,
-            input: { kind: "pdf", filename, pages: extracted.pages, ocr: extracted.ocr }
-          });
+          const answer = await analyzeReportPdfBuffer(Buffer.from(body.fileBase64, "base64"), { signal: gone.signal });
+          sendJson(res, 200, { ...answer, input: { ...answer.input, filename } });
           return true;
         }
         if (ext.endsWith(".xlsx") || ext.endsWith(".xls")) {
@@ -949,10 +966,62 @@ async function dispatchApiRequest(
 
       sendJson(res, 400, { error: "Missing report input. Provide pdfBase64, pdfText, fileBase64+filename, or csvText." });
     } catch (e: any) {
-      // Wrong file type is 415, a PDF over the page cap or a scan too unclear to read is 422, anything else about the input is 400.
+      if (gone.signal.aborted) return true; // nobody is listening any more
+      // Wrong file type is 415, a scan too unclear or empty to read is 422, a scan
+      // the server's text reader cannot read now is 503, anything else about the input is 400.
       const status = isClientFacingError(e) ? e.status : 400;
       sendJson(res, status, { ok: false, code: isClientFacingError(e) ? e.code : "invalid_input", error: e?.message ? String(e.message) : "Report analysis failed." });
     }
+    return true;
+  }
+
+  // Background report jobs (src/report/reportJobs.ts): the PDF itself is the
+  // body, with no size, page or character cap, and the browser polls for
+  // progress. A job is visible only to the caller that created it.
+  if (req.method === "POST" && url.pathname === "/api/report/jobs") {
+    if (tooManyRequests(req, res, uploadLimiter)) return true;
+    const contentType = String(req.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
+    if (contentType !== "application/pdf") {
+      req.resume();
+      sendJson(res, 415, {
+        ok: false,
+        code: "unsupported_media_type",
+        error: "Send the PDF itself as the request body, with Content-Type: application/pdf."
+      });
+      return true;
+    }
+    const pdf = await readBodyLimited(req, Number.POSITIVE_INFINITY);
+    if (pdf.byteLength === 0) {
+      sendJson(res, 400, { ok: false, code: "invalid_input", error: "The request body is empty: send the PDF as the body." });
+      return true;
+    }
+    if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      sendJson(res, 415, { ok: false, code: "unsupported_media_type", error: "The upload is not a PDF." });
+      return true;
+    }
+    const owner = { userId: currentUserId(), callerKey: currentCallerKey() ?? `ip:${clientIp(req)}` };
+    const job = createReportJob(pdf, owner);
+    const statusUrl = `/api/report/jobs/${job.jobId}`;
+    res.setHeader("Location", statusUrl);
+    sendJson(res, 202, { ...job, statusUrl });
+    return true;
+  }
+
+  const reportJobMatch = url.pathname.match(/^\/api\/report\/jobs\/([^/]+)$/);
+  if (reportJobMatch && (req.method === "GET" || req.method === "DELETE")) {
+    const jobId = reportJobMatch[1]!; // a UUID; anything else simply matches no job
+    const callerKey = currentCallerKey() ?? `ip:${clientIp(req)}`;
+    const found = req.method === "GET" ? getReportJob(jobId, callerKey) : cancelReportJob(jobId, callerKey);
+    if (!found) {
+      // Someone else's job answers the same as a missing one, so its existence is not revealed.
+      sendJson(res, 404, {
+        ok: false,
+        code: "job_not_found",
+        error: "No such report job. Finished jobs are kept for 30 minutes, and jobs end if the server restarts; please upload the report again."
+      });
+      return true;
+    }
+    sendJson(res, 200, req.method === "GET" ? found : { ok: true, ...found });
     return true;
   }
 

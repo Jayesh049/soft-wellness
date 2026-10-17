@@ -264,10 +264,12 @@ export async function startHttpTransport(_unusedServer: Server, opts?: HttpTrans
     }
   });
 
-  // Slow-loris and stuck-upload protection. Uploads and OCR can legitimately
-  // take a while, so the request timeout is generous but finite.
+  // Slow-loris and stuck-upload protection. Headers must arrive within 15 s.
+  // The whole request (body included) may take up to 30 minutes, so a report
+  // PDF of any size can finish uploading on a slow link (HTTP_REQUEST_TIMEOUT_MS
+  // overrides it); every other route is still bounded by its small body cap.
   httpServer.headersTimeout = 15_000;
-  httpServer.requestTimeout = 120_000;
+  httpServer.requestTimeout = envInt("HTTP_REQUEST_TIMEOUT_MS", 30 * 60_000);
   // Idle keep-alive sockets must outlive the proxy's (the Next rewrite proxy, Vercel,
   // Render's load balancer). At 5 s, the same as Node's client agents, the server
   // closed sockets the proxy was reusing at that moment: ECONNRESET, a 500 to the browser.

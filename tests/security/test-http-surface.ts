@@ -1,13 +1,15 @@
 /**
  * The HTTP surface as a client sees it, against a real in-process server:
  * security headers on every response, the CORS allowlist, body caps (413),
- * upload type and length checks (415, 422), rate limits (429), the /mcp gate
- * (401, 403, 503, 429) and generic error bodies. No database is needed: the
- * routes used here answer from code and files.
+ * upload type and length checks (415, 422), the report routes with no page or
+ * size cap and their background jobs (202, 404 for another caller), rate
+ * limits (429), the /mcp gate (401, 403, 503, 429) and generic error bodies.
+ * No database is needed: the routes used here answer from code and files.
  * Run:  npx tsx tests/security/test-http-surface.ts
  */
 import { createMcpServer } from "../../src/mcp/server.js";
 import { startHttpTransport } from "../../src/mcp/httpServer.js";
+import { blankPdf, paddedPdf, textPdf } from "../helpers/pdfFixtures.js";
 
 let failed = 0;
 function check(cond: boolean, msg: string) {
@@ -33,7 +35,7 @@ process.env.RATE_UPLOAD_PER_MINUTE = "100";
 delete process.env.TRUST_PROXY;
 delete process.env.IMAGING_ML_URL;
 delete process.env.IMAGING_SERVE_UNVALIDATED;
-// A text-less PDF would otherwise fall back to OCR (tesseract download) in the page-cap test.
+// A text-less PDF would otherwise go to OCR in the page-cap and empty-scan tests.
 process.env.OCR_ENABLED = "0";
 
 const running = await startHttpTransport(createMcpServer(), { port: 0, includeRestApi: true });
@@ -116,9 +118,94 @@ try {
     check(realImage.status === 503 && realBody.code === "model_unavailable", "a real PNG passes the checks and reaches the (absent) model: 503 model_unavailable");
     const notPdf = await fetch(`${base}/api/report/analyze`, json({ pdfBase64: PNG_1PX, pdfFilename: "x.pdf" }));
     check(notPdf.status === 415, "a PNG sent as a PDF answers 415");
-    const longPdf = await fetch(`${base}/api/report/analyze`, json({ pdfBase64: pdfWithPages(21), pdfFilename: "long.pdf" }));
-    const longBody = (await longPdf.json()) as { code: string; error: string };
-    check(longPdf.status === 422 && longBody.code === "unprocessable_input" && /21 pages/.test(longBody.error), `a 21-page PDF answers 422 (${longBody.error})`);
+    // The page cap stays on the other PDF routes; the report routes have none (owner's choice, BE-13 superseded there).
+    const q4Long = await fetch(`${base}/api/manual/q4`, json({ pdfBase64: pdfWithPages(21) }));
+    const q4Body = (await q4Long.json()) as { error: string };
+    check(q4Long.status === 422 && /21 pages/.test(q4Body.error), `/api/manual/q4 still refuses a 21-page PDF with 422 (${q4Body.error})`);
+    const bigChat = await fetch(`${base}/api/chat/patient`, json({ message: "hi", pad: "x".repeat(11 * 1024 * 1024) }));
+    check(bigChat.status === 413, `/api/chat/patient still answers 413 at 11 MB (${bigChat.status})`);
+  }
+
+  console.log("\nreport routes: no page or size cap");
+  {
+    type Analysis = { extracted: { pages?: number }; detectedDiseases: Array<{ slug: string }>; labCatalog: unknown[]; input?: { kind: string; pages?: number; filename?: string } };
+    const b64 = (pdf: Buffer) => pdf.toString("base64");
+    for (const pages of [21, 150]) {
+      const res = await fetch(`${base}/api/report/analyze`, json({ pdfBase64: b64(textPdf(pages)), pdfFilename: `long-${pages}.pdf` }));
+      const body = (await res.json()) as Analysis;
+      check(res.status === 200 && body.extracted.pages === pages && body.input?.pages === pages, `a ${pages}-page text PDF is analysed in full (${res.status}, ${body.extracted?.pages} pages)`);
+    }
+    const blank = await fetch(`${base}/api/report/analyze`, json({ pdfBase64: b64(blankPdf(2)), pdfFilename: "scan.pdf" }));
+    const blankBody = (await blank.json()) as { code: string; error: string };
+    check(blank.status === 422 && blankBody.code === "unprocessable_input" && /text reader is switched off/.test(blankBody.error), `a text-less PDF with OCR off answers 422, never an empty 200 (${blank.status})`);
+    const tooBigJson = await fetch(`${base}/api/report/analyze`, json({ pdfBase64: "A".repeat(11 * 1024 * 1024) }));
+    const tooBigBody = (await tooBigJson.json()) as { code: string; error: string };
+    check(tooBigJson.status === 413 && tooBigBody.code === "payload_too_large" && /POST \/api\/report\/jobs/.test(tooBigBody.error), `the JSON route keeps its 10 MB cap and names the job route (${tooBigBody.error})`);
+
+    const pdfPost = (pdf: Buffer, headers: Record<string, string> = {}) =>
+      fetch(`${base}/api/report/jobs`, { method: "POST", headers: { "Content-Type": "application/pdf", ...headers }, body: pdf });
+    type JobView = { jobId: string; state: string; statusUrl?: string; progress: { phase: string; message: string }; result?: Analysis; error?: { status: number; code: string } };
+    async function settle(jobId: string, headers: Record<string, string> = {}): Promise<JobView> {
+      for (let i = 0; i < 600; i++) {
+        const view = (await (await fetch(`${base}/api/report/jobs/${jobId}`, { headers })).json()) as JobView;
+        if (["done", "failed", "cancelled"].includes(view.state)) return view;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      throw new Error(`job ${jobId} did not finish`);
+    }
+
+    const pdf = textPdf(4);
+    const started = await pdfPost(pdf);
+    const startedBody = (await started.json()) as JobView;
+    check(started.status === 202 && typeof startedBody.jobId === "string" && started.headers.get("location") === `/api/report/jobs/${startedBody.jobId}`, `POST /api/report/jobs answers 202 with the job's address (${started.status})`);
+    const done = await settle(startedBody.jobId);
+    const sync = (await (await fetch(`${base}/api/report/analyze`, json({ pdfBase64: b64(pdf), pdfFilename: "same.pdf" }))).json()) as Analysis;
+    check(done.state === "done" && done.progress.phase === "done", `the job finishes (${done.state}: ${done.progress.message})`);
+    check(
+      done.result?.extracted.pages === sync.extracted.pages &&
+        done.result?.labCatalog.length === sync.labCatalog.length &&
+        done.result?.detectedDiseases.map((d) => d.slug).join(",") === sync.detectedDiseases.map((d) => d.slug).join(","),
+      `the job's result equals the synchronous route's (${done.result?.labCatalog.length} rows, ${sync.detectedDiseases.map((d) => d.slug).join(",")})`
+    );
+    check(done.result?.input?.filename === undefined && sync.input?.filename === "same.pdf", "the job never receives a file name (names often carry the patient's)");
+
+    const big = await pdfPost(paddedPdf(11 * 1024 * 1024));
+    const bigBody = (await big.json()) as JobView;
+    check(big.status === 202, `an 11 MB PDF is accepted by the job route, no 413 (${big.status})`);
+    const bigDone = await settle(bigBody.jobId);
+    check(bigDone.state === "done" && bigDone.result?.extracted.pages === 1, `and analysed (${bigDone.state})`);
+
+    const png = await pdfPost(Buffer.from(PNG_1PX, "base64"));
+    check(png.status === 415, `a PNG body sent as application/pdf answers 415 (${png.status})`);
+    const jsonType = await fetch(`${base}/api/report/jobs`, json({ pdfBase64: b64(pdf) }));
+    check(jsonType.status === 415, `a JSON body answers 415: the job route takes the PDF itself (${jsonType.status})`);
+    const empty = await pdfPost(Buffer.alloc(0));
+    check(empty.status === 400, `an empty body answers 400 (${empty.status})`);
+    const unknown = await fetch(`${base}/api/report/jobs/00000000-0000-4000-8000-000000000000`);
+    const unknownBody = (await unknown.json()) as { code: string };
+    check(unknown.status === 404 && unknownBody.code === "job_not_found", "an unknown job id answers 404 job_not_found");
+
+    // Another caller: two client addresses through one trusted proxy.
+    process.env.TRUST_PROXY = "1";
+    try {
+      const mine = { "X-Forwarded-For": "198.51.100.10" };
+      const theirs = { "X-Forwarded-For": "198.51.100.20" };
+      const own = (await (await pdfPost(pdf, mine)).json()) as JobView;
+      await settle(own.jobId, mine);
+      const peek = await fetch(`${base}/api/report/jobs/${own.jobId}`, { headers: theirs });
+      check(peek.status === 404, `another caller gets 404 for someone else's job, not 403 (${peek.status})`);
+      const theirDelete = await fetch(`${base}/api/report/jobs/${own.jobId}`, { method: "DELETE", headers: theirs });
+      check(theirDelete.status === 404, `and cannot delete it (${theirDelete.status})`);
+      const ownerView = await fetch(`${base}/api/report/jobs/${own.jobId}`, { headers: mine });
+      check(ownerView.status === 200, "the owner still sees it");
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
+
+    const toCancel = (await (await pdfPost(textPdf(150))).json()) as JobView;
+    const cancel = await fetch(`${base}/api/report/jobs/${toCancel.jobId}`, { method: "DELETE" });
+    const cancelBody = (await cancel.json()) as { ok: boolean; state: string; removed: boolean };
+    check(cancel.status === 200 && cancelBody.ok && (cancelBody.state === "cancelled" || cancelBody.removed), `DELETE cancels the job (${cancelBody.state})`);
   }
 
   console.log("\nrate limits");

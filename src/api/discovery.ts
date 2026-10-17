@@ -33,7 +33,19 @@ export function getApiDiscovery() {
       { method: "POST", path: "/api/manual/q2", description: "{ diseaseSlug }." },
       { method: "POST", path: "/api/manual/q3", description: "{ diseaseSlug, stage }." },
       { method: "POST", path: "/api/manual/q4", description: "{ pdfText | pdfBase64 }." },
-      { method: "POST", path: "/api/report/analyze", description: "Report → diseases + optional care plan." }
+      { method: "POST", path: "/api/report/analyze", description: "Report → diseases + optional care plan." },
+      {
+        method: "POST",
+        path: "/api/report/jobs",
+        description:
+          "Analyse a PDF of any size in the background: the raw PDF is the body (Content-Type: application/pdf). Answers 202 { jobId, statusUrl }."
+      },
+      {
+        method: "GET",
+        path: "/api/report/jobs/:id",
+        description: "A report job's state and live progress (\"Reading page 37 of 150\"); the result once done. Kept 30 minutes after it finishes."
+      },
+      { method: "DELETE", path: "/api/report/jobs/:id", description: "Cancel a waiting or running report job, or remove a finished one." }
     ],
     fhirHeadersOptional: ["X-FHIR-Server-URL", "X-FHIR-Access-Token", "X-Patient-ID"]
   };

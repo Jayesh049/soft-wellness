@@ -535,7 +535,7 @@ function EntryDetail({ entry, bySlug }: { entry: Entry; bySlug: Map<string, Dise
           </div>
           <div>
             <dt>Stored</dt>
-            <dd>This browser tab only</dd>
+            <dd>Full results: this browser tab. Marker values: your Health Journal</dd>
           </div>
         </dl>
         {organs.length ? (

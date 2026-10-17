@@ -6,9 +6,15 @@
  *
  * Dependencies (tesseract.js, pdfjs-dist, @napi-rs/canvas) ship with the app, so
  * OCR runs automatically when a PDF yields almost no text (a scanned/image-only
- * report). Set OCR_ENABLED=0 to force it off. If any dependency is missing or
- * anything fails, it returns null and the caller falls back to the normal
- * "scanned PDF" note. No OCR failure may end the API process (see startWorker).
+ * report). Set OCR_ENABLED=0 to force it off. ocrPdfBytes says what happened
+ * ("read", "disabled", "unavailable" with the reason, "empty"), so the report
+ * routes can refuse a scan they could not read instead of analysing nothing;
+ * ocrPdfBase64 keeps the older null-on-failure answer. No OCR failure may end
+ * the API process (see startWorker).
+ *
+ * Pages are read one at a time and freed after each (page.cleanup), so a long
+ * scan holds one decoded page at a time. An AbortSignal stops the work between
+ * pages, and mid-page by ending the OCR thread.
  *
  * It works offline. The English model is the committed eng.traineddata at the
  * repository root (the Docker image copies it to /app). Its folder is found
@@ -29,96 +35,219 @@ const MAX_SIDE_PX = 3000;
 const LANG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /**
- * Lowest mean OCR confidence (tesseract, 0 to 100) whose text is analysed; the
- * caller refuses a scan below it and asks for a re-scan.
+ * Lowest mean OCR confidence (tesseract, 0 to 100) over the WHOLE page. It is
+ * used only when a scan has no value line at all (see MIN_VALUE_CONFIDENCE) and
+ * the caller is not a report route, which refuses such a scan outright.
  *
  * Measured 2026-10-17 through this file (tesseract.js 7.0.0, the committed
  * eng.traineddata) on image-only scans of the 15 test reports:
  *   clean 200 dpi 90 to 93, 2 degree skew 87 to 89, 100 dpi 84 to 86,
  *   phone-photo style 71 to 84, 72 dpi 65 to 70 (about half the values misread,
  *   e.g. glucose 318 as 31, ferritin 18 as 1), rotated 21 to 31 (nothing read).
- * 75 sits 5 points above the best misread scan. It also refuses 1 of 5
- * photo-style scans (71), which costs only a re-scan. It is a floor, not a
- * guarantee: one 100 dpi scan (86) still misread hemoglobin 9.2 as 8.2.
  */
 export const MIN_OCR_CONFIDENCE = 75;
+
+/**
+ * Lowest confidence of the words on the VALUE LINES (a test name and a number,
+ * see isValueLine) whose text is analysed. A real scan carries logos, stamps,
+ * signatures and handwriting that pull the page mean down while the printed
+ * results read cleanly, so clarity is judged on the words that carry the lab
+ * values. A value line below it is returned in lowConfidenceLines, so the
+ * reader can check it against the paper report.
+ *
+ * Measured 2026-10-17 (tesseract.js 7.0.0, the committed eng.traineddata), as
+ * the character-weighted mean word confidence of the value lines, on 45 Phase 5
+ * diagnosis scans of the test reports, each checked against its text PDF:
+ *   clean 200 dpi (15 scans) 89.3 to 92.6, no value wrong;
+ *   phone photo (5) 85.6 to 89.5, no value wrong, one at a page mean of 70.6
+ *     that the old page-mean floor refused;
+ *   2 degree skew (5) 85.9 to 90.0 and 100 dpi (5) 81.1 to 84.7: 5 values wrong
+ *     in those 10 scans; 2 sit on lines read below 75 and are listed for
+ *     checking (hemoglobin 9.2 as 8.2 at 66, TSH 6.8 as 6 at 73), 3 on lines
+ *     read at 88 (as under the old page-mean floor, which passed these scans too);
+ *   72 dpi (5) 58.9 to 67.0, up to 4 values wrong and 8 lost: refused;
+ *   rotated 90 or 180 degrees (10) 14.8 to 25.7, nothing read: refused;
+ *   the real fertility scan 77.7 (page mean 71, which the old floor refused),
+ *     every value read right; its concentration and progressive motility lines
+ *     read at 53 and 68, so they are listed for checking.
+ * 75 refuses every 72 dpi and rotated scan and accepts the real scan. It is a
+ * floor, not a guarantee: a confidently misread line can still pass.
+ */
+export const MIN_VALUE_CONFIDENCE = 75;
+
+/** A date, a clock time or a long digit run (phone, lab or sample number): numbers that are not lab values. */
+const NOT_A_VALUE_RE = /\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\d{7,}/g;
+/**
+ * Report header fields: who, when and where, never a result. Words that also
+ * start a test name ("Sex hormone binding globulin", "Gestational age") count
+ * only as a field label, followed by ":" or "/".
+ */
+const HEADER_FIELD_RE =
+  /\b(?:patient|uhid|mrn|d\.?o\.?b|phone|mobile|e-?mail|registration|reg\.?\s*no|ref(?:erred)?\.?\s*by|dr\.)|\b(?:name|age|sex|gender|date|tel)\s*[:/]|\bpage\s*\d/i;
+
+/**
+ * True for a line that carries a lab value: a test name (a word of three or
+ * more letters) and a number that is not a date, a time or an id, on a line
+ * that is not a header field. "Hemoglobin 13.5 g/dL" is one; "Age: 30 Years",
+ * "Date: 24/06/2026" and "Lab No 20260624113" are not.
+ */
+export function isValueLine(line: string): boolean {
+  const text = line.trim();
+  if (!/[A-Za-z]{3,}/.test(text) || HEADER_FIELD_RE.test(text)) return false;
+  return /\d/.test(text.replace(NOT_A_VALUE_RE, " "));
+}
 
 export type OcrResult = {
   text: string;
   /** Mean tesseract confidence (0 to 100) over the pages read, each page weighted by the text it gave. */
   meanConfidence: number;
   pagesRead: number;
-  /** Pages past maxPages (or after maxChars was reached) that were not read. */
+  /** Pages not read: blank or not renderable, or past maxPages (or after maxChars was reached). */
   pagesSkipped: number;
+  /** Mean word confidence over the value lines; null when no line carries a lab value. */
+  valueConfidence?: number | null;
+  /** Value lines read below MIN_VALUE_CONFIDENCE. */
+  lowConfidenceLines?: string[];
 };
 
-export async function ocrPdfBase64(
-  base64: string,
-  opts?: { maxPages?: number; maxChars?: number; lang?: string }
-): Promise<OcrResult | null> {
-  if (process.env.OCR_ENABLED === "0") return null; // on by default; opt out with OCR_ENABLED=0
+/** Where a running OCR has got to: `page` is the page being read now, 1-based. */
+export type OcrPageProgress = { page: number; pagesTotal: number; pagesRead: number; pagesSkipped: number };
+
+export type OcrOptions = {
+  /** Pages to read; Infinity reads every page. Default 8. */
+  maxPages?: number;
+  /** Stop after this many characters; Infinity keeps all. Default 60,000. */
+  maxChars?: number;
+  lang?: string;
+  /** Stops the OCR between pages, and mid-page by ending the OCR thread. */
+  signal?: AbortSignal;
+  /** Called as each page starts. */
+  onPage?: (progress: OcrPageProgress) => void;
+};
+
+export type OcrRead = {
+  status: "read";
+  text: string;
+  /** Mean tesseract confidence (0 to 100) over the pages read, each page weighted by the text it gave. */
+  meanConfidence: number;
+  /** Character-weighted mean word confidence over the value lines; null when no line carries a lab value. */
+  valueConfidence: number | null;
+  /** How many value lines were read. */
+  valueLines: number;
+  /** Value lines read below MIN_VALUE_CONFIDENCE, in reading order. */
+  lowConfidenceLines: string[];
+  pagesTotal: number;
+  pagesRead: number;
+  /** Pages that were blank or could not be rendered. */
+  pagesSkipped: number;
+  /** 1-based numbers of those pages. */
+  skippedPages: number[];
+  /** Pages past maxPages or maxChars, not read at all (0 when nothing is capped). */
+  pagesNotReached: number;
+};
+
+export type OcrOutcome =
+  | OcrRead
+  /** OCR_ENABLED=0. */
+  | { status: "disabled" }
+  /** The OCR engine, its model or a PDF library could not run. */
+  | { status: "unavailable"; reason: string }
+  /** OCR ran and found no text on any page. */
+  | { status: "empty"; pagesTotal: number; pagesSkipped: number; skippedPages: number[] };
+
+/** The error an aborted OCR or report job ends with: the signal's own reason, or an AbortError. */
+export function abortReason(signal: AbortSignal): Error {
+  const reason: unknown = signal.reason;
+  return reason instanceof Error ? reason : new DOMException("The report job was cancelled.", "AbortError");
+}
+
+/** Read a PDF's pages by OCR, one page at a time, and say what happened. Never throws except on abort. */
+export async function ocrPdfBytes(bytes: Uint8Array, opts?: OcrOptions): Promise<OcrOutcome> {
+  if (process.env.OCR_ENABLED === "0") return { status: "disabled" }; // on by default; opt out with OCR_ENABLED=0
 
   const maxPages = opts?.maxPages ?? 8;
   const maxChars = opts?.maxChars ?? 60_000;
   const lang = opts?.lang ?? "eng";
+  const signal = opts?.signal;
+  if (signal?.aborted) throw abortReason(signal);
 
   let doc: any = null;
   let ocr: OcrThread | null = null;
+  // Cancel mid-page: ending the thread fails the recognise in flight at once.
+  const stopOnAbort = () => void ocr?.stop();
+  signal?.addEventListener("abort", stopOnAbort, { once: true });
   try {
     const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs" as string);
     const canvasMod: any = await import("@napi-rs/canvas" as string);
     const tesseract: any = await import("tesseract.js" as string);
 
-    const bytes = new Uint8Array(Buffer.from(base64, "base64"));
     // A font the PDF names but does not embed (a scanner's "Scanned with" stamp)
     // is drawn from pdfjs's bundled standard fonts. Without them pdfjs falls back
     // to the canvas's own text drawing, which can abort the process natively.
     doc = await pdfjs.getDocument({ data: bytes, standardFontDataUrl: standardFontDir() }).promise;
     ocr = startWorker(tesseract, lang);
+    if (signal?.aborted) throw abortReason(signal);
     const worker = await ocr.ready;
 
+    const pagesTotal: number = doc.numPages ?? 0;
+    const pages = Math.min(pagesTotal, maxPages);
     let out = "";
     let confidenceSum = 0;
     let charsRead = 0;
     let pagesRead = 0;
-    const pages = Math.min(doc.numPages ?? 0, maxPages);
+    let lastPage = 0;
+    const skippedPages: number[] = [];
+    const valueLines: ValueLine[] = [];
     for (let i = 1; i <= pages; i++) {
-      const page = await doc.getPage(i);
-      // Scale 2 for normal pages, smaller for huge ones: the longest side is
-      // capped at MAX_SIDE_PX so one oversized page cannot allocate gigabytes.
-      const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(2, MAX_SIDE_PX / Math.max(base.width, base.height, 1));
-      const viewport = page.getViewport({ scale });
-      const canvas = canvasMod.createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-      const ctx = canvas.getContext("2d");
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      const png = canvas.toBuffer("image/png");
-      const result: any = await ocr.run(worker.recognize(png));
+      if (signal?.aborted) throw abortReason(signal);
+      opts?.onPage?.({ page: i, pagesTotal, pagesRead, pagesSkipped: skippedPages.length });
+      lastPage = i;
+      const png = await renderPage(doc, i, canvasMod);
+      if (!png) {
+        skippedPages.push(i);
+        continue;
+      }
+      // Lines and words come back with their own confidence (blocks), for the value-line check.
+      const result: any = await ocr.run(worker.recognize(png, {}, { text: true, blocks: true }));
       const pageText: string = result?.data?.text ?? "";
       // Weight each page by the characters it gave, so a nearly blank page
       // neither sinks a clean report nor hides an unreadable one.
       const chars = pageText.replace(/\s+/g, "").length;
+      if (!chars) {
+        skippedPages.push(i);
+        continue;
+      }
       confidenceSum += Number(result?.data?.confidence ?? 0) * chars;
       charsRead += chars;
       pagesRead++;
+      valueLines.push(...valueLinesOf(result?.data));
       out += pageText + "\n";
       if (out.length > maxChars) break;
     }
 
     const text = out.trim();
-    if (!text) return null;
+    if (!text) return { status: "empty", pagesTotal, pagesSkipped: skippedPages.length, skippedPages };
+    const valueChars = valueLines.reduce((sum, l) => sum + l.chars, 0);
     return {
-      text: text.slice(0, maxChars),
+      status: "read",
+      text: text.length > maxChars ? text.slice(0, maxChars) : text,
       meanConfidence: charsRead ? confidenceSum / charsRead : 0,
+      valueConfidence: valueChars ? valueLines.reduce((sum, l) => sum + l.confidence * l.chars, 0) / valueChars : null,
+      valueLines: valueLines.length,
+      lowConfidenceLines: valueLines.filter((l) => l.confidence < MIN_VALUE_CONFIDENCE).map((l) => l.text),
+      pagesTotal,
       pagesRead,
-      pagesSkipped: (doc.numPages ?? 0) - pagesRead
+      pagesSkipped: skippedPages.length,
+      skippedPages,
+      pagesNotReached: pagesTotal - lastPage
     };
   } catch (e) {
-    // Optional deps missing or OCR failed: graceful fallback, but logged, so a
-    // missing model or engine file does not look like a blank scan.
-    console.warn("[report/ocr] OCR failed:", e instanceof Error ? e.message : String(e));
-    return null;
+    if (signal?.aborted) throw abortReason(signal);
+    // Optional deps missing or the engine failed: said plainly, so a missing
+    // model or engine file never looks like a blank scan.
+    return { status: "unavailable", reason: e instanceof Error ? e.message : String(e) };
   } finally {
+    signal?.removeEventListener("abort", stopOnAbort);
     await ocr?.stop();
     try {
       await doc?.destroy();
@@ -126,6 +255,76 @@ export async function ocrPdfBase64(
       /* nothing left to free */
     }
   }
+}
+
+/** The older answer: the text and its confidence, or null when OCR is off or failed (the reason is logged). */
+export async function ocrPdfBase64(
+  base64: string,
+  opts?: { maxPages?: number; maxChars?: number; lang?: string }
+): Promise<OcrResult | null> {
+  const r = await ocrPdfBytes(new Uint8Array(Buffer.from(base64, "base64")), opts);
+  if (r.status === "unavailable") console.warn("[report/ocr] OCR failed:", r.reason);
+  if (r.status !== "read") return null;
+  return {
+    text: r.text,
+    meanConfidence: r.meanConfidence,
+    pagesRead: r.pagesRead,
+    pagesSkipped: r.pagesSkipped + r.pagesNotReached,
+    valueConfidence: r.valueConfidence,
+    lowConfidenceLines: r.lowConfidenceLines
+  };
+}
+
+/**
+ * One page as a PNG, or null when it cannot be rendered (that page is skipped,
+ * the others are still read). Scale 2 for normal pages, smaller for huge ones:
+ * the longest side is capped at MAX_SIDE_PX so one oversized page cannot
+ * allocate gigabytes. The page's decoded images are freed before returning.
+ */
+async function renderPage(doc: any, pageNumber: number, canvasMod: any): Promise<Buffer | null> {
+  let page: any = null;
+  try {
+    page = await doc.getPage(pageNumber);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(2, MAX_SIDE_PX / Math.max(base.width, base.height, 1));
+    const viewport = page.getViewport({ scale });
+    const canvas = canvasMod.createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    return canvas.toBuffer("image/png");
+  } catch (e) {
+    console.warn(`[report/ocr] page ${pageNumber} could not be rendered:`, e instanceof Error ? e.message : String(e));
+    return null;
+  } finally {
+    try {
+      page?.cleanup();
+    } catch {
+      /* nothing to free */
+    }
+  }
+}
+
+type ValueLine = { text: string; confidence: number; chars: number };
+
+/** The value lines of one recognised page, each with the character-weighted confidence of its words. */
+function valueLinesOf(data: any): ValueLine[] {
+  const out: ValueLine[] = [];
+  for (const block of data?.blocks ?? []) {
+    for (const paragraph of block?.paragraphs ?? []) {
+      for (const line of paragraph?.lines ?? []) {
+        const text = String(line?.text ?? "").trim();
+        if (!isValueLine(text)) continue;
+        let chars = 0;
+        let sum = 0;
+        for (const word of line?.words ?? []) {
+          const n = String(word?.text ?? "").trim().length;
+          chars += n;
+          sum += Number(word?.confidence ?? 0) * n;
+        }
+        if (chars) out.push({ text, confidence: sum / chars, chars });
+      }
+    }
+  }
+  return out;
 }
 
 /** pdfjs-dist's bundled standard fonts, in the form pdfjs wants: a folder path ending in "/". */

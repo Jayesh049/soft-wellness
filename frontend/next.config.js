@@ -91,9 +91,19 @@ const nextConfig = {
   // Needed by Dockerfile.frontend to ship a self-contained server bundle.
   output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: path.join(__dirname, ".."),
-  // The /api rewrite proxy cuts requests off at 30 s by default, shorter than a
-  // chat that falls through several providers (15 s each) or an OCR upload.
-  experimental: { proxyTimeout: 120_000 },
+  experimental: {
+    // The /api rewrite proxy cuts requests off at 30 s by default, shorter than a
+    // chat that falls through several providers (15 s each). It is an idle
+    // timeout: long report analyses run as background jobs and are polled.
+    proxyTimeout: 120_000,
+    // No body cap through the proxy, so a report PDF of any size reaches
+    // POST /api/report/jobs (the owner's choice). Next 16 has no per-route
+    // setting: this applies to every proxied route, and Next keeps a copy of
+    // each proxied body in memory while it forwards it. Past the default 10 MB
+    // Next would silently cut the body short. The backend still caps every
+    // other route's body (src/lib/httpSecurity.ts).
+    proxyClientMaxBodySize: Number.MAX_SAFE_INTEGER
+  },
   async headers() {
     const headers = [
       { key: "X-Content-Type-Options", value: "nosniff" },

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { analyzeReportPdf, fetchCarePlan } from "../../lib/api";
+import { ApiError, analyzeReportText, cancelReportJob, fetchCarePlan, pollReportJob, startReportJob } from "../../lib/api";
 import { demoReportResult } from "../../lib/report-demo";
 import { loadReportOrganSession, saveReportOrganSession, type ReportOrganSession } from "../../lib/report-organ-session";
-import type { CarePlan, DiseaseHit, ReportAnalysisResult } from "../../lib/types";
+import type { CarePlan, DiseaseHit, ReportAnalysisResult, ReportJobProgress } from "../../lib/types";
 import { PageHeader, SectionHeader } from "../ds/PageHeader";
 import { Badge } from "../ds/Badge";
 import { Button } from "../ds/Button";
@@ -21,31 +21,55 @@ import { SEVERITY_META, SEVERITY_ORDER, useSampleManifests, type ReportSample } 
 import { ReportAccuracyBanner } from "../report/ReportAccuracyBanner";
 
 /**
- * idle → reading (encode / fetch sample) → analyzing (POST /api/report/analyze)
+ * idle → reading (check the file / fetch sample) → analyzing (a background job,
+ * POST /api/report/jobs, polled for "Reading page N of M"; a text sample goes to
+ * POST /api/report/analyze)
  *      → opening (organ map saved, navigating to the Health Journal)
- *      → nomap (the API answered but found no organ markers)
+ *      → check (read from a scan: some value lines need checking before opening)
+ *      → nomap (the API answered but no organ had a value)
+ *      → cancelled (the reader stopped the job)
  * error at any network step.
  */
-type Phase = "idle" | "reading" | "analyzing" | "opening" | "nomap" | "error";
+type Phase = "idle" | "reading" | "analyzing" | "opening" | "check" | "nomap" | "cancelled" | "error";
 
 type Source = { kind: "upload" } | { kind: "sample"; rep: ReportSample } | { kind: "preload"; src: string; name?: string };
 
-function toBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Failed to read file."));
-    reader.onload = () => {
-      const res = reader.result;
-      if (typeof res !== "string") return reject(new Error("Unexpected read result."));
-      const idx = res.indexOf(",");
-      resolve(idx >= 0 ? res.slice(idx + 1) : res);
-    };
-    reader.readAsDataURL(file);
-  });
+/** The job being followed, kept for this tab so polling resumes after moving to another page and back. */
+const ACTIVE_JOB_KEY = "report_active_job";
+type ActiveJob = { jobId: string; filename: string; size: number; startedAt: number };
+
+function readActiveJob(): ActiveJob | null {
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_JOB_KEY);
+    const parsed = raw ? (JSON.parse(raw) as ActiveJob) : null;
+    return parsed?.jobId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberActiveJob(job: ActiveJob | null) {
+  try {
+    if (job) sessionStorage.setItem(ACTIVE_JOB_KEY, JSON.stringify(job));
+    else sessionStorage.removeItem(ACTIVE_JOB_KEY);
+  } catch {
+    /* storage blocked: polling still works on this page */
+  }
+}
+
+/** A PDF starts with "%PDF-": checked in the browser from 5 bytes, so nothing is encoded or uploaded first. */
+async function looksLikePdf(file: Blob): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  return String.fromCharCode(...head) === "%PDF-";
+}
+
+/** Organs with at least one value: the organ list itself always names every organ. */
+function organsWithData(data: ReportAnalysisResult): number {
+  return data.organReport?.organsWithData ?? data.organReport?.organs?.filter((o) => o.hasData).length ?? 0;
 }
 
 function persistOrganSession(data: ReportAnalysisResult, filename?: string) {
-  if (data.organReport?.organs?.length) {
+  if (data.organReport && organsWithData(data) > 0) {
     saveReportOrganSession({
       organReport: data.organReport,
       labCatalog: data.labCatalog,
@@ -75,7 +99,10 @@ export function ReportAnalyzer() {
   const { reports } = useSampleManifests();
 
   const [file, setFile] = useState<File | null>(null);
-  const [b64, setB64] = useState<string | null>(null);
+  /** The file passed the browser's "%PDF-" check (or is a text sample). */
+  const [fileOk, setFileOk] = useState(false);
+  /** Name and size of a job resumed after navigation (the File itself is not kept). */
+  const [resumed, setResumed] = useState<{ name: string; size: number } | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<{ message: string; detail?: string } | null>(null);
   const [lastSource, setLastSource] = useState<Source>({ kind: "upload" });
@@ -83,56 +110,163 @@ export function ReportAnalyzer() {
   const [hubPick, setHubPick] = useState<{ name: string; plan: CarePlan; hits: DiseaseHit[] } | null>(null);
   const [previous, setPrevious] = useState<ReportOrganSession | null>(null);
   const [elapsedAtResponse, setElapsedAtResponse] = useState<number | null>(null);
+  const [progress, setProgress] = useState<ReportJobProgress | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const t0 = useRef(0);
+  /** Stops polling (on leaving the page, or a new upload); the job itself keeps running. */
+  const pollRef = useRef<AbortController | null>(null);
   const carePlanRef = useRef<HTMLDivElement>(null);
   const pipelineRef = useRef<HTMLElement>(null);
 
   const liveMs = useElapsed(phase === "analyzing");
   const busy = phase === "reading" || phase === "analyzing" || phase === "opening";
+  const shownFile = file ? { name: file.name, size: file.size } : resumed;
 
   useEffect(() => {
     setPrevious(loadReportOrganSession());
   }, []);
 
-  /** Persist the analysis; open the Health Journal when organs were mapped. */
+  /**
+   * Persist the analysis; open the Health Journal when an organ has a value.
+   * A scan with value lines read below the clarity threshold waits on this
+   * page first, so the reader can check those lines against the paper report.
+   */
   const applyResult = useCallback(
     (data: ReportAnalysisResult, filename?: string) => {
       setError(null);
       setResult(data);
       persistOrganSession(data, filename);
-      if (data.organReport?.organs?.length) {
+      if (organsWithData(data) === 0) {
+        setPhase("nomap");
+      } else if (data.input?.ocr?.lowConfidenceLines?.length) {
+        setPhase("check");
+      } else {
         setPhase("opening");
         router.push("/report/results/overview");
-      } else {
-        setPhase("nomap");
       }
     },
     [router]
   );
 
-  const runAnalysis = useCallback(
-    async (f: File, base64: string) => {
-      setPhase("analyzing");
-      // On stacked layouts, keep the timeline in view while the request runs.
-      requestAnimationFrame(() => {
-        const el = pipelineRef.current;
-        if (!el || !window.matchMedia("(max-width: 1100px)").matches) return;
-        const r = el.getBoundingClientRect();
-        if (r.top > window.innerHeight * 0.7 || r.bottom < 80) el.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-      t0.current = performance.now();
-      setElapsedAtResponse(null);
-      const data = await analyzeReportPdf({ pdfBase64: base64, pdfFilename: f.name });
-      setElapsedAtResponse(performance.now() - t0.current);
-      applyResult(data, f.name);
+  const startTimer = useCallback((startedAt = performance.now()) => {
+    setPhase("analyzing");
+    // On stacked layouts, keep the timeline in view while the work runs.
+    requestAnimationFrame(() => {
+      const el = pipelineRef.current;
+      if (!el || !window.matchMedia("(max-width: 1100px)").matches) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.7 || r.bottom < 80) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    t0.current = startedAt;
+    setElapsedAtResponse(null);
+  }, []);
+
+  /**
+   * Follow a background job to its end. Leaving the page stops the polling, not
+   * the job: the job id stays in this tab, and coming back resumes it.
+   */
+  const followJob = useCallback(
+    async (id: string, filename: string) => {
+      pollRef.current?.abort();
+      const poll = new AbortController();
+      pollRef.current = poll;
+      setJobId(id);
+      try {
+        const data = await pollReportJob(id, { signal: poll.signal, onProgress: (p) => setProgress(p) });
+        rememberActiveJob(null);
+        setElapsedAtResponse(performance.now() - t0.current);
+        // The file name never went to the server (names often carry the patient's); it is added back here.
+        applyResult({ ...data, input: { ...data.input, kind: "pdf", filename } }, filename);
+      } catch (e) {
+        if (poll.signal.aborted) return; // left the page or started another upload: the job carries on
+        rememberActiveJob(null);
+        if (e instanceof ApiError && e.code === "cancelled") {
+          setPhase("cancelled");
+          return;
+        }
+        throw e;
+      } finally {
+        if (pollRef.current === poll) {
+          pollRef.current = null;
+          setJobId(null);
+        }
+      }
     },
     [applyResult]
+  );
+
+  /** A PDF of any size goes to the job route as the raw file; a text sample goes to the synchronous route. */
+  const runFile = useCallback(
+    async (f: File) => {
+      setProgress(null);
+      setResumed(null);
+      if (!(await looksLikePdf(f))) {
+        if (f.type.startsWith("text/")) {
+          setFileOk(true);
+          startTimer();
+          const data = await analyzeReportText(await f.text(), f.name);
+          setElapsedAtResponse(performance.now() - t0.current);
+          applyResult(data, f.name);
+          return;
+        }
+        setFileOk(false);
+        throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+      }
+      setFileOk(true);
+      startTimer();
+      // The upload itself can take a while for a big file, so Cancel works during it too.
+      pollRef.current?.abort();
+      const upload = new AbortController();
+      pollRef.current = upload;
+      setUploading(true);
+      let job: Awaited<ReturnType<typeof startReportJob>>;
+      try {
+        job = await startReportJob(f, upload.signal);
+      } catch (e) {
+        if (upload.signal.aborted) return; // cancelled while sending
+        throw e;
+      } finally {
+        setUploading(false);
+      }
+      rememberActiveJob({ jobId: job.jobId, filename: f.name, size: f.size, startedAt: Date.now() });
+      setProgress(job.progress);
+      await followJob(job.jobId, f.name);
+    },
+    [applyResult, followJob, startTimer]
   );
 
   const failWith = useCallback((e: unknown) => {
     setError(describeError(e));
     setPhase("error");
   }, []);
+
+  // Coming back to this page while a job runs: pick it up where it is. Leaving stops the polling only.
+  useEffect(() => {
+    const saved = readActiveJob();
+    if (saved) {
+      setResumed({ name: saved.filename, size: saved.size });
+      setFileOk(true);
+      startTimer(performance.now() - Math.max(0, Date.now() - saved.startedAt));
+      followJob(saved.jobId, saved.filename).catch(failWith);
+    }
+    return () => pollRef.current?.abort();
+  }, [followJob, failWith, startTimer]);
+
+  async function cancelJob() {
+    const id = jobId;
+    pollRef.current?.abort();
+    rememberActiveJob(null);
+    setProgress(null);
+    setPhase("cancelled");
+    if (id) {
+      try {
+        await cancelReportJob(id);
+      } catch (e) {
+        failWith(e);
+      }
+    }
+  }
 
   /* ---- Entry points (same contracts as before) -------------------------------------- */
 
@@ -202,23 +336,25 @@ export function ReportAnalyzer() {
     setPhase("reading");
     try {
       const f = await fileFromUrl(src, "report.pdf", src.endsWith(".pdf"));
-      const b = await toBase64(f);
       setFile(f);
-      setB64(b);
-      await runAnalysis(f, b);
+      await runFile(f);
     } catch (e) {
       failWith(e);
     }
   }
 
   async function onFile(f: File) {
+    pollRef.current?.abort();
     setFile(f);
-    setB64(null);
+    setFileOk(false);
+    setResumed(null);
+    setProgress(null);
     setError(null);
     setResult(null);
     setPhase("reading");
     try {
-      setB64(await toBase64(f));
+      if (!(await looksLikePdf(f))) throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+      setFileOk(true);
       setPhase("idle");
     } catch (e) {
       failWith(e);
@@ -226,18 +362,19 @@ export function ReportAnalyzer() {
   }
 
   async function analyze() {
-    if (!b64 || !file) return;
+    if (!fileOk || !file) return;
     setLastSource({ kind: "upload" });
     setError(null);
     setResult(null);
     try {
-      await runAnalysis(file, b64);
+      await runFile(file);
     } catch (e) {
       failWith(e);
     }
   }
 
   async function runSample(rep: ReportSample) {
+    pollRef.current?.abort();
     setLastSource({ kind: "sample", rep });
     setError(null);
     setResult(null);
@@ -245,10 +382,8 @@ export function ReportAnalyzer() {
     try {
       const src = rep.pdf ?? rep.file;
       const f = await fileFromUrl(src, `${rep.id}.pdf`, Boolean(rep.pdf));
-      const b = await toBase64(f);
       setFile(f);
-      setB64(b);
-      await runAnalysis(f, b);
+      await runFile(f);
     } catch (e) {
       failWith(e);
     }
@@ -284,57 +419,80 @@ export function ReportAnalyzer() {
 
   function clearFile() {
     setFile(null);
-    setB64(null);
+    setFileOk(false);
     setResult(null);
     setError(null);
+    setProgress(null);
     setPhase("idle");
   }
 
   /* ---- Pipeline (real state only) ---------------------------------------------------- */
-  const organCount = result?.organReport?.organsWithData ?? result?.organReport?.organs?.filter((o) => o.hasData).length ?? 0;
+  const organCount = result ? organsWithData(result) : 0;
   const measured = result?.organReport?.totalMeasured ?? result?.labCatalog?.length ?? 0;
+  const answered = phase === "opening" || phase === "check" || phase === "nomap";
+  const ocr = result?.input?.ocr;
+  const checkLines = ocr?.lowConfidenceLines ?? [];
 
+  const hasFile = shownFile !== null;
   const states = useMemo<Record<string, StepState>>(() => {
     const s: Record<string, StepState> = { upload: "idle", read: "idle", analyze: "idle", map: "idle", results: "idle" };
-    if (file) s.upload = "done";
+    if (hasFile) s.upload = "done";
     if (phase === "reading") s.read = "active";
-    if (b64) s.read = "done";
+    if (fileOk) s.read = "done";
     if (phase === "analyzing") s.analyze = "active";
-    if (phase === "opening" || phase === "nomap") {
+    if (answered) {
       s.upload = s.read = s.analyze = "done";
-      s.map = phase === "opening" ? "done" : "error";
+      s.map = phase === "nomap" ? "error" : "done";
       s.results = phase === "opening" ? "active" : "idle";
     }
     if (phase === "error") {
-      if (!b64) s.read = "error";
+      if (!fileOk) s.read = "error";
       else s.analyze = "error";
     }
     return s;
-  }, [phase, file, b64]);
+  }, [phase, hasFile, fileOk, answered]);
+
+  /** "page 37 of 150 · 2 skipped" while a job runs. */
+  const pageCounter =
+    progress?.pagesTotal && (progress.phase === "ocr" || progress.phase === "reading")
+      ? `${progress.phase === "ocr" ? `page ${progress.page ?? progress.pagesRead} of ${progress.pagesTotal}` : `${progress.pagesTotal} pages`}${
+          progress.pagesSkipped ? ` · ${progress.pagesSkipped} skipped` : ""
+        }`
+      : null;
+  /** What was read, once the answer is in. */
+  const readSummary = !result
+    ? null
+    : ocr
+      ? `Read from a scan: ${ocr.pagesRead} page${ocr.pagesRead === 1 ? "" : "s"}${ocr.pagesSkipped ? `, ${ocr.pagesSkipped} skipped (blank or unreadable)` : ""}`
+      : result.extracted.pages
+        ? `${result.extracted.pages} page${result.extracted.pages === 1 ? "" : "s"} read`
+        : null;
 
   const steps: StepDef[] = [
     {
       id: "upload",
       label: "Upload",
       icon: "upload",
-      description: file ? `${file.name}` : "Choose a de-identified PDF",
-      meta: file ? formatBytes(file.size) : undefined
+      description: shownFile ? shownFile.name : "Choose a de-identified PDF",
+      meta: shownFile ? formatBytes(shownFile.size) : undefined
     },
-    { id: "read", label: "Read file", icon: "file-search", description: "Encoded in your browser for the request" },
+    { id: "read", label: "Read file", icon: "file-search", description: "Checked in your browser" },
     {
       id: "analyze",
       label: phase === "analyzing" ? "Analyzing values" : "Analyze",
       icon: "cpu",
       description:
-        phase === "analyzing" && liveMs > 12000
-          ? "Long reports take a little longer — results open as soon as the API responds."
-          : "POST /api/report/analyze",
+        phase === "analyzing"
+          ? (progress?.message ?? "Sending the report")
+          : answered && readSummary
+            ? readSummary
+            : "POST /api/report/jobs",
       meta:
         phase === "analyzing" ? (
           <span className="ds-num" aria-hidden>
-            {(liveMs / 1000).toFixed(1)} s elapsed
+            {(liveMs / 1000).toFixed(1)} s elapsed{pageCounter ? ` · ${pageCounter}` : ""}
           </span>
-        ) : elapsedAtResponse != null && (phase === "opening" || phase === "nomap") ? (
+        ) : elapsedAtResponse != null && answered ? (
           <span className="ds-num">Responded in {(elapsedAtResponse / 1000).toFixed(1)} s</span>
         ) : undefined
     },
@@ -343,13 +501,19 @@ export function ReportAnalyzer() {
       label: "Organ map",
       icon: "network",
       description:
-        phase === "opening"
+        phase === "opening" || phase === "check"
           ? `${organCount} organ${organCount === 1 ? "" : "s"} · ${measured} value${measured === 1 ? "" : "s"} matched`
           : phase === "nomap"
             ? "No organ markers recognised in this file"
             : "Values matched to reference ranges and organs"
     },
-    { id: "results", label: "Results", icon: "book-open-text", description: phase === "opening" ? "Opening your Health Journal…" : "Opens in the Health Journal" }
+    {
+      id: "results",
+      label: "Results",
+      icon: "book-open-text",
+      description:
+        phase === "opening" ? "Opening your Health Journal…" : phase === "check" ? "Opens once you have checked the lines below" : "Opens in the Health Journal"
+    }
   ];
 
   const featured = useMemo(() => {
@@ -372,7 +536,7 @@ export function ReportAnalyzer() {
         aside={
           <>
             <Badge tone="ai" icon="zap" size="lg">
-              POST /api/report/analyze
+              POST /api/report/jobs
             </Badge>
             <Badge tone="outline" icon="shield-check" size="lg">
               De-identified PDFs only
@@ -397,7 +561,7 @@ export function ReportAnalyzer() {
             <div className="ds-ra__resume-title">Your last analysis is still here</div>
             <div className="ds-tiny">
               {previous.filename ?? "Lab report"} · {previous.organReport.organs.filter((o) => o.hasData).length} organs ·{" "}
-              {timeAgo(previous.analyzedAt)} · this browser tab only
+              {timeAgo(previous.analyzedAt)} · Full results: this browser tab. Marker values: your Health Journal
             </div>
           </div>
           <Button variant="secondary" size="sm" href="/report/results/overview" iconRight="arrow-right">
@@ -417,22 +581,24 @@ export function ReportAnalyzer() {
             </div>
           </div>
 
-          {file ? (
+          {shownFile ? (
             <div className="ds-ra__file">
               <FileCard
-                name={file.name}
-                size={file.size}
+                name={shownFile.name}
+                size={shownFile.size}
                 kind="pdf"
                 status={
-                  b64 ? (
+                  phase === "analyzing" ? (
+                    <span className="ds-faint">{progress?.message ?? "Sending…"}</span>
+                  ) : fileOk ? (
                     <span className="ds-ra__ready">
                       <Icon name="circle-check" size={13} /> Ready to analyze
                     </span>
                   ) : (
-                    <span className="ds-faint">Reading…</span>
+                    <span className="ds-faint">Checking…</span>
                   )
                 }
-                onRemove={busy ? undefined : clearFile}
+                onRemove={busy || !file ? undefined : clearFile}
                 removeLabel="Remove report"
               />
               <UploadZone
@@ -465,7 +631,8 @@ export function ReportAnalyzer() {
           <p className="ds-ra__privacy">
             <Icon name="shield-check" size={15} />
             <span>
-              Your privacy matters. Remove names, phone numbers and addresses first — results stay in this browser tab.{" "}
+              Your privacy matters. Remove names, phone numbers and addresses first. Full results stay in this browser tab; the marker
+              values are saved to your Health Journal.{" "}
               <a className="ds-link" href="#privacy">
                 Learn more
               </a>
@@ -473,20 +640,33 @@ export function ReportAnalyzer() {
           </p>
 
           <div className="ds-ra__actions">
-            <Button variant="primary" size="lg" iconLeft="sparkles" onClick={() => void analyze()} disabled={!b64 || busy} loading={phase === "analyzing" && lastSource.kind === "upload"} loadingLabel="Analyzing…">
+            <Button variant="primary" size="lg" iconLeft="sparkles" onClick={() => void analyze()} disabled={!fileOk || !file || busy} loading={phase === "analyzing" && lastSource.kind === "upload"} loadingLabel="Analyzing…">
               Analyze report
             </Button>
-            <Button variant="secondary" size="lg" iconLeft="flask-conical" onClick={() => void runDemo()} disabled={busy}>
-              Try a demo
-            </Button>
+            {phase === "analyzing" && (jobId || uploading) ? (
+              <Button variant="secondary" size="lg" iconLeft="x" onClick={() => void cancelJob()}>
+                Cancel
+              </Button>
+            ) : (
+              <Button variant="secondary" size="lg" iconLeft="flask-conical" onClick={() => void runDemo()} disabled={busy}>
+                Try a demo
+              </Button>
+            )}
           </div>
+
+          {phase === "cancelled" ? (
+            <div className="ds-callout ds-callout--info ds-ra__notice" role="status">
+              <Icon name="info" size={17} />
+              <div>Cancelled. Nothing was saved.</div>
+            </div>
+          ) : null}
 
           {phase === "error" && error ? (
             <ErrorState
               compact
               title="We couldn’t analyze this report"
               description={error.message}
-              detail={error.detail ?? "POST /api/report/analyze"}
+              detail={error.detail ?? "POST /api/report/jobs"}
               action={
                 <>
                   <Button variant="primary" iconLeft="refresh-cw" onClick={retry}>
@@ -536,19 +716,60 @@ export function ReportAnalyzer() {
             </div>
             <Badge
               size="sm"
-              tone={phase === "error" ? "danger" : phase === "opening" ? "success" : busy ? "ai" : phase === "nomap" ? "warning" : "neutral"}
-              icon={phase === "error" ? "circle-x" : phase === "opening" ? "circle-check" : busy ? "loader-circle" : phase === "nomap" ? "triangle-alert" : "clock"}
+              tone={phase === "error" ? "danger" : phase === "opening" ? "success" : busy ? "ai" : phase === "nomap" || phase === "check" ? "warning" : "neutral"}
+              icon={phase === "error" ? "circle-x" : phase === "opening" ? "circle-check" : busy ? "loader-circle" : phase === "nomap" || phase === "check" ? "triangle-alert" : "clock"}
               className={busy ? "ds-detail__status--busy" : undefined}
             >
-              {phase === "error" ? "Failed" : phase === "opening" ? "Complete" : busy ? "Working" : phase === "nomap" ? "No organ map" : file ? "Ready" : "Waiting"}
+              {phase === "error"
+                ? "Failed"
+                : phase === "opening"
+                  ? "Complete"
+                  : busy
+                    ? "Working"
+                    : phase === "nomap"
+                      ? "No organ map"
+                      : phase === "check"
+                        ? "Check lines"
+                        : phase === "cancelled"
+                          ? "Cancelled"
+                          : file
+                            ? "Ready"
+                            : "Waiting"}
             </Badge>
           </div>
           <Steps steps={steps} states={states} orientation={narrow ? "horizontal" : "vertical"} label="Report processing progress" />
           <div className="ds-visually-hidden" aria-live="polite">
-            {phase === "analyzing" ? "Analyzing the report." : phase === "opening" ? "Analysis complete. Opening results." : phase === "error" ? "Analysis failed." : ""}
+            {phase === "analyzing"
+              ? "Analyzing the report."
+              : phase === "opening"
+                ? "Analysis complete. Opening results."
+                : phase === "check"
+                  ? "Analysis complete. Some lines read from the scan need checking."
+                  : phase === "cancelled"
+                    ? "Cancelled."
+                    : phase === "error"
+                      ? "Analysis failed."
+                      : ""}
           </div>
         </section>
       </div>
+
+      {phase === "check" && result ? (
+        <section className="ds-section ds-ra__summary" aria-labelledby="ds-ra-check-h">
+          <SectionHeader
+            id="ds-ra-check-h"
+            eyebrow="Before you open the results"
+            title="Check these lines against your paper report"
+            description={`This report was read from a scan. ${checkLines.length === 1 ? "This line was" : `These ${checkLines.length} lines were`} read less clearly than the rest, so a number in ${checkLines.length === 1 ? "it" : "them"} may be wrong.`}
+          />
+          <OcrCheckLines lines={checkLines} />
+          <div className="ds-ra__actions" style={{ marginTop: 16 }}>
+            <Button variant="primary" size="lg" iconRight="arrow-right" onClick={() => router.push("/report/results/overview")}>
+              Open results
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       {phase === "nomap" && result ? (
         <section className="ds-section ds-ra__summary" aria-labelledby="ds-ra-sum-h">
@@ -589,7 +810,26 @@ export function ReportAnalyzer() {
                 </p>
               )}
             </div>
+            {result.reproductiveFindings?.length ? (
+              <div className="ds-card ds-card--pad-sm" style={{ gridColumn: "span 3" }}>
+                <div className="ds-eyebrow">Named findings</div>
+                <ul className="ds-ra__hits">
+                  {result.reproductiveFindings.map((f) => (
+                    <li key={f.key}>
+                      <span>{f.label}</span>
+                      {f.detail ? <span className="ds-tiny">: {f.detail}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
+          {checkLines.length ? (
+            <div style={{ marginTop: 14 }}>
+              <div className="ds-eyebrow">Read from a scan: check these lines against your paper report</div>
+              <OcrCheckLines lines={checkLines} />
+            </div>
+          ) : null}
           {result.notes.length ? (
             <div className="ds-callout ds-callout--info" style={{ marginTop: 14 }}>
               <Icon name="info" size={17} />
@@ -650,13 +890,34 @@ export function ReportAnalyzer() {
           </span>
           <h3>Privacy</h3>
           <p>
-            Prefer de-identified reports only. Do not upload documents with names, addresses, or phone numbers. Results stay in
-            your browser session for this tool.
+            Prefer de-identified reports only. Do not upload documents with names, addresses, or phone numbers. Full results stay
+            in this browser tab; the marker values are saved to your Health Journal (on this device, or in your account when you
+            are signed in).
           </p>
         </article>
       </section>
 
       <p className="ds-ra__disclaimer">This tool is for informational purposes only and not a substitute for professional medical advice.</p>
+    </div>
+  );
+}
+
+/** The value lines OCR read below its clarity threshold, as read, for the reader to compare with the paper. */
+function OcrCheckLines({ lines }: { lines: string[] }) {
+  const shown = lines.slice(0, 50);
+  return (
+    <div className="ds-callout ds-callout--warning" style={{ marginTop: 8 }}>
+      <Icon name="triangle-alert" size={17} />
+      <div>
+        <ul className="ds-ra__notes">
+          {shown.map((line, i) => (
+            <li key={`${i}-${line}`}>
+              <code>{line}</code>
+            </li>
+          ))}
+        </ul>
+        {lines.length > shown.length ? <div className="ds-tiny">and {lines.length - shown.length} more lines like these</div> : null}
+      </div>
     </div>
   );
 }
