@@ -1,0 +1,182 @@
+[
+ {
+  "id": "severe-diabetes",
+  "category": "severe",
+  "source": "severe/severe-diabetes.txt",
+  "sourceSha256": "182a441f7b8e2f29300c93f04791ac0249ec7c0cff44b7e25bdd9bf5cb047ad6",
+  "file": "scans/clean/severe-diabetes.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 25080
+ },
+ {
+  "id": "severe-heart-disease",
+  "category": "severe",
+  "source": "severe/severe-heart-disease.txt",
+  "sourceSha256": "f30d344c7719a3f8fc154fff2addff27cb953348a26eecc6d0099e922ea27b1f",
+  "file": "scans/clean/severe-heart-disease.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 29724
+ },
+ {
+  "id": "severe-kidney-failure",
+  "category": "severe",
+  "source": "severe/severe-kidney-failure.txt",
+  "sourceSha256": "995f28f56fb9d4ec45cdb87da3ad7c04c34c19cdb0f4c4183bd278f934ad6485",
+  "file": "scans/clean/severe-kidney-failure.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 25595
+ },
+ {
+  "id": "severe-kidney-failure",
+  "category": "severe",
+  "source": "severe/severe-kidney-failure.txt",
+  "sourceSha256": "995f28f56fb9d4ec45cdb87da3ad7c04c34c19cdb0f4c4183bd278f934ad6485",
+  "file": "scans/low-quality/severe-kidney-failure.gray-72dpi.pdf",
+  "style": "gray-72dpi",
+  "expect": "refused",
+  "bytes": 70124
+ },
+ {
+  "id": "severe-liver-cirrhosis",
+  "category": "severe",
+  "source": "severe/severe-liver-cirrhosis.txt",
+  "sourceSha256": "53e9e66b9ae155cb43e6e4d149ce4c8590fbfafa174815244aa829d5a8c4abd7",
+  "file": "scans/clean/severe-liver-cirrhosis.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 27237
+ },
+ {
+  "id": "severe-stroke-risk",
+  "category": "severe",
+  "source": "severe/severe-stroke-risk.txt",
+  "sourceSha256": "160d8edfc3a1bec05b611aeb7b6ae09f3d880d7a70137c30e53b062e159862d2",
+  "file": "scans/clean/severe-stroke-risk.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 30218
+ },
+ {
+  "id": "minor-elevated-ldl",
+  "category": "minor",
+  "source": "minor/minor-elevated-ldl.txt",
+  "sourceSha256": "497b2e579016aabfaf727db5ec1e7ac15990f01ab74a37c8f770d01f90ca0cb7",
+  "file": "scans/clean/minor-elevated-ldl.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 23901
+ },
+ {
+  "id": "minor-mild-anemia",
+  "category": "minor",
+  "source": "minor/minor-mild-anemia.txt",
+  "sourceSha256": "bcf11f5ab8a84667562cd5a7770f0d015412e0ac579b19d0a449b1a4befc3b3e",
+  "file": "scans/clean/minor-mild-anemia.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 22721
+ },
+ {
+  "id": "minor-mild-anemia",
+  "category": "minor",
+  "source": "minor/minor-mild-anemia.txt",
+  "sourceSha256": "bcf11f5ab8a84667562cd5a7770f0d015412e0ac579b19d0a449b1a4befc3b3e",
+  "file": "scans/low-quality/minor-mild-anemia.rotated-90.pdf",
+  "style": "rotated-90",
+  "expect": "refused",
+  "bytes": 29398
+ },
+ {
+  "id": "minor-prediabetes",
+  "category": "minor",
+  "source": "minor/minor-prediabetes.txt",
+  "sourceSha256": "58f01c04dac385a978669eb59366c2423cb92cc20a51c8adf9a5351fc50a03cb",
+  "file": "scans/clean/minor-prediabetes.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 24492
+ },
+ {
+  "id": "minor-stage1-hypertension",
+  "category": "minor",
+  "source": "minor/minor-stage1-hypertension.txt",
+  "sourceSha256": "5d5c5538470b1c1ed8091897aef1a3d4a46c90539fddac128cb41b83bff2db13",
+  "file": "scans/clean/minor-stage1-hypertension.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 25762
+ },
+ {
+  "id": "minor-thyroid",
+  "category": "minor",
+  "source": "minor/minor-thyroid.txt",
+  "sourceSha256": "03532be1853ff2f97e133bd33e09741f7e79829784230173006be1469e3586e5",
+  "file": "scans/clean/minor-thyroid.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 22654
+ },
+ {
+  "id": "minor-thyroid",
+  "category": "minor",
+  "source": "minor/minor-thyroid.txt",
+  "sourceSha256": "03532be1853ff2f97e133bd33e09741f7e79829784230173006be1469e3586e5",
+  "file": "scans/low-quality/minor-thyroid.gray-72dpi.pdf",
+  "style": "gray-72dpi",
+  "expect": "refused",
+  "bytes": 61038
+ },
+ {
+  "id": "average-ckd-stage2",
+  "category": "average",
+  "source": "average/average-ckd-stage2.txt",
+  "sourceSha256": "658d30c61363da822441dc518e1ac5bfc937479442958e13e9e893b3336d137a",
+  "file": "scans/clean/average-ckd-stage2.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 26127
+ },
+ {
+  "id": "average-controlled-diabetes",
+  "category": "average",
+  "source": "average/average-controlled-diabetes.txt",
+  "sourceSha256": "be334c12bbddfa463b8b4a6f0557d61b175956ab990da156db1983b8839f2354",
+  "file": "scans/clean/average-controlled-diabetes.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 26528
+ },
+ {
+  "id": "average-hypertension",
+  "category": "average",
+  "source": "average/average-hypertension.txt",
+  "sourceSha256": "497f391003e12b2b1960f95de7383bf847af37b2515c807e432efdba5dcb76a8",
+  "file": "scans/clean/average-hypertension.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 29330
+ },
+ {
+  "id": "average-nafld",
+  "category": "average",
+  "source": "average/average-nafld.txt",
+  "sourceSha256": "23450c48628d5981fd802f4ebbbe849a519869641851a28d21047ed089a9a87b",
+  "file": "scans/clean/average-nafld.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 29892
+ },
+ {
+  "id": "average-tb-recovery",
+  "category": "average",
+  "source": "average/average-tb-recovery.txt",
+  "sourceSha256": "664fecd5f57c604cb0711e225b92b425b3427714de961123c2e5edcfe77ae289",
+  "file": "scans/clean/average-tb-recovery.pdf",
+  "style": "clean-150dpi",
+  "expect": "read",
+  "bytes": 33678
+ }
+]

@@ -12,7 +12,7 @@ Serum Creatinine:                      1.6 mg/dL    [HIGH]           Normal: 0.5
 BUN (Blood Urea Nitrogen):             34 mg/dL     [BORDERLINE]     Normal: 7–25 mg/dL
 Serum Urea:                            58 mg/dL     [BORDERLINE]     Normal: 15–45 mg/dL
 Uric Acid:                              6.8 mg/dL   [BORDERLINE]     Normal: 2.5–6.2 mg/dL (female)
-eGFR (CKD-EPI):                        44 mL/min   [LOW]            Normal: >60 mL/min | CKD Stage 3a
+eGFR (CKD-EPI):                        44 mL/min   [LOW]            Normal: >60 mL/min | CKD Stage 3b
 Serum Sodium (Na):                    138 mEq/L     [NORMAL]         Normal: 136–145 mEq/L
 Serum Potassium (K):                    4.8 mEq/L   [BORDERLINE]     Normal: 3.5–5.1 mEq/L
 Serum Phosphorus:                       4.2 mg/dL   [BORDERLINE]     Normal: 2.5–4.5 mg/dL
@@ -45,7 +45,7 @@ PTH (Parathyroid Hormone):             92 pg/mL    [HIGH]           Normal: 15�
 25-OH Vitamin D:                       14 ng/mL    [DEFICIENT]      Normal: 30–100 ng/mL
 
 DIAGNOSIS / CLINICAL IMPRESSION:
-- Chronic Kidney Disease Stage 3a (eGFR 44 — moderately reduced)
+- Chronic Kidney Disease Stage 3b (eGFR 44 — moderately reduced)
 - Diabetic Nephropathy — microalbuminuria 184 mg/24hr
 - Secondary hyperparathyroidism (PTH 92) with Vitamin D deficiency
 - Renal anemia — Hb 11.4

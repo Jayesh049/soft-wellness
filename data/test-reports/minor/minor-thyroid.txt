@@ -9,10 +9,10 @@ THYROID FUNCTION TESTS — ROUTINE SCREENING
 THYROID PANEL
 --------------
 TSH (Thyroid Stimulating Hormone):     6.8 mIU/L   [BORDERLINE HIGH] Normal: 0.4–4.0 mIU/L
-Free T4 (FT4):                          1.0 ng/dL  [BORDERLINE LOW]  Normal: 0.8–1.8 ng/dL
-Free T3 (FT3):                          2.8 pg/mL  [BORDERLINE LOW]  Normal: 2.3–4.1 pg/mL
+Free T4 (FT4):                          1.0 ng/dL  [NORMAL]          Normal: 0.8–1.8 ng/dL
+Free T3 (FT3):                          2.8 pg/mL  [NORMAL]          Normal: 2.3–4.1 pg/mL
 Anti-TPO Antibody:                     112 IU/mL   [ELEVATED]        Normal: <34 IU/mL
-Anti-Thyroglobulin (Anti-Tg):           68 IU/mL   [ELEVATED]        Normal: <115 IU/mL
+Anti-Thyroglobulin (Anti-Tg):           68 IU/mL   [NORMAL]          Normal: <115 IU/mL
 
 METABOLIC
 ----------

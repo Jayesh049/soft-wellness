@@ -50,7 +50,7 @@ Microalbuminuria:                    1480 mg/24hr  [CRITICAL HIGH]  Normal: <30 
 
 DIAGNOSIS / CLINICAL IMPRESSION:
 - Severe uncontrolled Type 2 Diabetes Mellitus (HbA1c 12.4%)
-- Diabetic Nephropathy — CKD Stage 5 (eGFR 18, Creatinine 3.2)
+- Diabetic Nephropathy — CKD Stage 4 (eGFR 18, Creatinine 3.2)
 - Diabetic Dyslipidemia — severe hypertriglyceridemia
 - Anemia of chronic kidney disease
 - Microalbuminuria 3+ — significant protein loss

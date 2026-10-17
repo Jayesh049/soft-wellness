@@ -25,7 +25,7 @@ IRON STUDIES
 Serum Iron:                            42 µg/dL    [LOW]            Normal: 60–170 µg/dL (female)
 TIBC (Total Iron Binding Capacity):   488 µg/dL    [HIGH]           Normal: 250–370 µg/dL
 Transferrin Saturation:                 8.6 %       [LOW]            Normal: 15–50%
-Serum Ferritin:                         6.8 ng/mL  [CRITICAL LOW]   Normal: 12–150 ng/mL
+Serum Ferritin:                         6.8 ng/mL  [LOW]            Normal: 12–150 ng/mL
 Serum B12:                             284 pg/mL   [NORMAL]         Normal: 200–900 pg/mL
 Folate:                                  5.8 ng/mL [NORMAL]         Normal: 3.1–12.4 ng/mL
 
@@ -36,7 +36,7 @@ Serum Creatinine:                       0.7 mg/dL  [NORMAL]         Normal: 0.5�
 TSH:                                    3.1 mIU/L  [NORMAL]         Normal: 0.4–4.0 mIU/L
 
 DIAGNOSIS / CLINICAL IMPRESSION:
-- Mild iron-deficiency anemia (Hb 10.2, MCV 68, Ferritin 6.8 — microcytic hypochromic)
+- Moderate iron-deficiency anemia (WHO grade) (Hb 10.2, MCV 68, Ferritin 6.8 — microcytic hypochromic)
 - Low serum iron + high TIBC — consistent with iron deficiency, not chronic disease
 - No B12 or folate deficiency (B12 284 — normal)
 - No thyroid dysfunction

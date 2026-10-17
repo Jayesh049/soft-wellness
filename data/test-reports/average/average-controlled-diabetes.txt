@@ -17,7 +17,7 @@ KIDNEY FUNCTION
 ----------------
 Serum Creatinine:                      1.4 mg/dL    [BORDERLINE]     Normal: 0.6–1.2 mg/dL
 BUN (Blood Urea Nitrogen):             28 mg/dL     [NORMAL]         Normal: 7–25 mg/dL
-eGFR (CKD-EPI):                       54 mL/min    [BORDERLINE]     Normal: >60 mL/min | CKD G2
+eGFR (CKD-EPI):                       54 mL/min    [BORDERLINE]     Normal: >60 mL/min | CKD G3a
 Serum Potassium:                        4.2 mEq/L   [NORMAL]         Normal: 3.5–5.1 mEq/L
 Microalbuminuria:                      48 mg/24hr   [MILDLY HIGH]    Normal: <30 mg/24hr
 
@@ -45,7 +45,7 @@ Background diabetic retinopathy — Grade 1 (mild, non-proliferative) on last ey
 
 DIAGNOSIS / CLINICAL IMPRESSION:
 - Type 2 Diabetes Mellitus — reasonably controlled (HbA1c 7.4%, target 7%)
-- CKD Stage 2 (eGFR 54) — early diabetic nephropathy (microalbuminuria 48 mg)
+- CKD Stage 3a (eGFR 54) — early diabetic nephropathy (microalbuminuria 48 mg)
 - Borderline dyslipidemia — LDL above diabetic target, triglycerides mildly elevated
 - Mild anemia — likely anemia of chronic disease
 - Early diabetic retinopathy — Grade 1
