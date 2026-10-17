@@ -34,7 +34,8 @@ There is no bug bounty and no promised response time. This is a small portfolio 
 | Branch or deployment | Status |
 |---|---|
 | `ui-redesign` | Supported. All of the hardening on this page lives here. Security fixes land here first. |
-| `main` and `master` | Not supported. They contain none of the hardening commits (Phase 1 onwards), so the controls below are missing there. |
+| `main` | Not supported. The last push of `main` to GitHub (commit 0e072e28, 2026-10-04) holds Phases 1 to 3d of the hardening, but nothing from Phase 4a on: not the withdrawn imaging models and the stricter serving gate, the lab-report fixes or the report jobs. |
+| `master` | Not supported. It holds none of the hardening commits (Phase 1 onwards), so the controls below are missing there. |
 | Older deployments (the Render API and the Vercel frontend) | Not supported. They run whatever commit was last deployed. FINDINGS asks the owner to take the old Render deployment offline. |
 
 ## Security controls in place
@@ -59,7 +60,7 @@ Each control names the code that implements it, the tests that check it, and the
 
 ### Rate limits and spend control
 
-- Sign-in counts failures only, per account and address, with an overall per-account ceiling, so nobody can lock a user out by sending requests with their email.
+- Sign-in counts failures only: 10 in 15 minutes per account and address, and a ceiling of 100 in 15 minutes per account from any address. A correct sign-in clears the count for that account and address. This makes a lockout harder, but it does not prevent one: 100 wrong passwords from several addresses block the account for up to 15 minutes, and behind the Next proxy, where anonymous callers share one address (OPS-17), 10 are enough (`src/api/doctorPlatformApi.ts`).
 - Per-minute limits on prediction (60), uploads (20), chat (20), RAG (30), payments (10 per user) and the marketplace routes listed in BE-84. Most have a `RATE_*_PER_MINUTE` override in `.env.example`. Over the limit a route answers `429` with `Retry-After`.
 - Language-model spend: `LLM_DISABLED` switches every model call off, `LLM_USER_DAILY_LIMIT` (default 50) caps each caller and `LLM_GLOBAL_DAILY_LIMIT` (default 2000) caps the process. Every model call has a deadline.
 - The client address comes from `X-Forwarded-For` only as far as `TRUST_PROXY` hops allow.
@@ -110,7 +111,7 @@ Each control names the code that implements it, the tests that check it, and the
 
 - The server refuses to start on an unsafe configuration: a missing, short or placeholder `JWT_SECRET`, the imaging research override in production, malformed origins or URLs, or a payment provider without its webhook secret (`src/config/env.ts`).
 - A development process reaches the production database only when `USE_PRODUCTION_DB=1` is given in the shell.
-- Every Docker image runs as a non-root user. Every outbound `fetch` has a timeout. Internal error text stays in the server log.
+- Every service image runs as a non-root user, with one exception: the `trainer` stage of `Dockerfile.imaging-ml` has no `USER` line and runs as root. The compose `imaging-ml` service sets no build target, so Docker builds that last stage, and under `npm run up` it runs the training pipeline as root instead of the sidecar. The `server` stage, the real sidecar, runs as the user `imaging`. Every outbound `fetch` has a timeout. Internal error text stays in the server log.
 
 ### Where each control lives
 
@@ -145,6 +146,8 @@ These are open on purpose or not fixed yet. THREAT_MODEL.md lists them per compo
 | Two API instances could create two invoices for one consultation request | open (BE-77) |
 | Refunds are manual | open (BE-78) |
 | The imaging sidecar secret is optional, and compose publishes the sidecar ports with it empty | open, not yet in FINDINGS |
+| Failed sign-ins can still block an account for up to 15 minutes (100 from any addresses, or 10 through the shared proxy address) | open, not yet in FINDINGS (BE-22 narrowed it) |
+| The compose `imaging-ml` service builds the root `trainer` stage instead of the sidecar | open, not yet in FINDINGS (the fix is `target: server` in `docker-compose.yml`) |
 
 ### Accepted trade-offs
 

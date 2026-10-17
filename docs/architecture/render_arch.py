@@ -1,4 +1,4 @@
-"""Render the Agents Assemble architecture as an SVG from a node and edge list.
+"""Render the Soft Wellness architecture as an SVG from a node and edge list.
 
 Usage: python docs/architecture/render_arch.py <out.svg> [--highlight id,id,...] [--strict]
 
@@ -23,7 +23,7 @@ HILITE = "#d8f3dc"
 HISTROKE = "#2d6a4f"
 FONT = "Segoe UI, Helvetica, Arial, sans-serif"
 
-TITLE = "Agents Assemble, Medical Intelligence: architecture"
+TITLE = "Soft Wellness: architecture"
 SUBTITLE = ("Branch ui-redesign, 2026-10-17. A request enters at the top and flows down the blue arrows; "
             "cylinders hold state; dashed boxes run outside the API process.")
 
@@ -41,7 +41,7 @@ LANES = [
 NODES = [
     # clients
     ("mcpc", "clients", "MCP clients", [
-        "stdio: src/index.ts (the default when no PORT is set)",
+        "stdio: src/index.ts, unless MCP_TRANSPORT=http, PORT or MCP_HTTP_PORT is set",
         "HTTP: POST /mcp with Authorization: Bearer <key from MCP_API_KEYS>",
         "src/index-mcp-http.ts serves only /mcp and /health",
     ], "box"),
@@ -192,7 +192,7 @@ NODES = [
         "render.yaml: Render services for the API and helpers",
         "frontend/vercel.json: the frontend on Vercel",
         "docker-compose.yml: postgres, api, frontend,",
-        "disease-ml, imaging-ml (a local stack)",
+        "disease-ml, imaging-ml (no build target: gets the trainer stage)",
         "config files only; not a claim about what is live",
     ], "ext"),
     ("sidecar", "ext", "Imaging sidecar (ml/serve_imaging/app.py)", [
@@ -269,11 +269,14 @@ LIMITS = [
     "Report jobs, rate limits, the LLM quota and MCP sessions live in one process's memory: a restart ends them, "
     "and a second instance would need a shared store (src/report/reportJobs.ts, src/llm/quota.ts).",
     "Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap "
-    "on how many wait or their total size (src/report/reportJobs.ts, docs/hardening/FINDINGS.md).",
+    "on how many wait or their total size (src/report/reportJobs.ts; no FINDINGS row yet).",
     "OCR (tesseract.js) refuses a scan whose lab-value lines read below a confidence of 75; scans above that floor "
     "still had some misread values in the 45 synthetic test scans it was set on (src/report/ocr.ts).",
-    "Imaging: 5 of the 12 imaging diseases have a served model; 1 model is withdrawn, 4 failed the leakage check "
-    "and 2 diseases have no model (data/imaging-test/metrics-summary.json).",
+    "Imaging: 5 of the 12 imaging diseases have a served model (data/imaging-test/metrics-summary.json). Not served: "
+    "cataract and glaucoma (below the shortcut bar), diabetic-retinopathy (not scored),",
+    "pneumonia and tuberculosis (older models failed the leakage check; retraining deferred), alzheimers (withdrawn), "
+    "covid-19 (no model) "
+    "(CHANGELOG.md Phase 4c).",
     "Each served model is measured on a hold-out from its own dataset; the bone-fracture and lung-cancer data each come "
     "from one hospital (docs/model-cards).",
     "The report analyzer is tested on synthetic test reports (data/test-reports). Results are for education, "

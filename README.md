@@ -1,6 +1,6 @@
 # Soft Wellness: a health platform with an MCP server
 
-Soft Wellness is a portfolio project. It is a platform for patients and doctors, built around a TypeScript Model Context Protocol (MCP) server. It reads lab reports, runs disease checks, answers patient questions behind a safety screen, and serves an imaging model only when its held-out results pass a fixed set of checks.
+Soft Wellness is a portfolio project. It is a platform for patients and doctors, built around a TypeScript Model Context Protocol (MCP) server. It reads lab reports, runs disease checks, answers patient questions behind a safety screen, and serves an imaging model only after its held-out results are checked against a fixed gate. Two served models are exceptions kept by the owner's decision, and both are disclosed below.
 
 It started as SHARP-on-MCP for the Agents Assemble hackathon. Walkthrough of that earlier version (Prompt Opinion, MCP and A2A): [YouTube](https://youtu.be/Qvs_QK4meHc).
 
@@ -21,10 +21,10 @@ It is for education and demonstration. It is not a medical device, it does not d
 | Part | What it does | Main code |
 |---|---|---|
 | Patients and doctors platform | Sign up and sign in with httpOnly cookie sessions, optional two-factor codes and Google sign-in. Patients get a profile, health records, reminders and history. The doctor marketplace (appointments, care team, messages, billing) is on by default; `FEATURE_MARKETPLACE=0` parks it. Payments fail closed: on a development database they run as labelled test payments and no money moves. | `src/api/doctorPlatformApi.ts`, `src/api/platformAuth.ts`, `frontend/app/platform/` |
-| Medical Hub | 20 disease pages. 8 are rule-based checks built on published scores (ADA, Framingham, CKD-EPI, the NAFLD fibrosis score, ACC/AHA, CHA2DS2-VASc, STOP-BANG and a voice heuristic). They are labelled rule-based, report implementation tests instead of an accuracy, and refuse a missing input instead of guessing it. 12 are imaging pages; 5 of them answer today (see [Measured results](#measured-results)). | `src/diseases/registry.ts`, `frontend/app/(main)/hub/`, `frontend/app/(main)/diseases/` |
+| Medical Hub | 20 disease pages. 8 are rule-based checks. 7 follow published scores or guidelines (ADA, a Framingham-style risk formula, CKD-EPI, the NAFLD fibrosis score, ACC/AHA, CHA2DS2-VASc, STOP-BANG). The eighth, for Parkinson's, is a voice-feature heuristic that has not been validated. They are labelled rule-based, report implementation tests instead of an accuracy, and refuse a missing input instead of guessing it. 12 are imaging pages; 5 of them answer today (see [Measured results](#measured-results)). | `src/diseases/registry.ts`, `frontend/app/(main)/hub/`, `frontend/app/(main)/diseases/` |
 | Lab-report analyzer | Reads pasted text, text PDFs and scanned PDFs. A PDF of any size and any number of pages goes to `POST /api/report/jobs` and runs as a background job: the page shows "Reading page N of M" and can cancel. Scans are read by OCR and refused when they are too unclear. Findings follow guideline thresholds (ADA, KDIGO, WHO, ATA, the Fourth Universal Definition of Myocardial Infarction). A child's report is judged against the lab's printed, age-specific ranges. | `src/report/`, `src/report/reportJobs.ts`, `frontend/components/report-analyzer/` |
 | Patient chat | A fixed red-flag screen runs first, in English and Hinglish (chest pain, stroke signs, severe breathlessness, heavy bleeding, overdose or poisoning, bleeding in pregnancy, self-harm). It answers with an emergency template (112, 108, Tele-MANAS 14416) before any lookup or model call, and stores nothing. Other questions go to a language model, with daily quotas and a kill switch. | `src/api/patientChat.ts`, `src/safety/redFlags.ts`, `src/llm/` |
-| Imaging models | TorchScript models behind a Python sidecar. A model answers only when its held-out evaluation passes the gate (one older model is the exception; see [Measured results](#measured-results)), and the API checks the SHA-256 of the file that answered. The page shows a model score from 0 to 1 with the model's threshold. It is not a probability. | `ml/serve_imaging/app.py`, `src/diseases/predictors/`, `ml/scripts/` |
+| Imaging models | TorchScript models behind a Python sidecar. A model answers only when its held-out evaluation passes the gate. Two models are served by the owner's decision with disclosures: lung-cancer, which ties a colour baseline, and an older skin-cancer model that only passed an earlier gate (see [Measured results](#measured-results)). The API checks the SHA-256 of the file that answered. The page shows a model score from 0 to 1 with the model's threshold. It is not a probability. | `ml/serve_imaging/app.py`, `src/diseases/predictors/`, `ml/scripts/` |
 | MCP server | Streamable HTTP at `/mcp` on port 3333, or stdio. HTTP is closed unless `MCP_API_KEYS` is set. Tools include care gaps, a risk table, care plans, report analysis (`analyze_patient_report_pdf`), Wikipedia-backed RAG and the manual flows q2 to q4. FHIR context can come in the tool call's `_meta` or in the headers `X-FHIR-Server-URL`, `X-FHIR-Access-Token` and `X-Patient-ID`. | `src/mcp/`, `src/index.ts`, `src/sharp/context.ts` |
 
 ## Architecture
@@ -38,7 +38,7 @@ It is for education and demonstration. It is not a medical device, it does not d
 | PostgreSQL through Prisma (`prisma/`) | local `prisma dev` server, or 5434 under Docker Compose | Accounts, sessions, consultations, payments, saved answers and the RAG corpus. |
 | Imaging sidecar (`ml/serve_imaging/`) | 8091 | Serves only the TorchScript models that the gate allows. |
 | Disease ML sidecar (`ml/flask_disease/`) | 8090 | Optional. Some MCP tools use it when `DISEASE_ML_URL` is set. |
-| Outside services | none | Language models (Groq, Gemini), Wikipedia, Stripe and Razorpay, Google sign-in, DigiLocker. All optional. |
+| Outside services | none | Language models (Anthropic, Groq, Gemini, OpenAI, OpenRouter), each used only when its key is set. Gemini or OpenAI also make the RAG embeddings when a key is set, and a local model does otherwise. Wikipedia, Stripe and Razorpay, Google sign-in, Google Maps and OpenStreetMap's Overpass for hospital search, DigiLocker. All optional. |
 
 ## Measured results
 
@@ -61,9 +61,9 @@ Answering today:
 |---|---|---|---|---|---|---|
 | Benign vs malignant breast lesion, ultrasound (`breast-cancer`) | 2026-10-08 | 373 | 0.8846 (0.8473 to 0.9185) | 0.8033, 0.7769 | Passed: lower bound 0.8412 vs sharpness or blur 0.6629 | [card](docs/model-cards/breast-cancer.md), `data/imaging-test/breast-cancer/metrics.json` |
 | Glioma on a FLAIR MRI slice (`brain-tumor`) | 2026-10-13 | 1,489 | 0.9837 (0.9773 to 0.9892) | 0.9428, 0.9594 | Passed: lower bound 0.9764 vs FLAIR-bright pixel share 0.9384 | [card](docs/model-cards/brain-tumor.md), `data/imaging-test/brain-tumor/metrics.json` |
-| Carcinoma vs normal lung tissue, H&E slides (`lung-cancer`) | 2026-10-13 | 155 | 0.9236 (0.8644 to 0.9745) | 0.8929, 0.8605 | Passed at the gate: lower bound 0.8644 vs brightness and contrast 0.7238. A colour baseline added on 2026-10-14 reaches 0.8663, a tie within noise (margin -0.0019). The hold-out is 5 images short of the minimum of 160. The owner kept the model served with both disclosures. | [card](docs/model-cards/lung-cancer.md), `data/imaging-test/lung-cancer/metrics.json` |
+| Carcinoma vs normal lung tissue, H&E slides (`lung-cancer`) | 2026-10-13 | 155 | 0.9236 (0.8644 to 0.9745) | 0.8929, 0.8605 | Passed at the gate: lower bound 0.8644 vs brightness and contrast 0.7238. A colour baseline added on 2026-10-14 reaches 0.8663, a tie within noise (margin -0.0019). The hold-out is 5 images short of the minimum of 160. The owner kept the model served with both disclosures (AI-61, open). | [card](docs/model-cards/lung-cancer.md), `data/imaging-test/lung-cancer/metrics.json` |
 | Children's wrist fracture, X-ray (`bone-fracture`) | 2026-10-15 | 678 | 0.9737 (0.9631 to 0.983) | 0.8802, 0.9728 | Passed: lower bound 0.9606 vs sharpness or blur 0.6161 | [card](docs/model-cards/bone-fracture.md), `data/imaging-test/bone-fracture/metrics.json` |
-| Skin lesion, older model (`skin-cancer`) | kept by the owner's decision of 2026-10-07 | 320 | 0.974 (0.9552 to 0.9879) | 0.9688, 0.8625 | Not applied. This older model passed only the earlier gate (steps 1 to 3). It keeps serving until its replacement passes the bar. | no card; `data/imaging-test/skin-cancer/metrics.json`, CHANGELOG Phase 4a |
+| Skin lesion, older model (`skin-cancer`) | kept by the owner's decision of 2026-10-07 | 320 | 0.974 (0.9552 to 0.9879) | 0.9688, 0.8625 | Not applied. This older model passed only the earlier Phase 4a gate: hash binding, no byte-identical copies, and a leakage verdict of `bytes-signal` (compressed file size alone predicts the class, which that gate accepts). Step 1 is not established for it: its hold-out dates from before Phase 4a, and AI-32 (a hold-out used to choose models) stays open for it. It keeps serving until its replacement passes the bar. | no card; `data/imaging-test/skin-cancer/metrics.json`, CHANGELOG Phase 4a |
 
 The AUROC interval is a stratified bootstrap over images (2,000 resamples). The bar uses the lower of that bound and a bootstrap over whole patients or cases, where one exists. Sensitivity and specificity are measured at each model's own threshold. Each card gives their intervals, the calibration and the known limits.
 
@@ -84,6 +84,8 @@ The model cards are indexed in [docs/model-cards/README.md](docs/model-cards/REA
 
 ### Lab-report analyzer
 
+These results come from the Phase 5 gate (commit 5d946414, 2026-10-17), as do the recorded runs below except the ml tests. The later Phase 5b commits (report jobs, more report fixes, a stricter 15-report test and 8 more test scripts) have no recorded run in CHANGELOG.md yet.
+
 | Check | Result | What it shows | Source |
 |---|---|---|---|
 | 15 synthetic test reports in `data/test-reports/` | 15 of 15 pass at the Phase 5 gate (5 failed when the phase started) | Each report gives its expected primary finding | `npm run test:report-analyzer`, CHANGELOG Phase 5 |
@@ -94,14 +96,14 @@ The model cards are indexed in [docs/model-cards/README.md](docs/model-cards/REA
 | PDFs drawn column by column | 13 of 16 same primary; 14 of 281 lab rows read | A known limit (AI-80) | CHANGELOG Phase 5, [FINDINGS](docs/hardening/FINDINGS.md) |
 | 45 synthetic scans through OCR | All 15 clean 200 dpi scans accepted; every 72 dpi and every rotated scan refused at the clarity floor of 75 | The floor stops the worst scans. Some accepted scans still misread a value (TSH 6.8 read as 6, haemoglobin 9.2 as 8.2). | CHANGELOG Phase 5 |
 
-These are synthetic reports. The corpus generator takes its normal ranges from the analyzer's own tables (`scripts/export-reference-bands.ts`), so the corpus shows that reading and rules agree with each other, not that they are clinically right. The anaemia labels share the WHO cut-off with the rule, so those figures confirm the implementation only. No accuracy on real patient reports has been measured. The 15-report test has been made stricter since that gate (exact top finding, tier, kind and every finding listed); see [CHANGELOG.md](CHANGELOG.md) for its latest recorded run.
+These are synthetic reports. The corpus generator takes its normal ranges from the analyzer's own tables (`scripts/export-reference-bands.ts`), so the corpus shows that reading and rules agree with each other, not that they are clinically right. The anaemia labels share the WHO cut-off with the rule, so those figures confirm the implementation only. No accuracy on real patient reports has been measured. The 15-report test has been made stricter since that gate (exact top finding, tier, kind and every finding listed, commit 5461cb9a). CHANGELOG.md does not record a run of the stricter version yet.
 
 ### Other recorded runs
 
 | Check | Result | Source |
 |---|---|---|
 | Rule-based disease checks, implementation cases (`npm run eval:disease`) | 18 of 18 | CHANGELOG Phase 5 gate (2026-10-17) |
-| Backend test scripts (`npm run test:all`) | 28 of 28 | CHANGELOG Phase 5 gate |
+| Backend test scripts (`npm run test:all`) | 28 of 28 (the suite has 36 scripts today) | CHANGELOG Phase 5 gate |
 | Medical Hub end to end | 162 passed, 0 failed, 2 skipped | CHANGELOG Phase 5 gate |
 | Platform flows | 61 of 61 | CHANGELOG Phase 5 gate |
 | Playwright | 103 passed, 18 skipped (conditional skips), 0 failed | CHANGELOG Phase 5 gate |
@@ -186,12 +188,12 @@ $env:USE_PRODUCTION_DB = "0"        # PowerShell
 
    On Windows, `npm run dev:frontend` does the same from the repository root.
 
-Docker Compose is the other way: `npm run up` builds and starts postgres, api, frontend, disease-ml and imaging-ml (`docker-compose.yml`), and `npm run down` stops them. It was not run during the latest phases, because Docker was not installed on the development machine (CHANGELOG Phase 5).
+Docker Compose is the other way: `npm run up` builds and starts postgres, api, frontend, disease-ml and imaging-ml (`docker-compose.yml`), and `npm run down` stops them. It was not run during the latest phases, because Docker was not installed on the development machine (CHANGELOG Phase 5). Known problem: the `imaging-ml` service sets no build target, so Docker builds the last stage of `Dockerfile.imaging-ml`, the `trainer` stage. That stage runs the training pipeline as root instead of the sidecar. Until the service gets `target: server`, start the sidecar as in step 6. CI starts only postgres and api, so it does not catch this.
 
 Using the MCP server:
 
 - Over HTTP: set `MCP_API_KEYS` and send `Authorization: Bearer <key>` to `http://localhost:3333/mcp`. Keys in `MCP_ADMIN_KEYS` may also call the corpus ingest and training tools.
-- Over stdio (for example from an editor): run `npm run build`, then `node dist/index.js` without `MCP_TRANSPORT`.
+- Over stdio (for example from an editor): run `npm run build`, then `MCP_TRANSPORT=stdio node dist/index.js` (in PowerShell, `$env:MCP_TRANSPORT = "stdio"` first). The server loads `.env` over the shell, but a transport set in the shell wins, so this beats `MCP_TRANSPORT=http` from step 3. `PORT` and `MCP_HTTP_PORT` must be unset in both the shell and `.env`, because either one selects HTTP.
 - From Prompt Opinion: expose port 3333 with a tunnel such as `ngrok http 3333`, then add the HTTPS URL plus `/mcp` as a Streamable HTTP server.
 
 ## Test it
@@ -200,7 +202,7 @@ Using the MCP server:
 |---|---|---|
 | `npm run typecheck` and `npm run typecheck:frontend` | TypeScript on both sides | |
 | `npm run lint` | ESLint | |
-| `npm run test:all` | Every `tests/test-*.ts` script, one pass or fail line each | Uses the local database; it pins `USE_PRODUCTION_DB=0` itself |
+| `npm run test:all` | Every `test-*.ts` script under `tests/`, `tests/security/` included (36 today), one pass or fail line each | Uses the local database; it pins `USE_PRODUCTION_DB=0` itself |
 | `npm run test:report-analyzer` | The 15 synthetic reports | |
 | `npm run test:report-accuracy` | The analyzer's rules and parsers | |
 | `npm run report:gen-corpus -- 2000`, then `npm run report:score:gate` | The corpus gate CI runs | |
@@ -219,14 +221,14 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, `npm audit` on production 
 - Education only. It is not a medical device, it does not diagnose, and no regulator has approved it.
 - The lab-report analyzer is tested on synthetic reports only. The corpus uses the analyzer's own ranges, so it measures consistency, not clinical accuracy.
 - Most imaging datasets are narrow. Lung-cancer comes from one hospital and one microscope, and its specificity rests on 4 held-out normal-tissue patients. Breast-cancer comes from one institution and has no normal class. Bone-fracture is wrists of children and adolescents from one hospital, without casts or metal implants. Brain-tumor takes only skull-stripped, template-registered FLAIR slices, and its negatives come from glioma patients. Results on other scanners or populations are unknown.
-- 7 of the 12 imaging pages give no answer. The lung-cancer model ties a colour baseline. The skin-cancer model that answers is an older model that never faced the shortcut bar.
+- 7 of the 12 imaging pages give no answer. The lung-cancer model ties a colour baseline (AI-61). The skin-cancer model that answers is an older model that never faced the shortcut bar, and its hold-out dates from before Phase 4a (AI-32, open).
 - Model scores are not probabilities. The expected calibration error of the served models runs from 0.0522 to 0.1314 (their `metrics.json` files).
 - A negative imaging answer does not rule disease out. On its hold-out, the bone-fracture model missed 12% of wrist fractures (CHANGELOG Phase 4c).
 - Report jobs live in memory in one API process. They end when the server restarts, and more than one API instance would need sticky sessions or a shared store. Rate limits are also counted in memory, per process.
 - Accepted upload trade-off: the report routes have no size or page cap, by the owner's choice. A waiting job holds its whole PDF in memory, with no cap on how many wait or on their total size, and extraction runs on the API's main thread, so a small but highly compressed PDF can hold up other requests for seconds (`src/report/reportJobs.ts`). Other routes keep their caps.
-- OCR limits: the committed model is English only (`eng.traineddata`); a scan takes about 10 seconds a page; a scan below a clarity of 75 is refused; "HbA1c" is often read as "HbAlc" (AI-96); PDFs drawn column by column lose most lab rows (AI-80).
+- OCR limits: the committed model is English only (`eng.traineddata`); pages are read one at a time; a scan below a clarity of 75 is refused; "HbA1c" is often read as "HbAlc" (AI-96); PDFs drawn column by column lose most lab rows (AI-80).
 - Ranking limits: a report that leads with very high stroke risk can still show diabetes first (AI-102).
-- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), and anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17). See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
+- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17), failed sign-ins that can still block an account for up to 15 minutes, and the compose imaging service building the root trainer stage. The last two have no FINDINGS row yet. See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
 - DigiLocker doctor verification is wired on the server but shown as coming soon.
 
 ## More documents

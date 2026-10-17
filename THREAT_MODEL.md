@@ -94,6 +94,7 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | I | Internal error text (database hosts, provider bodies) reaches the client | Generic bodies; details in the server log | Mitigated (BE-16, BE-25, BE-54) |
 | I | Another user's saved answers are listed | Answers belong to the signed-in user (`Answer.userId`) | Mitigated (BE-03) |
 | I | The 2FA step leaks the health profile, or bearer mode echoes tokens to page script | Only id, name, email and role before the code; no tokens in the body when a session cookie is present | Mitigated (BE-34, BE-36) |
+| D | Failed sign-ins with someone's email lock them out | Only failures count: 10 in 15 minutes per account and address, plus a ceiling of 100 per account from any address (`src/api/doctorPlatformApi.ts`). 100 failures from several addresses, or 10 through the shared Next proxy address (OPS-17), still block the account for up to 15 minutes | Open (not in FINDINGS; BE-22 narrowed it) |
 | D | Oversized bodies | 1 MB JSON, 10 MB uploads, 413 before buffering a declared length (`readBodyLimited`); the report routes are the exception (component 3) | Mitigated (BE-13) |
 | D | Slow or stuck requests | Headers must arrive in 15 seconds; the whole request may take 30 minutes on every route (`HTTP_REQUEST_TIMEOUT_MS`), raised for report uploads | Accepted (Phase 5b, `src/mcp/httpServer.ts`) |
 | D | A pathological workbook blocks the event loop | `sheetRows` and a cell cap bound it, but parsing is synchronous | Open (BE-55) |
@@ -144,7 +145,7 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | R | Nobody can tell which model answered | Every answer carries `modelSha256`; history stores it | Mitigated (FE-42) |
 | I | Numbers of unserved models leak through the model listing | The listing needs the shared secret and quotes numbers only for servable rows | Mitigated (AI-17, AI-38, BE-92) |
 | D | Huge or odd images | Images reach the sidecar through the API, which caps them at 10 MB and checks the type; a 16-bit upload for a slug without a window answers 415 | Mitigated (BE-13, AI-59) |
-| E | A compromised sidecar process runs as root | Every image runs as a non-root user | Mitigated (OPS-13) |
+| E | A compromised sidecar process runs as root | The `server` stage of `Dockerfile.imaging-ml` runs as the user `imaging`. The compose `imaging-ml` service sets no build target, so it builds the last stage, `trainer`, which has no `USER` line and runs the training pipeline as root instead of the sidecar | Mitigated for the `server` stage (OPS-13); open under compose (not in FINDINGS) |
 
 ### 6. LLM providers
 
@@ -231,6 +232,7 @@ DigiLocker is not offered to users yet: the callback answers JSON with no landin
 | Razorpay and Google scripts without SRI | Browser | not in FINDINGS |
 | Anonymous callers share one address behind the proxy | Browser, report jobs | OPS-17, OPS-20 |
 | Sign-up reveals registered addresses | API | BE-44 |
+| Failed sign-ins can still block an account for up to 15 minutes | API | not in FINDINGS (BE-22 narrowed it) |
 | No audit table for sign-ins, 2FA changes and moderation | API | not in FINDINGS |
 | Workbook parsing on the event loop | API | BE-55 |
 | Model download crash | API | BE-80 |
@@ -239,6 +241,7 @@ DigiLocker is not offered to users yet: the callback answers JSON with no landin
 | Health fields not encrypted by the application | PostgreSQL | not in FINDINGS |
 | Sidecar secrets optional, ports published, plain comparison | Sidecars | not in FINDINGS |
 | Compose mounts the local artifacts folder | Imaging sidecar | OPS-36 |
+| Compose builds the root `trainer` stage for `imaging-ml` instead of the sidecar | Imaging sidecar | not in FINDINGS |
 | Manual refunds | Payments | BE-78 |
 | DigiLocker landing page | DigiLocker | BE-88 |
 | Key rotation, old deployment, git history | Developer machine | FINDINGS owner list, commit 518f0779 |

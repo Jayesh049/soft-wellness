@@ -2,7 +2,7 @@
 
 This page sums up the security work of Phases 3a to 3d and the Phase 5b change to report uploads, in plain words. Each item names the [FINDINGS][f] row it closes or leaves open. The full detail is in [CHANGELOG.md](../CHANGELOG.md) and [FINDINGS.md][f]. The policy and the controls as they stand today are in [SECURITY.md](../SECURITY.md), and the threats per component are in [THREAT_MODEL.md](../THREAT_MODEL.md).
 
-All of this is on the `ui-redesign` branch. None of it is on `main` or `master` yet.
+All of this is on the `ui-redesign` branch. The last push of `main` to GitHub (commit 0e072e28, 2026-10-04) holds Phases 3a to 3d but not the Phase 5b change. `master` holds none of it.
 
 ## At a glance
 
@@ -27,12 +27,12 @@ Before this phase the API trusted its configuration, read bodies with no cap, se
 | Uploads are checked by content: real JPEG, PNG or WebP images, PDFs that start with `%PDF-`, at most 20 pages, real workbooks. OCR canvases are capped at 3,000 px and workbooks by rows and cells. | A file was never checked against its declared type; a small file could expand to exhaust memory. | [BE-13][f], [BE-21][f] |
 | One CORS allowlist from `CORS_ORIGINS` for REST, `/mcp` and Socket.IO, the WebSocket upgrade included. Security headers on every response. Server header and request timeouts. | Five CORS policies, four of them `*`; Socket.IO reflected any origin; no headers; no timeouts. | [BE-14][f], [BE-21][f], [OPS-16][f] |
 | Internal error text stays in the log; clients get a generic body. | Prisma messages with host names and provider bodies reached clients. | [BE-16][f], [BE-25][f] |
-| Rate limits per user or client address, with `TRUST_PROXY` as a hop count read from the right of `X-Forwarded-For`. Sign-in failures are limited per account and address. | The leftmost forwarded address is written by the client; anyone could lock a user out. | [BE-15][f], [BE-18][f], [BE-22][f] |
+| Rate limits per user or client address, with `TRUST_PROXY` as a hop count read from the right of `X-Forwarded-For`. Sign-in failures are limited per account and address, with a ceiling per account. That makes a lockout harder, not impossible: the ceiling itself can block an account for up to 15 minutes (see [SECURITY.md](../SECURITY.md)). | The leftmost forwarded address is written by the client; anyone could lock a user out. | [BE-15][f], [BE-18][f], [BE-22][f] |
 | Language-model spend control (`src/llm/quota.ts`): a kill switch, a per-caller daily quota, a global daily cap, a deadline on every call, the Gemini key in a header, a timeout on every outbound `fetch`. | 27 of 34 outbound calls had no timeout, the Gemini key was in the URL, and no LLM route had a limit. | [BE-15][f], [BE-20][f], [BE-24][f] |
 | `/mcp` is closed unless `MCP_API_KEYS` is set. Origin check, capped sessions bound to their key, idle expiry, body cap, rate-limited tool calls, and admin keys for corpus ingest and training. | `/mcp` was open to anyone, with wildcard CORS and unbounded sessions; any peer could run training. | [BE-12][f], [BE-20][f] |
 | Socket.IO: origin allowlist, 64 KB buffer, 4,000-character messages, leave and typing only for joined rooms. | Any room could be addressed by a guessed id. | [BE-17][f] |
 | Client day keys are validated before they name a row or a folder. | `../` in `dayKey` escaped the image folder. | [BE-23][f] |
-| Every Docker image runs as a non-root user. The frontend may frame itself for the 3D organ viewer. | Every image ran as root; `DENY` blanked the viewer. | [OPS-13][f], [OPS-15][f], [FE-09][f] |
+| The service images run as non-root users. The frontend may frame itself for the 3D organ viewer. Not covered: the `trainer` stage of `Dockerfile.imaging-ml` still runs as root, and compose builds it for `imaging-ml` because that service sets no target (see [SECURITY.md](../SECURITY.md)). | Every image ran as root; `DENY` blanked the viewer. | [OPS-13][f], [OPS-15][f], [FE-09][f] |
 | Follow-up (fa94de31): a development process reaches the production database only when `USE_PRODUCTION_DB=1` is given in the shell. | An editor-launched dev server served tests against production on 2026-10-03 and created 16 throwaway test accounts there. | [OPS-18][f] |
 
 Still open from this phase: anonymous callers behind the Next rewrite share one rate-limit and quota key ([OPS-17][f]).

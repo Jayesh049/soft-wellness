@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1498" viewBox="0 0 1800 1498" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="arch-title arch-desc">
-<title id="arch-title">Agents Assemble, Medical Intelligence: architecture</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1516" viewBox="0 0 1800 1516" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="arch-title arch-desc">
+<title id="arch-title">Soft Wellness: architecture</title>
 <desc id="arch-desc">Clients reach one Node HTTP server through the Next proxy or over MCP; API modules call the report analyzer, care plan, disease predictors, chat safety, the LLM chain and payments; state lives in PostgreSQL, process memory and tracked model files; the imaging sidecar and outside services sit at the bottom.</desc>
 <defs><marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fdb"/></marker><marker id="arrow-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6b00"/></marker></defs>
-<rect width="1800" height="1498" fill="#f4f6f8"/>
-<text x="40" y="40" font-size="22" font-weight="700" fill="#1f2a33">Agents Assemble, Medical Intelligence: architecture</text>
+<rect width="1800" height="1516" fill="#f4f6f8"/>
+<text x="40" y="40" font-size="22" font-weight="700" fill="#1f2a33">Soft Wellness: architecture</text>
 <text x="40" y="64" font-size="12.5" fill="#5b6b78">Branch ui-redesign, 2026-10-17. A request enters at the top and flows down the blue arrows; cylinders hold state; dashed boxes run outside the API process.</text>
 <rect x="26" y="88" width="1748" height="126" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
 <rect x="26" y="262" width="1748" height="142" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
@@ -47,7 +47,7 @@
 <path d="M1629.2,804.0 L1629.2,1050.0 C1629.2,1072.0 1470.0,1072.0 1470.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
 <path d="M1693.2,804.0 L1693.2,1050.0 C1693.2,1072.0 1670.0,1072.0 1670.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
 <rect x="40.0" y="112.0" width="720.0" height="90.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="400.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP clients</text>
-<text x="400.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stdio: src/index.ts (the default when no PORT is set)</text>
+<text x="400.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stdio: src/index.ts, unless MCP_TRANSPORT=http, PORT or MCP_HTTP_PORT is set</text>
 <text x="400.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">HTTP: POST /mcp with Authorization: Bearer &lt;key from MCP_API_KEYS&gt;</text>
 <text x="400.0" y="186.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/index-mcp-http.ts serves only /mcp and /health</text>
 <rect x="880.0" y="112.0" width="880.0" height="90.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1320.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Browser: Next.js 16 frontend (React 19), port 3001</text>
@@ -170,7 +170,7 @@
 <text x="300.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">render.yaml: Render services for the API and helpers</text>
 <text x="300.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">frontend/vercel.json: the frontend on Vercel</text>
 <text x="300.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">docker-compose.yml: postgres, api, frontend,</text>
-<text x="300.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease-ml, imaging-ml (a local stack)</text>
+<text x="300.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease-ml, imaging-ml (no build target: gets the trainer stage)</text>
 <text x="300.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">config files only; not a claim about what is live</text>
 <rect x="580.0" y="1094.0" width="420.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="790.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Imaging sidecar (ml/serve_imaging/app.py)</text>
 <text x="790.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Flask + TorchScript, port 8091 (CPU PyTorch in its Dockerfile)</text>
@@ -225,13 +225,14 @@
 <line x1="54" y1="1352" x2="94" y2="1352" stroke="#9a6b00" stroke-width="2" stroke-dasharray="6,5" marker-end="url(#arrow-ext)"/><text x="104" y="1356" font-size="11.5" fill="#1f2a33">call to a separate process or an outside service</text>
 <rect x="54" y="1366" width="40" height="14" rx="4" fill="#e3f0ff" stroke="#7a8a99"/><text x="104" y="1377" font-size="11.5" fill="#1f2a33">state (cylinders)</text>
 <rect x="54" y="1388" width="40" height="14" rx="4" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/><text x="104" y="1399" font-size="11.5" fill="#1f2a33">highlighted = new or changed in the step being shown (none in this picture)</text>
-<rect x="620" y="1288" width="1140" height="154" rx="10" fill="#ffffff" stroke="#9a6b00"/>
+<rect x="620" y="1288" width="1140" height="172" rx="10" fill="#ffffff" stroke="#9a6b00"/>
 <text x="634" y="1310" font-size="12.5" font-weight="700" fill="#1f2a33">Known limits (each from the file named)</text>
 <text x="634" y="1332" font-size="11" fill="#1f2a33">Report jobs, rate limits, the LLM quota and MCP sessions live in one process&#x27;s memory: a restart ends them, and a second instance would need a shared store (src/report/reportJobs.ts, src/llm/quota.ts).</text>
-<text x="634" y="1350" font-size="11" fill="#1f2a33">Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap on how many wait or their total size (src/report/reportJobs.ts, docs/hardening/FINDINGS.md).</text>
+<text x="634" y="1350" font-size="11" fill="#1f2a33">Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap on how many wait or their total size (src/report/reportJobs.ts; no FINDINGS row yet).</text>
 <text x="634" y="1368" font-size="11" fill="#1f2a33">OCR (tesseract.js) refuses a scan whose lab-value lines read below a confidence of 75; scans above that floor still had some misread values in the 45 synthetic test scans it was set on (src/report/ocr.ts).</text>
-<text x="634" y="1386" font-size="11" fill="#1f2a33">Imaging: 5 of the 12 imaging diseases have a served model; 1 model is withdrawn, 4 failed the leakage check and 2 diseases have no model (data/imaging-test/metrics-summary.json).</text>
-<text x="634" y="1404" font-size="11" fill="#1f2a33">Each served model is measured on a hold-out from its own dataset; the bone-fracture and lung-cancer data each come from one hospital (docs/model-cards).</text>
-<text x="634" y="1422" font-size="11" fill="#1f2a33">The report analyzer is tested on synthetic test reports (data/test-reports). Results are for education, not a diagnosis.</text>
-<text x="40" y="1480" font-size="11" fill="#5b6b78">Drawn by docs/architecture/render_arch.py from the node and edge lists in that file: python docs/architecture/render_arch.py docs/architecture/final.svg</text>
+<text x="634" y="1386" font-size="11" fill="#1f2a33">Imaging: 5 of the 12 imaging diseases have a served model (data/imaging-test/metrics-summary.json). Not served: cataract and glaucoma (below the shortcut bar), diabetic-retinopathy (not scored),</text>
+<text x="634" y="1404" font-size="11" fill="#1f2a33">pneumonia and tuberculosis (older models failed the leakage check; retraining deferred), alzheimers (withdrawn), covid-19 (no model) (CHANGELOG.md Phase 4c).</text>
+<text x="634" y="1422" font-size="11" fill="#1f2a33">Each served model is measured on a hold-out from its own dataset; the bone-fracture and lung-cancer data each come from one hospital (docs/model-cards).</text>
+<text x="634" y="1440" font-size="11" fill="#1f2a33">The report analyzer is tested on synthetic test reports (data/test-reports). Results are for education, not a diagnosis.</text>
+<text x="40" y="1498" font-size="11" fill="#5b6b78">Drawn by docs/architecture/render_arch.py from the node and edge lists in that file: python docs/architecture/render_arch.py docs/architecture/final.svg</text>
 </svg>
