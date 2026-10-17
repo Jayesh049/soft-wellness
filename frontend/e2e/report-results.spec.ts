@@ -254,7 +254,8 @@ test.describe("results pages after a report is analysed", () => {
 
     await page.goto("/report/results/overview");
     await expect(page.getByRole("heading", { name: "No lab values could be read from this report" })).toBeVisible();
-    await expect(page.getByText("Your markers look steady today")).toHaveCount(0);
+    // The Overview's all-clear headline (it said "Your markers look steady today" before the copy pass).
+    await expect(page.getByText("All the results we read are in range")).toHaveCount(0);
 
     await page.goto("/report/results/nutrition");
     await expect(page.getByText(/No lab values were read from this report/)).toBeVisible();

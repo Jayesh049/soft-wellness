@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ElementOrganAnalysis } from "../lib/types";
+import type { ElementOrganAnalysis, ReportAnalysisResult } from "../lib/types";
 
 // The components use Next's automatic JSX runtime; tsx compiles them with the
 // classic transform, so React must be global before they are imported
@@ -49,22 +49,59 @@ console.log("\nOverview with values that could not be judged");
   const alt = row("alt", "ALT (SGPT)", "informational", NOT_JUDGED);
   const creat = row("creatinine", "Creatinine", "informational", NOT_JUDGED);
   const html = render([alt, creat], []);
-  check("the hero does not say the markers look steady", !/look steady/.test(html) && /Some values could not be judged/.test(html), html.slice(0, 300));
-  check("never 'every value we read is within its range'", !/within its range/.test(html) && !/Everything in this report is within range/.test(html));
-  check("the count and the names are shown", /2 values could not be judged for a child without the lab's own range: ALT \(SGPT\), Creatinine/.test(html));
+  // Wording from the Part 2 copy pass: "result" for a value, no "steady" all-clear.
+  check(
+    "the hero is not the all-clear",
+    !/All the results we read are in range/.test(html) && /Some results could not be judged/.test(html),
+    html.slice(0, 300)
+  );
+  check("never 'every result in this report is in range'", !/Every result in this report is in range/.test(html));
+  check("the count and the names are shown", /2 results could not be judged for a child without the lab's own range: ALT \(SGPT\), Creatinine/.test(html));
   check("the marker reads 'Not judged', not 'Reference only'", statusPhrase(alt) === "Not judged");
 }
 {
   const hb = row("hemoglobin", "Hemoglobin", "low");
   const alt = row("alt", "ALT (SGPT)", "informational", NOT_JUDGED);
   const html = render([hb, alt], [hb]);
-  check("with a value out of range too, the not-judged count is still said", /needs care in 1 place/.test(html) && /1 value could not be judged/.test(html));
+  check(
+    "with a value out of range too, the not-judged count is still said",
+    /Your report has 1 result that needs attention/.test(html) && /1 result could not be judged/.test(html)
+  );
 }
 {
   const html = render([row("ldl", "LDL", "normal"), row("hdl", "HDL", "normal")], []);
-  check("an adult report with every value in range keeps its all-clear", /look steady/.test(html) && /Every value we read is within its range/.test(html));
+  check(
+    "an adult report with every value in range keeps its all-clear",
+    /All the results we read are in range/.test(html) && /Every result in this report is in range/.test(html)
+  );
   const semen = row("non-motile", "Non-Motile Sperm", "informational");
   check("a marker that is informational by nature still reads 'Reference only'", statusPhrase(semen) === "Reference only");
+}
+
+console.log("\nNotes from the analysis, in plain words");
+{
+  const hb = row("hemoglobin", "Hemoglobin", "low");
+  // The analyzer's own wording (src/report/analyzeReport.ts), as it arrives.
+  const notes = [
+    "Framingham 10-year risk not computed from this report: Systolic blood pressure is required.",
+    "Lab values are judged against this app's sourced reference ranges, and the range printed on your report is shown beside each value; for a child, and for troponin, the printed range decides. Disease detection combines lab values with keyword matching.",
+    "Educational only — flags are not a diagnosis. Do not upload PHI; use de-identified reports.",
+    "Set REPORT_STRICT_GATE=0 to disable blocking.",
+    "Haemoglobin is printed more than once with different values (11.2 and 12.6 g/dL). Check the others against your paper report; ask the paediatrician."
+  ];
+  const html = renderToStaticMarkup(
+    <OverviewView analyses={[hb]} needs={[hb]} analyzedAt={0} onNav={() => undefined} result={{ notes } as ReportAnalysisResult} />
+  ).replace(/&#x27;/g, "'");
+  check("no form or developer wording", !/is required|keyword matching|\bPHI\b|REPORT_STRICT_GATE|sourced reference/.test(html));
+  check("no em or en dash", !/[–—]/.test(html));
+  check(
+    "the facts stay",
+    /The 10-year heart risk estimate \(Framingham score\) was not worked out from this report, because the report does not show the systolic blood pressure\./.test(html) &&
+      /your lab's range decides/.test(html) &&
+      /A flagged result is not a diagnosis\./.test(html) &&
+      /remove names and other personal details/.test(html)
+  );
+  check("US spelling", /Hemoglobin is printed more than once/.test(html) && /pediatrician/.test(html) && !/haemoglobin|paediatrician/i.test(html));
 }
 
 if (fail) {

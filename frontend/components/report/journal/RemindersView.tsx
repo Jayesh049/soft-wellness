@@ -1,7 +1,7 @@
 "use client";
 
-/** Reminders — custom reminders plus one-tap adds from this report's actions. */
-import { useEffect, useState } from "react";
+/** Reminders: your own reminders plus one-tap adds from this report's actions. */
+import { useEffect, useId, useState } from "react";
 import {
   addReminder,
   deleteReminder,
@@ -10,6 +10,7 @@ import {
   isJournalSynced,
   type JournalReminder
 } from "../../../lib/journal-store";
+import { JournalButton, JournalCard, JournalEmptyState } from "./shared";
 import { HjModuleLoader } from "./HjModuleLoader";
 
 const TIMES = ["Morning", "Afternoon", "Evening", "Night"];
@@ -18,6 +19,7 @@ export function RemindersView({ suggestions }: { suggestions: string[] }) {
   const [reminders, setReminders] = useState<JournalReminder[] | null>(null);
   const [draft, setDraft] = useState("");
   const [time, setTime] = useState("Morning");
+  const ids = useId();
 
   useEffect(() => {
     let cancelled = false;
@@ -40,64 +42,82 @@ export function RemindersView({ suggestions }: { suggestions: string[] }) {
     .slice(0, 4);
 
   return (
-    <section className="hj-view">
-      <p className="hj-view-lead">
-        Gentle nudges for your day{isJournalSynced() ? " — synced to your account." : " — saved in this browser."}
-      </p>
-
-      <div className="hj-note-form">
+    <section className="hj-view hj-rem-view">
+      <JournalCard className="hj-note-form hj-rem-form">
         <div className="hj-note-form-row">
-          <input
-            type="text"
-            placeholder="e.g. Drink 2L water"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && draft.trim()) {
-                e.preventDefault();
-                void add(draft.trim(), time);
-                setDraft("");
-              }
-            }}
-          />
-          <select value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time of day">
-            {TIMES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="hj-btn"
+          <div className="hj-note-field hj-rem-field-text">
+            <label className="hj-note-label" htmlFor={`${ids}-title`}>
+              New reminder
+            </label>
+            <input
+              id={`${ids}-title`}
+              type="text"
+              placeholder="For example: Drink 2 liters of water"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && draft.trim()) {
+                  e.preventDefault();
+                  void add(draft.trim(), time);
+                  setDraft("");
+                }
+              }}
+            />
+          </div>
+          <div className="hj-note-field">
+            <label className="hj-note-label" htmlFor={`${ids}-time`}>
+              Time of day
+            </label>
+            <select id={`${ids}-time`} value={time} onChange={(e) => setTime(e.target.value)}>
+              {TIMES.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <JournalButton
+            icon="ti-plus"
             disabled={!draft.trim()}
             onClick={() => {
               void add(draft.trim(), time);
               setDraft("");
             }}
           >
-            Add
-          </button>
+            Add reminder
+          </JournalButton>
         </div>
-      </div>
+        <p className="hj-note-hint">
+          {isJournalSynced() ? "Reminders are saved to your account." : "Reminders are saved in this browser only."}
+        </p>
+      </JournalCard>
 
       {quickAdds.length ? (
-        <div className="hj-quick-adds">
-          <span>From this report:</span>
-          {quickAdds.map((s) => (
-            <button key={s} type="button" onClick={() => void add(s, "Morning")}>
-              ＋ {s.length > 44 ? `${s.slice(0, 44)}…` : s}
-            </button>
-          ))}
+        <div className="hj-quick-adds" role="group" aria-labelledby={`${ids}-quick`}>
+          <p className="hj-quick-adds-title" id={`${ids}-quick`}>
+            Suggested from this report
+          </p>
+          <ul>
+            {quickAdds.map((s) => (
+              <li key={s}>
+                <button type="button" onClick={() => void add(s, "Morning")}>
+                  <i className="ti ti-plus" aria-hidden />
+                  <span>{s}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
       {reminders === null ? (
-        <HjModuleLoader label="Opening reminders…" />
+        <HjModuleLoader label="Opening reminders" />
       ) : reminders.length === 0 ? (
-        <p className="hj-empty">No reminders yet — add one above, or tap a suggestion.</p>
+        <JournalEmptyState title="No reminders yet" icon="ti-bell">
+          Add one above, or pick a suggestion from this report.
+        </JournalEmptyState>
       ) : (
-        <div className="hj-rem-list">
+        <ul className="hj-rem-list" aria-label="Your reminders">
           {reminders.map((r) => (
-            <article className={`hj-rem${r.done ? " done" : ""}`} key={r.id}>
+            <JournalCard as="li" padding="compact" className={`hj-rem${r.done ? " done" : ""}`} key={r.id}>
               <button
                 type="button"
                 className={`hj-check${r.done ? " on" : ""}`}
@@ -108,25 +128,31 @@ export function RemindersView({ suggestions }: { suggestions: string[] }) {
                 }}
               >
                 <span className="hj-box" aria-hidden>
-                  {r.done ? "✓" : ""}
+                  {r.done ? <i className="ti ti-check" /> : null}
                 </span>
-                <span>{r.title}</span>
+                <span className="hj-rem-title">{r.title}</span>
               </button>
-              {r.timeOfDay ? <span className="hj-rem-time">{r.timeOfDay}</span> : null}
+              {r.timeOfDay ? (
+                <span className="hj-rem-time">
+                  <i className="ti ti-clock" aria-hidden />
+                  {r.timeOfDay}
+                </span>
+              ) : null}
               <button
                 type="button"
                 className="hj-rem-del"
                 aria-label="Delete reminder"
+                title="Delete reminder"
                 onClick={() => {
                   void deleteReminder(r.id);
                   setReminders((rows) => (rows ?? []).filter((x) => x.id !== r.id));
                 }}
               >
-                ✕
+                <i className="ti ti-trash" aria-hidden />
               </button>
-            </article>
+            </JournalCard>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
