@@ -1,16 +1,21 @@
 "use client";
 
 /**
- * Evidence — Book Shelf UI.
- * Filter by book, shelf cards with colored spines + match bar + quote.
- * "Open Highlighted Page" opens the cited-lines viewer (never the whole book).
+ * Evidence: the book passages that matched this report, one card per passage.
+ * Filter by book; "Read the matched lines" opens the cited-lines viewer (never
+ * the whole book). The page title and subtitle come from the journal header.
  */
 import { useEffect, useMemo, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { nutritionForElement } from "../../../lib/nutrition-elements";
 import { diseaseDisplayName } from "../../../lib/nutrition-kb";
 import type { ElementOrganAnalysis, DiseaseHit, ReportPatient } from "../../../lib/types";
-import { passageProvenance, type ClassicalPassage } from "./shared";
+import {
+  JournalEmptyState,
+  JournalErrorState,
+  passageProvenance,
+  type ClassicalPassage
+} from "./shared";
 import { PassagePageViewer } from "./PassagePageViewer";
 import { HjModuleLoader } from "./HjModuleLoader";
 
@@ -25,15 +30,21 @@ type ShelfItem = {
   id: string;
   passage: ClassicalPassage;
   book: string;
-  shortBook: string;
   authorHint: string;
   matchPct: number | null;
   quote: string;
   markerLabel: string;
+  lines: string;
   spine: number;
 };
 
+type LoadFailure = "timeout" | "error";
+
 const SPINE_COUNT = 5;
+/** The first lookup can take tens of seconds; past this the reader gets a retry instead of an endless loader. */
+const EVIDENCE_TIMEOUT_MS = 60_000;
+/** After this the loader says the wait is normal. */
+const EVIDENCE_SLOW_MS = 10_000;
 
 function shortBookTitle(title: string): string {
   return title
@@ -62,6 +73,11 @@ function cleanQuote(s: string): string {
     .trim();
 }
 
+/** "Diabetes risk (clinical) (risk range, not a diagnosis)" reads as one bracket: "(clinical; risk range, ...)". */
+function oneBracket(label: string): string {
+  return label.replace(/\)\s*\(/g, "; ");
+}
+
 function spineIndex(book: string): number {
   let h = 0;
   for (let i = 0; i < book.length; i++) h = (h * 31 + book.charCodeAt(i)) >>> 0;
@@ -79,12 +95,25 @@ export function EvidenceView({
   patient?: ReportPatient | null;
 }) {
   const [groups, setGroups] = useState<EvidenceGroup[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [slow, setSlow] = useState(false);
   const [open, setOpen] = useState<ClassicalPassage | null>(null);
   const [bookFilter, setBookFilter] = useState<string>("all");
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, EVIDENCE_TIMEOUT_MS);
+    const slowTimer = window.setTimeout(() => setSlow(true), EVIDENCE_SLOW_MS);
+    setFailed(null);
+    setSlow(false);
+    setGroups(null);
+
     async function load() {
       const els = needs.slice(0, 8).map((a) => {
         const foods = (nutritionForElement(a.elementKey, a.status, patient)?.eat ?? [])
@@ -102,27 +131,35 @@ export function EvidenceView({
         const params = new URLSearchParams();
         if (els.length) params.set("elements", els.join(","));
         if (dzs.length) params.set("diseases", dzs.join(","));
-        const res = await fetch(apiUrl(`/api/ayurveda/evidence?${params.toString()}`));
+        const res = await fetch(apiUrl(`/api/ayurveda/evidence?${params.toString()}`), {
+          signal: controller.signal
+        });
         const d = res.ok ? ((await res.json()) as { evidence?: EvidenceGroup[] }) : null;
         if (!cancelled) {
           if (d?.evidence) setGroups(d.evidence);
-          else setFailed(true);
+          else setFailed("error");
         }
       } catch {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setFailed(timedOut ? "timeout" : "error");
+      } finally {
+        window.clearTimeout(timer);
+        window.clearTimeout(slowTimer);
       }
     }
     void load();
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(slowTimer);
+      controller.abort();
     };
-  }, [needs, diseases, patient]);
+  }, [needs, diseases, patient, attempt]);
 
   // A risk range (ADA prediabetes) is labelled as one, never as the disease.
   const labelFor = (g: EvidenceGroup) => {
     if (g.kind === "element") return needs.find((a) => a.elementKey === g.key)?.elementName ?? g.label;
     const hit = diseases.find((d) => d.slug === g.key);
-    return hit ? diseaseDisplayName(hit) : g.label;
+    return oneBracket(hit ? diseaseDisplayName(hit) : g.label);
   };
 
   const shelfItems = useMemo(() => {
@@ -144,11 +181,12 @@ export function EvidenceView({
           id: key,
           passage: p,
           book,
-          shortBook: book.length > 42 ? `${book.slice(0, 40)}…` : book,
           authorHint: authorHint(p.sourceTitle || book),
           matchPct,
           quote: quote.length > 220 ? `${quote.slice(0, 217)}…` : quote,
           markerLabel: labelFor(g),
+          // The match already shows above the quote, so the line range stands alone here.
+          lines: passageProvenance({ ...p, score: undefined }),
           spine: spineIndex(book)
         });
       });
@@ -174,87 +212,83 @@ export function EvidenceView({
 
   return (
     <section className="hj-view hj-evi-shelf">
-      <header className="hj-evi-shelf-head">
-        <div>
-          <p className="hj-view-lead" style={{ marginTop: 0 }}>
-            Explore recommendations by source. Tap a book to see the{" "}
-            <strong>highlighted lines</strong> that matched your health — not the whole volume.
-          </p>
-          {diseases.length > 0 ? (
-            <p className="hj-evi-conditions">
-              Conditions looked up: {diseases.slice(0, 3).map((d) => diseaseDisplayName(d)).join(", ")}
-            </p>
-          ) : null}
-        </div>
-      </header>
+      {diseases.length > 0 ? (
+        <p className="hj-evi-conditions">
+          Conditions looked up:{" "}
+          {diseases
+            .slice(0, 3)
+            .map((d) => oneBracket(diseaseDisplayName(d)))
+            .join(", ")}
+        </p>
+      ) : null}
 
       {failed ? (
-        <p className="hj-empty">
-          Could not load book passages right now. Check that the API is reachable, then refresh.
-        </p>
+        <JournalErrorState
+          title={
+            failed === "timeout"
+              ? "The book passages are taking longer than usual"
+              : "The book passages did not load"
+          }
+          message={
+            failed === "timeout"
+              ? "This can happen the first time they load. Try again in a moment."
+              : "Check your connection and try again."
+          }
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       ) : groups === null ? (
-        <HjModuleLoader label="Searching the shastras…" />
+        <HjModuleLoader
+          label={
+            slow
+              ? "Still looking through the books. The first time can take up to a minute."
+              : "Finding the passages that match your report"
+          }
+        />
       ) : shelfItems.length === 0 ? (
-        <p className="hj-empty">Nothing flagged in this report — no evidence lookup needed. 🌿</p>
+        <JournalEmptyState title="No passages to show" icon="ti-book">
+          {needs.length || diseases.length
+            ? "The books had no lines that match this report's results."
+            : "Passages are looked up for results out of range, and this report has none to look up."}
+        </JournalEmptyState>
       ) : (
         <>
           <div className="hj-evi-filters">
-            <span className="hj-evi-filters-label">Filter by Book</span>
-            <div className="hj-evi-chips" role="tablist" aria-label="Filter by book">
+            <span className="hj-evi-filters-label" id="hj-evi-filter-label">
+              Filter by book
+            </span>
+            <div className="hj-evi-chips" role="group" aria-labelledby="hj-evi-filter-label">
               <button
                 type="button"
-                role="tab"
-                aria-selected={bookFilter === "all"}
+                aria-pressed={bookFilter === "all"}
                 className={bookFilter === "all" ? "on" : ""}
                 onClick={() => setBookFilter("all")}
               >
-                All Books
+                All books
               </button>
               {books.map((b) => (
                 <button
                   key={b}
                   type="button"
-                  role="tab"
-                  aria-selected={bookFilter === b}
+                  aria-pressed={bookFilter === b}
                   className={bookFilter === b ? "on" : ""}
                   onClick={() => setBookFilter(b)}
-                  title={b}
                 >
-                  {b.length > 28 ? `${b.slice(0, 26)}…` : b}
+                  {b}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="hj-evi-shelves">
+          <ul className="hj-evi-shelves">
             {visible.map((it) => (
-              <article key={it.id} className={`hj-evi-book spine-${it.spine}`}>
-                <div className="hj-evi-card">
-                  <aside className="hj-evi-spine">
-                    <span className="hj-evi-gold-band" aria-hidden />
-                    <span className="hj-evi-mandala" aria-hidden>
-                      <svg viewBox="0 0 64 64" width="34" height="34" fill="none">
-                        <circle cx="32" cy="32" r="14" stroke="currentColor" strokeWidth="1.2" />
-                        <circle cx="32" cy="32" r="7" stroke="currentColor" strokeWidth="1" />
-                        <path
-                          d="M32 6v10M32 48v10M6 32h10M48 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M21 43l-7 7"
-                          stroke="currentColor"
-                          strokeWidth="1.1"
-                          strokeLinecap="round"
-                        />
-                        <circle cx="32" cy="32" r="2.2" fill="currentColor" />
-                      </svg>
-                    </span>
-                    <h4>{it.shortBook}</h4>
+              <li key={it.id} className={`hj-evi-book spine-${it.spine}`}>
+                <article className="hj-evi-card hj-lift">
+                  <div className="hj-evi-spine">
+                    <i className="ti ti-book-2" aria-hidden />
+                    <h2>{it.book}</h2>
                     <em>{it.authorHint}</em>
-                    <span className="hj-evi-mandala small" aria-hidden>
-                      ❦
-                    </span>
-                    <span className="hj-evi-gold-band bottom" aria-hidden />
-                  </aside>
+                  </div>
                   <div className="hj-evi-pages">
-                    <span className="hj-evi-page-edge" aria-hidden />
-                    <span className="hj-evi-bookmark" aria-hidden />
                     <div className="hj-evi-body">
                       <div className="hj-evi-match-row">
                         <span className="hj-evi-match-label">
@@ -264,12 +298,12 @@ export function EvidenceView({
                           <i style={{ width: `${Math.max(8, it.matchPct ?? 40)}%` }} />
                         </span>
                       </div>
-                      <p className="hj-evi-quote">
-                        “{it.quote || "Passage matched from the classical corpus."}”
-                      </p>
+                      <blockquote className="hj-evi-quote">
+                        “{it.quote || "No quote text is available for this passage."}”
+                      </blockquote>
                       <p className="hj-evi-cite-line">
-                        — {it.markerLabel}
-                        {passageProvenance(it.passage) ? ` · ${passageProvenance(it.passage)}` : ""}
+                        For {it.markerLabel}
+                        {it.lines ? ` · ${it.lines}` : ""}
                       </p>
                       <div className="hj-evi-card-foot">
                         <button
@@ -277,25 +311,22 @@ export function EvidenceView({
                           className="hj-evi-open-btn"
                           onClick={() => setOpen(it.passage)}
                         >
-                          Open Highlighted Page →
+                          Read the matched lines
+                          <i className="ti ti-arrow-right" aria-hidden />
                         </button>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div className="hj-evi-wood" aria-hidden>
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              </article>
+                </article>
+              </li>
             ))}
-          </div>
+          </ul>
 
           <footer className="hj-evi-shelf-foot">
             <p>
-              <span aria-hidden>💡</span> Matches are calculated using semantic similarity between your
-              health context and classical Ayurvedic texts.
+              <i className="ti ti-info-circle" aria-hidden />
+              The match shows how closely the words of a passage match your results and the foods
+              suggested for them. It does not measure how well anything works.
             </p>
             <span className="hj-evi-shelf-count">
               {visible.length} of {shelfItems.length} passages

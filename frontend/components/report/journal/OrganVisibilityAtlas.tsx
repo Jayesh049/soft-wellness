@@ -1,18 +1,14 @@
 "use client";
 
 /**
- * Organ Visibility Atlas — Soft Wellness plate + interactive organ grid.
- * Uses male-atlas-ref / female-atlas-ref as the hero plate (old figure removed).
+ * Body map, "All systems": one card per body system with its status in words.
+ * The old reference plate (a picture with "Optimal" printed on every organ and
+ * a fixed cycle phase) is not shown: it said things this report did not.
  */
-import {
-  bodyMapHero,
-  cinemaAtlasSrc,
-  type BodyMapGender,
-  type BodyMapOrganDef,
-  type BodyMapSlug
-} from "../../../lib/body-map-data";
+import { bodyMapHero, type BodyMapGender, type BodyMapOrganDef, type BodyMapSlug } from "../../../lib/body-map-data";
 import { toneLabel, type Tone } from "../../../lib/body-map-status";
 import { cinemaIconForSlug } from "../../../lib/cinema-icons";
+import { TypicalCycleNote } from "./BodyMapCinema";
 
 type Props = {
   gender: BodyMapGender;
@@ -20,6 +16,17 @@ type Props = {
   status: Record<string, Tone>;
   selected: BodyMapSlug | null;
   onSelect: (slug: BodyMapSlug) => void;
+  /** Opens Lab results (the typical-cycle note points there). */
+  onOpenLabs?: () => void;
+};
+
+/** A line icon per status, so the status never rests on colour alone. */
+const TONE_ICON: Record<Tone, string> = {
+  good: "ti-circle-check",
+  attention: "ti-alert-circle",
+  high: "ti-alert-triangle",
+  critical: "ti-alert-octagon",
+  nodata: "ti-circle-dashed"
 };
 
 export function OrganVisibilityAtlas({
@@ -27,50 +34,27 @@ export function OrganVisibilityAtlas({
   organs,
   status,
   selected,
-  onSelect
+  onSelect,
+  onOpenLabs
 }: Props) {
-  const title =
-    gender === "female" ? "Female Organ Visibility Atlas" : "Male Organ Visibility Atlas";
-  const plateSrc = cinemaAtlasSrc(gender);
-  const optimalCount = organs.filter((o) => (status[o.slug] ?? "nodata") === "good").length;
-  const score = Math.round((optimalCount / Math.max(1, organs.length)) * 100);
+  const title = gender === "female" ? "Female body systems" : "Male body systems";
+  const tested = organs.filter((o) => (status[o.slug] ?? "nodata") !== "nodata").length;
+  const inRange = organs.filter((o) => (status[o.slug] ?? "nodata") === "good").length;
 
   return (
-    <section className="hj-vis-atlas hj-vis-atlas-ref" data-gender={gender} aria-label={title}>
+    <section className="hj-vis-atlas hj-vis-atlas-ref" data-gender={gender} aria-labelledby="hj-vis-title">
       <header className="hj-vis-atlas-brand">
-        <div className="hj-vis-brand-left">
-          <span className="hj-vis-brand-mark" aria-hidden>
-            {gender === "female" ? "♀" : "⚕"}
-          </span>
-          <div>
-            <strong>Soft Wellness</strong>
-            <small>Cinema of self awareness</small>
-          </div>
-        </div>
         <div className="hj-vis-brand-center">
-          <h3>{title}</h3>
-          <p>
-            {gender === "female"
-              ? "Complete visibility. Total awareness. Optimal you."
-              : "Anatomy. Visibility. Optimal."}
-          </p>
+          <h2 id="hj-vis-title">{title}</h2>
+          <p>Select a system to see the tests from this report that relate to it.</p>
         </div>
-        <div className="hj-vis-brand-right">
-          <span className={`hj-vis-score t-${score >= 70 ? "good" : score >= 40 ? "attention" : "high"}`}>
-            <strong>{score}%</strong>
-            <small>Visibility score</small>
-          </span>
-        </div>
+        <p className="hj-vis-score">
+          <strong>
+            {inRange} of {tested}
+          </strong>
+          <small>tested systems have every result in range</small>
+        </p>
       </header>
-
-      <div className="hj-vis-atlas-plate-wrap">
-        <img
-          className="hj-vis-atlas-plate"
-          src={plateSrc}
-          alt={`${title} reference plate`}
-          draggable={false}
-        />
-      </div>
 
       <div className={`hj-vis-atlas-body${gender === "female" ? " has-cycle" : ""}`}>
         <div className="hj-vis-atlas-grid">
@@ -83,11 +67,13 @@ export function OrganVisibilityAtlas({
               <button
                 key={o.slug}
                 type="button"
-                className={`hj-vis-card hj-vis-card-ref t-${tone}${active ? " is-active" : ""}`}
+                className={`hj-vis-card hj-vis-card-ref hj-lift t-${tone}${active ? " is-active" : ""}`}
                 onClick={() => onSelect(o.slug)}
                 aria-pressed={active}
               >
-                <span className="hj-vis-card-index">{num}</span>
+                <span className="hj-vis-card-index" aria-hidden>
+                  {num}
+                </span>
                 <span className="hj-vis-card-thumb">
                   <img src={bodyMapHero(o.slug, gender)} alt="" />
                   <span className="hj-vis-card-ico" aria-hidden>
@@ -106,9 +92,7 @@ export function OrganVisibilityAtlas({
                     <span className="hj-vis-card-sub">{o.keywords}</span>
                   )}
                   <span className={`hj-vis-optimal t-${tone}`}>
-                    <span className="hj-vis-check" aria-hidden>
-                      ✓
-                    </span>
+                    <i className={`ti ${TONE_ICON[tone]}`} aria-hidden />
                     {toneLabel(tone)}
                   </span>
                 </span>
@@ -118,46 +102,11 @@ export function OrganVisibilityAtlas({
         </div>
 
         {gender === "female" ? (
-          <aside className="hj-vis-cycle-panel" aria-label="Female cycle awareness">
-            <h4>Female cycle awareness</h4>
-            <ol>
-              <li className="on">
-                <span className="hj-vis-phase-ico f" aria-hidden />
-                <div>
-                  <strong>Follicular</strong>
-                  <small>Current phase</small>
-                </div>
-              </li>
-              <li>
-                <span className="hj-vis-phase-ico m" aria-hidden />
-                <div>
-                  <strong>Menstrual</strong>
-                  <small>Days 1–5</small>
-                </div>
-              </li>
-              <li>
-                <span className="hj-vis-phase-ico o" aria-hidden />
-                <div>
-                  <strong>Ovulation</strong>
-                  <small>Days 14–15</small>
-                </div>
-              </li>
-              <li>
-                <span className="hj-vis-phase-ico l" aria-hidden />
-                <div>
-                  <strong>Luteal</strong>
-                  <small>Days 16–28</small>
-                </div>
-              </li>
-            </ol>
-            <p>Your cycle. Your power. In tune. In balance.</p>
+          <aside className="hj-vis-cycle-panel" aria-label="A typical menstrual cycle">
+            <TypicalCycleNote onOpenLabs={onOpenLabs} headingLevel="h3" />
           </aside>
         ) : null}
       </div>
-
-      <footer className="hj-vis-atlas-foot">
-        <span>See deeper. Know more. Live better.</span>
-      </footer>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Rich Organ Detail copy — KEY FUNCTIONS / INSIGHTS / SUPPORT.
+ * Organ detail copy: what it does, good to know, everyday support.
  * Shared systems use one block; reproductive (+ breasts) vary by gender.
  */
 import type { BodyMapGender, BodyMapSlug } from "./body-map-data";
@@ -22,20 +22,20 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     functions: [
       "Coordinates thought, memory, and focus",
       "Regulates mood and stress response",
-      "Guides sleep–wake rhythm",
+      "Guides the sleep and wake rhythm",
       "Processes sensory input",
-      "Supports hormone signalling with the body"
+      "Sends hormone signals to the rest of the body"
     ],
     insights: [
       { title: "Focus & clarity", detail: "B12, iron, and thyroid status influence cognition" },
       { title: "Mood balance", detail: "Nutrients and hormones shape emotional steadiness" },
       { title: "Sleep recovery", detail: "Rest restores attention and stress resilience" },
-      { title: "Neuro protection", detail: "Inflammation and glucose swings affect brain fog" },
-      { title: "Signal health", detail: "Nervous system needs steady oxygen and nutrients" }
+      { title: "Brain fog", detail: "Inflammation and glucose swings can affect clear thinking" },
+      { title: "Steady supply", detail: "The nervous system needs steady oxygen and nutrients" }
     ],
     support: [
       { id: "food", text: "Eat omega-rich foods, leafy greens, and steady protein", icon: "food" },
-      { id: "sleep", text: "Protect 7–9 hours of consistent sleep", icon: "sleep" },
+      { id: "sleep", text: "Aim for 7 to 9 hours of regular sleep", icon: "sleep" },
       { id: "limit", text: "Limit excess sugar, alcohol, and late screens", icon: "limit" },
       { id: "calm", text: "Practice brief daily calm or breathwork", icon: "calm" }
     ]
@@ -72,16 +72,16 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     ],
     insights: [
       { title: "TSH rhythm", detail: "Primary signal of thyroid drive" },
-      { title: "Free hormones", detail: "T4/T3 reflect active thyroid output" },
+      { title: "Free hormones", detail: "Free T4 and T3 show active thyroid output" },
       { title: "Antibodies", detail: "Autoimmune activity can quietly shift labs" },
       { title: "Energy link", detail: "Low or high thyroid changes stamina" },
       { title: "Nutrient needs", detail: "Iodine, selenium, and iron support function" }
     ],
     support: [
-      { id: "food", text: "Eat balanced meals with selenium- and iron-rich foods", icon: "food" },
+      { id: "food", text: "Eat balanced meals with foods rich in selenium and iron", icon: "food" },
       { id: "sleep", text: "Keep a steady sleep schedule for hormone rhythm", icon: "sleep" },
       { id: "limit", text: "Avoid extreme crash diets and excess ultra-processed food", icon: "limit" },
-      { id: "check", text: "Recheck thyroid labs with your clinician as advised", icon: "check" }
+      { id: "check", text: "Recheck thyroid tests with your doctor as advised", icon: "check" }
     ]
   },
   lungs: {
@@ -147,7 +147,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { id: "food", text: "Support iron, B12, folate, and protein intake as needed", icon: "food" },
       { id: "water", text: "Stay hydrated to support plasma volume", icon: "water" },
       { id: "limit", text: "Limit alcohol excess that can stress blood counts", icon: "limit" },
-      { id: "check", text: "Follow up abnormal CBC markers with your clinician", icon: "check" }
+      { id: "check", text: "Follow up any blood count result out of range with your doctor", icon: "check" }
     ]
   },
   immune: {
@@ -160,8 +160,8 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     ],
     insights: [
       { title: "Cell counts", detail: "WBC subsets show defense activity" },
-      { title: "Inflammation", detail: "CRP/ESR reflect systemic immune load" },
-      { title: "Nutrient armor", detail: "Vitamin D and zinc support resilience" },
+      { title: "Inflammation", detail: "CRP and ESR reflect inflammation across the body" },
+      { title: "Nutrients", detail: "Vitamin D and zinc support immune health" },
       { title: "Recovery", detail: "Sleep rebuilds immune readiness" },
       { title: "Gut link", detail: "Digestive health influences immune tone" }
     ],
@@ -174,24 +174,24 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
   },
   liver: {
     functions: [
-      "Detoxifies harmful substances",
+      "Breaks down alcohol, medicines and other substances",
       "Produces bile for digestion",
       "Metabolizes nutrients and medications",
       "Stores vitamins and minerals",
       "Supports immune function"
     ],
     insights: [
-      { title: "Nutrient Processing", detail: "Carbs, proteins, and fats" },
-      { title: "Detox Capacity", detail: "Phase I & II detoxification" },
-      { title: "Bile Production", detail: "Supports fat digestion" },
-      { title: "Storage", detail: "Vitamins A, D, E, K, B12, Iron" },
-      { title: "Regeneration", detail: "Highly regenerative organ" }
+      { title: "Nutrient processing", detail: "Carbs, proteins and fats" },
+      { title: "Breaking down substances", detail: "Medicines, alcohol and waste products" },
+      { title: "Bile production", detail: "Helps digest fat" },
+      { title: "Storage", detail: "Vitamins A, D, E, K and B12, and iron" },
+      { title: "Regrowth", detail: "Healthy liver tissue can regrow after some damage" }
     ],
     support: [
       { id: "food", text: "Eat a balanced diet rich in fiber and antioxidants", icon: "food" },
       { id: "water", text: "Stay hydrated daily", icon: "water" },
       { id: "limit", text: "Limit alcohol and processed foods", icon: "limit" },
-      { id: "move", text: "Support with movement and quality sleep", icon: "move" }
+      { id: "move", text: "Keep moving and sleep well", icon: "move" }
     ]
   },
   gallbladder: {
@@ -206,7 +206,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { title: "Bile flow", detail: "Smooth release aids comfort after meals" },
       { title: "Fat digestion", detail: "Bile emulsifies dietary fats" },
       { title: "Vitamin uptake", detail: "A, D, E, K absorption depends on bile" },
-      { title: "Liver partner", detail: "Gallbladder health follows liver tone" },
+      { title: "Liver partner", detail: "The gallbladder stores the bile the liver makes" },
       { title: "Meal pacing", detail: "Very heavy fats can stress flow" }
     ],
     support: [
@@ -232,7 +232,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { title: "Hydration", detail: "Sips with meals beat large floods of fluid" }
     ],
     support: [
-      { id: "food", text: "Eat calm, regular meals; chew thoroughly", icon: "food" },
+      { id: "food", text: "Eat calm, regular meals and chew well", icon: "food" },
       { id: "limit", text: "Limit excess spicy, fried, and late-night meals", icon: "limit" },
       { id: "calm", text: "Slow down eating when stressed", icon: "calm" },
       { id: "water", text: "Sip water through the day, not only at meals", icon: "water" }
@@ -257,7 +257,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { id: "food", text: "Prefer fiber-forward plates and balanced macros", icon: "food" },
       { id: "move", text: "Walk after meals to improve glucose handling", icon: "move" },
       { id: "limit", text: "Limit sugary drinks and ultra-refined snacks", icon: "limit" },
-      { id: "sleep", text: "Protect sleep — it improves insulin sensitivity", icon: "sleep" }
+      { id: "sleep", text: "Sleep well, since good sleep helps the body use insulin", icon: "sleep" }
     ]
   },
   kidney: {
@@ -265,7 +265,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       "Filters waste from blood",
       "Balances fluids and electrolytes",
       "Helps regulate blood pressure",
-      "Supports acid–base balance",
+      "Keeps the blood's acid and base in balance",
       "Activates vitamin D pathways"
     ],
     insights: [
@@ -278,7 +278,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     support: [
       { id: "water", text: "Drink steadily through the day unless restricted", icon: "water" },
       { id: "limit", text: "Limit excess salt and unnecessary painkiller overuse", icon: "limit" },
-      { id: "food", text: "Keep protein balanced as advised by your clinician", icon: "food" },
+      { id: "food", text: "Keep protein balanced, as your doctor advises", icon: "food" },
       { id: "move", text: "Stay active to support healthy blood pressure", icon: "move" }
     ]
   },
@@ -286,9 +286,9 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     functions: [
       "Absorbs nutrients and water",
       "Hosts microbiome communities",
-      "Supports immune signalling",
+      "Supports immune signaling",
       "Moves waste with rhythmic motility",
-      "Influences mood via the gut–brain axis"
+      "Influences mood through the gut and brain link"
     ],
     insights: [
       { title: "Absorption", detail: "B12, iron, and folate need intact gut lining" },
@@ -308,21 +308,21 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     functions: [
       "Coordinate energy and metabolism",
       "Shape mood, sleep, and stress response",
-      "Guide reproductive signalling",
+      "Guide reproductive signaling",
       "Interact with thyroid and adrenal axes",
       "Respond to nutrition, light, and activity"
     ],
     insights: [
       { title: "Thyroid axis", detail: "Sets metabolic tempo" },
       { title: "Stress hormones", detail: "Cortisol patterns track load" },
-      { title: "Sex hormones", detail: "Influence vitality and cycle/ fertility" },
+      { title: "Sex hormones", detail: "Influence energy, the cycle and fertility" },
       { title: "Sleep signal", detail: "Night recovery resets hormone rhythm" },
-      { title: "Nutrient base", detail: "Fats, minerals, and calories fuel signalling" }
+      { title: "Nutrient base", detail: "Fats, minerals, and calories fuel signaling" }
     ],
     support: [
       { id: "sleep", text: "Keep consistent sleep and wake times", icon: "sleep" },
-      { id: "food", text: "Eat enough balanced fuel — avoid chronic under-eating", icon: "food" },
-      { id: "move", text: "Combine strength and zone-2 activity", icon: "move" },
+      { id: "food", text: "Eat enough balanced food, and avoid long stretches of under-eating", icon: "food" },
+      { id: "move", text: "Combine strength work with easy, steady cardio", icon: "move" },
       { id: "calm", text: "Use daily stress-downshifting practices", icon: "calm" }
     ]
   },
@@ -342,9 +342,9 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { title: "Mobility", detail: "Flexible tissue reduces injury risk" }
     ],
     support: [
-      { id: "move", text: "Train strength 2–3 times weekly as tolerated", icon: "move" },
+      { id: "move", text: "Do strength training 2 or 3 times a week, as you can manage", icon: "move" },
       { id: "food", text: "Distribute protein across meals", icon: "food" },
-      { id: "sleep", text: "Sleep is when muscle repair peaks", icon: "sleep" },
+      { id: "sleep", text: "Sleep well, since muscles repair during sleep", icon: "sleep" },
       { id: "water", text: "Hydrate around training sessions", icon: "water" }
     ]
   },
@@ -361,12 +361,12 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       { title: "Calcium balance", detail: "Diet and absorption both matter" },
       { title: "Load signal", detail: "Weight-bearing activity builds density" },
       { title: "Hormone link", detail: "Sex hormones influence bone turnover" },
-      { title: "Long game", detail: "Density changes slowly — consistency wins" }
+      { title: "Long game", detail: "Bone density changes slowly, so steady habits count" }
     ],
     support: [
       { id: "move", text: "Include weight-bearing and balance work", icon: "move" },
-      { id: "food", text: "Get calcium- and protein-rich foods daily", icon: "food" },
-      { id: "check", text: "Review vitamin D status with your clinician", icon: "check" },
+      { id: "food", text: "Eat foods rich in calcium and protein every day", icon: "food" },
+      { id: "check", text: "Review your vitamin D level with your doctor", icon: "check" },
       { id: "limit", text: "Limit smoking and excess alcohol for bone health", icon: "limit" }
     ]
   },
@@ -380,7 +380,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
     ],
     insights: [
       { title: "Uric acid", detail: "Elevations can provoke joint flares" },
-      { title: "Inflammation", detail: "CRP/ESR track systemic joint stress" },
+      { title: "Inflammation", detail: "CRP and ESR track inflammation that can affect joints" },
       { title: "Mobility", detail: "Gentle range keeps cartilage nourished" },
       { title: "Load management", detail: "Sudden spikes raise injury risk" },
       { title: "Weight link", detail: "Extra load concentrates on knees and hips" }
@@ -401,7 +401,7 @@ const SHARED: Partial<Record<BodyMapSlug, OrganDetailContent>> = {
       "Repairs with sleep and circulation"
     ],
     insights: [
-      { title: "Nutrient glow", detail: "Vitamin D, zinc, and iron show on skin" },
+      { title: "Nutrients", detail: "Vitamin D, zinc and iron levels can show on the skin" },
       { title: "Thyroid link", detail: "Thyroid shifts can dry or thin skin" },
       { title: "Inflammation", detail: "Systemic markers may track flare-ups" },
       { title: "Barrier care", detail: "Gentle cleansing preserves oils" },
@@ -425,9 +425,9 @@ const MALE_REPRODUCTIVE: OrganDetailContent = {
     "Responds to sleep, stress, and training load"
   ],
   insights: [
-    { title: "Testosterone", detail: "Core male hormonal vitality marker" },
+    { title: "Testosterone", detail: "The main male sex hormone" },
     { title: "Sperm health", detail: "Count and motility reflect fertility tone" },
-    { title: "Pituitary signals", detail: "FSH/LH guide reproductive output" },
+    { title: "Pituitary signals", detail: "FSH and LH guide sperm and hormone production" },
     { title: "Prostate comfort", detail: "PSA and symptoms need clinical context" },
     { title: "Lifestyle link", detail: "Sleep and body composition shift hormones" }
   ],
@@ -442,7 +442,7 @@ const MALE_REPRODUCTIVE: OrganDetailContent = {
 const FEMALE_REPRODUCTIVE: OrganDetailContent = {
   functions: [
     "Coordinates menstrual cycle rhythm",
-    "Supports ovulation and fertility signalling",
+    "Supports ovulation and fertility signaling",
     "Produces estradiol and progesterone",
     "Partners with thyroid and adrenal axes",
     "Reflects stress, sleep, and nutrition status"
@@ -456,15 +456,15 @@ const FEMALE_REPRODUCTIVE: OrganDetailContent = {
   ],
   support: [
     { id: "food", text: "Eat regular, nutrient-dense meals across the cycle", icon: "food" },
-    { id: "sleep", text: "Keep sleep steady — it stabilizes hormonal rhythm", icon: "sleep" },
+    { id: "sleep", text: "Keep sleep steady, since it helps keep hormones in rhythm", icon: "sleep" },
     { id: "calm", text: "Reduce chronic stress that can disrupt ovulation", icon: "calm" },
-    { id: "check", text: "Track cycle changes and review labs with your clinician", icon: "check" }
+    { id: "check", text: "Track cycle changes and review tests with your doctor", icon: "check" }
   ]
 };
 
 const BREASTS: OrganDetailContent = {
   functions: [
-    "Responds to hormonal signalling",
+    "Responds to hormone signals",
     "Changes across the menstrual cycle",
     "Reflects estrogen and prolactin tone",
     "Benefits from awareness and screening habits",
@@ -475,10 +475,10 @@ const BREASTS: OrganDetailContent = {
     { title: "Cycle awareness", detail: "Tenderness often tracks cycle phase" },
     { title: "Thyroid link", detail: "Thyroid imbalance can alter tissue comfort" },
     { title: "Nutrient base", detail: "Vitamin D and B vitamins support tissue health" },
-    { title: "Screening", detail: "Clinical checks complement self-awareness" }
+    { title: "Screening", detail: "Checks by a doctor add to your own self-checks" }
   ],
   support: [
-    { id: "check", text: "Practice recommended self-awareness and clinical screening", icon: "check" },
+    { id: "check", text: "Do regular self-checks and the screening your doctor recommends", icon: "check" },
     { id: "food", text: "Support hormones with balanced meals and healthy fats", icon: "food" },
     { id: "calm", text: "Manage stress that can amplify cyclical discomfort", icon: "calm" },
     { id: "limit", text: "Limit excess alcohol and ultra-processed patterns", icon: "limit" }
@@ -493,12 +493,12 @@ export function organDetailContent(slug: BodyMapSlug, gender: BodyMapGender): Or
   return (
     SHARED[slug] ?? {
       functions: ["Supports whole-body balance", "Partners with related systems", "Responds to lifestyle and labs"],
-      insights: [{ title: "System role", detail: "See overview and lab factors below" }],
+      insights: [{ title: "System role", detail: "See the overview and related tests below" }],
       support: [
         { id: "food", text: "Eat a balanced, colorful diet", icon: "food" },
         { id: "move", text: "Stay gently active most days", icon: "move" },
         { id: "sleep", text: "Protect consistent sleep", icon: "sleep" },
-        { id: "check", text: "Review markers with your clinician", icon: "check" }
+        { id: "check", text: "Review your results with your doctor", icon: "check" }
       ]
     }
   );

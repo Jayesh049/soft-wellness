@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Organ Detail sheet — KEY FUNCTIONS · hero · INSIGHTS · SUPPORT · lab status.
- * Matches Soft Wellness dark/gold Organ Detail mockup.
+ * Detail sheet for one body system: what it does, good to know, everyday
+ * support, and the results from this report that relate to it.
  */
 import type { RefObject } from "react";
 import type { OrganReportEntry } from "../../../lib/types";
@@ -92,7 +92,6 @@ type Props = {
   index: number;
   organEntry: OrganReportEntry | null;
   hasReport: boolean;
-  score: number;
   measured: number;
   tone: Tone;
   factorRows: FactorRow[];
@@ -107,7 +106,6 @@ export function OrganDetailSheet({
   index,
   organEntry,
   hasReport,
-  score,
   measured,
   tone,
   factorRows,
@@ -116,38 +114,53 @@ export function OrganDetailSheet({
   sheetRef
 }: Props) {
   const detail = organDetailContent(def.slug as BodyMapSlug, gender);
-  const insightHeading = `${def.label.toUpperCase()} INSIGHTS`;
-  const supportHeading = `SUPPORT YOUR ${def.label.toUpperCase()}`;
+  const titleId = `hj-org-title-${def.slug}`;
+  // "{n} of {m} results in range": the plain count, never a made-up score.
+  const inRange = organEntry?.elements.filter((e) => e.status === "normal").length ?? 0;
+  const share = measured > 0 ? Math.round((inRange / measured) * 100) : 0;
 
   return (
-    <aside ref={sheetRef} className="hj-org-sheet hj-org-detail" aria-live="polite">
-      <button type="button" className="hj-org-sheet-close" aria-label="Close" onClick={onClose}>
-        ×
+    <aside
+      ref={sheetRef}
+      className="hj-org-sheet hj-org-detail"
+      aria-labelledby={titleId}
+      aria-live="polite"
+    >
+      <button
+        type="button"
+        className="hj-org-sheet-close"
+        aria-label={`Close the ${def.label} details`}
+        onClick={onClose}
+      >
+        <i className="ti ti-x" aria-hidden />
       </button>
 
       <div className="hj-org-detail-top">
         <button type="button" className="hj-org-back" onClick={onClose}>
-          ← Organ Detail
+          <i className="ti ti-chevron-up" aria-hidden />
+          Hide details
         </button>
       </div>
 
       <div className="hj-org-detail-grid">
         <div className="hj-org-detail-left">
           <div className="hj-org-title-row">
-            <span className="hj-org-index">{index}</span>
+            <span className="hj-org-index" aria-hidden>
+              {index}
+            </span>
             <div>
-              <h3>{def.label}</h3>
+              <h2 id={titleId}>{def.label}</h2>
               <p className="hj-org-keywords">{def.keywords}</p>
             </div>
           </div>
           <p className="hj-org-overview">{def.overview}</p>
 
-          <h4 className="hj-org-section-label">Key Functions</h4>
+          <h3 className="hj-org-section-label">What it does</h3>
           <ul className="hj-org-functions">
             {detail.functions.map((fn) => (
               <li key={fn}>
                 <span className="hj-org-check" aria-hidden>
-                  ✓
+                  <i className="ti ti-check" />
                 </span>
                 {fn}
               </li>
@@ -162,7 +175,7 @@ export function OrganDetailSheet({
         </div>
 
         <div className="hj-org-detail-right">
-          <h4 className="hj-org-section-label">{insightHeading}</h4>
+          <h3 className="hj-org-section-label">Good to know</h3>
           <ul className="hj-org-insights">
             {detail.insights.map((row) => (
               <li key={row.title}>
@@ -178,7 +191,7 @@ export function OrganDetailSheet({
       </div>
 
       <div className="hj-org-support hj-org-support-band">
-        <h4 className="hj-org-section-label">{supportHeading}</h4>
+        <h3 className="hj-org-section-label">Everyday support</h3>
         <ul>
           {detail.support.map((row) => (
             <li key={row.id}>
@@ -193,32 +206,25 @@ export function OrganDetailSheet({
 
       <div className="hj-org-status-card hj-org-status-wide">
         <div className="hj-org-status-head">
-          <h4>System Status</h4>
-          <div className="hj-org-status-legend" aria-hidden>
-            <span className="optimal" title="Optimal" />
-            <span className="monitor" title="Monitor" />
-            <span className="attention" title="Attention" />
-            <span className="care" title="Needs Care" />
-          </div>
+          <h3>Your results</h3>
         </div>
 
         {organEntry?.hasData ? (
           <div className="hj-org-score">
-            <strong>{score}</strong>
-            <span>/ 100</span>
-            <small className="hj-org-score-basis">
-              from {measured} marker{measured === 1 ? "" : "s"}
-            </small>
+            <strong>
+              {inRange} of {measured}
+            </strong>
+            <span>{measured === 1 ? "result in range" : "results in range"}</span>
             <em className={`chip ${chipClass(tone)}`}>{toneLabel(tone)}</em>
-            <div className="hj-org-score-bar">
-              <i style={{ width: `${score}%` }} />
+            <div className="hj-org-score-bar" aria-hidden>
+              <i style={{ width: `${share}%` }} />
             </div>
           </div>
         ) : (
           <p className="hj-org-nodata">
             {hasReport
-              ? "No matching labs for this system yet — factors below show what we track."
-              : "Analyze a lab report to fill scores. You can still explore every system."}
+              ? "This report has no tests for this system. The list below shows which tests would relate to it."
+              : "Analyze a lab report to see results here. You can still explore every system."}
           </p>
         )}
 
@@ -244,15 +250,14 @@ export function OrganDetailSheet({
         <footer className="hj-org-foot">
           <p>
             {organEntry?.summary ||
-              "Focus on the factors marked Monitor or Needs Care, then recheck with your clinician."}
+              "Start with any test marked Needs attention, and talk it over with your doctor."}
           </p>
           {onOpenLabs ? (
             <button type="button" className="hj-org-cta" onClick={onOpenLabs}>
-              View Full Details →
+              See these in Lab results
+              <i className="ti ti-arrow-right" aria-hidden />
             </button>
-          ) : (
-            <span className="hj-org-cta muted">View Full Details →</span>
-          )}
+          ) : null}
         </footer>
       </div>
     </aside>

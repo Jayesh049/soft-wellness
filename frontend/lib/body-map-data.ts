@@ -218,7 +218,7 @@ const ORGAN_CONTENT: OrganContent[] = [
     label: "Thyroid",
     sub: "Metabolism & hormones",
     side: "right",
-    overview: "Your thyroid sets metabolic pace — energy, weight, temperature, and mood all connect here.",
+    overview: "Your thyroid sets the pace of your metabolism. Energy, weight, body temperature and mood all connect here.",
     keywords: "Energy • Metabolism • Weight",
     factors: [
       { id: "tsh", label: "TSH", keywords: ["tsh"] },
@@ -245,8 +245,8 @@ const ORGAN_CONTENT: OrganContent[] = [
     sub: "Cardiovascular health",
     side: "right",
     overview:
-      "Your heart is the center of circulation — pumping blood, carrying oxygen, and responding to stress load.",
-    keywords: "Circulation • Blood Pressure • Heart Health",
+      "Your heart pumps blood that carries oxygen around the body, and it responds to activity and stress.",
+    keywords: "Circulation • Blood pressure • Heart health",
     factors: [
       { id: "cholesterol", label: "Cholesterol balance", keywords: ["cholesterol", "ldl", "hdl"] },
       { id: "triglycerides", label: "Triglycerides", keywords: ["triglyceride"] },
@@ -266,13 +266,13 @@ const ORGAN_CONTENT: OrganContent[] = [
     factors: [
       {
         id: "rbc",
-        label: "Red Blood Cells",
+        label: "Red blood cells",
         hero: "rbc",
         keywords: ["rbc", "red blood", "hemoglobin", "haemoglobin", "hematocrit", "haematocrit", "mcv", "mch"]
       },
       {
         id: "wbc",
-        label: "White Blood Cells",
+        label: "White blood cells",
         hero: "wbc",
         keywords: ["wbc", "white blood", "leukocyte", "neutrophil", "lymphocyte", "monocyte", "basophil", "eosinophil"]
       },
@@ -290,8 +290,8 @@ const ORGAN_CONTENT: OrganContent[] = [
       }
     ],
     expandParts: [
-      { id: "rbc", label: "Red Blood Cells", short: "RBC" },
-      { id: "wbc", label: "White Blood Cells", short: "WBC" },
+      { id: "rbc", label: "Red blood cells", short: "RBC" },
+      { id: "wbc", label: "White blood cells", short: "WBC" },
       { id: "platelets", label: "Platelets" },
       { id: "plasma", label: "Plasma" }
     ]
@@ -301,7 +301,7 @@ const ORGAN_CONTENT: OrganContent[] = [
     label: "Immune",
     sub: "Defense & recovery",
     side: "right",
-    overview: "Your immune system watches for infection and inflammation — recovery depends on balanced defense.",
+    overview: "Your immune system watches for infection and inflammation, and helps you recover from both.",
     keywords: "Defense • Recovery • Inflammation",
     factors: [
       { id: "wbc", label: "Immune cell count", keywords: ["wbc", "lymphocyte", "neutrophil"] },
@@ -320,8 +320,8 @@ const ORGAN_CONTENT: OrganContent[] = [
     sub: "Detox & metabolism",
     side: "left",
     overview:
-      "Your liver filters blood, processes nutrients, and supports detox — a quiet powerhouse for metabolic balance.",
-    keywords: "Detox • Enzymes • Fat Metabolism",
+      "Your liver filters blood, processes nutrients and medicines, makes bile and stores vitamins.",
+    keywords: "Enzymes • Bile • Fat metabolism",
     factors: [
       { id: "enzymes", label: "Liver enzymes", keywords: ["alt", "ast", "sgpt", "sgot"] },
       { id: "bile", label: "Bile flow", hero: "bile", keywords: ["bilirubin", "alkaline phosphatase", "alp", "ggt", "bile"] },
@@ -335,8 +335,8 @@ const ORGAN_CONTENT: OrganContent[] = [
     sub: "Bile storage & release",
     side: "left",
     overview:
-      "The gallbladder stores and releases bile — essential for fat digestion and clearing waste through the gut.",
-    keywords: "Bile • Fat Digestion • Flow",
+      "The gallbladder stores bile and releases it after meals. Bile helps you digest fat and clear waste through the gut.",
+    keywords: "Bile • Fat digestion • Flow",
     factors: [
       { id: "bile", label: "Bile juice flow", hero: "bile", keywords: ["bilirubin", "bile", "alkaline phosphatase", "alp"] },
       { id: "fat", label: "Fat digestion support", keywords: ["triglyceride"] }
@@ -360,7 +360,7 @@ const ORGAN_CONTENT: OrganContent[] = [
     sub: "Blood sugar balance",
     side: "right",
     overview: "The pancreas regulates blood sugar and releases digestive enzymes for carbs, fats, and protein.",
-    keywords: "Blood Sugar • Enzymes • Insulin",
+    keywords: "Blood sugar • Enzymes • Insulin",
     factors: [
       { id: "hba1c", label: "HbA1c", keywords: ["hba1c", "a1c"] },
       { id: "glucose", label: "Fasting glucose", keywords: ["glucose", "fbs", "fasting blood"] },
@@ -391,7 +391,7 @@ const ORGAN_CONTENT: OrganContent[] = [
   },
   {
     slug: "intestines",
-    label: "Digestive System",
+    label: "Digestive system",
     short: "Digestive",
     sub: "Gut health",
     side: "left",
@@ -473,7 +473,7 @@ const ORGAN_CONTENT: OrganContent[] = [
     label: "Bones",
     sub: "Structure & density",
     side: "right",
-    overview: "Bones store minerals and provide structure — density depends on vitamin D, calcium, and load.",
+    overview: "Bones store minerals and give the body its structure. Their strength depends on vitamin D, calcium and regular weight-bearing movement.",
     keywords: "Density • Minerals • Strength",
     factors: [
       { id: "vitd", label: "Vitamin D", keywords: ["vitamin d", "25-oh", "25 oh"] },
@@ -492,7 +492,7 @@ const ORGAN_CONTENT: OrganContent[] = [
     label: "Joints",
     sub: "Mobility & comfort",
     side: "left",
-    overview: "Joints enable motion — inflammation, uric acid, and recovery habits shape comfort here.",
+    overview: "Joints let you move. Inflammation, uric acid and recovery habits all affect how comfortable they feel.",
     keywords: "Mobility • Pain • Inflammation",
     factors: [
       { id: "uric", label: "Uric acid", keywords: ["uric acid", "urate"] },
@@ -509,8 +509,8 @@ const ORGAN_CONTENT: OrganContent[] = [
     label: "Skin",
     sub: "Barrier & repair",
     side: "left",
-    overview: "Skin is your outer barrier — hydration, nutrients, hormones, and inflammation all show here.",
-    keywords: "Barrier • Repair • Glow",
+    overview: "Skin is your outer barrier. Hydration, nutrients, hormones and inflammation can all show here.",
+    keywords: "Barrier • Repair • Hydration",
     factors: [
       { id: "vitamins", label: "Skin nutrients", keywords: ["vitamin d", "b12", "iron"] },
       { id: "thyroid", label: "Thyroid link", keywords: ["tsh", "free t4"] },
@@ -1146,7 +1146,7 @@ const BREASTS_CONTENT: OrganContent = {
   sub: "Tissue & screening awareness",
   side: "left",
   overview:
-    "Breast health covers tissue comfort, hormonal influence, and screening awareness — pair self-checks with clinician guidance.",
+    "Breast health covers tissue comfort, hormones and screening. Pair self-checks with your doctor's advice.",
   keywords: "Tissue • Hormones • Awareness",
   factors: [
     { id: "hormones", label: "Hormone influence", hero: "hormones", keywords: ["estradiol", "progesterone", "prolactin"] },

@@ -1,12 +1,14 @@
 "use client";
 
 /**
- * Passage page viewer — shows only the cited lines (highlighted) plus a short
- * surrounding window. Never opens the whole book / local file path.
+ * Passage page viewer: only the cited lines (highlighted) plus a short window
+ * around them. Never opens the whole book or a local file path.
+ * A dialog: focus moves in and stays in, Escape closes, focus returns after.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiUrl } from "../../../lib/api-base";
-import { passageProvenance, type ClassicalPassage } from "./shared";
+import { useModalA11y } from "../../../lib/use-modal-a11y";
+import { JournalButton, passageProvenance, type ClassicalPassage } from "./shared";
 import { HjModuleLoader } from "./HjModuleLoader";
 
 type PageLine = { n: number; text: string; hit: boolean };
@@ -22,6 +24,11 @@ type PagePayload = {
   lines: PageLine[];
   error?: string;
 };
+
+/** "unavailable": this book has no page text here; "error": the request failed or took too long. */
+type PageFailure = "unavailable" | "error";
+
+const PAGE_TIMEOUT_MS = 20_000;
 
 function cleanQuote(s: string): string {
   return s
@@ -39,55 +46,60 @@ export function PassagePageViewer({
   onClose: () => void;
 }) {
   const [data, setData] = useState<PagePayload | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<PageFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useModalA11y(true, onClose, panelRef);
 
   useEffect(() => {
     let cancelled = false;
     const sid = passage.sourceId;
+    setData(null);
+    setFailed(null);
     if (!sid) {
-      setFailed(true);
+      setFailed("unavailable");
       return;
     }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
     const qs = new URLSearchParams({
       sourceId: sid,
       lineStart: String(passage.lineStart ?? 1),
       lineEnd: String(passage.lineEnd ?? passage.lineStart ?? 1),
       pad: "16"
     });
-    void fetch(apiUrl(`/api/ayurveda/passage-page?${qs}`))
+    void fetch(apiUrl(`/api/ayurveda/passage-page?${qs}`), { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: PagePayload | null) => {
         if (cancelled) return;
         if (d?.ok && d.lines?.length) setData(d);
-        else setFailed(true);
+        else setFailed("unavailable");
       })
-      .catch(() => !cancelled && setFailed(true));
+      .catch(() => {
+        if (!cancelled) setFailed("error");
+      })
+      .finally(() => window.clearTimeout(timer));
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [passage]);
+  }, [passage, attempt]);
 
   const book = (data?.title || passage.sourceTitle || "Classical text").replace(/\s*\(.*$/, "");
   const quote = cleanQuote(passage.english ?? passage.quote);
 
   return (
     <div className="hj-page-modal" role="dialog" aria-modal="true" aria-labelledby="hj-page-title">
-      <button type="button" className="hj-page-backdrop" aria-label="Close" onClick={onClose} />
-      <div className="hj-page-panel">
+      <button type="button" className="hj-page-backdrop" aria-label="Close" tabIndex={-1} onClick={onClose} />
+      <div className="hj-page-panel" ref={panelRef}>
         <button type="button" className="hj-page-x" onClick={onClose} aria-label="Close">
-          ×
+          <i className="ti ti-x" aria-hidden />
         </button>
         <header className="hj-page-head">
-          <span className="hj-page-kicker">Cited page</span>
-          <h3 id="hj-page-title">{book}</h3>
+          <span className="hj-page-kicker">Matched lines</span>
+          <h2 id="hj-page-title">{book}</h2>
           <p>
             {data?.author ? `${data.author} · ` : ""}
             {passageProvenance(passage) || "Highlighted passage"}
@@ -102,13 +114,20 @@ export function PassagePageViewer({
         ) : null}
 
         <div className="hj-page-sheet">
-          {failed ? (
-            <p className="hj-empty">
-              Local page text isn’t available for this source yet. The quote above is still the matched
-              evidence — full book download isn’t opened here on purpose.
+          {failed === "unavailable" ? (
+            <p className="hj-page-note">
+              The page text for this book is not available here. The quote above is the passage that
+              matched.
             </p>
+          ) : failed === "error" ? (
+            <div className="hj-page-note" role="alert">
+              <p>The page did not load. Check your connection and try again.</p>
+              <JournalButton variant="outline" size="sm" icon="ti-refresh" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </JournalButton>
+            </div>
           ) : data === null ? (
-            <HjModuleLoader label="Opening cited lines…" />
+            <HjModuleLoader label="Opening the matched lines" />
           ) : (
             <pre className="hj-page-lines">
               {data.lines.map((ln) => (
@@ -122,7 +141,7 @@ export function PassagePageViewer({
         </div>
 
         <footer className="hj-page-foot">
-          <span>Only the cited window — not the whole book.</span>
+          <span>Only the matched lines and a few around them are shown, not the whole book.</span>
           <button type="button" onClick={onClose}>
             Close
           </button>

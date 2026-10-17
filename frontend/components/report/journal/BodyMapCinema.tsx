@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * Cinema Body Map — dark stage, spotlit organ, callout pins.
- * Male / female share layout; artwork + organ set come from props.
- * Expandable parts (Blood → RBC/WBC…, Reproductive → Penis/Uterus…) nest
- * under parent systems but still open the parent Organ Detail sheet.
+ * Body view of the body map: the figure on a light panel, the selected system
+ * spotlit, and a callout card per system. On narrow panels the callouts become
+ * a list under the figure (CSS only; the geometry below is unchanged).
+ * Male and female share the layout; the artwork and organ set come from props.
+ * Expandable parts (Blood: RBC, WBC; Reproductive: penis, uterus) nest under
+ * their system but still open the detail sheet of that system.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -29,6 +31,7 @@ import {
 import type { Tone } from "../../../lib/body-map-status";
 import { toneLabel } from "../../../lib/body-map-status";
 import { cinemaIconForSlug } from "../../../lib/cinema-icons";
+import { JournalButton } from "./shared";
 
 export type CinemaTone = Tone;
 
@@ -37,7 +40,73 @@ type Props = {
   status: Record<string, CinemaTone>;
   selected: BodyMapSlug | null;
   onSelect: (slug: BodyMapSlug) => void;
+  /** Opens Lab results (the typical-cycle note points there). */
+  onOpenLabs?: () => void;
 };
+
+/**
+ * What a typical cycle looks like, as general information. A lab report does
+ * not say which day of the cycle the reader is on, so nothing here claims a
+ * day, a phase or a hormone level for this reader: the results live in Lab results.
+ */
+export function TypicalCycleNote({
+  onOpenLabs,
+  headingLevel = "h2"
+}: {
+  onOpenLabs?: () => void;
+  headingLevel?: "h2" | "h3";
+}) {
+  const Heading = headingLevel;
+  return (
+    <>
+      <p className="hj-cinema-side-kicker">Female reproductive system</p>
+      <Heading className="hj-cinema-side-title">A typical cycle</Heading>
+      <p className="hj-cinema-side-lead">
+        General information, not your own cycle. A lab report does not say which day of your cycle
+        you are on.
+      </p>
+      <ol className="hj-cinema-side-metrics hj-cinema-cycle-list">
+        <li>
+          <i className="m" aria-hidden />
+          <strong>Period</strong>
+          <span>About days 1 to 5</span>
+        </li>
+        <li>
+          <i className="f" aria-hidden />
+          <strong>Follicular phase</strong>
+          <span>From day 1 until ovulation</span>
+        </li>
+        <li>
+          <i className="o" aria-hidden />
+          <strong>Ovulation</strong>
+          <span>Around day 14 of a 28-day cycle</span>
+        </li>
+        <li>
+          <i className="l" aria-hidden />
+          <strong>Luteal phase</strong>
+          <span>From ovulation until the next period</span>
+        </li>
+      </ol>
+      <p className="hj-cinema-side-note">
+        Cycles of about 21 to 35 days are common in adults. Estradiol, progesterone, LH and FSH
+        change across the cycle, so each result is read against the range for the phase when the
+        sample was taken.
+      </p>
+      <p className="hj-cinema-side-note">If this report has hormone tests, they are in Lab results.</p>
+      {onOpenLabs ? (
+        <JournalButton
+          variant="outline"
+          size="sm"
+          iconAfter="ti-arrow-right"
+          className="hj-cinema-side-cta"
+          onClick={onOpenLabs}
+        >
+          Open Lab results
+        </JournalButton>
+      ) : null}
+    </>
+  );
+}
 
 /**
  * Fallback row pitch for the very first paint, before a card has been measured.
@@ -145,7 +214,7 @@ function buildCalloutRows(
   return rows;
 }
 
-export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
+export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }: Props) {
   const [imgOk, setImgOk] = useState(true);
   const [geom, setGeom] = useState<Geom | null>(null);
   const [expanded, setExpanded] = useState<Set<BodyMapSlug>>(
@@ -399,11 +468,11 @@ export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
                   <button
                     type="button"
                     className="hj-cinema-expand-btn"
-                    aria-label={row.expanded ? `Collapse ${row.label}` : `Expand ${row.label}`}
+                    aria-label={row.expanded ? `Hide the parts of ${row.label}` : `Show the parts of ${row.label}`}
                     aria-expanded={row.expanded}
                     onClick={(e) => toggleExpand(row.slug, e)}
                   >
-                    {row.expanded ? "▾" : "▸"}
+                    <i className={`ti ${row.expanded ? "ti-chevron-down" : "ti-chevron-right"}`} aria-hidden />
                   </button>
                 ) : null}
               </span>
@@ -451,12 +520,12 @@ export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
     ? activeExpandPart.label
     : selectedDef
       ? selectedDef.label
-      : `${genderLabel} Body Map`;
+      : "Body map";
   const captionBody = activeExpandPart
-    ? `Part of ${selectedDef?.label ?? "this system"} — detail sheet shows the full ${selectedDef?.label ?? "system"} labs.`
+    ? `Part of ${selectedDef?.label ?? "this system"}. The details below list every related test.`
     : selectedDef
       ? selectedDef.overview
-      : "Tap any system — including blood cells and reproductive parts — to open status and labs.";
+      : "Select any system, including blood cells and reproductive parts, to see its tests.";
 
   const showMaleHealth = gender === "male" && selected === "reproductive";
   const showFemaleCycle = gender === "female" && selected === "reproductive";
@@ -465,7 +534,6 @@ export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
 
   return (
     <div className={`hj-cinema hj-cinema-cards${showMaleHealth || showFemaleCycle || showBreastPanel || showKidneyPanel ? " has-side-panel" : ""}`} data-gender={gender} data-layer={layer}>
-      <div className="hj-cinema-dust" aria-hidden />
       <div className="hj-cinema-main">
       <div className="hj-cinema-layer-toggle" role="group" aria-label="Anatomy layer">
         {CINEMA_ANATOMY_LAYERS.map((id) => {
@@ -568,7 +636,11 @@ export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
                     left: `${(pt.x / BODY_VIEW_W) * 100}%`,
                     top: `${(pt.y / BODY_VIEW_H) * 100}%`
                   }}
-                  aria-label={partId ? `${o.label}: ${partId}` : o.label}
+                  aria-label={
+                    partId
+                      ? `${o.label}: ${o.expandParts?.find((p) => p.id === partId)?.label ?? partId}`
+                      : o.label
+                  }
                   aria-pressed={active || Boolean(partActive)}
                   onClick={() => {
                     onSelect(o.slug);
@@ -600,140 +672,107 @@ export function BodyMapCinema({ gender, status, selected, onSelect }: Props) {
       </div>
 
       {showMaleHealth ? (
-        <aside className="hj-cinema-side-panel" aria-label="Male reproductive health">
-          <p className="hj-cinema-side-kicker">Male reproductive</p>
-          <h3>Health panel</h3>
+        <aside className="hj-cinema-side-panel" aria-labelledby="hj-side-male">
+          <p className="hj-cinema-side-kicker">Male reproductive system</p>
+          <h2 className="hj-cinema-side-title" id="hj-side-male">
+            What is looked at here
+          </h2>
           <div className="hj-cinema-side-ring" aria-hidden>
-            <span>♂</span>
+            <i className="ti ti-gender-male" />
           </div>
           <ul className="hj-cinema-side-metrics">
             <li>
               <strong>Testosterone</strong>
-              <span>Hormonal drive</span>
+              <span>The main male sex hormone</span>
             </li>
             <li>
               <strong>Prostate</strong>
-              <span>Comfort & PSA markers</span>
+              <span>The PSA test</span>
             </li>
             <li>
-              <strong>Fertility</strong>
-              <span>FSH · LH · Prolactin</span>
+              <strong>Fertility hormones</strong>
+              <span>FSH, LH and prolactin</span>
             </li>
             <li>
               <strong>Sperm health</strong>
-              <span>Count · Motility</span>
+              <span>Count and motility, from a semen test</span>
             </li>
           </ul>
           <p className="hj-cinema-side-note">
-            Parts on the map: Penis, Testes, Prostate, Scrotum, Seminal vesicles — tap any to spotlight.
+            Parts on the map: penis, testes, prostate, scrotum and seminal vesicles. Select one to
+            highlight it.
           </p>
         </aside>
       ) : null}
 
       {showKidneyPanel ? (
-        <aside className="hj-cinema-side-panel" aria-label="Kidney system">
-          <p className="hj-cinema-side-kicker">Urinary · Adrenal</p>
-          <h3>Kidney system</h3>
+        <aside className="hj-cinema-side-panel" aria-labelledby="hj-side-kidney">
+          <p className="hj-cinema-side-kicker">Urinary system</p>
+          <h2 className="hj-cinema-side-title" id="hj-side-kidney">
+            Kidneys and urinary tract
+          </h2>
           <div className="hj-cinema-side-ring" aria-hidden>
-            <span>{cinemaIconForSlug("kidney")}</span>
+            {cinemaIconForSlug("kidney")}
           </div>
           <ul className="hj-cinema-side-metrics">
             <li>
               <strong>Left kidney</strong>
-              <span>Filter · Balance</span>
+              <span>Filters blood and balances fluids</span>
             </li>
             <li>
               <strong>Right kidney</strong>
-              <span>Filter · Balance</span>
+              <span>Filters blood and balances fluids</span>
             </li>
             <li>
               <strong>Bladder</strong>
-              <span>Storage · Elimination</span>
+              <span>Stores urine</span>
             </li>
             <li>
               <strong>Ureters</strong>
-              <span>Drainage path</span>
+              <span>Carry urine to the bladder</span>
             </li>
             <li>
               <strong>Adrenal glands</strong>
-              <span>Stress · Hormones</span>
+              <span>Make stress hormones</span>
             </li>
           </ul>
         </aside>
       ) : null}
 
       {showFemaleCycle ? (
-        <aside className="hj-cinema-side-panel hj-cinema-female-cycle" aria-label="Female reproductive cycle">
-          <p className="hj-cinema-side-kicker">Female reproductive cycle</p>
-          <h3>Cycle overview</h3>
-          <p className="hj-cinema-cycle-day">
-            Day <strong>12</strong> of 28 · <em>Follicular phase</em>
-          </p>
-          <div className="hj-cinema-side-ring" aria-hidden>
-            <span>♀</span>
-          </div>
-          <ul className="hj-cinema-side-metrics hj-cinema-cycle-list">
-            <li>
-              <i className="m" /> <strong>Menstrual</strong> <span>Days 1–5</span>
-            </li>
-            <li className="on">
-              <i className="f" /> <strong>Follicular</strong> <span>Days 6–13</span>
-            </li>
-            <li>
-              <i className="o" /> <strong>Ovulation</strong> <span>Days 14–15</span>
-            </li>
-            <li>
-              <i className="l" /> <strong>Luteal</strong> <span>Days 16–28</span>
-            </li>
-          </ul>
-          <h4 className="hj-cinema-side-subhead">Key hormones</h4>
-          <ul className="hj-cinema-hormone-rows">
-            <li>
-              <strong>Estrogen</strong>
-              <span className="up">Rising ↑</span>
-            </li>
-            <li>
-              <strong>Progesterone</strong>
-              <span className="down">Low ↓</span>
-            </li>
-            <li>
-              <strong>LH surge</strong>
-              <span className="up">Moderate ↑</span>
-            </li>
-            <li>
-              <strong>FSH</strong>
-              <span className="ok">Normal +</span>
-            </li>
-          </ul>
-          <p className="hj-cinema-side-note">
-            Map parts: Uterus, Ovaries, Cervix, Vagina, Fallopian tubes, Cycle — tap to spotlight.
-          </p>
+        <aside
+          className="hj-cinema-side-panel hj-cinema-female-cycle"
+          aria-label="A typical menstrual cycle"
+        >
+          <TypicalCycleNote onOpenLabs={onOpenLabs} />
         </aside>
       ) : null}
 
       {showBreastPanel ? (
-        <aside className="hj-cinema-side-panel" aria-label="Breast health">
-          <p className="hj-cinema-side-kicker">Female · Chest</p>
-          <h3>Breast health</h3>
+        <aside className="hj-cinema-side-panel" aria-labelledby="hj-side-breast">
+          <p className="hj-cinema-side-kicker">Female body</p>
+          <h2 className="hj-cinema-side-title" id="hj-side-breast">
+            Breast health
+          </h2>
           <div className="hj-cinema-side-ring" aria-hidden>
-            <span>{cinemaIconForSlug("breasts")}</span>
+            {cinemaIconForSlug("breasts")}
           </div>
           <ul className="hj-cinema-side-metrics">
             <li>
               <strong>Left breast</strong>
-              <span>Tissue · Glands</span>
+              <span>Tissue and glands</span>
             </li>
             <li>
               <strong>Right breast</strong>
-              <span>Tissue · Glands</span>
+              <span>Tissue and glands</span>
             </li>
             <li>
               <strong>Mammary tissue</strong>
-              <span>Hormones · Awareness</span>
+              <span>Responds to hormones</span>
             </li>
           </ul>
           <p className="hj-cinema-side-note">
-            Pair self-checks with clinician guidance — detail sheet keeps full labs.
+            Pair self-checks with your doctor&apos;s advice. The details below list the related tests.
           </p>
         </aside>
       ) : null}

@@ -46,12 +46,17 @@ export function toneFor(
   return "high";
 }
 
+/**
+ * The words a system's status shows, in the journal's glossary. "In range"
+ * means every related test read is in range, never "optimal"; "Not tested"
+ * means this report has no test for the system.
+ */
 export function toneLabel(tone: Tone): string {
-  if (tone === "critical") return "Urgent";
-  if (tone === "high") return "Needs Care";
-  if (tone === "attention") return "Monitor";
-  if (tone === "good") return "Optimal";
-  return "No data";
+  if (tone === "critical") return "Far out of range";
+  if (tone === "high") return "Needs attention";
+  if (tone === "attention") return "Slightly out of range";
+  if (tone === "good") return "In range";
+  return "Not tested";
 }
 
 export function chipClass(tone: Tone): string {
@@ -101,7 +106,7 @@ export function boundaryMatch(name: string, keyword: string): boolean {
 export function measuredText(el: OrganElementResult): string {
   return el.measuredValue !== undefined
     ? `${el.measuredValue}${el.measuredUnit ? ` ${el.measuredUnit}` : ""}`
-    : el.normalText || "See labs";
+    : el.normalText || "See Lab results";
 }
 
 /** Every measured element in the report, regardless of which panel owns it. */
@@ -175,7 +180,7 @@ export function resolveEntry(
     bodyRegion: own?.bodyRegion ?? "chest",
     summary:
       own?.summary ||
-      `Read from related markers elsewhere in your report — ${def.label.toLowerCase()} has no dedicated panel yet.`,
+      "Read from related tests elsewhere in your report, since it has no section for this system.",
     elements,
     hasData: true,
     overallStatus
