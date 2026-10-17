@@ -111,7 +111,8 @@ console.log("\n5) guideline rules, negation and legends (analyzeReportText)");
   check(hitOf(F + "Hemoglobin 12.0 g/dL", "anemia") === undefined, "Hb 12.0 in a woman is not anaemia");
   check(hitOf(F + "Hemoglobin 11.9 g/dL", "anemia")?.kind === "lab-defined", "Hb 11.9 in a woman is anaemia, kind lab-defined");
   check(score(M + "Hemoglobin 12.9 g/dL", "anemia") === 0.45, "Hb 12.9 in a man is mild anaemia");
-  check(hitOf("Age/Sex: 14 Years / Female\nHemoglobin 11.0 g/dL", "anemia") === undefined, "no adult call at age 14");
+  // Age 14 gets the WHO 2024 adolescent cut-off (12 to 14 years: below 12.0), never the adult one.
+  check(hitOf("Age/Sex: 14 Years / Female\nHemoglobin 11.0 g/dL", "anemia")?.evidence.every((e) => /adolescent 12 to 14/.test(e)) === true, "no adult call at age 14: the adolescent cut-off applies");
   check(hitOf("Age/Sex: 18 Months / Male\nHemoglobin 11.0 g/dL 10.5 - 13.5", "anemia") === undefined, "18 months is not 18 years");
   check(score(F + "Haemoglobin 9.4 gm% 12 - 15", "anemia") === 0.55, "Hb 9.4 gm% (g/dL) is moderate anaemia");
   // Thyroid patterns read the lab's own assay-specific interval (ATA/AACE 2012).

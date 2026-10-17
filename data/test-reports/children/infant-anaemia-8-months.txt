@@ -1,0 +1,13 @@
+SYNTHETIC TEST REPORT (no real patient)
+COMPLETE BLOOD COUNT AND IRON STUDIES
+
+Patient Name: Test Infant B              Lab No: SYN-0002
+Age/Sex: 8 Months / Female
+Collected on: 10/10/2026
+
+Test                              Result      Unit      Biological Reference Interval
+Hemoglobin                        9.8         g/dL      10.5 - 13.5
+Total Leucocyte Count             9800        /uL       6000 - 17500
+Platelet Count                    310000      /uL       150000 - 450000
+MCV                               68          fL        70 - 86
+Serum Ferritin                    8           ng/mL     12 - 140

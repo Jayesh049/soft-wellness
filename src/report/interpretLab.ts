@@ -55,6 +55,37 @@ export type Patient = {
   trimester?: 1 | 2 | 3;
 };
 
+const DAYS_PER_YEAR = 365.25;
+
+/**
+ * The age band for a patient, from `ageBand` when the parser set it, else from
+ * the age in days or years. Undefined when the age is unknown: the caller then
+ * uses adult ranges and says so, never a guessed band.
+ */
+export function ageBandOf(patient?: Pick<Patient, "age" | "ageDays" | "ageBand">): AgeBand | undefined {
+  if (patient?.ageBand) return patient.ageBand;
+  const days = patient?.ageDays ?? (patient?.age === undefined ? undefined : patient.age * DAYS_PER_YEAR);
+  if (days === undefined || !Number.isFinite(days) || days < 0) return undefined;
+  if (days < 28) return "newborn";
+  const years = days / DAYS_PER_YEAR;
+  if (years < 1) return "infant";
+  if (years < 3) return "toddler";
+  if (years < 10) return "child";
+  if (years < 18) return "adolescent";
+  return "adult";
+}
+
+/** True for every band under 18 years. An unknown age is not a child: adult logic runs, with a note. */
+export function isChildBand(band: AgeBand | undefined): boolean {
+  return band !== undefined && band !== "adult";
+}
+
+/** Age in days when it can be told (printed days, months or a date of birth, else the age in years). */
+export function ageInDays(patient?: Pick<Patient, "age" | "ageDays">): number | undefined {
+  if (patient?.ageDays !== undefined) return patient.ageDays;
+  return patient?.age === undefined ? undefined : patient.age * DAYS_PER_YEAR;
+}
+
 export type InterpretedRange = {
   low?: number;
   high?: number;
@@ -128,10 +159,35 @@ function criticalIn(
   const crit = el ? CRITICAL[el.key] : undefined;
   if (!crit) return undefined;
   return {
-    low: crit.low === undefined ? undefined : valueInKbUnit(crit.low, el!.unit, targetUnit),
-    high: crit.high === undefined ? undefined : valueInKbUnit(crit.high, el!.unit, targetUnit)
+    low: crit.low === undefined ? undefined : valueInKbUnit(crit.low, el!.unit, targetUnit, el!.key),
+    high: crit.high === undefined ? undefined : valueInKbUnit(crit.high, el!.unit, targetUnit, el!.key)
   };
 }
+
+/**
+ * Troponin limits are assay-specific (the 99th percentile of each assay, Fourth
+ * Universal Definition of MI 2018), and labs print them in ng/mL, ng/L or pg/mL,
+ * a 1000-fold spread. So the lab's own printed limit decides, in the row's own
+ * unit, as in inferDiseasesFromLabs.ts (troponinVsLimit).
+ */
+const ASSAY_SPECIFIC = new Set(["troponin", "troponin-t"]);
+
+/** False for a marker printed in units 1000-fold apart (troponin), whose unit must never be assumed when the report does not print it. */
+export function unitMayBeAssumed(key: string): boolean {
+  return !ASSAY_SPECIFIC.has(key);
+}
+
+/**
+ * Markers whose guideline cut-offs are the same for children from 6 months of
+ * age as for adults (ADA Standards of Care: the diabetes criteria apply to
+ * youth). Every other marker has age-specific intervals, so for a child it is
+ * judged only against the lab's printed range.
+ */
+const AGE_INDEPENDENT_FROM_6_MONTHS = new Set(["hba1c", "fasting-glucose", "post-prandial-glucose", "estimated-average-glucose"]);
+const HALF_YEAR_DAYS = 182;
+
+/** Shown for a child's value when the report prints no range for it. */
+export const NO_CHILD_RANGE_TEXT = "No children's range printed on the report";
 
 export type LabRowLike = {
   value: number;
@@ -158,18 +214,72 @@ function countScale(u: string): number | undefined {
 }
 
 /**
- * Convert a measured value into the trained KB's unit when needed.
- * Testosterone labs sometimes print ng/mL while the KB is ng/dL (×100).
+ * Mass-per-volume units as a multiple of ng/mL. pg/mL and ng/L are the same
+ * unit, so a high-sensitivity troponin of 10 pg/mL is 0.01 ng/mL.
+ */
+const MASS_IN_NG_PER_ML: Record<string, number> = {
+  "pg/ml": 1e-3,
+  "ng/l": 1e-3,
+  "ng/dl": 1e-2,
+  "ng/ml": 1,
+  "µg/l": 1,
+  "µg/dl": 10,
+  "µg/ml": 1e3,
+  "mg/l": 1e3,
+  "mg/dl": 1e4
+};
+
+/**
+ * Molar mass (g/mol, so mg per mmol) of the analytes labs also print in SI
+ * units. mmol/L times molar mass / 10 is mg/dL; umol/L divides by 1000 more.
+ * Creatinine 88 umol/L is 1.0 mg/dL; fasting glucose 5.2 mmol/L is 94 mg/dL.
+ */
+const MOLAR_MASS: Record<string, number> = {
+  "fasting-glucose": 180.16,
+  "post-prandial-glucose": 180.16,
+  "estimated-average-glucose": 180.16,
+  creatinine: 113.12,
+  "total-cholesterol": 386.65,
+  ldl: 386.65,
+  hdl: 386.65,
+  vldl: 386.65,
+  "non-hdl-cholesterol": 386.65,
+  triglycerides: 885.7,
+  urea: 60.06,
+  bun: 28.01,
+  bilirubin: 584.66,
+  "direct-bilirubin": 584.66,
+  "indirect-bilirubin": 584.66,
+  "uric-acid": 168.11,
+  calcium: 40.08
+};
+
+/** Lower case, no spaces, one spelling of the micro sign ("ug", "mcg", "umol" and Greek mu all become the micro sign). */
+function normUnit(u: string): string {
+  return u
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/μ/g, "µ")
+    .replace(/^(?:mcg|ug)(?=\/)/, "µg")
+    .replace(/^(?:mcmol|umol)(?=\/)/, "µmol");
+}
+
+/**
+ * Convert a measured value into the trained KB's unit when needed: cell-count
+ * scales, mass units (ng/mL and ng/dL, pg/mL and ng/L, ug/mL and ug/dL, mg/L
+ * and mg/dL) and, when the analyte `key` is given, SI molar units (mmol/L and
+ * umol/L into mg/dL). A pair it cannot convert leaves the value as it is.
  */
 export function valueInKbUnit(
   value: number,
   measuredUnit: string | undefined,
-  kbUnit: string
+  kbUnit: string,
+  key?: string
 ): number {
-  // PDF text (pdfjs) spells the micro sign U+00B5 as Greek mu U+03BC. Fold it
-  // back so "/μL" counts are rescaled like "/µL" instead of compared raw.
-  const m = (measuredUnit ?? "").toLowerCase().replace(/\s+/g, "").replace(/\u03bc/g, "\u00b5");
-  const k = kbUnit.toLowerCase().replace(/\s+/g, "").replace(/\u03bc/g, "\u00b5");
+  // PDF text (pdfjs) spells the micro sign U+00B5 as Greek mu U+03BC; normUnit
+  // folds it back so "/μL" counts are rescaled like "/µL" instead of compared raw.
+  const m = normUnit(measuredUnit ?? "");
+  const k = normUnit(kbUnit);
   if (!m || !k || m === k) return value;
 
   const mCount = countScale(m);
@@ -178,10 +288,15 @@ export function valueInKbUnit(
     return (value * mCount) / kCount;
   }
 
-  if (/ng\/?ml/.test(m) && /ng\/?dl/.test(k)) return value * 100;
-  if (/ng\/?dl/.test(m) && /ng\/?ml/.test(k)) return value / 100;
-  if (/µg\/?ml|ug\/?ml|mcg\/?ml/.test(m) && /µg\/?dl|ug\/?dl|mcg\/?dl/.test(k)) return value * 100;
-  if (/µg\/?dl|ug\/?dl|mcg\/?dl/.test(m) && /µg\/?ml|ug\/?ml|mcg\/?ml/.test(k)) return value / 100;
+  const mMass = MASS_IN_NG_PER_ML[m];
+  const kMass = MASS_IN_NG_PER_ML[k];
+  if (mMass !== undefined && kMass !== undefined) return (value * mMass) / kMass;
+
+  const molar = key ? MOLAR_MASS[key] : undefined;
+  if (molar !== undefined && k === "mg/dl") {
+    if (m === "mmol/l") return (value * molar) / 10;
+    if (m === "µmol/l") return (value * molar) / 10_000;
+  }
   return value;
 }
 
@@ -189,7 +304,8 @@ function pickVariant(
   el: { variants?: ReferenceVariant[] },
   patient?: Patient
 ): ReferenceVariant | undefined {
-  if (!el.variants?.length || !patient?.sex) return undefined;
+  if (!el.variants?.length) return undefined;
+  if (!patient?.sex) return unionOfSexVariants(el.variants, patient);
   for (const v of el.variants) {
     if (v.sex && v.sex !== patient.sex) continue;
     if (v.ageMin !== undefined && (patient.age ?? -1) < v.ageMin) continue;
@@ -197,6 +313,22 @@ function pickVariant(
     return v;
   }
   return undefined;
+}
+
+/**
+ * With the sex not on the report, a marker whose range differs by sex is judged
+ * against both: normal from the lower of the two low limits to the higher of the
+ * two high limits, so a value is flagged only when it is out of range for a man
+ * and for a woman alike. Guessing male (haemoglobin 13 to 17) called a woman's
+ * normal 12.5 low. Mirrors resolveBands in referenceRanges.ts.
+ */
+function unionOfSexVariants(variants: ReferenceVariant[], patient?: Patient): ReferenceVariant | undefined {
+  const m = pickVariant({ variants }, { ...patient, sex: "M" });
+  const f = pickVariant({ variants }, { ...patient, sex: "F" });
+  if (!m || !f) return undefined;
+  const low = m.low === undefined || f.low === undefined ? undefined : Math.min(m.low, f.low);
+  const high = m.high === undefined || f.high === undefined ? undefined : Math.max(m.high, f.high);
+  return { low, high, text: `${m.text}; ${f.text} (sex not on the report, so both apply)` };
 }
 
 /** Which side of "normal" a graded band sits on, so borderline/critical map to a flag. */
@@ -210,6 +342,37 @@ function bandToStatus(band: RefBand, bands: RefBand[]): LabStatus {
   return aboveNormal ? "high" : "low";
 }
 
+function flagOf(status: LabStatus): "H" | "L" | "" {
+  if (status === "high" || status === "critical-high") return "H";
+  if (status === "low" || status === "critical-low") return "L";
+  return "";
+}
+
+/**
+ * Which range decides the verdict for this row:
+ *   "printed": the lab's own printed range (a child's age-specific range, or an assay-specific troponin limit);
+ *   "child-none": a child's marker with no printed range, so no verdict unless a panic value is crossed;
+ *   "unread": a troponin value inside a printed interval whose unit was not printed, so no verdict;
+ *   "default": the adult logic (trained KB first, then printed, then built-in).
+ */
+function rangeAuthority(row: LabRowLike, el: OrganElement | undefined, patient?: Patient): "printed" | "child-none" | "unread" | "default" {
+  const hasPrinted = row.refLow !== undefined || row.refHigh !== undefined;
+  if (el && ASSAY_SPECIFIC.has(el.key) && hasPrinted) {
+    // A printed interval above 0 is a normal range ("3 - 14") or an interpretive
+    // band ("0.04 - 0.40"). Above its top, or at or below its bottom, both
+    // readings agree; inside it only a printed unit can say which applies.
+    const inside =
+      row.refLow !== undefined && row.refLow > 0 && row.refHigh !== undefined && row.value > row.refLow && row.value <= row.refHigh;
+    if (!inside) return "printed";
+    return row.unit ? "default" : "unread";
+  }
+  if (!isChildBand(ageBandOf(patient))) return "default";
+  if (hasPrinted) return "printed";
+  const days = ageInDays(patient);
+  if (el && AGE_INDEPENDENT_FROM_6_MONTHS.has(el.key) && days !== undefined && days >= HALF_YEAR_DAYS) return "default";
+  return "child-none";
+}
+
 export function interpretRow(
   row: LabRowLike,
   el: OrganElement | undefined,
@@ -219,14 +382,34 @@ export function interpretRow(
     row.refLow !== undefined || row.refHigh !== undefined || row.refText
       ? { low: row.refLow, high: row.refHigh, text: row.refText ?? "—" }
       : undefined;
+  const authority = rangeAuthority(row, el, patient);
 
-  // ── Trained KB is the verdict authority (per design). ──────────────────────
-  const trained = el ? referenceForKey(el.key) : undefined;
+  if (authority === "unread") {
+    const text = row.refText && !rangeTextIsNoisy(row.refText, row.value) ? row.refText : formatRange(row.refLow, row.refHigh);
+    return { status: "unknown", flag: "", range: { text: `${text} (unit not printed)`, source: "none" }, printedRange };
+  }
+
+  if (authority === "child-none") {
+    // A child's intervals change with age and the report printed none, so no
+    // adult range is applied. Only a panic value still raises a flag; troponin
+    // has no age-free panic value (a newborn's runs higher).
+    let status: LabStatus = "unknown";
+    if (el && !ASSAY_SPECIFIC.has(el.key)) {
+      const crit = criticalIn(el, el.unit);
+      const value = valueInKbUnit(row.value, row.unit, el.unit, el.key);
+      if (crit?.high !== undefined && value > crit.high) status = "critical-high";
+      if (crit?.low !== undefined && value < crit.low) status = "critical-low";
+    }
+    return { status, flag: flagOf(status), range: { text: NO_CHILD_RANGE_TEXT, source: "none" }, printedRange };
+  }
+
+  // Trained KB is the verdict authority for adults (per design).
+  const trained = authority === "default" && el ? referenceForKey(el.key) : undefined;
   if (trained) {
     // Sex-specific analytes (testosterone): the lab already prints the sex-
-    // appropriate interval. Prefer that whenever bounds exist — avoids wrong
+    // appropriate interval. Prefer that whenever bounds exist: avoids wrong
     // male-default / mis-tagged sex, and keeps Nutrition/Lab Results aligned
-    // with what the report actually shows (e.g. 742 ng/dL in 240–871 = normal).
+    // with what the report actually shows (e.g. 742 ng/dL in 240 to 871 = normal).
     const needsSex = Boolean(trained.variants?.some((v) => v.sex));
     // Only a COMPLETE printed interval can override the KB. Scanned reports
     // routinely emit a single bound ("> 12 g/dL"), and treating that as the whole
@@ -237,7 +420,7 @@ export function interpretRow(
       // fall through to printed-range path below
     } else {
       const { bands, source } = resolveBands(trained, patient);
-      const value = valueInKbUnit(row.value, row.unit, trained.unit);
+      const value = valueInKbUnit(row.value, row.unit, trained.unit, trained.key);
       const band = classifyValue(value, bands);
       if (band) {
         let status = bandToStatus(band, bands);
@@ -246,15 +429,9 @@ export function interpretRow(
           if (crit.high !== undefined && value > crit.high) status = "critical-high";
           if (crit.low !== undefined && value < crit.low) status = "critical-low";
         }
-        const flag: "H" | "L" | "" =
-          status === "high" || status === "critical-high"
-            ? "H"
-            : status === "low" || status === "critical-low"
-              ? "L"
-              : "";
         return {
           status,
-          flag,
+          flag: flagOf(status),
           range: { text: bandsNormalText(bands, trained.unit), source: "trained" },
           band: { label: band.label, status: band.status },
           rangeSource: source,
@@ -278,6 +455,8 @@ export function interpretRow(
     text = variant?.text ?? el.normalText;
     source = "builtin";
   }
+  // A troponin below its printed range is not "low": only above the limit matters.
+  if (el && ASSAY_SPECIFIC.has(el.key)) low = undefined;
 
   // On scanned reports the printed "range" column bleeds into the result column
   // and picks up OCR debris, e.g.
@@ -299,7 +478,7 @@ export function interpretRow(
   // the value converting (240000 /µL vs a 150000-450000 /µL builtin is fine,
   // but 240 ×10³/µL against the same bounds would read "low").
   const boundUnit = source === "builtin" && el ? el.unit : (row.unit ?? "");
-  const value = source === "builtin" && el ? valueInKbUnit(row.value, row.unit, el.unit) : row.value;
+  const value = source === "builtin" && el ? valueInKbUnit(row.value, row.unit, el.unit, el.key) : row.value;
 
   let status: LabStatus = "normal";
   let flag: "H" | "L" | "" = "";
@@ -311,7 +490,10 @@ export function interpretRow(
     flag = "L";
   }
 
-  const crit = criticalIn(el, boundUnit);
+  // A troponin row without its unit cannot be set against a panic value in
+  // ng/mL: "9" from a row printed "9 ng/L 3 - 14" is not 9 ng/mL.
+  const unitUnknown = source === "printed" && !row.unit;
+  const crit = el && ASSAY_SPECIFIC.has(el.key) && unitUnknown ? undefined : criticalIn(el, boundUnit);
   if (crit) {
     if (crit.high !== undefined && value > crit.high) status = "critical-high";
     if (crit.low !== undefined && value < crit.low) status = "critical-low";

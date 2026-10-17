@@ -31,7 +31,8 @@ export const DoctorSchema = z.object({
   yearsOfExperience: z.number().int().nonnegative(),
   hospital: HospitalSchema,
   bio: z.string(),
-  medications: z.array(MedicationSchema).length(10)
+  /** The disease's curated medicines (at most 10, doses set by the doctor); empty for a child or with no curated list. */
+  medications: z.array(MedicationSchema).max(10)
 });
 export type Doctor = z.infer<typeof DoctorSchema>;
 
@@ -47,7 +48,8 @@ export const CarePlanSchema = z.object({
   synthetic: z.literal(true),
   generatedAt: z.string(),
   exercises: z.array(ExerciseSchema),
-  topDoctors: z.array(DoctorSchema).length(5),
+  /** Up to 5 doctors whose specialty matches; fewer when the list has fewer (said in the disclaimers). */
+  topDoctors: z.array(DoctorSchema).max(5),
   affirmations: z.array(AffirmationSchema),
   disclaimers: z.array(z.string()),
   /** Who the plan is written for; absent means adult. */

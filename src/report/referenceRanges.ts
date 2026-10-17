@@ -560,7 +560,43 @@ export function resolveBands(
       return { bands: v.bands, source: v.source };
     }
   }
+  if (range.variants?.some((v) => v.sex) && !patient?.sex) {
+    const union = unionOfSexBands(range, patient);
+    if (union) return union;
+  }
   return { bands: range.bands, source: range.source };
+}
+
+/**
+ * With the sex not on the report, a range that differs by sex is the union of
+ * the male and female normal bands: a value is flagged only when it is out of
+ * range for both. The bands below normal come from the sex whose normal starts
+ * lower, the bands above from the sex whose normal ends higher, so the graded
+ * labels are kept and the bands still tile the number line. The default used to
+ * be the male band, which called a woman's normal haemoglobin of 12.5 low.
+ */
+function unionOfSexBands(
+  range: ReferenceRange,
+  patient?: { age?: number }
+): { bands: RefBand[]; source: RefSource } | undefined {
+  const male = resolveBands(range, { ...patient, sex: "M" });
+  const female = resolveBands(range, { ...patient, sex: "F" });
+  const normalOf = (bands: RefBand[]) => bands.find((b) => b.status === "normal");
+  const mN = normalOf(male.bands);
+  const fN = normalOf(female.bands);
+  if (!mN || !fN) return undefined;
+  const lowFirst = (mN.min ?? -Infinity) <= (fN.min ?? -Infinity) ? male : female;
+  const highLast = (mN.max ?? Infinity) >= (fN.max ?? Infinity) ? male : female;
+  const lowN = normalOf(lowFirst.bands)!;
+  const highN = normalOf(highLast.bands)!;
+  const below = lowFirst.bands.slice(0, lowFirst.bands.indexOf(lowN));
+  const above = highLast.bands.slice(highLast.bands.indexOf(highN) + 1);
+  const normal: RefBand = { min: lowN.min, max: highN.max, label: lowN.label, status: "normal" };
+  const org = male.source.org === female.source.org ? male.source.org : `${male.source.org}; ${female.source.org}`;
+  return {
+    bands: [...below, normal, ...above],
+    source: { org, guideline: "Male and female intervals together (sex not on the report)" }
+  };
 }
 
 /** Which band a value falls in (bands tile the line, so exactly one matches). */

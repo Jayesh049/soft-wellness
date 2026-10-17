@@ -1,0 +1,12 @@
+SYNTHETIC TEST REPORT (no real patient)
+LIVER FUNCTION TEST
+
+Patient Name: Test Toddler D             Lab No: SYN-0004
+Age: 18 Months        Sex: Male
+Collected on: 09/10/2026
+
+Test                              Result      Unit      Biological Reference Interval
+SGPT (ALT)                        45          U/L       5 - 45
+SGOT (AST)                        52          U/L       20 - 60
+Total Bilirubin                   0.6         mg/dL     0.2 - 1.0
+Serum Creatinine                  0.3         mg/dL     0.2 - 0.4

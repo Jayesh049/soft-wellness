@@ -103,7 +103,8 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
 }
 
-function specialtyOk(specialty: string, allow?: string[]) {
+/** True when the doctor's specialty is one of the allowed ones (either name containing the other), or when none is required. */
+export function specialtyOk(specialty: string, allow?: string[]) {
   if (!allow?.length) return true;
   const s = specialty.toLowerCase();
   return allow.some((a) => s.includes(a.toLowerCase()) || a.toLowerCase().includes(s));
@@ -116,18 +117,22 @@ function nearbyOk(row: { lat?: number | null; lng?: number | null }, opts: Docto
 }
 
 /**
- * Returns the top `limit` verified doctors most relevant to the given disease,
- * ranked first by semantic similarity then by rating.
+ * Returns the top `limit` directory doctors most relevant to the given disease,
+ * ranked first by semantic similarity then by rating. With `specialties`, only
+ * doctors of those specialties are returned, so a liver plan never opens with a
+ * cardiologist.
  */
 export async function getTopDoctorsForDisease(
   diseaseSlug: string,
   diseaseName: string,
-  limit = 5
+  limit = 5,
+  specialties?: string[]
 ): Promise<RawDbDoctor[]> {
   const hits = await getTopDoctorsForReport({
     diseaseSlug,
     diseaseName,
     limit,
+    specialties,
   });
   return hits.map(({ score: _s, profileText: _p, ...doc }) => doc);
 }

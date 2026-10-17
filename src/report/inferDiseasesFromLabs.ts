@@ -10,13 +10,17 @@
  *   - Lipids/cardiovascular: NCEP ATP III / AHA (LDL, total chol, TG, low HDL).
  *   - Troponin: Fourth Universal Definition of MI (2018), ESC 2020 NSTE-ACS.
  *   - Liver: standard LFT upper limits.
- *   - Anaemia: WHO 2024 haemoglobin cut-offs. Thyroid: ATA/AACE 2012, ATA 2016.
+ *   - Anaemia: WHO 2024 haemoglobin cut-offs by age, sex and pregnancy.
+ *   - Thyroid: ATA/AACE 2012, ATA 2016.
+ *   - Children: the lab's printed range first (it is set for the child's age);
+ *     adult-only rules (lipids as heart disease, fixed liver and kidney limits,
+ *     newborn bilirubin as liver disease) are not applied to them.
  * The caller keeps only registry slugs plus the lab-defined report conditions
  * (anemia, thyroid; REPORT_CONDITIONS in detectDiseasesFromText.ts).
  */
 
 import type { LabCatalogRow } from "./buildLabCatalog.js";
-import { interpretRow, type Patient } from "./interpretLab.js";
+import { ageBandOf, ageInDays, interpretRow, isChildBand, valueInKbUnit, type Patient } from "./interpretLab.js";
 import { indexElementsByKey, type OrganElement } from "./organPanels.js";
 import { referenceForKey } from "./referenceRanges.js";
 
@@ -131,19 +135,94 @@ function thyroidFlag(row: LabCatalogRow, el: OrganElement | undefined, patient?:
 /** Anaemia scores by WHO severity grade, in clinical order. */
 const ANAEMIA_SCORE = { mild: 0.45, moderate: 0.55, severe: 0.65 } as const;
 
+/**
+ * WHO 2024 haemoglobin cut-offs (g/dL) for anaemia and its grades, by age,
+ * sex and pregnancy (WHO, Guideline on haemoglobin cutoffs to define anaemia
+ * in individuals and populations, 2024). `below` is the anaemia cut-off; a
+ * value under `moderateBelow` is moderate and under `severeBelow` severe.
+ */
+type HbCutoff = { below: number; moderateBelow: number; severeBelow: number; who: string };
+
+const HB_6_TO_23_MONTHS: HbCutoff = { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "child 6 to 23 months" };
+const HB_24_TO_59_MONTHS: HbCutoff = { below: 11, moderateBelow: 10, severeBelow: 7, who: "child 24 to 59 months" };
+const HB_5_TO_11_YEARS: HbCutoff = { below: 11.5, moderateBelow: 11, severeBelow: 8, who: "child 5 to 11 years" };
+const HB_12_TO_14_YEARS: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adolescent 12 to 14 years" };
+const HB_MAN: HbCutoff = { below: 13, moderateBelow: 11, severeBelow: 8, who: "adult man" };
+const HB_WOMAN: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adult woman" };
+const HB_SEX_UNKNOWN: HbCutoff = { ...HB_WOMAN, who: "sex unknown, female cut-off" };
+const HB_PREGNANCY: Record<1 | 2 | 3, HbCutoff> = {
+  1: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, first trimester" },
+  2: { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "pregnancy, second trimester" },
+  3: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, third trimester" }
+};
+const HB_PREGNANCY_TRIMESTER_UNKNOWN: HbCutoff = { ...HB_PREGNANCY[1], who: "pregnancy, trimester not stated" };
+
+/**
+ * The WHO cut-off that applies, or undefined when none may be applied: under 6
+ * months (WHO sets none), or with the age unknown and a printed lower limit
+ * under 12.0, which marks a child's or a pregnancy interval.
+ */
+function anaemiaCutoff(patient: Patient | undefined, hbLowerLimit: number | undefined): HbCutoff | undefined {
+  if (patient?.pregnant && patient.sex !== "M") {
+    return patient.trimester ? HB_PREGNANCY[patient.trimester] : HB_PREGNANCY_TRIMESTER_UNKNOWN;
+  }
+  const days = ageInDays(patient);
+  if (days === undefined) {
+    if (hbLowerLimit !== undefined && hbLowerLimit < 12) return undefined;
+  } else {
+    const years = days / 365.25;
+    if (days < 182) return undefined;
+    if (years < 2) return HB_6_TO_23_MONTHS;
+    if (years < 5) return HB_24_TO_59_MONTHS;
+    if (years < 12) return HB_5_TO_11_YEARS;
+    if (years < 15) return HB_12_TO_14_YEARS;
+  }
+  return patient?.sex === "M" ? HB_MAN : patient?.sex === "F" ? HB_WOMAN : HB_SEX_UNKNOWN;
+}
+
+/** True when the lab printed a range for the row and the value sits inside it. */
+function insidePrinted(row: LabCatalogRow | undefined): boolean {
+  if (!row || (row.refLow === undefined && row.refHigh === undefined)) return false;
+  return (row.refLow === undefined || row.value >= row.refLow) && (row.refHigh === undefined || row.value <= row.refHigh);
+}
+
+/** True when the lab printed an upper limit for the row and the value is above it. */
+function abovePrinted(row: LabCatalogRow | undefined): boolean {
+  return row?.refHigh !== undefined && row.value > row.refHigh;
+}
+
 export function inferDiseasesFromLabs(
   rows: LabCatalogRow[],
   patient?: Patient
 ): LabDiseaseSignal[] {
-  const byKey = new Map<string, number>();
   const rowByKey = new Map<string, LabCatalogRow>();
   for (const r of rows) {
-    if (r.elementKey && Number.isFinite(r.value)) {
-      byKey.set(r.elementKey, r.value);
-      rowByKey.set(r.elementKey, r);
-    }
+    if (r.elementKey && Number.isFinite(r.value)) rowByKey.set(r.elementKey, r);
   }
-  const get = (key: string): number | undefined => byKey.get(key);
+  const elements = indexElementsByKey();
+  // The rules below are written in each element's own unit (mg/dL for glucose,
+  // lipids, creatinine, urea and bilirubin), so an SI value is converted first:
+  // creatinine 88 umol/L is 1.0 mg/dL, not 88.
+  const get = (key: string): number | undefined => {
+    const r = rowByKey.get(key);
+    if (!r) return undefined;
+    const el = elements.get(key);
+    return el ? valueInKbUnit(r.value, r.unit, el.unit, key) : r.value;
+  };
+  /** "Creatinine 88 umol/L (1.0 mg/dL)" when converted, else "Creatinine 1.0 mg/dL". */
+  const reading = (key: string, label: string, unit: string): string => {
+    const r = rowByKey.get(key)!;
+    const v = get(key)!;
+    if (v === r.value) return `${label} ${r.value} ${unit}`;
+    return `${label} ${r.value} ${r.unit} (${Math.round(v * 100) / 100} ${unit})`;
+  };
+
+  const band = ageBandOf(patient);
+  const child = isChildBand(band);
+  const days = ageInDays(patient);
+  const underHalfYear = days !== undefined && days < 182;
+  /** A child's value inside the lab's printed range never raises a call: that range is set for the child's age. */
+  const childInside = (key: string) => child && insidePrinted(rowByKey.get(key));
 
   const signals = new Map<string, LabDiseaseSignal>();
   const keyOf = (slug: string, tier: LabSignalTier) => `${tier}:${slug}`;
@@ -157,35 +236,49 @@ export function inferDiseasesFromLabs(
     }
   };
 
-  // ── Diabetes (ADA 2024) ──
+  // ── Diabetes (ADA 2024; the same criteria apply to children and adolescents) ──
+  // HbA1c is not used under 6 months (fetal haemoglobin), and a newborn's or
+  // young infant's glucose has its own norms, so neither is read before 6 months.
   const hba1cRow = rowByKey.get("hba1c");
-  if (hba1cRow) {
-    const { percent, reading } = hba1cPercent(hba1cRow);
-    if (percent >= 6.5) add("diabetes", "confirmed", 0.85, `${reading} ≥ 6.5% (diabetes range, ADA)`);
-    else if (percent >= 5.7) add("diabetes", "riskRange", 0.45, `${reading} in 5.7 to 6.4% (prediabetes, ADA)`);
+  if (hba1cRow && !underHalfYear && !childInside("hba1c")) {
+    const { percent, reading: a1c } = hba1cPercent(hba1cRow);
+    if (percent >= 6.5) add("diabetes", "confirmed", 0.85, `${a1c} ≥ 6.5% (diabetes range, ADA)`);
+    else if (percent >= 5.7) add("diabetes", "riskRange", 0.45, `${a1c} in 5.7 to 6.4% (prediabetes, ADA)`);
   }
   const fg = get("fasting-glucose");
-  if (fg !== undefined) {
-    if (fg >= 126) add("diabetes", "confirmed", 0.8, `Fasting glucose ${fg} mg/dL ≥ 126 (diabetes, ADA)`);
-    else if (fg >= 100) add("diabetes", "riskRange", 0.4, `Fasting glucose ${fg} mg/dL in 100 to 125 (impaired fasting glucose, ADA)`);
+  if (fg !== undefined && !underHalfYear && !childInside("fasting-glucose")) {
+    const r = reading("fasting-glucose", "Fasting glucose", "mg/dL");
+    if (fg >= 126) add("diabetes", "confirmed", 0.8, `${r} ≥ 126 (diabetes, ADA)`);
+    else if (fg >= 100) add("diabetes", "riskRange", 0.4, `${r} in 100 to 125 (impaired fasting glucose, ADA)`);
   }
   const ppg = get("post-prandial-glucose");
-  if (ppg !== undefined && ppg >= 200) add("diabetes", "confirmed", 0.7, `Post-prandial glucose ${ppg} mg/dL ≥ 200 (diabetes range)`);
+  if (ppg !== undefined && ppg >= 200 && !underHalfYear && !childInside("post-prandial-glucose")) {
+    add("diabetes", "confirmed", 0.7, `${reading("post-prandial-glucose", "Post-prandial glucose", "mg/dL")} ≥ 200 (diabetes range)`);
+  }
 
   // ── Heart disease / dyslipidemia (ATP III / AHA) ──
+  // These are adult cut-offs. A child's lipids are a watch band at most: a
+  // child's raised LDL calls for a family and paediatric review, not a heart
+  // disease label.
+  const lipidTier = (tier: LabSignalTier): LabSignalTier => (child ? "atRisk" : tier);
   const ldl = get("ldl");
-  if (ldl !== undefined) {
-    if (ldl >= 160) add("heart-disease", "confirmed", 0.55, `LDL ${ldl} mg/dL high (≥ 160)`);
-    else if (ldl >= 130) add("heart-disease", "atRisk", 0.35, `LDL ${ldl} mg/dL borderline-high (130–159)`);
+  if (ldl !== undefined && !childInside("ldl")) {
+    const r = reading("ldl", "LDL", "mg/dL");
+    if (ldl >= 160) add("heart-disease", lipidTier("confirmed"), 0.55, `${r} high (≥ 160)`);
+    else if (ldl >= 130) add("heart-disease", "atRisk", 0.35, `${r} borderline-high (130 to 159)`);
   }
   const tc = get("total-cholesterol");
-  if (tc !== undefined && tc >= 240) add("heart-disease", "confirmed", 0.5, `Total cholesterol ${tc} mg/dL high (≥ 240)`);
+  if (tc !== undefined && tc >= 240 && !childInside("total-cholesterol")) {
+    add("heart-disease", lipidTier("confirmed"), 0.5, `${reading("total-cholesterol", "Total cholesterol", "mg/dL")} high (≥ 240)`);
+  }
   const tg = get("triglycerides");
-  if (tg !== undefined && tg >= 200) add("heart-disease", "confirmed", 0.4, `Triglycerides ${tg} mg/dL high (≥ 200)`);
+  if (tg !== undefined && tg >= 200 && !childInside("triglycerides")) {
+    add("heart-disease", lipidTier("confirmed"), 0.4, `${reading("triglycerides", "Triglycerides", "mg/dL")} high (≥ 200)`);
+  }
   const hdl = get("hdl");
-  if (hdl !== undefined) {
+  if (hdl !== undefined && !childInside("hdl")) {
     const lowHdl = patient?.sex === "F" ? 50 : 40;
-    if (hdl < lowHdl) add("heart-disease", "confirmed", 0.4, `HDL ${hdl} mg/dL low (< ${lowHdl})`);
+    if (hdl < lowHdl) add("heart-disease", lipidTier("confirmed"), 0.4, `${reading("hdl", "HDL", "mg/dL")} low (< ${lowHdl})`);
   }
   // Troponin above its 99th-percentile upper limit is myocardial injury (Fourth
   // Universal Definition of MI, 2018); 5 times the limit or more is the ESC 2020
@@ -194,9 +287,9 @@ export function inferDiseasesFromLabs(
   const tropRow = rowByKey.get("troponin");
   const trop = tropRow ? troponinVsLimit(tropRow) : undefined;
   if (tropRow && trop && trop.times > 1) {
-    const reading = `Troponin ${tropRow.value}${tropRow.unit ? ` ${tropRow.unit}` : ""} is ${trop.times.toFixed(1)}x ${trop.limit}`;
-    if (trop.times >= 5) add("heart-disease", "confirmed", 0.95, `${reading} (5x or more: acute MI range, ESC 2020)`);
-    else add("heart-disease", "confirmed", 0.85, `${reading} (myocardial injury, Fourth Universal Definition of MI)`);
+    const r = `Troponin ${tropRow.value}${tropRow.unit ? ` ${tropRow.unit}` : ""} is ${trop.times.toFixed(1)}x ${trop.limit}`;
+    if (trop.times >= 5) add("heart-disease", "confirmed", 0.95, `${r} (5x or more: acute MI range, ESC 2020)`);
+    else add("heart-disease", "confirmed", 0.85, `${r} (myocardial injury, Fourth Universal Definition of MI)`);
   }
 
   // ── Kidney disease (KDIGO 2012 GFR categories) ──
@@ -204,58 +297,80 @@ export function inferDiseasesFromLabs(
   // below 60 lasting over 3 months, which one report cannot show, so G3a to G4
   // score below a diagnostic HbA1c (0.85); G5 is kidney failure whatever its
   // duration, so it scores 0.95. G2 alone is not CKD, so 60 to 89 is a watch band.
+  // A GFR under 2 years of age is low by nature while the kidneys mature, so the
+  // categories are not applied before then (KDIGO 2012 applies them from age 2).
   const egfr = get("egfr");
-  if (egfr !== undefined) {
+  if (egfr !== undefined && !(days !== undefined && days < 2 * 365.25) && !childInside("egfr")) {
     if (egfr < 15) add("kidney-disease", "confirmed", 0.95, `eGFR ${egfr} mL/min < 15 (KDIGO G5, kidney failure)`);
     else if (egfr < 30) add("kidney-disease", "confirmed", 0.8, `eGFR ${egfr} mL/min in 15 to 29 (KDIGO G4, severely decreased)`);
     else if (egfr < 45) add("kidney-disease", "confirmed", 0.75, `eGFR ${egfr} mL/min in 30 to 44 (KDIGO G3b, moderately to severely decreased)`);
     else if (egfr < 60) add("kidney-disease", "confirmed", 0.7, `eGFR ${egfr} mL/min in 45 to 59 (KDIGO G3a, mildly to moderately decreased)`);
     else if (egfr < 90) add("kidney-disease", "atRisk", 0.3, `eGFR ${egfr} mL/min in 60 to 89 (KDIGO G2, mildly decreased)`);
   }
+  // A child's creatinine, urea and liver enzymes change with age and size, so
+  // they count only above the lab's printed upper limit, and not at all when no
+  // range is printed. Adults keep the fixed adult limits.
   const creat = get("creatinine");
   if (creat !== undefined) {
-    const hi = patient?.sex === "F" ? 1.04 : 1.35;
-    if (creat > hi) add("kidney-disease", "confirmed", 0.5, `Creatinine ${creat} mg/dL elevated (> ${hi})`);
+    if (child) {
+      if (abovePrinted(rowByKey.get("creatinine"))) {
+        add("kidney-disease", "confirmed", 0.5, `${reading("creatinine", "Creatinine", "mg/dL")} above the lab's printed limit for the child's age`);
+      }
+    } else {
+      const hi = patient?.sex === "F" ? 1.04 : 1.35;
+      if (creat > hi) add("kidney-disease", "confirmed", 0.5, `${reading("creatinine", "Creatinine", "mg/dL")} elevated (> ${hi})`);
+    }
   }
   // Urea/BUN in mg/dL: the adult reference interval runs to roughly 50, so the
   // old `> 20` rule fired on nearly every normal report.
   const urea = get("urea");
-  if (urea !== undefined && urea > 50) add("kidney-disease", "atRisk", 0.3, `Urea/BUN ${urea} mg/dL above reference (> 50)`);
+  if (urea !== undefined && (child ? abovePrinted(rowByKey.get("urea")) : urea > 50)) {
+    add("kidney-disease", "atRisk", 0.3, `${reading("urea", "Urea/BUN", "mg/dL")} above reference${child ? "" : " (> 50)"}`);
+  }
 
   // ── Liver disease (LFT) ──
-  const alt = get("alt");
-  if (alt !== undefined && alt > 56) add("liver-disease", "confirmed", 0.5, `ALT ${alt} U/L elevated (> 56)`);
-  const ast = get("ast");
-  if (ast !== undefined && ast >= 48) add("liver-disease", "confirmed", 0.45, `AST ${ast} U/L elevated (≥ 48)`);
-  const ggt = get("ggt");
-  if (ggt !== undefined && ggt > 48) add("liver-disease", "confirmed", 0.35, `GGT ${ggt} U/L elevated (> 48)`);
+  const enzyme = (key: string, adultAbove: (v: number) => boolean): boolean => {
+    const v = get(key);
+    if (v === undefined) return false;
+    return child ? abovePrinted(rowByKey.get(key)) : adultAbove(v);
+  };
+  if (enzyme("alt", (v) => v > 56)) add("liver-disease", "confirmed", 0.5, `ALT ${get("alt")} U/L elevated (${child ? "above the lab's printed limit" : "> 56"})`);
+  if (enzyme("ast", (v) => v >= 48)) add("liver-disease", "confirmed", 0.45, `AST ${get("ast")} U/L elevated (${child ? "above the lab's printed limit" : "≥ 48"})`);
+  if (enzyme("ggt", (v) => v > 48)) add("liver-disease", "confirmed", 0.35, `GGT ${get("ggt")} U/L elevated (${child ? "above the lab's printed limit" : "> 48"})`);
+  // A newborn's or infant's bilirubin is judged by a paediatrician against the
+  // baby's age in hours (physiological jaundice), never as liver disease here.
   const bili = get("bilirubin");
-  if (bili !== undefined && bili > 1.2) add("liver-disease", "confirmed", 0.4, `Total bilirubin ${bili} mg/dL elevated (> 1.2)`);
+  const babyBilirubin = band === "newborn" || band === "infant";
+  if (bili !== undefined && bili > 1.2 && !babyBilirubin && !childInside("bilirubin")) {
+    add("liver-disease", "confirmed", 0.4, `${reading("bilirubin", "Total bilirubin", "mg/dL")} elevated (> 1.2)`);
+  }
 
-  // ── Anaemia (WHO 2024 haemoglobin cut-offs, age 15 and over, not pregnant) ──
-  // Below 13.0 g/dL in men and 12.0 in women; with sex unknown the lower cut-off,
-  // 12.0, so no call rests on a guess. Grades: moderate below 11.0, severe below
-  // 8.0. Ferritin and MCV only add evidence. Pregnancy is not parsed, and
-  // under-15s get no call because their cut-offs differ by age. With the age
-  // unknown, a printed lower limit below 12.0 marks a child's or a pregnancy
-  // interval, so the adult cut-off is not applied either.
+  // ── Anaemia (WHO 2024 haemoglobin cut-offs by age, sex and pregnancy) ──
+  // Ferritin and MCV only add evidence. Under 6 months WHO sets no cut-off, so
+  // no call is made. With the age unknown, a printed lower limit below 12.0 marks
+  // a child's or a pregnancy interval, so the adult cut-off is not applied. A
+  // child's value inside the lab's printed range is not called either.
   const hbRow = rowByKey.get("hemoglobin");
   const hb = hbRow ? haemoglobinGPerDl(hbRow) : undefined;
   const hbLowerLimit = hbRow?.refLow === undefined ? undefined : haemoglobinGPerDl({ ...hbRow, value: hbRow.refLow });
-  const adult =
-    patient?.age === undefined ? hbLowerLimit === undefined || hbLowerLimit >= 12 : patient.age >= 15;
-  if (hb !== undefined && adult) {
-    const cut = patient?.sex === "M" ? 13 : 12;
-    if (hb < cut) {
-      const grade = hb < 8 ? "severe" : hb < 11 ? "moderate" : "mild";
-      const score = ANAEMIA_SCORE[grade];
-      const who = patient?.sex === "M" ? "adult man" : patient?.sex === "F" ? "adult woman" : "sex unknown, female cut-off";
-      add("anemia", "confirmed", score, `Haemoglobin ${hb} g/dL < ${cut} (${grade} anaemia, WHO 2024, ${who})`);
-      const ferritin = get("ferritin");
-      if (ferritin !== undefined && ferritin < 15) add("anemia", "confirmed", score, `Ferritin ${ferritin} ng/mL < 15 (iron deficiency, WHO 2020)`);
-      const mcv = get("mcv");
-      if (mcv !== undefined && mcv < 80) add("anemia", "confirmed", score, `MCV ${mcv} fL < 80 (microcytic)`);
+  const cutoff = anaemiaCutoff(patient, hbLowerLimit);
+  const belowChildPrinted = !child || hbLowerLimit === undefined || (hb !== undefined && hb < hbLowerLimit);
+  if (hb !== undefined && cutoff && hb < cutoff.below && belowChildPrinted) {
+    const grade = hb < cutoff.severeBelow ? "severe" : hb < cutoff.moderateBelow ? "moderate" : "mild";
+    const score = ANAEMIA_SCORE[grade];
+    add("anemia", "confirmed", score, `Haemoglobin ${hb} g/dL < ${cutoff.below} (${grade} anaemia, WHO 2024, ${cutoff.who})`);
+    const ferritin = get("ferritin");
+    // WHO 2020: ferritin below 12 ng/mL under 5 years, below 15 from 5 years.
+    const ferritinCut = days !== undefined && days < 5 * 365.25 ? 12 : 15;
+    if (ferritin !== undefined && ferritin < ferritinCut) {
+      add("anemia", "confirmed", score, `Ferritin ${ferritin} ng/mL < ${ferritinCut} (iron deficiency, WHO 2020)`);
     }
+    // A child's normal MCV is lower than an adult's, so for a child only the
+    // lab's printed lower limit can call it microcytic.
+    const mcvRow = rowByKey.get("mcv");
+    const mcv = get("mcv");
+    const mcvLow = child ? mcvRow?.refLow : 80;
+    if (mcv !== undefined && mcvLow !== undefined && mcv < mcvLow) add("anemia", "confirmed", score, `MCV ${mcv} fL < ${mcvLow} (microcytic)`);
   }
 
   // ── Thyroid (ATA/AACE 2012 hypothyroidism, ATA 2016 hyperthyroidism) ──
@@ -263,10 +378,11 @@ export function inferDiseasesFromLabs(
   // the lab's own printed interval, which is in the row's own unit. Only a row
   // with nothing printed is read against the built-in band, and only when it is
   // in the band's unit; otherwise there is no flag. A lone mildly abnormal TSH is
-  // a watch band: the guideline says repeat it with FT4.
+  // a watch band: the guideline says repeat it with FT4. A child's thyroid row
+  // with nothing printed gets no flag (interpretRow), since a newborn's TSH runs
+  // far above an adult's.
   const tshRow = rowByKey.get("tsh");
   if (tshRow) {
-    const elements = indexElementsByKey();
     const flagOf = (key: string): "H" | "L" | "" | undefined => {
       const r = rowByKey.get(key);
       return r ? thyroidFlag(r, elements.get(key), patient) : undefined;

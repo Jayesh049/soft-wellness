@@ -1,0 +1,28 @@
+SYNTHETIC TEST REPORT (no real patient)
+NEONATAL LABORATORY REPORT
+
+Patient Name: B/O Test Mother A        UHID: SYN-0001
+Mother's Name: Test Mother A           Age/Sex: 27 Y / F
+Age/Sex: 5 Days / Male
+Collected on: 12/10/2026               Reported on: 12/10/2026
+Referred by: Dr. Paediatrics Unit (synthetic)
+
+BIOCHEMISTRY
+Test                              Result      Unit      Biological Reference Interval
+Total Bilirubin                   11.8        mg/dL     1.5 - 12.0
+Direct Bilirubin                  0.4         mg/dL     0.0 - 0.6
+SGPT (ALT)                        18          U/L       6 - 50
+Blood Glucose (Random)            68          mg/dL     45 - 120
+
+HAEMATOLOGY
+Hemoglobin                        17.5        g/dL      14.0 - 24.0
+Total Leucocyte Count             12000       /uL       9000 - 30000
+Platelet Count                    250000      /uL       150000 - 450000
+
+NEWBORN SCREENING
+TSH (Neonatal)                    9.5         uIU/mL    1.0 - 39.0
+Congenital hypothyroidism screen: Negative
+
+Clinical note: Neonatal hyperbilirubinemia, physiological jaundice of the newborn.
+Bilirubin is within the age-specific (day 5) reference interval. Continue breastfeeding.
+Gestational age at birth: 38 weeks.

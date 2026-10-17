@@ -528,7 +528,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2-25 µIU/mL",
         whyNormalMatters:
           "Fasting insulin reflects insulin resistance. A normal level means cells respond well to insulin — lower diabetes and heart risk.",
-        fixes: ["Intermittent fasting can lower insulin resistance", "Reduce processed carbohydrates", "30+ min exercise 5 days/week"]
+        fixes: ["Ask your doctor whether a structured eating plan suits you", "Reduce processed carbohydrates", "30+ min exercise 5 days/week"]
       },
       {
         key: "c-peptide",
@@ -624,7 +624,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 35 IU/mL",
         whyNormalMatters:
           "Anti-TPO antibodies indicate autoimmune thyroid disease (Hashimoto's). A normal level means no autoimmune attack on the thyroid.",
-        fixes: ["Gluten-free diet may reduce antibodies in sensitive individuals", "Selenium 200 mcg/day (endocrinologist guidance)", "Regular TSH monitoring annually if elevated"]
+        fixes: ["Gluten-free diet may reduce antibodies in sensitive individuals", "Ask your endocrinologist before taking selenium", "Regular TSH monitoring annually if elevated"]
       }
     ]
   },
@@ -1085,7 +1085,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         ],
         whyNormalMatters:
           "Ferritin is the body's iron storage protein. Low ferritin = iron-deficiency anaemia. High ferritin = inflammation or iron overload.",
-        fixes: ["Low ferritin: iron supplementation + iron-rich diet", "High ferritin: check for liver disease, haemochromatosis, or active infection", "Ferritin is an acute-phase reactant — interpret with CRP"]
+        fixes: ["Low ferritin: iron-rich diet; ask your doctor whether an iron supplement is needed", "High ferritin: check for liver disease, haemochromatosis, or active infection", "Ferritin is an acute-phase reactant: interpret with CRP"]
       }
     ]
   },
@@ -1106,7 +1106,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "200-900 pg/mL",
         whyNormalMatters:
           "B12 is essential for myelin (nerve insulation) and red cell production. A normal level prevents neuropathy, memory loss, and megaloblastic anaemia.",
-        fixes: ["Low B12: B12 injections (IM) or high-dose oral supplements", "Vegetarians are at high risk — B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anaemia, malabsorption, or strict vegan diet"]
+        fixes: ["Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause", "Vegetarians are at high risk: B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anaemia, malabsorption, or strict vegan diet"]
       },
       {
         key: "folate",
@@ -1117,7 +1117,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 5.38 ng/mL (deficient <3.38; indeterminate 3.38–5.38)",
         whyNormalMatters:
           "Folate is essential for DNA synthesis and neural tube development. Deficiency causes megaloblastic anaemia and birth defects.",
-        fixes: ["Low folate: folic acid 5 mg/day (prescription) or 400 mcg/day preventive", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy — start 3 months before conception"]
+        fixes: ["Low folate: ask your doctor about a folic acid supplement and the right dose", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy: start 3 months before conception"]
       }
     ]
   },
@@ -1391,4 +1391,42 @@ export function indexElementsByKey(): Map<string, IndexedElement> {
 /** Organ summary by slug, for plain-language mechanism text. */
 export function organSummaryBySlug(): Map<string, string> {
   return new Map(ORGAN_PANELS.map((p) => [p.organSlug, p.summary]));
+}
+
+/**
+ * A fix line that names a direction ("Low MCV: ...", "High: ...", "Elevated
+ * CRP: ...") is advice for that direction only. Showing "Low: may indicate
+ * steroid use" for a high lymphocyte count told the reader the opposite story.
+ */
+const DIRECTION_PREFIX = /^(?:chronically\s+)?(low|high|elevated|raised|prolonged)\b/i;
+
+/**
+ * Adult habits, doses and treatments that are not advice for a child: alcohol,
+ * smoking, fasting, weight-loss targets, adult exercise prescriptions,
+ * supplements and medicines, pregnancy planning and yoga breathing.
+ */
+const NOT_FOR_A_CHILD =
+  /alcohol|smok|tobacco|fasting|lose \d|weight|150 min|min\/week|aerobic|strength training|resistance|supplement|injection|tablet|\bdose\b|\bmg\b|mcg|antibiotic|diuretic|inhibitor|niacin|statin|agonist|warfarin|heparin|levothyroxine|medication|pranayama|caffeine|coffee|pregnan|conception|abstinence|icsi|hot tubs|laptops/i;
+
+/** Added to a child's advice in place of the adult lines. */
+export const CHILD_ADVICE_LINE =
+  "For a child, the paediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
+
+/**
+ * The fix lines that apply to a value: for a low or high value, lines naming the
+ * other direction are dropped; for a value with no direction ("none": no range
+ * to judge it by) only the general lines are kept; with no value (undefined) all
+ * lines stay, as general background. For a child the adult habits and doses are
+ * dropped and the paediatric line is added. The organ report and the Lab Results
+ * advice both use this.
+ */
+export function fixesForValue(fixes: string[], direction: "low" | "high" | "none" | undefined, child: boolean): string[] {
+  const out = fixes.filter((line) => {
+    const prefix = DIRECTION_PREFIX.exec(line)?.[1]?.toLowerCase();
+    if (!prefix || direction === undefined) return true;
+    const lineDirection = prefix === "low" ? "low" : "high";
+    return lineDirection === direction;
+  });
+  if (!child) return out;
+  return [...out.filter((line) => !NOT_FOR_A_CHILD.test(line)), CHILD_ADVICE_LINE];
 }

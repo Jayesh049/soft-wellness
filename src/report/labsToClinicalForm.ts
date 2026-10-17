@@ -14,10 +14,11 @@
  */
 
 import type { LabCatalogRow } from "./buildLabCatalog.js";
-import type { Patient } from "./interpretLab.js";
+import { ageBandOf, ageInDays, isChildBand, valueInKbUnit, type Patient } from "./interpretLab.js";
 import { ValidationError } from "../diseases/errors.js";
 import { calculateClinicalRisk, type RiskLevel } from "../diseases/riskCalculator.js";
 import { hba1cPercent } from "./inferDiseasesFromLabs.js";
+import { indexElementsByKey } from "./organPanels.js";
 
 export type ClinicalRiskSignal = {
   slug: string;
@@ -31,13 +32,26 @@ type FormFields = Record<string, string | number | boolean | undefined>;
 
 function valueMap(rows: LabCatalogRow[]): Map<string, number> {
   const m = new Map<string, number>();
+  const elements = indexElementsByKey();
   for (const r of rows) {
     if (!r.elementKey || !Number.isFinite(r.value)) continue;
     // The ADA formula takes HbA1c in percent; an IFCC mmol/mol value is converted.
-    m.set(r.elementKey, r.elementKey === "hba1c" ? hba1cPercent(r).percent : r.value);
+    // The other formulas take mg/dL, so an SI value (creatinine in umol/L,
+    // glucose or cholesterol in mmol/L) is converted into the element's unit.
+    const el = elements.get(r.elementKey);
+    const value = r.elementKey === "hba1c" ? hba1cPercent(r).percent : el ? valueInKbUnit(r.value, r.unit, el.unit, r.elementKey) : r.value;
+    m.set(r.elementKey, value);
   }
   return m;
 }
+
+/**
+ * Formulas derived and validated in adults only: Framingham (ages 30 to 74),
+ * CKD-EPI 2021 (adults; children use the bedside Schwartz equation with height)
+ * and the NAFLD fibrosis score. For a child they are skipped and listed as a gap.
+ */
+const ADULT_ONLY = new Set(["heart-disease", "kidney-disease", "liver-disease"]);
+const ADULT_ONLY_REASON = "validated for adults only, and this report is for a child.";
 
 function sexStr(p?: Patient): string | undefined {
   return p?.sex === "F" ? "female" : p?.sex === "M" ? "male" : undefined;
@@ -97,6 +111,13 @@ export function labsToClinicalForm(
   const b = BUILDERS[slug];
   if (!b) return null;
   const v = valueMap(rows);
+  // HbA1c and glucose are not read under 6 months (fetal haemoglobin; a young
+  // infant's glucose norms differ), as in inferDiseasesFromLabs.ts.
+  const days = ageInDays(patient);
+  if (days !== undefined && days < 182) {
+    v.delete("hba1c");
+    v.delete("fasting-glucose");
+  }
   if (!b.markers.some((k) => v.has(k))) return null;
   const form = b.form(v, patient);
   // Drop undefined keys; the formula decides whether what is left is enough.
@@ -108,9 +129,14 @@ export type ClinicalRiskGap = { slug: string; reason: string };
 function runFormulas(rows: LabCatalogRow[], patient?: Patient): { risks: ClinicalRiskSignal[]; gaps: ClinicalRiskGap[] } {
   const risks: ClinicalRiskSignal[] = [];
   const gaps: ClinicalRiskGap[] = [];
+  const child = isChildBand(ageBandOf(patient));
   for (const slug of Object.keys(BUILDERS)) {
     const form = labsToClinicalForm(slug, rows, patient);
     if (!form) continue;
+    if (child && ADULT_ONLY.has(slug)) {
+      gaps.push({ slug, reason: ADULT_ONLY_REASON });
+      continue;
+    }
     try {
       const r = calculateClinicalRisk(slug, form);
       risks.push({

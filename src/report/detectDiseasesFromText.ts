@@ -142,7 +142,8 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
     { term: "cirrhosis", weight: 0.45 },
     { term: "elevated alt", weight: 0.3 },
     { term: "elevated ast", weight: 0.3 },
-    { term: "hyperbilirubinemia", weight: 0.35 },
+    // A newborn's raised bilirubin is usually physiological jaundice, judged by the paediatrician.
+    { term: "hyperbilirubinemia", weight: 0.35, notAfter: "neonatal" },
     // Standard names for fatty liver disease (NAFLD, renamed MASLD in 2023).
     { term: "non-alcoholic fatty liver disease", weight: 0.5 },
     { term: "nafld", weight: 0.45 },
@@ -269,20 +270,33 @@ function termRegex({ term, notAfter }: WeightedTerm): RegExp {
  * Clause-level negation, a small NegEx (Chapman 2001). A mention does not count
  * when a cue ("no", "not", "without", "negative for", "denies", "ruled out")
  * stands at most 5 words before it in the same clause, or when "ruled out",
- * "not seen" (detected, present, found) or "absent" follows it within 3 words:
- * "No cirrhosis.", "ESRD ruled out." and "Hepatic steatosis: absent." are not
- * findings. A clause ends at . , ; : ! ? a line break, or "but" / "however", so
- * "Sample not fasting, known diabetic" still counts the diabetes; a cue after
- * the term may follow one label separator ("NAFLD: absent").
+ * "not seen" (detected, present, found), "absent", "negative" or "non reactive"
+ * follows it within 3 words: "No cirrhosis.", "ESRD ruled out." and "Hepatic
+ * steatosis: absent." are not findings. A clause ends at . , ; : ! ? a line
+ * break, or "but" / "however", so "Sample not fasting, known diabetic" still
+ * counts the diabetes; a cue after the term may follow a label of up to two
+ * words and one separator ("NAFLD: absent", "hypothyroidism screen: negative").
  * NegEx pseudo-negations ("cannot be ruled out", "no change in", "not
  * compliant with") say the condition is there, so they are never cues.
  * "No" followed by a number is the abbreviation ("Lab No 4512"), not a cue.
+ *
+ * Two more cue kinds follow NegEx and ConText (Harkema 2009), in the same clause
+ * scope: a condition being ruled out ("to rule out", "r/o") is a question, not
+ * the patient's diagnosis; and a relative's condition ("family history of",
+ * "father had", "maternal") belongs to someone else. A line labelled as family
+ * history, a relative or a rule-out ("Family history: diabetes", "Mother:
+ * gestational diabetes", "R/O: hypothyroidism") is read the same way.
  */
 const CLAUSE_END = /[.,;:!?\n]|\b(?:but|however)\b/;
-const NEGATION_BEFORE = /\b(?:no(?!\s*\d)|not|without|negative for|denies|ruled out)\b/g;
-const NEGATION_AFTER = /\b(?:ruled out|not (?:seen|detected|present|found|identified|demonstrated|visuali[sz]ed)|absent)\b/;
+const NEGATION_BEFORE =
+  /\b(?:no(?!\s*\d)|not|without|negative for|denies|ruled out|(?:to )?rule out|r\/o|family (?:history|h\/o) of|f\/h of|(?:grand)?(?:father|mother)(?:'s)?|brother(?:'s)?|sister(?:'s)?|siblings?|parents?|uncle|aunt|maternal|paternal)(?![a-z0-9])/g;
+const NEGATION_AFTER =
+  /\b(?:ruled out|not (?:seen|detected|present|found|identified|demonstrated|visuali[sz]ed)|absent|negative(?!\s+for)|non[- ]?reactive)\b/;
 const PSEUDO_NEGATION =
-  /\b(?:no (?:significant |interval )?(?:change|increase|improvement|worsening)|not (?:only|necessarily|compliant|adherent|(?:well )?controlled)|non[- ]?compliant|(?:not|cannot|can not|can't|could not|has not|have not|had not)(?: been| be)? ruled out)\b/g;
+  /\b(?:no (?:significant |interval )?(?:change|increase|improvement|worsening)|not (?:only|necessarily|compliant|adherent|(?:well )?controlled)|non[- ]?compliant|(?:not|cannot|can not|can't|could not|has not|have not|had not)(?: been| be)? ruled out|(?:cannot|can not|can't|could not|unable to) rule out)\b/g;
+/** A line whose label names family history, a relative or a rule-out: what follows is not the patient's diagnosis. */
+const OTHER_PERSON_OR_RULE_OUT_LABEL =
+  /^\s*(?:family (?:history|h\/o)|f\/h|fh|history in (?:the )?family|(?:grand)?(?:father|mother)(?:'s)?(?: history)?|maternal (?:history|h\/o)|paternal (?:history|h\/o)|(?:to )?rule out|r\/o)\b[^:\n]{0,20}[:-]/;
 /** Most words a cue may stand before / after the term it negates. */
 const SCOPE_BEFORE = 5;
 const SCOPE_AFTER = 3;
@@ -292,15 +306,44 @@ const CLAUSE_WINDOW = 250;
 const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[a-z0-9]/.test(w)).length;
 
 function isNegated(haystack: string, start: number, end: number): boolean {
+  const lineStart = haystack.lastIndexOf("\n", start - 1) + 1;
+  if (OTHER_PERSON_OR_RULE_OUT_LABEL.test(haystack.slice(lineStart, start))) return true;
+
   const before = (haystack.slice(Math.max(0, start - CLAUSE_WINDOW), start).split(CLAUSE_END).pop() ?? "").replace(PSEUDO_NEGATION, " ");
   let cueEnd = -1;
   for (const m of before.matchAll(NEGATION_BEFORE)) cueEnd = m.index + m[0].length;
   if (cueEnd >= 0 && wordCount(before.slice(cueEnd)) <= SCOPE_BEFORE) return true;
 
-  const tail = haystack.slice(end, end + CLAUSE_WINDOW).replace(/^\s*\)?\s*[:-]\s*/, " ");
+  const tail = haystack.slice(end, end + CLAUSE_WINDOW).replace(/^((?:[^\S\n]+[a-z]+){0,2})[^\S\n]*\)?[^\S\n]*[:-]\s*/, "$1 ");
   const after = (tail.split(CLAUSE_END)[0] ?? "").replace(PSEUDO_NEGATION, " ");
   const cue = NEGATION_AFTER.exec(after);
   return cue !== null && wordCount(after.slice(0, cue.index)) <= SCOPE_AFTER;
+}
+
+/**
+ * A hepatitis serology test ("HBsAg (Hepatitis B surface antigen)", "Hepatitis
+ * C antibody", "Hepatitis B virus DNA") names the test, not a diagnosis, and a
+ * hepatitis vaccine line names a vaccine. Such a mention counts only when its
+ * own line reports a reactive, positive or detected result: a non-reactive or
+ * negative result, or no result at all, is not hepatitis.
+ */
+const HEPATITIS_TEST_NAME =
+  /^[^\S\n]*(?:[a-e]\b[^\S\n]*)?(?:virus\b[^\S\n]*)?(?:\([^)\n]{0,12}\)[^\S\n]*)?(?:(?:surface|core|envelope|e)\b[^\S\n]*)?(?:antigen|antibod(?:y|ies)|ab\b|ag\b|ig[gm]\b|total\b|serology|screen(?:ing)?|panel|profile|markers?|rna|dna|viral load|pcr|test)/;
+const HEPATITIS_VACCINE = /^[^\S\n]*(?:[a-e]\b)?[^\S\n]*(?:vaccin|immuni[sz])/;
+const NON_REACTIVE = /\b(?:non[- ]?reactive|negative|not detected|undetectable|absent|nil)\b/g;
+const REACTIVE = /\b(?:reactive|positive|detected)\b/;
+
+function isHepatitisTestOrVaccine(haystack: string, start: number, end: number): "test" | "vaccine" | undefined {
+  if (!/^hepatitis$/i.test(haystack.slice(start, end))) return undefined;
+  const after = haystack.slice(end, end + 80);
+  if (HEPATITIS_VACCINE.test(after)) return "vaccine";
+  return HEPATITIS_TEST_NAME.test(after) ? "test" : undefined;
+}
+
+function reportsReactiveResult(haystack: string, end: number): boolean {
+  const lineEnd = haystack.indexOf("\n", end);
+  const rest = haystack.slice(end, lineEnd < 0 ? undefined : lineEnd).replace(NON_REACTIVE, " ");
+  return REACTIVE.test(rest);
 }
 
 /**
@@ -330,12 +373,19 @@ function inReferenceLegend(haystack: string, start: number, end: number): boolea
   return THYROID_ANALYTE.test(statement) && THYROID_DIRECTION.test(statement) && !MEASURED_VALUE.test(statement);
 }
 
-/** True when the term appears at least once outside a negated clause and outside a reference legend. */
+/**
+ * True when the term appears at least once outside a negated clause and outside
+ * a reference legend, and is not a hepatitis test name without a reactive
+ * result or a hepatitis vaccine.
+ */
 function affirmedMention(haystack: string, term: WeightedTerm): boolean {
   const re = termRegex(term);
   for (let m = re.exec(haystack); m; m = re.exec(haystack)) {
     const end = m.index + m[0].length;
-    if (!isNegated(haystack, m.index, end) && !inReferenceLegend(haystack, m.index, end)) return true;
+    if (isNegated(haystack, m.index, end) || inReferenceLegend(haystack, m.index, end)) continue;
+    const hepatitis = isHepatitisTestOrVaccine(haystack, m.index, end);
+    if (hepatitis === "vaccine" || (hepatitis === "test" && !reportsReactiveResult(haystack, end))) continue;
+    return true;
   }
   return false;
 }

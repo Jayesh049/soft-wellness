@@ -5,8 +5,18 @@ import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
 import { synthesizeFreeLlm } from "../llm/freeLlm.js";
 import type { LabCatalogRow } from "../report/buildLabCatalog.js";
-import { indexElementsByKey, organSummaryBySlug } from "../report/organPanels.js";
-import { interpretRow, toSimpleStatus, type LabStatus, type Patient } from "../report/interpretLab.js";
+import { fixesForValue, indexElementsByKey, organSummaryBySlug } from "../report/organPanels.js";
+import {
+  ageBandOf,
+  formatRange,
+  interpretRow,
+  isChildBand,
+  NO_CHILD_RANGE_TEXT,
+  rangeTextIsNoisy,
+  toSimpleStatus,
+  type LabStatus,
+  type Patient
+} from "../report/interpretLab.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.MEDICAL_TOP_K ?? "8"), 2), 20);
 const MAX_CHUNKS_SCAN = Math.min(
@@ -61,7 +71,10 @@ function urgencyFor(status: LabStatus): "routine" | "soon" | "urgent" {
   return "routine";
 }
 
-function doctorTiming(status: LabStatus): string {
+function doctorTiming(status: LabStatus, child: boolean): string {
+  if (child && status !== "critical-high" && status !== "critical-low") {
+    return "discuss this result with the child's paediatrician.";
+  }
   if (status === "critical-high" || status === "critical-low")
     return "this is a markedly abnormal value — seek medical care promptly.";
   return "discuss this result with your doctor within 1–2 weeks.";
@@ -84,6 +97,14 @@ function buildWhatItMeans(
   if (simple === "normal") {
     return `Your ${name} is ${valueStr}, within the healthy range (${rangeStr}). ${why}`;
   }
+  if (simple === "informational") {
+    // No range to judge it by: say so, never "outside the healthy range".
+    const reason =
+      rangeStr === NO_CHILD_RANGE_TEXT
+        ? "The report prints no children's range for it, so it is not marked high or low; ask the paediatrician what it means at the child's age."
+        : "It is reported for information; it has no reference range, so it is not marked high or low.";
+    return `Your ${name} is ${valueStr}. ${reason} ${why}`;
+  }
   const dir = simple === "high" ? "above" : simple === "low" ? "below" : "outside";
   const crit =
     status === "critical-high" || status === "critical-low"
@@ -103,6 +124,7 @@ export function analyzeElementsDeterministic(
   const byKey = indexElementsByKey();
   const organSummaries = organSummaryBySlug();
   const out: ElementOrganAnalysis[] = [];
+  const child = isChildBand(ageBandOf(patient));
 
   for (const row of labRows) {
     if (!row.elementKey || !row.organSlug) continue;
@@ -155,7 +177,11 @@ export function analyzeElementsDeterministic(
       status: simple,
       band: interp.band?.label,
       rangeSource: interp.rangeSource,
-      printedRange: interp.printedRange?.text,
+      // OCR debris in the printed range column is shown re-rendered from its bounds.
+      printedRange:
+        interp.printedRange && rangeTextIsNoisy(interp.printedRange.text, row.value)
+          ? formatRange(interp.printedRange.low, interp.printedRange.high, unit)
+          : interp.printedRange?.text,
       whatItMeans: buildWhatItMeans(
         el.name,
         simple,
@@ -171,7 +197,11 @@ export function analyzeElementsDeterministic(
               "Continue routine check-ups.",
               "When to see a doctor: at your next scheduled visit."
             ]
-          : [...el.fixes, `When to see a doctor: ${doctorTiming(interp.status)}`],
+          : [
+              // Advice follows the direction of the value; a child gets no adult habits or doses.
+              ...fixesForValue(el.fixes, simple === "low" || simple === "high" ? simple : "none", child),
+              `When to see a doctor: ${doctorTiming(interp.status, child)}`
+            ],
       urgency: urgencyFor(interp.status),
       citations: [citation]
     });

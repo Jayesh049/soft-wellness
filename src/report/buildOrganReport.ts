@@ -6,9 +6,10 @@
  * Every organ is returned (even with no data) so the full body can be shown.
  */
 
-import { ORGAN_PANELS, type OrganBodyRegion } from "./organPanels.js";
+import { ORGAN_PANELS, fixesForValue, type OrganBodyRegion } from "./organPanels.js";
 import { extractMeasurements } from "./extractMeasurements.js";
-import { interpretRow, type Patient } from "./interpretLab.js";
+import { ageBandOf, interpretRow, isChildBand, unitMayBeAssumed, type LabRowLike, type Patient } from "./interpretLab.js";
+import type { LabCatalogRow } from "./buildLabCatalog.js";
 
 export type ElementStatus = "low" | "normal" | "high" | "not-found";
 
@@ -84,11 +85,10 @@ type Grade = {
  */
 function grade(
   el: { key: string; unit: string; normalText: string; normalLow?: number; normalHigh?: number },
-  value: number,
-  unit: string | undefined,
+  row: LabRowLike,
   patient?: Patient
 ): Grade {
-  const interp = interpretRow({ value, unit }, el as never, patient);
+  const interp = interpretRow(row, el as never, patient);
 
   let status: ElementStatus;
   switch (interp.status) {
@@ -157,11 +157,21 @@ const STATUS_SEVERITY: Record<ElementStatus, number> = {
 
 /**
  * @param patient Sex/age from the report header (see `parsePatient`). Without
- *   it, sex-specific analytes fall back to the generic interval.
+ *   the sex, a sex-specific analyte is judged against both sexes' intervals;
+ *   for a child the lab's printed range decides.
+ * @param labCatalog The report's parsed lab rows. When a row exists for an
+ *   element, its value, unit and printed range are graded, so the Body Map
+ *   gives the same verdict as Lab Results for the same value.
  */
-export function buildOrganReport(text: string, patient?: Patient): OrganReport {
+export function buildOrganReport(text: string, patient?: Patient, labCatalog?: LabCatalogRow[]): OrganReport {
   const measurements = extractMeasurements(text);
-  const byElement = new Map(measurements.map((m) => [m.elementKey, m]));
+  const byElement = new Map<string, LabRowLike>(measurements.map((m) => [m.elementKey, { value: m.value, unit: m.unit }]));
+  for (const r of labCatalog ?? []) {
+    if (r.elementKey && Number.isFinite(r.value)) {
+      byElement.set(r.elementKey, { value: r.value, unit: r.unit, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText });
+    }
+  }
+  const child = isChildBand(ageBandOf(patient));
 
   let organsWithData = 0;
   let totalMeasured = 0;
@@ -178,7 +188,7 @@ export function buildOrganReport(text: string, patient?: Patient): OrganReport {
       if (measured) {
         hasData = true;
         totalMeasured += 1;
-        graded = grade(el, measured.value, measured.unit, patient);
+        graded = grade(el, measured, patient);
         if (graded.severity === "critical") hasCritical = true;
         if (STATUS_SEVERITY[graded.status] > STATUS_SEVERITY[overall]) {
           overall = graded.status;
@@ -191,14 +201,17 @@ export function buildOrganReport(text: string, patient?: Patient): OrganReport {
         unit: el.unit,
         normalText: el.normalText,
         whyNormalMatters: el.whyNormalMatters,
-        fixes: el.fixes,
+        fixes: fixesForValue(el.fixes, graded.status === "low" || graded.status === "high" ? graded.status : measured ? "none" : undefined, child),
         measuredValue: measured?.value,
-        measuredUnit: measured?.unit ?? (measured ? el.unit : undefined),
+        measuredUnit: measured?.unit ?? (measured && unitMayBeAssumed(el.key) ? el.unit : undefined),
         status: graded.status,
         severity: graded.severity,
         bandLabel: graded.bandLabel,
         rangeText: graded.rangeText,
-        statusNote: statusNoteFor(el.name, graded.status, graded.rangeText ?? el.normalText, graded.severity)
+        statusNote:
+          measured && graded.status === "not-found"
+            ? `Your ${el.name} is on the report but is not marked high or low: ${graded.rangeText ?? el.normalText}.`
+            : statusNoteFor(el.name, graded.status, graded.rangeText ?? el.normalText, graded.severity)
       };
     });
 
@@ -220,6 +233,13 @@ export function buildOrganReport(text: string, patient?: Patient): OrganReport {
     organs,
     organsWithData,
     totalMeasured,
-    patient: patient?.sex || patient?.age != null ? { sex: patient.sex, age: patient.age } : undefined
+    patient: patientForReport(patient)
   };
+}
+
+/** The parsed patient, with only the fields the report showed; undefined when it showed none. */
+function patientForReport(patient?: Patient): Patient | undefined {
+  if (!patient) return undefined;
+  const shown = Object.fromEntries(Object.entries(patient).filter(([, v]) => v !== undefined)) as Patient;
+  return Object.keys(shown).length ? shown : undefined;
 }

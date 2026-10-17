@@ -1,0 +1,12 @@
+SYNTHETIC TEST REPORT (no real patient)
+LIPID PROFILE
+
+Patient Name: Test Child C               Lab No: SYN-0003
+Age/Sex: 6 Years / Male
+Collected on: 11/10/2026
+
+Test                              Result      Unit      Biological Reference Interval
+Total Cholesterol                 205         mg/dL     < 170
+LDL Cholesterol                   135         mg/dL     < 110
+HDL Cholesterol                   48          mg/dL     > 45
+Triglycerides                     88          mg/dL     < 75

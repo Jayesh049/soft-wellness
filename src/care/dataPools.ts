@@ -158,24 +158,6 @@ export const MEDICATION_POOL: Record<string, MedicationTemplate[]> = {
   ]
 };
 
-/**
- * Generic fallback medications for diseases without a hand-curated pool.
- */
-export const GENERIC_MEDICATION_POOL: MedicationTemplate[] = [
-  { name: "Acetaminophen",   doseOptions: ["500 mg PO", "1000 mg PO"], schedule: "every 6 hours PRN", rationale: "Pain and fever management." },
-  { name: "Ibuprofen",       doseOptions: ["200 mg PO", "400 mg PO"],  schedule: "every 6-8 hours PRN", rationale: "Anti-inflammatory pain control.", cautions: ["GI bleeding","Renal caution"] },
-  { name: "Pantoprazole",    doseOptions: ["40 mg PO"], schedule: "once daily", rationale: "Gastric protection." },
-  { name: "Cetirizine",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "Antihistamine adjunct." },
-  { name: "Vitamin D3",      doseOptions: ["1000 IU PO"], schedule: "once daily", rationale: "Bone health support." },
-  { name: "Multivitamin",    doseOptions: ["1 tablet PO"], schedule: "once daily", rationale: "General supplementation." },
-  { name: "Sertraline",      doseOptions: ["50 mg PO"], schedule: "once daily", rationale: "Mood support during chronic illness." },
-  { name: "Melatonin",       doseOptions: ["3 mg PO"],  schedule: "at bedtime", rationale: "Sleep support." },
-  { name: "Atorvastatin",    doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "Cardiovascular risk reduction (selected cases)." },
-  { name: "Aspirin",         doseOptions: ["81 mg PO"], schedule: "once daily", rationale: "Cardiovascular prevention (case-by-case)." },
-  { name: "Loratadine",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "Allergy adjunct." },
-  { name: "Magnesium oxide", doseOptions: ["400 mg PO"],schedule: "once daily", rationale: "Cramp relief support." }
-];
-
 export type ExerciseTemplate = {
   name: string;
   description: string;
@@ -350,6 +332,52 @@ export const GENERIC_EXERCISE_POOL: ExerciseTemplate[] = [
   { name: "Mobility & stretching",  description: "Full-body stretches focused on hips, shoulders, neck.", frequency: "10 min daily", intensity: "low" },
   { name: "Anulom Vilom Pranayama", description: "Alternate nostril breathing for balance, calm, and stress reduction.", frequency: "10 min, 2x/day", intensity: "low" },
   { name: "Shavasana (Corpse Pose)", description: "Full conscious relaxation — foundation of all yoga-based healing.", frequency: "15-20 min daily", intensity: "low" }
+];
+
+/**
+ * A child's activity, by age group. Sources: WHO guidelines on physical
+ * activity, sedentary behaviour and sleep for children under 5 years of age
+ * (2019) and WHO guidelines on physical activity and sedentary behaviour (2020,
+ * ages 5 to 17). No adult exercise prescription and no yoga breathing
+ * technique: forceful breathing such as Kapalabhati is not for children.
+ */
+const ACTIVITY_INFANT: ExerciseTemplate[] = [
+  { name: "Tummy time", description: "While awake and watched, lay the baby on the tummy to strengthen the neck, shoulders and back (WHO 2019).", frequency: "At least 30 minutes a day in short spells, building up from a few minutes", intensity: "low", cautions: ["Always supervised", "Put the baby to sleep on the back, never on the tummy"] },
+  { name: "Floor play", description: "Interactive play on a safe floor: reaching, rolling, kicking and grasping (WHO 2019).", frequency: "Several times a day", intensity: "low" },
+  { name: "Talking, singing and reading together", description: "Face-to-face time while the baby is calm and alert supports development; no screen time under 1 year (WHO 2019).", frequency: "Every day", intensity: "low" },
+  { name: "Good sleep", description: "Plenty of sleep, naps included: 14 to 17 hours a day up to 3 months, 12 to 16 hours from 4 to 11 months (WHO 2019).", frequency: "Every day", intensity: "low" }
+];
+const ACTIVITY_UNDER_5: ExerciseTemplate[] = [
+  { name: "Active play", description: "Physical activity of any intensity spread through the day: crawling, walking, climbing, ball play; for ages 3 to 4, at least 60 minutes of it energetic (WHO 2019).", frequency: "At least 180 minutes a day in total", intensity: "moderate", cautions: ["Follow the paediatrician's advice for the child's condition"] },
+  { name: "Less sitting still", description: "Not restrained for more than 1 hour at a time (pram, high chair); no screen time under 2 years and at most 1 hour a day from 2 to 4 (WHO 2019).", frequency: "Every day", intensity: "low" },
+  { name: "Good sleep", description: "Regular sleep and wake times: 11 to 14 hours a day from 1 to 2 years, 10 to 13 hours from 3 to 4, naps included (WHO 2019).", frequency: "Every day", intensity: "low" }
+];
+const ACTIVITY_5_TO_17: ExerciseTemplate[] = [
+  { name: "Active play and sport", description: "Moderate to vigorous activity, mostly aerobic: running games, cycling, swimming, dance, team sport (WHO 2020).", frequency: "An average of 60 minutes a day", intensity: "moderate", cautions: ["Follow the paediatrician's advice for the child's condition"] },
+  { name: "Strong muscles and bones", description: "Vigorous activity and play that strengthens muscles and bones: climbing, jumping, skipping (WHO 2020).", frequency: "At least 3 days a week", intensity: "moderate" },
+  { name: "Less screen time", description: "Limit time sitting still, especially recreational screen time (WHO 2020).", frequency: "Every day", intensity: "low" }
+];
+
+/** Which WHO activity plan applies: under 1 year, 1 to 4 years (WHO 2019), or 5 to 17 years (WHO 2020). */
+export type ChildActivityGroup = "under-1" | "1-to-4" | "5-to-17";
+
+export function childActivityGroup(ageYears: number): ChildActivityGroup {
+  if (ageYears < 1) return "under-1";
+  return ageYears < 5 ? "1-to-4" : "5-to-17";
+}
+
+export const CHILD_ACTIVITY: Record<ChildActivityGroup, ExerciseTemplate[]> = {
+  "under-1": ACTIVITY_INFANT,
+  "1-to-4": ACTIVITY_UNDER_5,
+  "5-to-17": ACTIVITY_5_TO_17
+};
+
+/** Affirmations for the parent or caregiver of a child. */
+export const CAREGIVER_AFFIRMATIONS = [
+  { theme: "presence", statement: "I can care for my child one day at a time." },
+  { theme: "support", statement: "Asking the paediatrician questions is part of good care." },
+  { theme: "trust", statement: "I trust the care team and share what I notice about my child." },
+  { theme: "rest", statement: "Looking after myself helps me look after my child." }
 ];
 
 export const GENERIC_AFFIRMATIONS = [
