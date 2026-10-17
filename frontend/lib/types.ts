@@ -170,6 +170,10 @@ export type CarePlan = {
   topDoctors: Doctor[];
   affirmations: Affirmation[];
   disclaimers: string[];
+  /** Who the plan is written for. "child": activity for the age, no adult doses, no medicines table. Absent means adult. */
+  audience?: "adult" | "child";
+  /** Shown in place of the medicines table when `medications` lists none (a child's plan, or no curated list). */
+  medicationNote?: string;
 };
 
 export type DiseasePipelineResult = {
@@ -238,12 +242,40 @@ export type OrganReportEntry = {
   hasCritical?: boolean;
 };
 
+/**
+ * Age band from the parsed age (mirrors src/report/interpretLab.ts):
+ * newborn under 28 days, infant under 1 year, toddler 1 to under 3,
+ * child 3 to under 10, adolescent 10 to under 18, adult 18 and over.
+ * No band when the age is unknown.
+ */
+export type AgeBand = "newborn" | "infant" | "toddler" | "child" | "adolescent" | "adult";
+
+/** The patient as read from the report header. Every field is absent when the report does not show it. */
+export type ReportPatient = {
+  sex?: "M" | "F";
+  /** Age in years; fractional for a child (8 months is about 0.67). */
+  age?: number;
+  /** Age in whole days, when months, days or a date of birth were printed. */
+  ageDays?: number;
+  ageBand?: AgeBand;
+  /** The age exactly as printed, for display ("0 Y 6 M 10 D", "8 Months"). */
+  ageText?: string;
+  /**
+   * Where the age came from: "printed" age, "dob" with the report date, or
+   * "dob-analysis-date" when no report date was printed and the age is counted to the day of analysis.
+   */
+  ageSource?: "printed" | "dob" | "dob-analysis-date";
+  /** True only when the report states a pregnancy (never from a "pregnancy test" line). */
+  pregnant?: boolean;
+  trimester?: 1 | 2 | 3;
+};
+
 export type OrganReport = {
   organs: OrganReportEntry[];
   organsWithData: number;
   totalMeasured: number;
   /** Sex/age from report header when the analyzer could parse it. */
-  patient?: { sex?: "M" | "F"; age?: number };
+  patient?: ReportPatient;
 };
 
 export type LabCatalogRow = {
@@ -350,18 +382,79 @@ export type ElementOrganAnalysis = {
   citations: Array<{ sourceId: string; sourceTitle: string; url: string }>;
 };
 
+/** A named reproductive-health finding (semen analysis, female fertility). Mirrors src/report/inferReproductiveFindings.ts. */
+export type ReproductiveFinding = {
+  key: string;
+  label: string;
+  severity: "info" | "low" | "medium" | "high";
+  detail: string;
+  evidence: string[];
+};
+
+/** A clinical formula with a marker on the report but missing inputs, so it was not run. Mirrors ClinicalRiskGap in src/report/labsToClinicalForm.ts. */
+export type FormulaGap = { slug: string; reason: string };
+
+/** How a scanned PDF was read by the server's text reader (OCR). Present only when OCR supplied the text. */
+export type ReportOcrInfo = {
+  /** Mean word confidence over the whole page, 0 to 100. */
+  meanConfidence: number;
+  /** Mean word confidence over the lines that carry a lab value (a test name and a number), 0 to 100. The clarity check uses this. */
+  valueConfidence?: number;
+  /** Lab-value lines read below the clarity threshold: the UI asks the reader to check these against the paper report. */
+  lowConfidenceLines?: string[];
+  pagesRead: number;
+  /** Pages that were blank or could not be rendered. */
+  pagesSkipped: number;
+  /** 1-based numbers of the skipped pages. */
+  skippedPages?: number[];
+};
+
 export type ReportAnalysisResult = {
-  input?: { kind: "pdf" | "text" | "xlsx" | "csv"; filename?: string; pages?: number };
+  input?: { kind: "pdf" | "text" | "xlsx" | "csv"; filename?: string; pages?: number; ocr?: ReportOcrInfo };
   extracted: { pages?: number; textPreview: string; charCount: number };
   detectedDiseases: DiseaseHit[];
   primaryDisease: DiseaseHit | null;
   carePlan: CarePlan | null;
   organReport?: OrganReport;
   labCatalog?: LabCatalogRow[];
+  /** Named findings on a fertility report (oligo, astheno, terato, pyospermia). */
+  reproductiveFindings?: ReproductiveFinding[];
+  /** Clinical formulas that could not run for missing inputs (or were skipped as adult-only). */
+  formulaGaps?: FormulaGap[];
   reportLexicon?: ReportLexiconMeta;
   yogaRecommendation?: YogaRecommendation | null;
   yogaNote?: string;
   medicalAnalysis?: ElementOrganAnalysis[];
   medicalAnalysisNote?: string;
   notes: string[];
+};
+
+/** Where a background report job has got to. Mirrors src/report/reportJobs.ts. */
+export type ReportJobProgress = {
+  phase: "queued" | "reading" | "ocr" | "analyzing" | "done" | "failed" | "cancelled";
+  /** Plain words for the UI: "Waiting: 1 report ahead of yours", "Reading page 37 of 150 (scanned)". */
+  message: string;
+  pagesTotal?: number;
+  /** The page being read now, 1-based. */
+  page?: number;
+  pagesRead: number;
+  pagesSkipped: number;
+  /** Reports ahead of this one while queued. */
+  queuePosition?: number;
+};
+
+/** GET /api/report/jobs/:id. `result` has exactly the shape of the synchronous POST /api/report/analyze answer. */
+export type ReportJobView = {
+  ok: true;
+  jobId: string;
+  state: "queued" | "running" | "done" | "failed" | "cancelled";
+  progress: ReportJobProgress;
+  /** ISO 8601 times. */
+  createdAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  /** Present when state is "done". */
+  result?: ReportAnalysisResult;
+  /** Present when state is "failed": the same status and code the synchronous route would answer (415, 422, 503 ocr_unavailable, 500). */
+  error?: { status: number; code: string; message: string };
 };

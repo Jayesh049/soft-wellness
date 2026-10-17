@@ -8,8 +8,18 @@ export const MAX_PDF_PAGES = 20;
 export type PdfExtractResult = {
   pages: number;
   text: string;
-  /** Present when the text was read from a scan by OCR. */
-  ocr?: { meanConfidence: number; pagesRead: number; pagesSkipped: number };
+  /** Present when the text was read from a scan by OCR. Sent as `input.ocr` (ReportOcrInfo in frontend/lib/types.ts). */
+  ocr?: {
+    meanConfidence: number;
+    /** Mean word confidence over the lines that carry a lab value, 0 to 100. */
+    valueConfidence?: number;
+    /** Lab-value lines read below the clarity threshold, for the reader to check against the paper report. */
+    lowConfidenceLines?: string[];
+    pagesRead: number;
+    pagesSkipped: number;
+    /** 1-based numbers of the pages that were blank or could not be rendered. */
+    skippedPages?: number[];
+  };
 };
 
 export async function extractTextFromPdfBase64(

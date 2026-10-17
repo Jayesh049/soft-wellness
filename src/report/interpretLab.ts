@@ -31,7 +31,29 @@ export type LabStatus =
   | "critical-high"
   | "unknown";
 
-export type Patient = { sex?: "M" | "F"; age?: number };
+/**
+ * Age band: newborn under 28 days, infant under 1 year, toddler 1 to under 3,
+ * child 3 to under 10, adolescent 10 to under 18, adult 18 and over.
+ * No band when the age is unknown. Mirrored in frontend/lib/types.ts.
+ */
+export type AgeBand = "newborn" | "infant" | "toddler" | "child" | "adolescent" | "adult";
+
+/** The patient as read from the report header (OrganReport.patient). Mirrored as ReportPatient in frontend/lib/types.ts. */
+export type Patient = {
+  sex?: "M" | "F";
+  /** Age in years; fractional for a child. */
+  age?: number;
+  /** Age in whole days, when months, days or a date of birth were printed. */
+  ageDays?: number;
+  ageBand?: AgeBand;
+  /** The age exactly as printed. */
+  ageText?: string;
+  /** "printed" age, "dob" with the report date, or "dob-analysis-date" when no report date was printed. */
+  ageSource?: "printed" | "dob" | "dob-analysis-date";
+  /** True only when the report states a pregnancy (never from a "pregnancy test" line). */
+  pregnant?: boolean;
+  trimester?: 1 | 2 | 3;
+};
 
 export type InterpretedRange = {
   low?: number;

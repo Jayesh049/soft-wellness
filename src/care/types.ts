@@ -49,6 +49,10 @@ export const CarePlanSchema = z.object({
   exercises: z.array(ExerciseSchema),
   topDoctors: z.array(DoctorSchema).length(5),
   affirmations: z.array(AffirmationSchema),
-  disclaimers: z.array(z.string())
+  disclaimers: z.array(z.string()),
+  /** Who the plan is written for; absent means adult. */
+  audience: z.enum(["adult", "child"]).optional(),
+  /** Shown in place of the medicines table when no medicines are listed. */
+  medicationNote: z.string().optional()
 });
 export type CarePlan = z.infer<typeof CarePlanSchema>;
