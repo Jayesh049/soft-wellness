@@ -72,24 +72,58 @@ export const MIN_OCR_CONFIDENCE = 75;
  *     read at 53 and 68, so they are listed for checking.
  * 75 refuses every 72 dpi and rotated scan and accepts the real scan. It is a
  * floor, not a guarantee: a confidently misread line can still pass.
+ *
+ * Re-measured 2026-10-17 after isValueLine stopped counting ids, month-name
+ * dates and addresses as value lines, on the 18 fixture scans and the real
+ * scan: clean 87.2 to 89.9, 72 dpi 65 and 69 (refused), rotated 21 (refused),
+ * the real fertility scan 76.0 (was 77.7; still accepted, same values and the
+ * same 3 lines listed for checking), so its margin over the floor is now 1.
  */
 export const MIN_VALUE_CONFIDENCE = 75;
 
-/** A date, a clock time or a long digit run (phone, lab or sample number): numbers that are not lab values. */
-const NOT_A_VALUE_RE = /\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\d{7,}/g;
+const MONTH = String.raw`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?`;
+/**
+ * Numbers that are not lab values: a date (24/06/2026, 24 Jun 2026, June 24,
+ * 2026), a clock time, a letter-and-digits id ("S-20456") and a long digit run
+ * (a phone, lab or sample number). A 6-digit number stays: a platelet count of
+ * 250000 is a value.
+ */
+const NOT_A_VALUE_RE = new RegExp(
+  [
+    String.raw`\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b`,
+    String.raw`\b\d{1,2}[\s-]*${MONTH}[\s,-]*\d{2,4}\b`,
+    String.raw`\b${MONTH}\s+\d{1,2},?\s+\d{4}\b`,
+    String.raw`\b\d{1,2}:\d{2}(?::\d{2})?\b`,
+    String.raw`\b[a-z]{1,3}-\d{3,}\b`,
+    String.raw`\d{7,}`
+  ].join("|"),
+  "gi"
+);
 /**
  * Report header fields: who, when and where, never a result. Words that also
  * start a test name ("Sex hormone binding globulin", "Gestational age") count
- * only as a field label, followed by ":" or "/".
+ * only as a field label, followed by ":" or "/", or for age a number at the
+ * start of the line ("Age 32 Yrs"). Lab, bill, sample and similar numbers and
+ * the words of an address count too.
  */
-const HEADER_FIELD_RE =
-  /\b(?:patient|uhid|mrn|d\.?o\.?b|phone|mobile|e-?mail|registration|reg\.?\s*no|ref(?:erred)?\.?\s*by|dr\.)|\b(?:name|age|sex|gender|date|tel)\s*[:/]|\bpage\s*\d/i;
+const HEADER_FIELD_RE = new RegExp(
+  [
+    String.raw`\b(?:patient|uhid|mrn|d\.?o\.?b|phone|mobile|e-?mail|registration|reg\.?\s*no|ref(?:erred)?\.?\s*by|dr\.|barcode)`,
+    String.raw`\b(?:lab|bill|sample|specimen|receipt|invoice|order|visit|accession)\.?\s*(?:no|number|id)\b`,
+    String.raw`\b(?:plot|sector|street|road|nagar|marg|colony|pin\s*code|pincode)\b`,
+    String.raw`^age\s*\d`,
+    String.raw`\b(?:name|age|sex|gender|date|tel)\s*[:/]`,
+    String.raw`\bpage\s*\d`
+  ].join("|"),
+  "i"
+);
 
 /**
  * True for a line that carries a lab value: a test name (a word of three or
  * more letters) and a number that is not a date, a time or an id, on a line
  * that is not a header field. "Hemoglobin 13.5 g/dL" is one; "Age: 30 Years",
- * "Date: 24/06/2026" and "Lab No 20260624113" are not.
+ * "Date: 24/06/2026", "Lab No 20260624113", "Bill No: 778812", "Printed on
+ * 24 Jun 2026 10:30" and "Plot 12, Sector 5, Noida 201301" are not.
  */
 export function isValueLine(line: string): boolean {
   const text = line.trim();
@@ -161,6 +195,15 @@ export function abortReason(signal: AbortSignal): Error {
   return reason instanceof Error ? reason : new DOMException("The report job was cancelled.", "AbortError");
 }
 
+/**
+ * True when `e` is how work stopped by `signal` ends (its reason, or an
+ * AbortError), not a real failure. A bug that throws after a cancel is not an
+ * abort, so it is still logged.
+ */
+export function isAbortOf(e: unknown, signal: AbortSignal): boolean {
+  return signal.aborted && (e === signal.reason || (e as { name?: unknown } | null)?.name === "AbortError");
+}
+
 /** Read a PDF's pages by OCR, one page at a time, and say what happened. Never throws except on abort. */
 export async function ocrPdfBytes(bytes: Uint8Array, opts?: OcrOptions): Promise<OcrOutcome> {
   if (process.env.OCR_ENABLED === "0") return { status: "disabled" }; // on by default; opt out with OCR_ENABLED=0
@@ -227,14 +270,11 @@ export async function ocrPdfBytes(bytes: Uint8Array, opts?: OcrOptions): Promise
 
     const text = out.trim();
     if (!text) return { status: "empty", pagesTotal, pagesSkipped: skippedPages.length, skippedPages };
-    const valueChars = valueLines.reduce((sum, l) => sum + l.chars, 0);
     return {
       status: "read",
       text: text.length > maxChars ? text.slice(0, maxChars) : text,
       meanConfidence: charsRead ? confidenceSum / charsRead : 0,
-      valueConfidence: valueChars ? valueLines.reduce((sum, l) => sum + l.confidence * l.chars, 0) / valueChars : null,
-      valueLines: valueLines.length,
-      lowConfidenceLines: valueLines.filter((l) => l.confidence < MIN_VALUE_CONFIDENCE).map((l) => l.text),
+      ...valueLineClarity(valueLines),
       pagesTotal,
       pagesRead,
       pagesSkipped: skippedPages.length,
@@ -303,10 +343,24 @@ async function renderPage(doc: any, pageNumber: number, canvasMod: any): Promise
   }
 }
 
-type ValueLine = { text: string; confidence: number; chars: number };
+export type ValueLine = { text: string; confidence: number; chars: number };
 
-/** The value lines of one recognised page, each with the character-weighted confidence of its words. */
-function valueLinesOf(data: any): ValueLine[] {
+/**
+ * How clearly the value lines were read: their character-weighted mean word
+ * confidence (null when no line carries a lab value), how many there were, and
+ * the ones read below MIN_VALUE_CONFIDENCE, in reading order.
+ */
+export function valueLineClarity(lines: ValueLine[]): Pick<OcrRead, "valueConfidence" | "valueLines" | "lowConfidenceLines"> {
+  const chars = lines.reduce((sum, l) => sum + l.chars, 0);
+  return {
+    valueConfidence: chars ? lines.reduce((sum, l) => sum + l.confidence * l.chars, 0) / chars : null,
+    valueLines: lines.length,
+    lowConfidenceLines: lines.filter((l) => l.confidence < MIN_VALUE_CONFIDENCE).map((l) => l.text)
+  };
+}
+
+/** The value lines of one recognised page (tesseract's blocks), each with the character-weighted confidence of its words. */
+export function valueLinesOf(data: any): ValueLine[] {
   const out: ValueLine[] = [];
   for (const block of data?.blocks ?? []) {
     for (const paragraph of block?.paragraphs ?? []) {

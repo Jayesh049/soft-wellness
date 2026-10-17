@@ -49,8 +49,9 @@ export type PdfExtractOptions = {
   /**
    * Refuse instead of returning no text: a scan the server cannot read (OCR off
    * 422, OCR not working 503, nothing read 422, no lab value read 422), and a
-   * file pdf-parse cannot open (422). Off by default, so the other callers keep
-   * their older answers.
+   * file pdf-parse cannot open (422). A text layer under 80 characters, such as
+   * a scanner app's stamp, counts as a scan. Off by default, so the other
+   * callers keep their older answers.
    */
   requireReadableText?: boolean;
   /** Stops the work: between the text layer and OCR, and between (or inside) OCR pages. */
@@ -73,6 +74,35 @@ export const REPORT_ROUTE_EXTRACT = Object.freeze({
 } satisfies PdfExtractOptions);
 
 const RESCAN_ADVICE = "Re-scan it at 150 dpi or better, upright and flat, or upload the lab's original PDF.";
+
+/**
+ * The clarity gate for a scan read by OCR: throws the 422 that asks for a
+ * better scan, or returns when the reading may be analysed.
+ *
+ * A blurred, low-resolution or rotated scan reads as wrong numbers and junk
+ * rows that look like real results, so it is refused instead of analysed.
+ * Clarity is judged on the lines that carry lab values: the page mean also
+ * counts logos, stamps and handwriting that no value depends on, so a page
+ * mean below MIN_OCR_CONFIDENCE is accepted when the value lines are clear. A
+ * reading with no value line at all is refused by the report routes (strict);
+ * the other callers fall back to the page mean.
+ */
+export function checkScanClarity(ocr: { meanConfidence: number; valueConfidence: number | null }, strict: boolean): void {
+  // The score shown is rounded down, so a refused 74.6 never reads as 75, the floor itself.
+  if (ocr.valueConfidence !== null) {
+    if (ocr.valueConfidence < MIN_VALUE_CONFIDENCE) {
+      throw new UnprocessableInputError(
+        `This scan is too unclear to read reliably: the lines with lab values were read at ${Math.floor(ocr.valueConfidence)} of 100. ${RESCAN_ADVICE}`
+      );
+    }
+  } else if (strict) {
+    throw new UnprocessableInputError(`No lab values could be read from this scan. ${RESCAN_ADVICE}`);
+  } else if (ocr.meanConfidence < MIN_OCR_CONFIDENCE) {
+    throw new UnprocessableInputError(
+      `This scan is too unclear to read reliably (OCR confidence ${Math.floor(ocr.meanConfidence)} of 100). ${RESCAN_ADVICE}`
+    );
+  }
+}
 
 export async function extractTextFromPdfBase64(pdfBase64: string, opts?: PdfExtractOptions): Promise<PdfExtractResult> {
   const maxBytes = opts?.maxBytes ?? 8 * 1024 * 1024; // 8 MB
@@ -139,24 +169,11 @@ export async function extractTextFromPdfBuffer(buf: Buffer, opts?: PdfExtractOpt
       signal,
       onPage: (p) => opts?.onProgress?.({ phase: "ocr", pagesTotal: p.pagesTotal, page: p.page, pagesRead: p.pagesRead, pagesSkipped: p.pagesSkipped })
     });
-    if (ocr.status === "read" && ocr.text.length > textLayer.length) {
-      // A blurred, low-resolution or rotated scan reads as wrong numbers and junk
-      // rows that look like real results, so it is refused instead of analysed.
-      // Clarity is judged on the lines that carry lab values: the page mean also
-      // counts logos, stamps and handwriting that no value depends on.
-      if (ocr.valueConfidence !== null) {
-        if (ocr.valueConfidence < MIN_VALUE_CONFIDENCE) {
-          throw new UnprocessableInputError(
-            `This scan is too unclear to read reliably: the lines with lab values were read at ${Math.round(ocr.valueConfidence)} of 100. ${RESCAN_ADVICE}`
-          );
-        }
-      } else if (strict) {
-        throw new UnprocessableInputError(`No lab values could be read from this scan. ${RESCAN_ADVICE}`);
-      } else if (ocr.meanConfidence < MIN_OCR_CONFIDENCE) {
-        throw new UnprocessableInputError(
-          `This scan is too unclear to read reliably (OCR confidence ${Math.round(ocr.meanConfidence)} of 100). ${RESCAN_ADVICE}`
-        );
-      }
+    // The report routes (strict) judge every OCR reading, even one no longer
+    // than the text layer: a scanner app's stamp ("Scanned with ...") is a short
+    // text layer that must never pass for the report.
+    if (ocr.status === "read" && (strict || ocr.text.length > textLayer.length)) {
+      checkScanClarity(ocr, strict);
       text = ocr.text;
       ocrRead = {
         meanConfidence: Math.round(ocr.meanConfidence * 10) / 10,
@@ -174,11 +191,13 @@ export async function extractTextFromPdfBuffer(buf: Buffer, opts?: PdfExtractOpt
           "Scanned pages cannot be read on the server right now, so nothing was analysed. Try again later, or upload the lab's original PDF."
         );
       }
-    } else if (strict && textLayerEmpty) {
+    } else if (strict) {
+      // OCR is off or read nothing: a text layer under 80 characters (none, or
+      // only a stamp) is refused, never analysed as the report.
       throw new UnprocessableInputError(
         ocr.status === "disabled"
-          ? "This PDF has no text layer (it looks like a scan) and the server's text reader is switched off, so nothing was analysed. Upload the lab's original PDF."
-          : `No text could be read from this scan. ${RESCAN_ADVICE}`
+          ? `This PDF has ${textLayerEmpty ? "no text layer" : "almost no text"} (it looks like a scan) and the server's text reader is switched off, so nothing was analysed. Upload the lab's original PDF.`
+          : `No ${textLayerEmpty ? "text" : "lab values"} could be read from this scan. ${RESCAN_ADVICE}`
       );
     }
   }

@@ -13,10 +13,13 @@
  *     (Courier, one run per line, scripts/stage-test-report-pdfs.mjs), each
  *     against the .txt shipped next to it.
  *
- * Each PDF goes through extractTextFromPdfBase64, the reader the report route
- * uses, with OCR switched off so a lost text layer cannot hide behind OCR, then
- * through analyzeReportText. Checks, per PDF:
+ * Each PDF is read with REPORT_ROUTE_EXTRACT, the options both report routes
+ * use (no cap, an unreadable scan refused), with OCR switched off so a lost
+ * text layer cannot hide behind OCR, then goes through analyzeReportText.
+ * Checks, per PDF:
  *  - the text layer was read (pages counted, more than 80 characters);
+ *  - the default options, kept by the chat, the MCP tool and /api/manual/q4,
+ *    read the same text;
  *  - the same primary finding as the text: slug, tier and kind;
  *  - the same set of findings;
  *  - every lab value the text maps is read from the PDF with the same value;
@@ -32,7 +35,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { analyzeReportText } from "../src/report/analyzeReport.js";
 import type { DiseaseHit } from "../src/report/detectDiseasesFromText.js";
-import { extractTextFromPdfBase64 } from "../src/report/pdfText.js";
+import { REPORT_ROUTE_EXTRACT, extractTextFromPdfBase64, extractTextFromPdfBuffer } from "../src/report/pdfText.js";
 
 const ROOT = join(import.meta.dirname ?? process.cwd(), "..");
 const REPORTS_DIR = join(ROOT, "data", "test-reports");
@@ -112,11 +115,14 @@ for (const c of all) {
   let pages = 0;
   let chars = 0;
   try {
-    const extracted = await extractTextFromPdfBase64(readFileSync(c.pdf).toString("base64"));
+    const bytes = readFileSync(c.pdf);
+    const extracted = await extractTextFromPdfBuffer(bytes, REPORT_ROUTE_EXTRACT);
     pages = extracted.pages;
     chars = extracted.text.length;
     if (extracted.ocr) problems.push("read by OCR although OCR is off");
     if (pages < 1 || chars <= 80) problems.push(`text layer not read (pages ${pages}, ${chars} characters)`);
+    const byDefault = await extractTextFromPdfBase64(bytes.toString("base64"));
+    if (byDefault.text !== extracted.text || byDefault.pages !== pages) problems.push("the default options (chat, MCP tool, q4) read different text");
     fromPdf = analyzeReportText(extracted.text, extracted.pages);
   } catch (err) {
     problems.push(`extract failed: ${err instanceof Error ? err.message : String(err)}`);

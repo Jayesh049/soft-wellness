@@ -6,7 +6,8 @@ import { imagingEvaluation } from "../diseases/evaluation.js";
 import { isClientFacingError } from "../diseases/errors.js";
 import { buildCarePlan, shouldAttachCarePlan } from "../care/carePlan.js";
 import { analyzeReportText, analyzeReportTextAsync } from "../report/analyzeReport.js";
-import { analyzeReportPdfBuffer, cancelReportJob, createReportJob, getReportJob } from "../report/reportJobs.js";
+import { analyzeReportPdfInQueue, cancelReportJob, createReportJob, getReportJob } from "../report/reportJobs.js";
+import { isAbortOf } from "../report/ocr.js";
 import { extractTextFromCsvText, extractTextFromXlsxBase64 } from "../report/tabularText.js";
 import { prisma } from "../lib/prisma.js";
 import { answerQuestionByBankSlug, answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
@@ -920,6 +921,20 @@ async function dispatchApiRequest(
     res.on("close", () => {
       if (!res.writableFinished) gone.abort();
     });
+    // A PDF is read in the report jobs' queue and slots, so this route's OCR
+    // counts against REPORT_JOB_CONCURRENCY too; its errors are the job's
+    // (415, 422, 503, or 500 internal_error with a stable message).
+    const owner = { userId: currentUserId(), callerKey: currentCallerKey() ?? `ip:${clientIp(req)}` };
+    const pdfAnswer = async (base64: string, name: string | undefined): Promise<boolean> => {
+      const pdf = Buffer.from(base64, "base64");
+      if (pdf.byteLength === 0) {
+        sendJson(res, 400, { ok: false, code: "invalid_input", error: "Empty PDF payload." });
+        return true;
+      }
+      const answer = await analyzeReportPdfInQueue(pdf, owner, gone.signal);
+      sendJson(res, 200, { ...answer, input: { ...answer.input, filename: name } });
+      return true;
+    };
 
     try {
       if (body.pdfText && body.pdfText.trim().length > 0) {
@@ -933,19 +948,11 @@ async function dispatchApiRequest(
 
       // Back-compat: pdfBase64 / pdfFilename. No page or character cap, every
       // scanned page read: the same reading as the job route.
-      if (body.pdfBase64) {
-        const answer = await analyzeReportPdfBuffer(Buffer.from(body.pdfBase64, "base64"), { signal: gone.signal });
-        sendJson(res, 200, { ...answer, input: { ...answer.input, filename: body.pdfFilename } });
-        return true;
-      }
+      if (body.pdfBase64) return await pdfAnswer(body.pdfBase64, body.pdfFilename);
 
       // New: generic fileBase64 + filename
       if (body.fileBase64) {
-        if (ext.endsWith(".pdf")) {
-          const answer = await analyzeReportPdfBuffer(Buffer.from(body.fileBase64, "base64"), { signal: gone.signal });
-          sendJson(res, 200, { ...answer, input: { ...answer.input, filename } });
-          return true;
-        }
+        if (ext.endsWith(".pdf")) return await pdfAnswer(body.fileBase64, filename);
         if (ext.endsWith(".xlsx") || ext.endsWith(".xls")) {
           const extracted = extractTextFromXlsxBase64(body.fileBase64);
           const analysis = await analyzeReportTextAsync(extracted.text);
@@ -966,9 +973,17 @@ async function dispatchApiRequest(
 
       sendJson(res, 400, { error: "Missing report input. Provide pdfBase64, pdfText, fileBase64+filename, or csvText." });
     } catch (e: any) {
-      if (gone.signal.aborted) return true; // nobody is listening any more
+      if (gone.signal.aborted) {
+        // Nobody is listening any more. The abort itself, or an answer meant for
+        // the client, ends quietly; a server error is still logged (a PDF's own
+        // server error was logged by the job store).
+        if (!isAbortOf(e, gone.signal) && !isClientFacingError(e)) console.error("[report/analyze] after the client left:", e);
+        return true;
+      }
       // Wrong file type is 415, a scan too unclear or empty to read is 422, a scan
-      // the server's text reader cannot read now is 503, anything else about the input is 400.
+      // the server's text reader cannot read now is 503, a server error while
+      // reading a PDF is 500 (the job's answer, above); anything else about
+      // text, CSV or XLSX input is 400.
       const status = isClientFacingError(e) ? e.status : 400;
       sendJson(res, status, { ok: false, code: isClientFacingError(e) ? e.code : "invalid_input", error: e?.message ? String(e.message) : "Report analysis failed." });
     }

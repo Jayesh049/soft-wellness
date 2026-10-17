@@ -760,9 +760,17 @@ export function ReportAnalyzer() {
             id="ds-ra-check-h"
             eyebrow="Before you open the results"
             title="Check these lines against your paper report"
-            description={`This report was read from a scan. ${checkLines.length === 1 ? "This line was" : `These ${checkLines.length} lines were`} read less clearly than the rest, so a number in ${checkLines.length === 1 ? "it" : "them"} may be wrong.`}
+            description={`This report was read from a scan. ${checkLines.length === 1 ? "One line with a lab value was" : `${checkLines.length} lines with lab values were`} read less clearly than the rest, so a number in ${checkLines.length === 1 ? "it" : "them"} may be wrong.`}
           />
-          <OcrCheckLines lines={checkLines} />
+          {/* One list of these lines, on the Overview: this step only points to it. */}
+          <div className="ds-callout ds-callout--warning" style={{ marginTop: 8 }} data-testid="ra-check-pointer">
+            <Icon name="triangle-alert" size={17} />
+            <div>
+              {checkLines.length === 1 ? "That line is" : `Those ${checkLines.length} lines are`} listed on the Overview page of your
+              results, under this same heading. Compare {checkLines.length === 1 ? "it" : "each one"} with your paper report before
+              relying on the values read from {checkLines.length === 1 ? "it" : "them"}.
+            </div>
+          </div>
           <div className="ds-ra__actions" style={{ marginTop: 16 }}>
             <Button variant="primary" size="lg" iconRight="arrow-right" onClick={() => router.push("/report/results/overview")}>
               Open results
@@ -902,7 +910,12 @@ export function ReportAnalyzer() {
   );
 }
 
-/** The value lines OCR read below its clarity threshold, as read, for the reader to compare with the paper. */
+/**
+ * The value lines OCR read below its clarity threshold, as read, for the reader
+ * to compare with the paper. Shown only when no organ marker was recognised:
+ * the results (and the Overview's list of these lines) do not open then, so
+ * this is the only list.
+ */
 function OcrCheckLines({ lines }: { lines: string[] }) {
   const shown = lines.slice(0, 50);
   return (

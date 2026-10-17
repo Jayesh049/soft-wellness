@@ -42,6 +42,21 @@ function registryDiseases() {
   return [...text.matchAll(re)].map((m) => ({ slug: m[1], category: m[2] }));
 }
 
+/**
+ * The specialties a disease's care plan may list (src/care/organSpecialties.ts:
+ * the slug's organ, then that organ's specialties), read from the source text.
+ */
+function specialtiesForSlug(slug) {
+  const text = readFileSync(join(ROOT, "src", "care", "organSpecialties.ts"), "utf8");
+  const organ = text.match(new RegExp(`(?:"${slug}"|\\b${slug})\\s*:\\s*"([a-z]+)"`))?.[1];
+  const list = organ ? text.match(new RegExp(`\\b${organ}:\\s*\\[([^\\]]*)\\]`))?.[1] : undefined;
+  return list ? [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+}
+
+/** Same rule as specialtyOk in src/care/queryDoctorRag.ts. */
+const specialtyMatches = (specialty, allowed) =>
+  allowed.some((a) => specialty.toLowerCase().includes(a.toLowerCase()) || a.toLowerCase().includes(specialty.toLowerCase()));
+
 /** The rows of data/imaging-test/metrics-summary.json (the file the API reads). */
 function summaryRows() {
   return JSON.parse(readFileSync(join(ROOT, "data", "imaging-test", "metrics-summary.json"), "utf8")).diseases ?? {};
@@ -354,10 +369,29 @@ async function main() {
   assert("unknown slug -> 404 unknown_disease", unknown.status === 404 && unknown.data.code === "unknown_disease", `${unknown.status}`);
 
   // --- Care plans -----------------------------------------------------------
+  // Only doctors whose specialty matches the condition are listed: 1 to 5 of
+  // them, or none with a plain "no matching doctor" note. How many depends on
+  // the doctor directory in the database, so the count itself is not fixed.
   for (const slug of ["diabetes", "tuberculosis", "brain-tumor"]) {
     const cp = await getApi(`/api/diseases/${slug}/care-plan`);
     assert(`${slug}: care-plan -> 200 synthetic`, cp.status === 200 && cp.data.synthetic === true, JSON.stringify(cp.data).slice(0, 160));
-    assert(`${slug}: care-plan has 5 synthetic doctors`, (cp.data.topDoctors ?? []).length === 5, `count=${(cp.data.topDoctors ?? []).length}`);
+    const doctors = cp.data.topDoctors ?? [];
+    const allowed = specialtiesForSlug(slug);
+    const disclaimers = (cp.data.disclaimers ?? []).join(" | ");
+    assert(`${slug}: the specialties for this condition are known`, allowed.length > 0, `none found for ${slug} in src/care/organSpecialties.ts`);
+    assert(`${slug}: care-plan lists at most 5 doctors`, doctors.length <= 5, `count=${doctors.length}`);
+    assert(
+      `${slug}: every listed doctor's specialty matches the condition (${allowed.join(" or ")})`,
+      doctors.every((d) => typeof d.specialty === "string" && specialtyMatches(d.specialty, allowed)),
+      JSON.stringify(doctors.map((d) => d.specialty))
+    );
+    assert(
+      `${slug}: 1 to 5 matching doctors, or a clear "no matching doctor" note (${doctors.length} listed)`,
+      doctors.length === 5 ||
+        (doctors.length === 0 && /No doctor in this app's list matches/.test(disclaimers)) ||
+        (doctors.length > 0 && /fewer than five are shown/.test(disclaimers)),
+      disclaimers.slice(0, 240)
+    );
     assert(`${slug}: care-plan has exercises + affirmations`, (cp.data.exercises ?? []).length > 0 && (cp.data.affirmations ?? []).length > 0, "missing exercises/affirmations");
   }
 

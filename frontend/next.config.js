@@ -98,10 +98,13 @@ const nextConfig = {
     proxyTimeout: 120_000,
     // No body cap through the proxy, so a report PDF of any size reaches
     // POST /api/report/jobs (the owner's choice). Next 16 has no per-route
-    // setting: this applies to every proxied route, and Next keeps a copy of
-    // each proxied body in memory while it forwards it. Past the default 10 MB
-    // Next would silently cut the body short. The backend still caps every
-    // other route's body (src/lib/httpSecurity.ts).
+    // setting: this applies to every proxied /api route, and Next keeps a copy
+    // of each proxied body in memory while it forwards it, for any number of
+    // requests at once and before the backend's rate limits or body caps see
+    // them. That is an accepted trade-off, recorded in
+    // docs/hardening/FINDINGS.md. Past the default 10 MB Next would silently
+    // cut the body short. The backend still refuses an oversized body on every
+    // other route (src/lib/httpSecurity.ts), after the proxy has read it.
     proxyClientMaxBodySize: Number.MAX_SAFE_INTEGER
   },
   async headers() {

@@ -5,6 +5,12 @@
  *
  * Run: npx tsx tests/test-report-ocr-path.ts   (about 100 s: one OCR run per page)
  *
+ * Each scan is read with REPORT_ROUTE_EXTRACT, the options both report routes
+ * use (every page read by OCR, an unreadable scan refused, a reading with no
+ * lab value refused). The first clean scan is also read with the default
+ * options the chat, the MCP tool and /api/manual/q4 keep, which must still
+ * read it by OCR.
+ *
  * Fixtures: data/test-reports/scans/manifest.json, made by
  * scripts/generate-test-report-fixtures.mjs from the 15 synthetic reports.
  *  - clean/<id>.pdf: each report printed in Courier 9 pt and scanned at 150 dpi
@@ -42,7 +48,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { analyzeReportText } from "../src/report/analyzeReport.js";
 import type { DiseaseHit } from "../src/report/detectDiseasesFromText.js";
-import { extractTextFromPdfBase64 } from "../src/report/pdfText.js";
+import { REPORT_ROUTE_EXTRACT, extractTextFromPdfBase64, extractTextFromPdfBuffer } from "../src/report/pdfText.js";
 
 const ROOT = join(import.meta.dirname ?? process.cwd(), "..");
 const REPORTS_DIR = join(ROOT, "data", "test-reports");
@@ -111,10 +117,11 @@ for (const scan of [...clean, ...poor]) {
   }
 
   const t0 = Date.now();
-  let extracted: Awaited<ReturnType<typeof extractTextFromPdfBase64>> | null = null;
+  const bytes = readFileSync(pdfPath);
+  let extracted: Awaited<ReturnType<typeof extractTextFromPdfBuffer>> | null = null;
   let refusal: (Error & { status?: number; code?: string }) | null = null;
   try {
-    extracted = await extractTextFromPdfBase64(readFileSync(pdfPath).toString("base64"));
+    extracted = await extractTextFromPdfBuffer(bytes, REPORT_ROUTE_EXTRACT);
   } catch (err) {
     refusal = err instanceof Error ? (err as Error & { status?: number; code?: string }) : new Error(String(err));
   }
@@ -131,6 +138,14 @@ for (const scan of [...clean, ...poor]) {
         ]);
         console.log("\n  Stopping: OCR does not run here, so no scan can be checked.\n");
         process.exit(1);
+      }
+      // The callers that keep the default options (8 OCR pages, no refusal) still read a scan by OCR.
+      const byDefault = await extractTextFromPdfBase64(bytes.toString("base64")).catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))));
+      if (byDefault instanceof Error || !byDefault.ocr || byDefault.text !== extracted.text) {
+        fail(`${label} (default options)`, [byDefault instanceof Error ? `refused: ${byDefault.message}` : "not read by OCR, or read differently from the report routes"]);
+      } else {
+        passed++;
+        console.log(`  ✓  ${label} (default options) read by OCR, the same text as the report routes`);
       }
     }
     if (refusal || !extracted) {
@@ -156,7 +171,7 @@ for (const scan of [...clean, ...poor]) {
     const misread = [...textRows].filter(([k, v]) => scanRows.has(k) && scanRows.get(k) !== v).map(([k, v]) => `${k} ${v} read as ${scanRows.get(k)}`);
     const values = `values ${same}/${textRows.size} as printed${misread.length ? `; misread: ${misread.join(", ")}` : ""}`;
     const confidence = extracted.ocr
-      ? `confidence ${extracted.ocr.meanConfidence}${blankPages.length ? `, blank page ${blankPages.join(", ")} skipped` : ""}`
+      ? `confidence ${extracted.ocr.meanConfidence}, value lines ${extracted.ocr.valueConfidence ?? "none"}${blankPages.length ? `, blank page ${blankPages.join(", ")} skipped` : ""}`
       : "";
 
     const wantPrimary = describe(fromText.primaryDisease);

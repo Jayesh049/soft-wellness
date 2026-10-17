@@ -14,6 +14,18 @@
  * REPORT_JOB_MAX_FINISHED (default 200, oldest dropped first). The PDF is let
  * go the moment its job ends; only the result is kept.
  *
+ * The synchronous route's PDFs (POST /api/report/analyze) wait in the same
+ * queue for the same slots (analyzeReportPdfInQueue), so the two report routes
+ * together read at most REPORT_JOB_CONCURRENCY PDFs, and run at most that many
+ * OCR workers, at once.
+ *
+ * Accepted trade-off (the owner's "no limits" choice for the report routes,
+ * recorded in docs/hardening/FINDINGS.md): a waiting job holds its whole PDF in
+ * memory, with no cap on how many wait or on their total size, and extraction
+ * and analysis run on the API's main thread, so a small but highly compressed
+ * PDF that expands to millions of characters can hold up other requests for
+ * seconds while it is analysed.
+ *
  * A job belongs to the caller that created it (the signed-in user, or the
  * client address when anonymous). Anyone else is told it does not exist. It
  * runs under its owner's request context, so anything charged or saved on the
@@ -24,7 +36,7 @@ import { isClientFacingError } from "../diseases/errors.js";
 import { runWithRequestContext } from "../lib/requestContext.js";
 import { envInt } from "../lib/rateLimit.js";
 import { analyzeReportTextAsync, type ReportAnalysis } from "./analyzeReport.js";
-import { abortReason } from "./ocr.js";
+import { abortReason, isAbortOf } from "./ocr.js";
 import { REPORT_ROUTE_EXTRACT, extractTextFromPdfBuffer, type PdfExtractResult } from "./pdfText.js";
 
 export type ReportJobState = "queued" | "running" | "done" | "failed" | "cancelled";
@@ -43,8 +55,24 @@ export type ReportJobProgress = {
   queuePosition?: number;
 };
 
-/** The same status and code the synchronous route answers (415, 422, 503 ocr_unavailable, 500 internal_error). */
+/**
+ * Why a job failed: the status, code and message the synchronous route answers
+ * for the same PDF (415, 422, 503 ocr_unavailable, or 500 internal_error with a
+ * stable message), since that route's PDFs run through this store too.
+ */
 export type ReportJobError = { status: number; code: string; message: string };
+
+/** A failed synchronous-route analysis (analyzeReportPdfInQueue): the job's own error, for the route to answer as is. */
+export class ReportJobFailedError extends Error {
+  readonly status: number;
+  readonly code: string;
+  constructor(error: ReportJobError) {
+    super(error.message);
+    this.name = "ReportJobFailedError";
+    this.status = error.status;
+    this.code = error.code;
+  }
+}
 
 /** Mirrors ReportJobView in frontend/lib/types.ts. */
 export type ReportJobView = {
@@ -122,9 +150,16 @@ type Job = {
   result?: ReportPdfAnswer;
   error?: ReportJobError;
   controller: AbortController;
+  /**
+   * Set on a synchronous-route analysis: told once when the job ends. Such a
+   * job has no id anyone can poll and is never kept in `jobs`.
+   */
+  settle?: () => void;
 };
 
 const jobs = new Map<string, Job>();
+/** Synchronous-route analyses, from their upload until their runner has stopped (for __reportJobStats). */
+const internalJobs = new Set<Job>();
 /** Jobs waiting for a slot, oldest first. */
 const queue: Job[] = [];
 /** Runners still working. A cancelled job keeps its slot until its runner has really stopped. */
@@ -143,7 +178,42 @@ export function createReportJob(pdf: Buffer, owner: ReportJobOwner): ReportJobVi
     sweeper = setInterval(() => sweep(Date.now()), 60_000);
     sweeper.unref();
   }
-  const job: Job = {
+  const job = newJob(pdf, owner);
+  jobs.set(job.id, job);
+  queue.push(job);
+  pump();
+  return view(job);
+}
+
+/**
+ * Analyse a PDF for the synchronous route, POST /api/report/analyze: it waits
+ * in the jobs' queue for one of their slots, so that route's OCR is bounded by
+ * REPORT_JOB_CONCURRENCY too, and resolves with the same answer a job gives.
+ * The job is internal (no id to poll, not kept once it ends). Aborting `signal`
+ * (the client went away) cancels it, waiting or running. It fails with
+ * ReportJobFailedError, the job's own status, code and message, so both report
+ * routes answer a PDF's error the same way.
+ */
+export function analyzeReportPdfInQueue(pdf: Buffer, owner: ReportJobOwner, signal?: AbortSignal): Promise<ReportPdfAnswer> {
+  if (signal?.aborted) return Promise.reject(abortReason(signal));
+  return new Promise<ReportPdfAnswer>((resolve, reject) => {
+    const job = newJob(pdf, owner);
+    const onAbort = () => cancel(job);
+    job.settle = () => {
+      signal?.removeEventListener("abort", onAbort);
+      if (job.state === "done" && job.result) resolve(job.result);
+      else if (job.state === "failed" && job.error) reject(new ReportJobFailedError(job.error));
+      else reject(signal?.aborted ? abortReason(signal) : new DOMException("The report job was cancelled.", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    internalJobs.add(job);
+    queue.push(job);
+    pump();
+  });
+}
+
+function newJob(pdf: Buffer, owner: ReportJobOwner): Job {
+  return {
     id: randomUUID(),
     owner,
     state: "queued",
@@ -152,10 +222,6 @@ export function createReportJob(pdf: Buffer, owner: ReportJobOwner): ReportJobVi
     pdf,
     controller: new AbortController()
   };
-  jobs.set(job.id, job);
-  queue.push(job);
-  pump();
-  return view(job);
 }
 
 /** The job as its owner sees it, or null when it does not exist, has expired, or belongs to someone else. */
@@ -173,19 +239,25 @@ export function cancelReportJob(id: string, callerKey: string): { jobId: string;
   sweep(Date.now());
   const job = jobs.get(id);
   if (!job || job.owner.callerKey !== callerKey) return null;
-  if (job.state === "queued") {
-    queue.splice(queue.indexOf(job), 1);
-    finish(job, "cancelled");
-    return { jobId: id, state: job.state, removed: false };
-  }
-  if (job.state === "running") {
-    // The runner stops between pages, or mid-page when OCR's thread is ended.
-    job.controller.abort();
-    finish(job, "cancelled");
+  if (job.state === "queued" || job.state === "running") {
+    cancel(job);
     return { jobId: id, state: job.state, removed: false };
   }
   jobs.delete(id);
   return { jobId: id, state: job.state, removed: true };
+}
+
+/** Cancel a waiting or running job; a finished one is left as it is. */
+function cancel(job: Job): void {
+  if (job.state === "queued") {
+    queue.splice(queue.indexOf(job), 1);
+    internalJobs.delete(job); // it never ran, so it holds nothing more
+    finish(job, "cancelled");
+  } else if (job.state === "running") {
+    // The runner stops between pages, or mid-page when OCR's thread is ended.
+    job.controller.abort();
+    finish(job, "cancelled");
+  }
 }
 
 /** Start waiting jobs while there are free slots. */
@@ -208,18 +280,21 @@ function start(job: Job): void {
       const result = await runner(pdf, { signal, onProgress });
       if (job.state === "running") finish(job, "done", { result });
     } catch (e) {
-      if (job.state !== "running") return; // already cancelled
+      // A server error is logged even after a cancel or a client that left:
+      // only the abort itself ends quietly. The detail stays in the log; the
+      // owner gets a stable answer.
+      if (!isAbortOf(e, signal) && !isClientFacingError(e)) console.error("[report/jobs]", job.id, e);
+      if (job.state !== "running") return; // already cancelled: its owner has the answer
       if (signal.aborted) finish(job, "cancelled");
       else if (isClientFacingError(e)) finish(job, "failed", { error: { status: e.status, code: e.code, message: e.message } });
       else {
-        // The detail stays in the log; the owner gets a stable answer.
-        console.error("[report/jobs]", job.id, e);
         finish(job, "failed", {
           error: { status: 500, code: "internal_error", message: "The report could not be analysed because of a server error." }
         });
       }
     } finally {
       job.pdf = null;
+      internalJobs.delete(job);
       active--;
       pump();
     }
@@ -241,6 +316,11 @@ function finish(job: Job, state: "done" | "failed" | "cancelled", extra?: { resu
     job.progress = { phase: "failed", message: job.error?.message ?? "The report could not be analysed.", ...counts };
   } else {
     job.progress = { phase: "cancelled", message: "Cancelled. Nothing was saved.", ...counts };
+  }
+  if (job.settle) {
+    // A synchronous-route analysis: its caller gets the outcome; nothing is kept.
+    job.settle();
+    return;
   }
   // Keep at most maxFinished() finished jobs: drop the ones that finished first.
   const finished = [...jobs.values()].filter((j) => j.finishedAt !== undefined).sort((a, b) => a.finishedAt! - b.finishedAt!);
@@ -296,9 +376,9 @@ export function __setReportJobRunner(next: ReportJobRunner | null): void {
   runner = next ?? ((pdf, ctx) => analyzeReportPdfBuffer(pdf, ctx));
 }
 
-/** Test hook: what the store holds right now. */
-export function __reportJobStats(): { jobs: number; queued: number; active: number; pdfsHeld: number } {
+/** Test hook: what the store holds right now (`jobs` counts the pollable jobs; `internal` the synchronous-route analyses). */
+export function __reportJobStats(): { jobs: number; internal: number; queued: number; active: number; pdfsHeld: number } {
   let pdfsHeld = 0;
-  for (const job of jobs.values()) if (job.pdf) pdfsHeld++;
-  return { jobs: jobs.size, queued: queue.length, active, pdfsHeld };
+  for (const job of [...jobs.values(), ...internalJobs]) if (job.pdf) pdfsHeld++;
+  return { jobs: jobs.size, internal: internalJobs.size, queued: queue.length, active, pdfsHeld };
 }
