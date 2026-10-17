@@ -47,7 +47,8 @@ const round = (n, d = 1) => Number(n.toFixed(d));
 // DISEASE thresholds live here, because "above the lab's upper limit" and
 // "meets the diagnostic criterion for a disease" are different questions.
 const TESTS = [
-  { key: "hemoglobin", names: ["Hemoglobin", "Haemoglobin (Hb)", "HGB"], unit: "g/dL" },
+  // Anaemia gold label: WHO 2024 haemoglobin cut-offs for adults (not pregnant).
+  { key: "hemoglobin", names: ["Hemoglobin", "Haemoglobin (Hb)", "HGB"], unit: "g/dL", diseaseLowSexAt: { M: 13, F: 12 }, disease: "anemia" },
   { key: "wbc", names: ["Total Leukocyte Count (WBC)", "WBC Count", "TLC"], unit: "10^3/µL" },
   { key: "platelets", names: ["Platelet Count", "Platelets (PLT)"], unit: "10^3/µL" },
   { key: "fasting-glucose", names: ["Glucose Fasting", "Fasting Blood Sugar (FBS)"], unit: "mg/dL", diseaseHighAt: 126, disease: "diabetes" },
@@ -122,6 +123,7 @@ function clinicalDiseasesFor(t, sex, value) {
     if (exclusive ? value > t.diseaseHighAt : value >= t.diseaseHighAt) return [t.disease];
   }
   if (t.diseaseHighSex && value > t.diseaseHighSex[sex]) return [t.disease];
+  if (t.diseaseLowSexAt && value < t.diseaseLowSexAt[sex]) return [t.disease];
   if (t.diseaseLowSex) {
     const clinicalLow = sex === "F" ? 50 : 40;
     if (value < clinicalLow) return [t.disease];

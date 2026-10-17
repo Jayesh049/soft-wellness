@@ -570,9 +570,15 @@ export function ReportAnalyzer() {
                 <ul className="ds-ra__hits">
                   {result.detectedDiseases.map((h) => (
                     <li key={h.slug}>
-                      <Link href={`/diseases/${h.slug}`} className="ds-link">
-                        {h.name}
-                      </Link>
+                      {/* A lab-defined finding has no disease page, so it is plain text, not a link. */}
+                      {h.kind === "lab-defined" ? (
+                        <span>{h.name}</span>
+                      ) : (
+                        <Link href={`/diseases/${h.slug}`} className="ds-link">
+                          {h.name}
+                        </Link>
+                      )}
+                      {h.tier === "risk" ? <span className="ds-tiny"> (risk range, not a diagnosis)</span> : null}
                       {h.evidence.length ? <span className="ds-tiny"> — {h.evidence.slice(0, 2).join(" · ")}</span> : null}
                     </li>
                   ))}

@@ -87,6 +87,7 @@
     "smoke:platform-social": "node scripts/smoke-platform-social.mjs",
     "test:report-extract": "node scripts/run-env-cmd.mjs npx tsx scripts/test-report-organ-extract.mjs",
     "test:report-accuracy": "node scripts/run-env-cmd.mjs npx tsx tests/test-report-accuracy.ts",
+    "test:report-analyzer": "node scripts/run-env-cmd.mjs npx tsx tests/test-report-analyzer.ts",
     "test:disease-accuracy": "node scripts/run-env-cmd.mjs npx tsx tests/test-disease-accuracy.ts",
     "eval:disease": "node scripts/run-env-cmd.mjs npx tsx scripts/eval-disease-accuracy.ts",
     "eval:imaging": "python ml/scripts/eval_imaging.py",

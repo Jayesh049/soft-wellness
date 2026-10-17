@@ -13,7 +13,7 @@ for (const sev of readdirSync(base)) {
     files++;
     const text = readFileSync(join(dir, f), "utf8");
     const rows = buildLabCatalog(text);
-    const dis = analyzeReportText(text).detectedDiseases.map(d=>d.slug);
+    const dis = analyzeReportText(text).detectedDiseases.map(d=>d.tier === "risk" ? `${d.slug} (risk range)` : d.slug);
     const m = rows.filter(r=>r.elementName).length;
     total += rows.length; mapped += m;
     console.log(`${f.padEnd(34)} rows=${String(rows.length).padStart(2)} mapped=${String(m).padStart(2)}  dx=[${dis.slice(0,4).join(", ")}]`);

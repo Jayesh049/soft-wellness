@@ -10,9 +10,14 @@ export type DiseaseHit = {
   riskLevel: ReportRiskLevel;
   evidence: string[];
   evidenceSnippets: string[];
+  /** "risk": a guideline risk state (ADA prediabetes), shown as a risk range, never as the diagnosis. */
+  tier?: "risk";
+  /** "lab-defined": a report condition outside the disease registry, so it has no disease page and no care plan. */
+  kind?: "lab-defined";
 };
 
-type WeightedTerm = { term: string; weight: number };
+/** `notAfter`: a word that, right before the term, makes it another condition. */
+type WeightedTerm = { term: string; weight: number; notAfter?: string };
 
 /** Keyword weights — specific terms score higher; vague terms score lower. */
 const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
@@ -112,7 +117,22 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
     { term: "proteinuria", weight: 0.35 },
     { term: "creatinine elevated", weight: 0.3 },
     { term: "chronic kidney", weight: 0.4 },
-    { term: "uacr", weight: 0.25 }
+    { term: "uacr", weight: 0.25 },
+    // Standard names for kidney failure (KDIGO G5) and its treatment.
+    { term: "end-stage renal disease", weight: 0.5 },
+    { term: "end stage renal disease", weight: 0.5 },
+    { term: "end-stage kidney disease", weight: 0.5 },
+    { term: "end stage kidney disease", weight: 0.5 },
+    { term: "esrd", weight: 0.45 },
+    { term: "eskd", weight: 0.45 },
+    // "Acute kidney/renal failure" is acute kidney injury, a separate condition
+    // from chronic kidney disease (KDIGO 2012 AKI and CKD guidelines).
+    { term: "kidney failure", weight: 0.45, notAfter: "acute" },
+    { term: "renal failure", weight: 0.45, notAfter: "acute" },
+    { term: "hemodialysis", weight: 0.35 },
+    { term: "haemodialysis", weight: 0.35 },
+    { term: "uremia", weight: 0.35 },
+    { term: "uraemia", weight: 0.35 }
   ],
   "liver-disease": [
     { term: "liver cirrhosis", weight: 0.5 },
@@ -122,7 +142,14 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
     { term: "cirrhosis", weight: 0.45 },
     { term: "elevated alt", weight: 0.3 },
     { term: "elevated ast", weight: 0.3 },
-    { term: "hyperbilirubinemia", weight: 0.35 }
+    { term: "hyperbilirubinemia", weight: 0.35 },
+    // Standard names for fatty liver disease (NAFLD, renamed MASLD in 2023).
+    { term: "non-alcoholic fatty liver disease", weight: 0.5 },
+    { term: "nafld", weight: 0.45 },
+    { term: "masld", weight: 0.45 },
+    { term: "hepatic steatosis", weight: 0.4 },
+    { term: "steatohepatitis", weight: 0.4 },
+    { term: "nash", weight: 0.35 }
   ],
   hypertension: [
     { term: "hypertension", weight: 0.5 },
@@ -155,25 +182,162 @@ const WEIGHTED_KEYWORDS: Record<string, WeightedTerm[]> = {
   ]
 };
 
+/**
+ * Conditions a lab report names from its values that are not prediction models
+ * in the disease registry: no disease page, no care plan. Their hits carry
+ * kind "lab-defined". The slugs are the ones src/care/organSpecialties.ts
+ * already routes to Hematology and Endocrinology.
+ */
+export const REPORT_CONDITIONS: Array<{ slug: string; name: string; terms: WeightedTerm[] }> = [
+  {
+    slug: "anemia",
+    name: "Anemia (lab finding)",
+    terms: [
+      { term: "iron deficiency anemia", weight: 0.5 },
+      { term: "iron deficiency anaemia", weight: 0.5 },
+      { term: "iron-deficiency anemia", weight: 0.5 },
+      { term: "iron-deficiency anaemia", weight: 0.5 },
+      { term: "megaloblastic anemia", weight: 0.5 },
+      { term: "megaloblastic anaemia", weight: 0.5 },
+      { term: "anemia", weight: 0.35 },
+      { term: "anaemia", weight: 0.35 }
+    ]
+  },
+  {
+    slug: "thyroid",
+    name: "Thyroid disorder (lab finding)",
+    terms: [
+      { term: "subclinical hypothyroidism", weight: 0.45 },
+      { term: "hypothyroidism", weight: 0.45 },
+      { term: "hyperthyroidism", weight: 0.45 },
+      { term: "thyrotoxicosis", weight: 0.45 },
+      { term: "hashimoto", weight: 0.45 },
+      { term: "graves disease", weight: 0.45 },
+      { term: "thyroiditis", weight: 0.4 },
+      { term: "goitre", weight: 0.3 },
+      { term: "goiter", weight: 0.3 }
+    ]
+  }
+];
+
 function normalize(s: string): string {
   return s.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Like normalize, but a whitespace run that holds a line break becomes "\n"
+ * instead of a space, so the negation check can see where a line ends. Every
+ * whitespace run is still one character, so terms match exactly as before.
+ * A line that ends on a word that cannot end a sentence ("no evidence of",
+ * "negative for") is a wrapped sentence, so that break is read as a space.
+ * A line ending in "no" or "not" is not joined: "Smoker: No" is a whole answer,
+ * and joining it would negate the next line's finding.
+ */
+function normalizeKeepLines(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\s*\n\s*/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/\b(of|for|with|in|to|and|or|without|any|the|a|an|from|by|on|at)\n/g, "$1 ")
+    .trim();
 }
 
 /**
  * Substring matching turned short abbreviations into noise: `a1c` matched
  * inside `hba1c`, `cad` inside `cadmium`, `tia` inside `initial`. Terms are
  * matched on word boundaries instead, with `-` and `/` treated as separators
- * so `cup-to-disc` and `sars-cov-2` still resolve.
+ * so `cup-to-disc` and `sars-cov-2` still resolve. A "non-" prefix negates the
+ * word ("non-diabetic", "non hypertensive"), so it is not a mention.
  */
 const termMatchers = new Map<string, RegExp>();
-function matchesTerm(haystack: string, term: string): boolean {
-  let re = termMatchers.get(term);
+function termRegex({ term, notAfter }: WeightedTerm): RegExp {
+  const key = `${term}|${notAfter ?? ""}`;
+  let re = termMatchers.get(key);
   if (!re) {
-    const escaped = normalize(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    re = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i");
-    termMatchers.set(term, re);
+    // A space in the term matches the one space or line break that each
+    // whitespace run becomes in the normalized haystack.
+    const escaped = normalize(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s");
+    const notAfterWord = notAfter ? `(?<!\\b${notAfter}\\s)` : "";
+    re = new RegExp(`(?<![a-z0-9])(?<!\\bnon[- ])${notAfterWord}${escaped}(?![a-z0-9])`, "gi");
+    termMatchers.set(key, re);
   }
-  return re.test(haystack);
+  re.lastIndex = 0;
+  return re;
+}
+
+/**
+ * Clause-level negation, a small NegEx (Chapman 2001). A mention does not count
+ * when a cue ("no", "not", "without", "negative for", "denies", "ruled out")
+ * stands at most 5 words before it in the same clause, or when "ruled out",
+ * "not seen" (detected, present, found) or "absent" follows it within 3 words:
+ * "No cirrhosis.", "ESRD ruled out." and "Hepatic steatosis: absent." are not
+ * findings. A clause ends at . , ; : ! ? a line break, or "but" / "however", so
+ * "Sample not fasting, known diabetic" still counts the diabetes; a cue after
+ * the term may follow one label separator ("NAFLD: absent").
+ * NegEx pseudo-negations ("cannot be ruled out", "no change in", "not
+ * compliant with") say the condition is there, so they are never cues.
+ * "No" followed by a number is the abbreviation ("Lab No 4512"), not a cue.
+ */
+const CLAUSE_END = /[.,;:!?\n]|\b(?:but|however)\b/;
+const NEGATION_BEFORE = /\b(?:no(?!\s*\d)|not|without|negative for|denies|ruled out)\b/g;
+const NEGATION_AFTER = /\b(?:ruled out|not (?:seen|detected|present|found|identified|demonstrated|visuali[sz]ed)|absent)\b/;
+const PSEUDO_NEGATION =
+  /\b(?:no (?:significant |interval )?(?:change|increase|improvement|worsening)|not (?:only|necessarily|compliant|adherent|(?:well )?controlled)|non[- ]?compliant|(?:not|cannot|can not|can't|could not|has not|have not|had not)(?: been| be)? ruled out)\b/g;
+/** Most words a cue may stand before / after the term it negates. */
+const SCOPE_BEFORE = 5;
+const SCOPE_AFTER = 3;
+/** Longest clause the check looks across, in characters. */
+const CLAUSE_WINDOW = 250;
+
+const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[a-z0-9]/.test(w)).length;
+
+function isNegated(haystack: string, start: number, end: number): boolean {
+  const before = (haystack.slice(Math.max(0, start - CLAUSE_WINDOW), start).split(CLAUSE_END).pop() ?? "").replace(PSEUDO_NEGATION, " ");
+  let cueEnd = -1;
+  for (const m of before.matchAll(NEGATION_BEFORE)) cueEnd = m.index + m[0].length;
+  if (cueEnd >= 0 && wordCount(before.slice(cueEnd)) <= SCOPE_BEFORE) return true;
+
+  const tail = haystack.slice(end, end + CLAUSE_WINDOW).replace(/^\s*\)?\s*[:-]\s*/, " ");
+  const after = (tail.split(CLAUSE_END)[0] ?? "").replace(PSEUDO_NEGATION, " ");
+  const cue = NEGATION_AFTER.exec(after);
+  return cue !== null && wordCount(after.slice(0, cue.index)) <= SCOPE_AFTER;
+}
+
+/**
+ * A reference legend states a cut-off ("G5 < 15 Kidney failure", "Diabetes:
+ * >= 6.5 %", "Urea above 200 mg/dL is seen in uraemia"), or is a thyroid
+ * interpretation key that pairs TSH, T3 or T4 directions with no measured value
+ * ("High TSH, low FT4: primary hypothyroidism"). It describes a criterion, not
+ * this patient, whose own values the lab rules judge against it, so a term in
+ * such a statement does not count. A statement ends at a line break, | ; ! ?
+ * or a full stop (not a decimal point). A statement headed as this patient's
+ * impression or diagnosis ("Impression: CKD stage 4 (eGFR < 30)", "Diagnosis:
+ * subclinical hypothyroidism, raised TSH") is a finding, never a legend.
+ */
+const STATEMENT_END = /[\n|;!?]|\.(?=\s|$)/;
+const CUT_OFF = /(?:[<>\u2264\u2265]=?|=[<>]|\b(?:above|below|less than|greater than)\b)\s*\d/;
+const THYROID_DIRECTION = /\b(?:high|low|normal|raised|elevated|increased|decreased|reduced)\b/;
+const THYROID_ANALYTE = /\b(?:tsh|f?t3|f?t4)\b/;
+const MEASURED_VALUE = /(?<![a-z0-9.])\d+(?:\.\d+)?(?![a-z0-9])/;
+const PATIENT_FINDING_HEADING = /\b(?:impression|diagnosis)\s*:/;
+
+function inReferenceLegend(haystack: string, start: number, end: number): boolean {
+  const before = haystack.slice(Math.max(0, start - CLAUSE_WINDOW), start).split(STATEMENT_END).pop() ?? "";
+  if (PATIENT_FINDING_HEADING.test(before)) return false;
+  const after = haystack.slice(end, end + CLAUSE_WINDOW).split(STATEMENT_END)[0] ?? "";
+  const statement = before + haystack.slice(start, end) + after;
+  if (CUT_OFF.test(statement)) return true;
+  return THYROID_ANALYTE.test(statement) && THYROID_DIRECTION.test(statement) && !MEASURED_VALUE.test(statement);
+}
+
+/** True when the term appears at least once outside a negated clause and outside a reference legend. */
+function affirmedMention(haystack: string, term: WeightedTerm): boolean {
+  const re = termRegex(term);
+  for (let m = re.exec(haystack); m; m = re.exec(haystack)) {
+    const end = m.index + m[0].length;
+    if (!isNegated(haystack, m.index, end) && !inReferenceLegend(haystack, m.index, end)) return true;
+  }
+  return false;
 }
 
 function scoreToRiskLevel(score: number): ReportRiskLevel {
@@ -195,9 +359,10 @@ function makeSnippet(text: string, needle: string, radius: number): string | nul
 }
 
 export function detectDiseasesFromText(text: string): DiseaseHit[] {
-  const t = normalize(text);
-  const diseases = listDiseases();
+  const t = normalizeKeepLines(text);
+  const diseases = [...listDiseases(), ...REPORT_CONDITIONS];
   const nameBySlug = new Map(diseases.map((d) => [d.slug, d.name]));
+  const reportTerms = new Map(REPORT_CONDITIONS.map((c) => [c.slug, c.terms]));
 
   const hits: DiseaseHit[] = [];
 
@@ -205,16 +370,19 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
     const kwList =
       d.slug === "tuberculosis"
         ? getTbWeightedKeywords()
-        : WEIGHTED_KEYWORDS[d.slug];
+        : WEIGHTED_KEYWORDS[d.slug] ?? reportTerms.get(d.slug);
     if (!kwList?.length) continue;
 
     let totalWeight = 0;
+    let highWeightHit = false;
     const evidence: string[] = [];
     const evidenceSnippets: string[] = [];
 
-    for (const { term, weight } of kwList) {
-      if (matchesTerm(t, term)) {
+    for (const kw of kwList) {
+      const { term, weight } = kw;
+      if (affirmedMention(t, kw)) {
         totalWeight += weight;
+        if (weight >= 0.4) highWeightHit = true;
         evidence.push(term);
         const snip = makeSnippet(text, term, 60);
         if (snip && !evidenceSnippets.includes(snip)) {
@@ -223,9 +391,6 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
       }
     }
 
-    const highWeightHit = kwList.some(
-      ({ term, weight }) => weight >= 0.4 && matchesTerm(t, term)
-    );
     if (evidence.length < 2 && !highWeightHit) continue;
 
     const score = Math.min(0.95, totalWeight);
@@ -235,7 +400,8 @@ export function detectDiseasesFromText(text: string): DiseaseHit[] {
       score,
       riskLevel: scoreToRiskLevel(score),
       evidence,
-      evidenceSnippets
+      evidenceSnippets,
+      ...(reportTerms.has(d.slug) ? { kind: "lab-defined" as const } : {})
     });
   }
 

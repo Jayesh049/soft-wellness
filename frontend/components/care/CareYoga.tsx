@@ -196,6 +196,10 @@ export function CareYoga() {
         src: ["Your care plan"]
       });
     }
+    // A risk range (ADA prediabetes) is labelled as one, never shown as the
+    // disease. The report's own recommendation already carries the label.
+    const riskSlugs = new Set((diseases ?? []).filter((d) => d.tier === "risk").map((d) => d.slug));
+    const label = (slug: string, name: string) => (riskSlugs.has(slug) ? `${name} (risk range)` : name);
     if (rec && (rec.asanas.length || rec.pranayama.length)) {
       out.push(fromRecommendation(rec));
       seen.add(rec.diseaseSlug);
@@ -205,7 +209,7 @@ export function CareYoga() {
       const c = CURATED[d.slug];
       if (c) {
         seen.add(d.slug);
-        out.push({ id: d.slug, ...c });
+        out.push({ id: d.slug, ...c, name: label(d.slug, c.name) });
       }
     }
     if (out.length === 0) out.push({ id: "general", ...GENERAL });

@@ -29,7 +29,10 @@ export default tseslint.config(
       "src/generated/**",
       // Local helper scripts. .gitignore ignores .tools/, so CI never lints them; its workflow
       // scripts use globals (args, phase, agent, log) that the workflow harness injects.
-      ".tools/**"
+      ".tools/**",
+      // Temporary second checkouts made by coding agents (git worktrees). They hold a full copy
+      // of the repository, so linting them would count every file twice. Git ignores them too.
+      ".claude/worktrees/**"
     ]
   },
   js.configs.recommended,

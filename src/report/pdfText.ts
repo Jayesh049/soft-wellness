@@ -1,5 +1,5 @@
 import { PDFParse } from "pdf-parse";
-import { ocrPdfBase64 } from "./ocr.js";
+import { MIN_OCR_CONFIDENCE, ocrPdfBase64 } from "./ocr.js";
 import { UnprocessableInputError, UnsupportedMediaTypeError } from "../diseases/errors.js";
 
 /** Longest report the analyzer will read. A 21-page upload is refused before any parsing. */
@@ -8,6 +8,8 @@ export const MAX_PDF_PAGES = 20;
 export type PdfExtractResult = {
   pages: number;
   text: string;
+  /** Present when the text was read from a scan by OCR. */
+  ocr?: { meanConfidence: number; pagesRead: number; pagesSkipped: number };
 };
 
 export async function extractTextFromPdfBase64(
@@ -45,12 +47,31 @@ export async function extractTextFromPdfBase64(
     await parser.destroy();
   }
 
-  // Scanned / image-only PDFs yield little/no text — try optional OCR fallback.
+  // Scanned / image-only PDFs yield little or no text: try the OCR fallback.
+  let ocrRead: PdfExtractResult["ocr"];
   if (text.trim().length < 80) {
     const ocr = await ocrPdfBase64(pdfBase64, { maxChars });
-    if (ocr && ocr.length > text.length) text = ocr;
+    if (ocr && ocr.text.length > text.length) {
+      // A blurred, low-resolution or rotated scan reads as wrong numbers and junk
+      // rows that look like real results, so it is refused instead of analysed.
+      if (ocr.meanConfidence < MIN_OCR_CONFIDENCE) {
+        throw new UnprocessableInputError(
+          `This scan is too unclear to read reliably (OCR confidence ${Math.round(ocr.meanConfidence)} of 100). ` +
+            "Re-scan it at 150 dpi or better, upright and flat, or upload the lab's original PDF."
+        );
+      }
+      text = ocr.text;
+      ocrRead = {
+        meanConfidence: Math.round(ocr.meanConfidence * 10) / 10,
+        pagesRead: ocr.pagesRead,
+        pagesSkipped: ocr.pagesSkipped
+      };
+    }
   }
 
-  return { pages, text: text.length > maxChars ? text.slice(0, maxChars) : text };
+  return {
+    pages,
+    text: text.length > maxChars ? text.slice(0, maxChars) : text,
+    ...(ocrRead ? { ocr: ocrRead } : {})
+  };
 }
-

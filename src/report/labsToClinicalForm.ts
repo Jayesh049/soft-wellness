@@ -17,6 +17,7 @@ import type { LabCatalogRow } from "./buildLabCatalog.js";
 import type { Patient } from "./interpretLab.js";
 import { ValidationError } from "../diseases/errors.js";
 import { calculateClinicalRisk, type RiskLevel } from "../diseases/riskCalculator.js";
+import { hba1cPercent } from "./inferDiseasesFromLabs.js";
 
 export type ClinicalRiskSignal = {
   slug: string;
@@ -31,7 +32,9 @@ type FormFields = Record<string, string | number | boolean | undefined>;
 function valueMap(rows: LabCatalogRow[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const r of rows) {
-    if (r.elementKey && Number.isFinite(r.value)) m.set(r.elementKey, r.value);
+    if (!r.elementKey || !Number.isFinite(r.value)) continue;
+    // The ADA formula takes HbA1c in percent; an IFCC mmol/mol value is converted.
+    m.set(r.elementKey, r.elementKey === "hba1c" ? hba1cPercent(r).percent : r.value);
   }
   return m;
 }

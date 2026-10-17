@@ -111,7 +111,10 @@ export async function answerQ4HealthReportDiseaseCureSolution(opts: {
           slug: analysis.primaryDisease.slug,
           name: analysis.primaryDisease.name,
           matchScore: analysis.primaryDisease.score,
-          evidence: analysis.primaryDisease.evidence
+          evidence: analysis.primaryDisease.evidence,
+          // A risk range (ADA prediabetes) or a lab-defined finding is not a diagnosis.
+          ...(analysis.primaryDisease.tier ? { tier: analysis.primaryDisease.tier } : {}),
+          ...(analysis.primaryDisease.kind ? { kind: analysis.primaryDisease.kind } : {})
         }
       : null;
 
@@ -125,6 +128,9 @@ export async function answerQ4HealthReportDiseaseCureSolution(opts: {
     disease,
     cure: plan
       ? {
+          // The plan can be for the next finding when the top one is a lab finding (see notes).
+          diseaseSlug: plan.diseaseSlug,
+          diseaseName: plan.diseaseName,
           exercises: plan.exercises,
           affirmations: plan.affirmations,
           syntheticMedicationSamples: plan.topDoctors.map((d) => ({

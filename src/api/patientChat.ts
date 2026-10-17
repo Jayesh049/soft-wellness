@@ -18,6 +18,7 @@
 import { QuestionKind, AnswerSource } from "@prisma/client";
 import { z } from "zod";
 import { extractTextFromPdfBase64 } from "../report/pdfText.js";
+import { isClientFacingError } from "../diseases/errors.js";
 import { persistAnswer } from "../answers/persist.js";
 import { prisma } from "../lib/prisma.js";
 import { answerQuestionWithWebRag } from "../rag/dynamicWebRag.js";
@@ -848,7 +849,8 @@ export async function executePatientChat(
       if (docExcerpt.length > 0) sourcesUsed.push("pdf_excerpt");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "PDF read failed.";
-      return { ok: false, error: msg };
+      // Keep the refusal's code (a scan too unclear to read is unprocessable_input).
+      return { ok: false, ...(isClientFacingError(e) ? { code: e.code } : {}), error: msg };
     }
   }
 

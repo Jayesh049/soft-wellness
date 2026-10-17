@@ -246,7 +246,8 @@ async function dispatchApiRequest(
     if (tooManyRequests(req, res, chatLimiter)) return true;
     const raw = await readJsonBody(req, UPLOAD_BODY_LIMIT);
     const result = await executePatientChat(raw ?? {});
-    // Quota refusals come back coded: switched off is 503, over quota is 429.
+    // Quota refusals come back coded: switched off is 503, over quota is 429. An
+    // attached PDF that cannot be read answers as the report route does (415, 422).
     const status = result.ok
       ? 200
       : result.code === "llm_disabled" || result.code === "llm_unavailable"
@@ -255,7 +256,11 @@ async function dispatchApiRequest(
           ? 502
           : result.code === "user_quota" || result.code === "global_quota"
             ? 429
-            : 400;
+            : result.code === "unprocessable_input"
+              ? 422
+              : result.code === "unsupported_media_type"
+                ? 415
+                : 400;
     sendJson(res, status, result);
     return true;
   }
@@ -908,7 +913,7 @@ async function dispatchApiRequest(
         const analysis = await analyzeReportTextAsync(extracted.text, extracted.pages);
         sendJson(res, 200, {
           ...analysis,
-          input: { kind: "pdf", filename: body.pdfFilename, pages: extracted.pages }
+          input: { kind: "pdf", filename: body.pdfFilename, pages: extracted.pages, ocr: extracted.ocr }
         });
         return true;
       }
@@ -920,7 +925,7 @@ async function dispatchApiRequest(
           const analysis = await analyzeReportTextAsync(extracted.text, extracted.pages);
           sendJson(res, 200, {
             ...analysis,
-            input: { kind: "pdf", filename, pages: extracted.pages }
+            input: { kind: "pdf", filename, pages: extracted.pages, ocr: extracted.ocr }
           });
           return true;
         }
@@ -944,7 +949,7 @@ async function dispatchApiRequest(
 
       sendJson(res, 400, { error: "Missing report input. Provide pdfBase64, pdfText, fileBase64+filename, or csvText." });
     } catch (e: any) {
-      // Wrong file type is 415, a PDF over the page cap is 422, anything else about the input is 400.
+      // Wrong file type is 415, a PDF over the page cap or a scan too unclear to read is 422, anything else about the input is 400.
       const status = isClientFacingError(e) ? e.status : 400;
       sendJson(res, status, { ok: false, code: isClientFacingError(e) ? e.code : "invalid_input", error: e?.message ? String(e.message) : "Report analysis failed." });
     }

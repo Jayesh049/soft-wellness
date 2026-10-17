@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-08-30T16:37:41.066Z",
-  "corpusPath": "C:\\Users\\user\\Videos\\MCPServer (2)\\MCPServer\\data\\report-corpus\\corpus.json",
+  "generatedAt": "2026-10-17T07:00:07.292Z",
+  "corpusPath": "data/report-corpus/corpus.json",
   "corpusMeta": {
     "count": 1000,
     "holdoutFrac": 0.2
@@ -57,7 +57,7 @@
         }
       },
       "bloodDisease": {
-        "TP": 489,
+        "TP": 531,
         "FP": 0,
         "FN": 0,
         "precisionPct": 100,
@@ -80,6 +80,11 @@
           },
           "kidney-disease": {
             "TP": 50,
+            "FP": 0,
+            "FN": 0
+          },
+          "anemia": {
+            "TP": 42,
             "FP": 0,
             "FN": 0
           }
@@ -148,12 +153,17 @@
         }
       },
       "bloodDisease": {
-        "TP": 139,
+        "TP": 153,
         "FP": 0,
         "FN": 0,
         "precisionPct": 100,
         "recallPct": 100,
         "bySlug": {
+          "anemia": {
+            "TP": 14,
+            "FP": 0,
+            "FN": 0
+          },
           "kidney-disease": {
             "TP": 25,
             "FP": 0,

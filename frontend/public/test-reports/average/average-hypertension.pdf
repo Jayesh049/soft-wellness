@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 4111 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3663 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Hypertension) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(HYPERTENSION MONITORING PANEL ? 6-MONTH REVIEW) Tj
+(HYPERTENSION MONITORING PANEL — 6-MONTH REVIEW) Tj
 T*
 (===========================================================) Tj
 T*
@@ -53,15 +54,15 @@ T*
 T*
 (----------------) Tj
 T*
-(Serum Creatinine:                      1.2 mg/dL    [BORDERLINE]     Normal: 0.5?1.1 mg/dL \(female\)) Tj
+(Serum Creatinine:                      1.2 mg/dL    [BORDERLINE]     Normal: 0.5–1.1 mg/dL \(female\)) Tj
 T*
-(BUN:                                   22 mg/dL     [NORMAL]         Normal: 7?25 mg/dL) Tj
+(BUN:                                   22 mg/dL     [NORMAL]         Normal: 7–25 mg/dL) Tj
 T*
 (eGFR \(CKD-EPI\):                       58 mL/min    [BORDERLINE]     Normal: >60 mL/min) Tj
 T*
-(Serum Potassium \(K\):                    3.2 mEq/L   [LOW]            Normal: 3.5?5.1 mEq/L) Tj
+(Serum Potassium \(K\):                    3.2 mEq/L   [LOW]            Normal: 3.5–5.1 mEq/L) Tj
 T*
-(Serum Sodium \(Na\):                    142 mEq/L     [NORMAL]         Normal: 136?145 mEq/L) Tj
+(Serum Sodium \(Na\):                    142 mEq/L     [NORMAL]         Normal: 136–145 mEq/L) Tj
 T*
 (Urine Albumin:                       Positive 1+   [MILD]) Tj
 T*
@@ -73,7 +74,7 @@ T*
 T*
 (----------) Tj
 T*
-(Fasting Blood Glucose:                112 mg/dL     [BORDERLINE]     Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose:                112 mg/dL     [BORDERLINE]     Normal: 70–99 mg/dL) Tj
 T*
 (HbA1c:                                  6.0 %       [PREDIABETES]    Normal: <5.7%) Tj
 T*
@@ -107,11 +108,11 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                            12.2 g/dL   [BORDERLINE LOW]  Normal: 12?16 g/dL \(female\)) Tj
+(Hemoglobin:                            12.2 g/dL   [BORDERLINE LOW]  Normal: 12–16 g/dL \(female\)) Tj
 T*
-(WBC Count:                              7,800 /µL  [NORMAL]          Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                              7,800 /µL  [NORMAL]          Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                        284,000 /µL [NORMAL]          Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                        284,000 /µL [NORMAL]          Normal: 150,000–400,000 /µL) Tj
 T*
 () Tj
 T*
@@ -119,35 +120,55 @@ T*
 T*
 (--------) Tj
 T*
-(TSH:                                    2.8 mIU/L  [NORMAL]          Normal: 0.4?4.0 mIU/L) Tj
+(TSH:                                    2.8 mIU/L  [NORMAL]          Normal: 0.4–4.0 mIU/L) Tj
 T*
 () Tj
 T*
-(10-YEAR ASCVD RISK \(ACC/AHA\):          14.2%        [INTERMEDIATE]   \(5?20% intermediate risk\)) Tj
+(10-YEAR ASCVD RISK \(ACC/AHA\):          14.2%        [INTERMEDIATE]   \(5–20% intermediate risk\)) Tj
 T*
-(Framingham HTN Risk Score:            Stage 2 HTN confirmed ? recommend pharmacotherapy intensification) Tj
+(Framingham HTN Risk Score:            Stage 2 HTN confirmed — recommend pharmacotherapy) Tj
+T*
+(    intensification) Tj
 T*
 () Tj
 T*
 (DIAGNOSIS / CLINICAL IMPRESSION:) Tj
 T*
-(- Stage 2 Hypertension ? not at target despite 1 antihypertensive medication) Tj
+(- Stage 2 Hypertension — not at target despite 1 antihypertensive medication) Tj
 T*
-(- LVH on ECG ? end-organ damage present) Tj
+(- LVH on ECG — end-organ damage present) Tj
 T*
-(- Microalbuminuria \(62 mg\) ? early hypertensive nephropathy) Tj
+(- Microalbuminuria \(62 mg\) — early hypertensive nephropathy) Tj
 T*
-(- Prediabetes \(HbA1c 6.0%\) ? high risk of T2DM) Tj
+(- Prediabetes \(HbA1c 6.0%\) — high risk of T2DM) Tj
 T*
-(- Hypokalemia \(K 3.2\) ? possibly from thiazide diuretic use) Tj
+(- Hypokalemia \(K 3.2\) — possibly from thiazide diuretic use) Tj
 T*
 (- Intermediate ASCVD risk \(14.2%\)) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 470 >>
+stream
+BT
+/F1 9 Tf
+11 TL
+36 756 Td
+(Add ARB \(telmisartan 40mg\) to existing amlodipine — preferred for LVH + microalbuminuria. Increase) Tj
 T*
-(Add ARB \(telmisartan 40mg\) to existing amlodipine ? preferred for LVH + microalbuminuria. Increase potassium: dietary \(bananas, coconut water\) + supplement. Target BP <130/80 mmHg. DASH diet. Yoga: Shavasana, Nadi Shodhana ? can reduce systolic BP 5?10 mmHg. Prediabetes ? lifestyle urgently needed.) Tj
+(    potassium: dietary \(bananas, coconut water\) + supplement. Target BP <130/80 mmHg. DASH diet.) Tj
+T*
+(    Yoga: Shavasana, Nadi Shodhana — can reduce systolic BP 5–10 mmHg. Prediabetes — lifestyle) Tj
+T*
+(    urgently needed.) Tj
 T*
 () Tj
 T*
@@ -157,19 +178,18 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000004404 00000 n 
+0000000121 00000 n 
+0000000216 00000 n 
+0000000342 00000 n 
+0000004057 00000 n 
+0000004183 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-4501
+4704
 %%EOF

@@ -179,6 +179,10 @@ jobs:
       - name: Reference-range unit asserts
         run: npm run test:report-accuracy
 
+      # The 15 synthetic lab reports must each get the right primary disease.
+      - name: Lab-report analyzer (15 reports)
+        run: npm run test:report-analyzer
+
       - name: Generate labeled gold corpus
         run: npm run report:gen-corpus -- ${{ vars.REPORT_CORPUS_N || 2000 }}
 

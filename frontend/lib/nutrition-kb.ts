@@ -319,7 +319,8 @@ export function nutritionForReport(
     const entry = DISEASE[d.slug];
     if (entry && !seen.has(d.slug)) {
       seen.add(d.slug);
-      byDisease.push({ slug: d.slug, name: d.name, entry });
+      // A risk range (ADA prediabetes) is labelled as one, never shown as the disease.
+      byDisease.push({ slug: d.slug, name: d.tier === "risk" ? `${d.name} (risk range)` : d.name, entry });
     }
     if (byDisease.length >= 3) break;
   }

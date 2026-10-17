@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 3917 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3892 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Diabetes) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -41,15 +42,15 @@ T*
 T*
 (------------------) Tj
 T*
-(Fasting Blood Glucose \(FBG\):        318 mg/dL     [CRITICAL HIGH]  Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose \(FBG\):        318 mg/dL     [CRITICAL HIGH]  Normal: 70–99 mg/dL) Tj
 T*
 (Post-Prandial Glucose \(2hr PPG\):    422 mg/dL     [CRITICAL HIGH]  Normal: <140 mg/dL) Tj
 T*
 (HbA1c \(Glycated Hemoglobin\):         12.4 %        [CRITICAL HIGH]  Normal: <5.7%) Tj
 T*
-(Fasting Insulin:                     42 µIU/mL     [HIGH]           Normal: 2?25 µIU/mL) Tj
+(Fasting Insulin:                     42 µIU/mL     [HIGH]           Normal: 2–25 µIU/mL) Tj
 T*
-(C-Peptide:                            4.8 ng/mL     [HIGH]           Normal: 0.5?2.0 ng/mL) Tj
+(C-Peptide:                            4.8 ng/mL     [HIGH]           Normal: 0.5–2.0 ng/mL) Tj
 T*
 () Tj
 T*
@@ -57,15 +58,15 @@ T*
 T*
 (----------------------) Tj
 T*
-(Serum Creatinine:                     3.2 mg/dL     [CRITICAL HIGH]  Normal: 0.6?1.2 mg/dL) Tj
+(Serum Creatinine:                     3.2 mg/dL     [CRITICAL HIGH]  Normal: 0.6–1.2 mg/dL) Tj
 T*
-(Blood Urea Nitrogen \(BUN\):            62 mg/dL      [HIGH]           Normal: 7?25 mg/dL) Tj
+(Blood Urea Nitrogen \(BUN\):            62 mg/dL      [HIGH]           Normal: 7–25 mg/dL) Tj
 T*
-(Uric Acid:                            8.9 mg/dL     [HIGH]           Normal: 3.4?7.0 mg/dL) Tj
+(Uric Acid:                            8.9 mg/dL     [HIGH]           Normal: 3.4–7.0 mg/dL) Tj
 T*
 (eGFR \(CKD-EPI\):                       18 mL/min     [CRITICAL LOW]   Normal: >60 mL/min) Tj
 T*
-(Serum Urea:                           98 mg/dL      [HIGH]           Normal: 15?45 mg/dL) Tj
+(Serum Urea:                           98 mg/dL      [HIGH]           Normal: 15–45 mg/dL) Tj
 T*
 () Tj
 T*
@@ -73,11 +74,11 @@ T*
 T*
 (---------------------) Tj
 T*
-(SGPT \(ALT\):                           78 U/L        [HIGH]           Normal: 7?56 U/L) Tj
+(SGPT \(ALT\):                           78 U/L        [HIGH]           Normal: 7–56 U/L) Tj
 T*
-(SGOT \(AST\):                           65 U/L        [HIGH]           Normal: 10?40 U/L) Tj
+(SGOT \(AST\):                           65 U/L        [HIGH]           Normal: 10–40 U/L) Tj
 T*
-(Total Bilirubin:                       1.9 mg/dL     [HIGH]           Normal: 0.2?1.2 mg/dL) Tj
+(Total Bilirubin:                       1.9 mg/dL     [HIGH]           Normal: 0.2–1.2 mg/dL) Tj
 T*
 () Tj
 T*
@@ -99,13 +100,13 @@ T*
 T*
 (---------------------------) Tj
 T*
-(Hemoglobin \(Hb\):                      9.2 g/dL      [LOW]            Normal: 13?17 g/dL \(male\)) Tj
+(Hemoglobin \(Hb\):                      9.2 g/dL      [LOW]            Normal: 13–17 g/dL \(male\)) Tj
 T*
 (HbA1c:                               12.4%          [CRITICAL]) Tj
 T*
-(WBC Count:                           11,200 /µL     [HIGH]           Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                           11,200 /µL     [HIGH]           Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       98,000 /µL    [LOW]            Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       98,000 /µL    [LOW]            Normal: 150,000–400,000 /µL) Tj
 T*
 () Tj
 T*
@@ -125,19 +126,23 @@ T*
 T*
 (- Severe uncontrolled Type 2 Diabetes Mellitus \(HbA1c 12.4%\)) Tj
 T*
-(- Diabetic Nephropathy ? CKD Stage 5 \(eGFR 18, Creatinine 3.2\)) Tj
+(- Diabetic Nephropathy — CKD Stage 5 \(eGFR 18, Creatinine 3.2\)) Tj
 T*
-(- Diabetic Dyslipidemia ? severe hypertriglyceridemia) Tj
+(- Diabetic Dyslipidemia — severe hypertriglyceridemia) Tj
 T*
 (- Anemia of chronic kidney disease) Tj
 T*
-(- Microalbuminuria 3+ ? significant protein loss) Tj
+(- Microalbuminuria 3+ — significant protein loss) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(Urgent nephrology consultation required. Consider insulin intensification and SGLT2 inhibitor review given CKD stage. Dialysis planning may be needed in near term. Strict dietary protein restriction \(0.6g/kg/day\). Follow-up in 2 weeks.) Tj
+(Urgent nephrology consultation required. Consider insulin intensification and SGLT2 inhibitor review) Tj
+T*
+(    given CKD stage. Dialysis planning may be needed in near term. Strict dietary protein) Tj
+T*
+(    restriction \(0.6g/kg/day\). Follow-up in 2 weeks.) Tj
 T*
 () Tj
 T*
@@ -147,19 +152,16 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
 0 6
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
 0000000115 00000 n 
-0000000241 00000 n 
-0000004210 00000 n 
+0000000210 00000 n 
+0000000336 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-4307
+4280
 %%EOF

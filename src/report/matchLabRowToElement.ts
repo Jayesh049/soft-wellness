@@ -65,12 +65,44 @@ function aliasMatchesName(namePart: string, alias: string): boolean {
   return true;
 }
 
+/**
+ * A row that names or measures another test than the element. Checked on the
+ * alias path and on the trained-lexicon path alike.
+ * - Haemoglobin is the blood count value only. The longest-alias rule used to
+ *   hand it HbA1c ("Glycosylated Haemoglobin (HbA1c)"), plasma free or urine
+ *   haemoglobin and the MCH/MCHC indices, which an anaemia rule would misread.
+ *   A "%" row is a haemoglobin fraction (A2, F, an OCR-misread A1c) unless it
+ *   is named plain haemoglobin, where "%" is the parser's reading of gm% (g/dL).
+ * - Albumin is serum albumin (g/dL). Urine albumin and microalbumin rows (mg per
+ *   24 h, mg/L, mg/g) are a kidney test: binding them here put a urine value in
+ *   the liver panel and the NAFLD fibrosis score.
+ * - Fasting glucose: no glucose interval starts at 150 mg/dL or above (ADA
+ *   normal is 70 to 99), so such a row is another test, such as "FBG" for
+ *   fibrinogen in a coagulation panel (200 to 400 mg/dL).
+ */
+export function belongsToAnotherTest(namePart: string, elementKey: string, unit?: string, refLow?: number): boolean {
+  const u = (unit ?? "").replace(/\s+/g, "");
+  if (elementKey === "hemoglobin") {
+    if (/a1c|glyc|free|plasma|urine|corpuscular|\bmchc?\b/.test(namePart)) return true;
+    if (/mmol\/mol|^(mg|pg|ng|µg|μg|ug)\b/i.test(u)) return true;
+    const plainName = namePart.replace(/\([^)]*\)?/g, " ").trim();
+    if (u === "%" && !/^(haemoglobin|hemoglobin|hb|hgb)\s*%?$/.test(plainName)) return true;
+  }
+  if (elementKey === "albumin") {
+    if (/micro|urine|urinary|\bacr\b|uacr/.test(namePart)) return true;
+    if (/^(mg|µg|μg|ug|mcg)\b/i.test(u)) return true;
+  }
+  if (elementKey === "fasting-glucose" && refLow !== undefined && refLow >= 150) return true;
+  return false;
+}
+
 /** Reject false-positive row ↔ biomarker pairings common in Tata 1mg PDFs. */
 export function rowMatchesElementGuards(
   namePart: string,
   alias: string,
   elementKey: string,
-  unit?: string
+  unit?: string,
+  refLow?: number
 ): boolean {
   if (namePart.includes("non hdl") && (alias.includes("hdl") || elementKey === "ldl")) return false;
   if (elementKey === "wbc" && !/leucocyte|leukocyte|wbc|tlc/.test(namePart)) return false;
@@ -125,6 +157,7 @@ export function rowMatchesElementGuards(
     return false;
   }
   if ((elementKey === "t4" || elementKey === "t3") && namePart.length > 35) return false;
+  if (belongsToAnotherTest(namePart, elementKey, unit, refLow)) return false;
 
   return aliasMatchesName(namePart, alias);
 }
@@ -151,13 +184,15 @@ const SEMEN_GENERIC: Record<string, string> = {
 /**
  * Best organ-panel element for a parsed lab row (longest alias + guards).
  * `semenContext` enables generic semen-row names when the report is a semen analysis.
+ * `refLow` is the row's printed lower limit, when the caller has it.
  */
 export function scoreRowAgainstIndex(
   testName: string,
   index: Map<string, IndexedElement>,
   unit?: string,
   lexiconExact?: Map<string, string>,
-  semenContext?: boolean
+  semenContext?: boolean,
+  refLow?: number
 ): RowMatchScore | null {
   const lexName = normalizeName(testName);
   const namePart = normalizeToken(testName);
@@ -167,8 +202,9 @@ export function scoreRowAgainstIndex(
   if (lexKey) {
     const el = findElementByKey(lexKey, index);
     // Even the trained lexicon can carry mislabels (e.g. an old build mapped
-    // "sgot/sgpt" → alt). Never let a derived-ratio row win via the lexicon.
-    if (el && !(isRatio && !/ratio/i.test(el.unit))) {
+    // "sgot/sgpt" → alt). Never let a derived-ratio row win via the lexicon,
+    // nor a row that is another test (a urine albumin in mg/L, an Hb fraction).
+    if (el && !(isRatio && !/ratio/i.test(el.unit)) && !belongsToAnotherTest(namePart, el.key, unit, refLow)) {
       return { element: el, matchedAlias: namePart, score: 1000 };
     }
   }
@@ -189,7 +225,7 @@ export function scoreRowAgainstIndex(
   for (const [alias, element] of index) {
     // A ratio/derived value must not bind to a non-ratio (concentration) marker.
     if (isRatio && !/ratio/i.test(element.unit)) continue;
-    if (!rowMatchesElementGuards(namePart, alias, element.key, unit)) continue;
+    if (!rowMatchesElementGuards(namePart, alias, element.key, unit, refLow)) continue;
 
     let score = alias.length * 10;
     if (unit && element.unit && unit.toLowerCase().includes(element.unit.toLowerCase().slice(0, 2))) {

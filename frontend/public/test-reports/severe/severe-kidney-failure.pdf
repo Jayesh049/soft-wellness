@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 4013 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3982 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Kidney Failure) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(KIDNEY FUNCTION PANEL ? CRITICAL RENAL FAILURE) Tj
+(KIDNEY FUNCTION PANEL — CRITICAL RENAL FAILURE) Tj
 T*
 (===========================================================) Tj
 T*
@@ -41,27 +42,27 @@ T*
 T*
 (----------------------) Tj
 T*
-(Serum Creatinine:                     8.6 mg/dL     [CRITICAL HIGH]  Normal: 0.5?1.1 mg/dL \(female\)) Tj
+(Serum Creatinine:                     8.6 mg/dL     [CRITICAL HIGH]  Normal: 0.5–1.1 mg/dL \(female\)) Tj
 T*
-(Blood Urea Nitrogen \(BUN\):           112 mg/dL      [CRITICAL HIGH]  Normal: 7?25 mg/dL) Tj
+(Blood Urea Nitrogen \(BUN\):           112 mg/dL      [CRITICAL HIGH]  Normal: 7–25 mg/dL) Tj
 T*
-(Serum Urea:                          210 mg/dL      [CRITICAL HIGH]  Normal: 15?45 mg/dL) Tj
+(Serum Urea:                          210 mg/dL      [CRITICAL HIGH]  Normal: 15–45 mg/dL) Tj
 T*
-(Uric Acid:                           11.2 mg/dL     [CRITICAL HIGH]  Normal: 2.5?6.2 mg/dL \(female\)) Tj
+(Uric Acid:                           11.2 mg/dL     [CRITICAL HIGH]  Normal: 2.5–6.2 mg/dL \(female\)) Tj
 T*
 (eGFR \(CKD-EPI\):                        6 mL/min     [CRITICAL LOW]   Normal: >60 mL/min) Tj
 T*
-(Serum Sodium \(Na\):                   122 mEq/L      [CRITICAL LOW]   Normal: 136?145 mEq/L) Tj
+(Serum Sodium \(Na\):                   122 mEq/L      [CRITICAL LOW]   Normal: 136–145 mEq/L) Tj
 T*
-(Serum Potassium \(K\):                   6.8 mEq/L    [CRITICAL HIGH]  Normal: 3.5?5.1 mEq/L) Tj
+(Serum Potassium \(K\):                   6.8 mEq/L    [CRITICAL HIGH]  Normal: 3.5–5.1 mEq/L) Tj
 T*
-(Serum Chloride \(Cl\):                  88 mEq/L      [LOW]            Normal: 98?107 mEq/L) Tj
+(Serum Chloride \(Cl\):                  88 mEq/L      [LOW]            Normal: 98–107 mEq/L) Tj
 T*
-(Bicarbonate \(HCO3\):                   12 mEq/L      [CRITICAL LOW]   Normal: 22?29 mEq/L) Tj
+(Bicarbonate \(HCO3\):                   12 mEq/L      [CRITICAL LOW]   Normal: 22–29 mEq/L) Tj
 T*
-(Serum Phosphorus:                      7.4 mg/dL    [HIGH]           Normal: 2.5?4.5 mg/dL) Tj
+(Serum Phosphorus:                      7.4 mg/dL    [HIGH]           Normal: 2.5–4.5 mg/dL) Tj
 T*
-(Serum Calcium:                         6.8 mg/dL    [CRITICAL LOW]   Normal: 8.5?10.5 mg/dL) Tj
+(Serum Calcium:                         6.8 mg/dL    [CRITICAL LOW]   Normal: 8.5–10.5 mg/dL) Tj
 T*
 () Tj
 T*
@@ -69,17 +70,17 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                            6.4 g/dL     [CRITICAL LOW]   Normal: 12?16 g/dL \(female\)) Tj
+(Hemoglobin:                            6.4 g/dL     [CRITICAL LOW]   Normal: 12–16 g/dL \(female\)) Tj
 T*
-(Hematocrit:                           19.8 %        [CRITICAL LOW]   Normal: 36?48%) Tj
+(Hematocrit:                           19.8 %        [CRITICAL LOW]   Normal: 36–48%) Tj
 T*
-(WBC Count:                           13,400 /µL     [HIGH]           Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                           13,400 /µL     [HIGH]           Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       72,000 /µL    [CRITICAL LOW]   Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       72,000 /µL    [CRITICAL LOW]   Normal: 150,000–400,000 /µL) Tj
 T*
-(MCV:                                   72 fL        [LOW]            Normal: 80?100 fL) Tj
+(MCV:                                   72 fL        [LOW]            Normal: 80–100 fL) Tj
 T*
-(MCH:                                   22 pg        [LOW]            Normal: 27?33 pg) Tj
+(MCH:                                   22 pg        [LOW]            Normal: 27–33 pg) Tj
 T*
 () Tj
 T*
@@ -87,13 +88,13 @@ T*
 T*
 (----------) Tj
 T*
-(Fasting Blood Glucose:               188 mg/dL      [HIGH]           Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose:               188 mg/dL      [HIGH]           Normal: 70–99 mg/dL) Tj
 T*
 (HbA1c:                                 9.2 %        [HIGH]           Normal: <5.7%) Tj
 T*
-(Total Protein:                         4.8 g/dL     [LOW]            Normal: 6.3?8.2 g/dL) Tj
+(Total Protein:                         4.8 g/dL     [LOW]            Normal: 6.3–8.2 g/dL) Tj
 T*
-(Serum Albumin:                         2.4 g/dL     [CRITICAL LOW]   Normal: 3.5?5.0 g/dL) Tj
+(Serum Albumin:                         2.4 g/dL     [CRITICAL LOW]   Normal: 3.5–5.0 g/dL) Tj
 T*
 () Tj
 T*
@@ -101,13 +102,13 @@ T*
 T*
 (---------------) Tj
 T*
-(Urine Output \(24hr\):                  310 mL        [OLIGURIA]       Normal: 800?2000 mL/day) Tj
+(Urine Output \(24hr\):                  310 mL        [OLIGURIA]       Normal: 800–2000 mL/day) Tj
 T*
 (Urine Albumin:                       Positive 4+   [CRITICAL]) Tj
 T*
 (Urine Casts:                         Present \(granular casts noted\)) Tj
 T*
-(Urine Specific Gravity:                1.008         [LOW]            Normal: 1.010?1.030) Tj
+(Urine Specific Gravity:                1.008         [LOW]            Normal: 1.010–1.030) Tj
 T*
 (Microalbuminuria:                    5600 mg/24hr  [CRITICAL HIGH]  Normal: <30 mg/24hr) Tj
 T*
@@ -115,9 +116,9 @@ T*
 T*
 (DIAGNOSIS / CLINICAL IMPRESSION:) Tj
 T*
-(- End-Stage Renal Disease \(ESRD\) ? CKD Stage 5 \(eGFR 6\)) Tj
+(- End-Stage Renal Disease \(ESRD\) — CKD Stage 5 \(eGFR 6\)) Tj
 T*
-(- Uremia with hyperkalemia \(K+ 6.8 ? risk of fatal arrhythmia\)) Tj
+(- Uremia with hyperkalemia \(K+ 6.8 — risk of fatal arrhythmia\)) Tj
 T*
 (- Metabolic acidosis \(HCO3 12\)) Tj
 T*
@@ -125,13 +126,17 @@ T*
 T*
 (- Severe anemia of CKD) Tj
 T*
-(- Oliguria ? dialysis urgently indicated) Tj
+(- Oliguria — dialysis urgently indicated) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(EMERGENCY ? Hemodialysis must be initiated within 24 hours given hyperkalemia \(K+ 6.8\), oliguria, and metabolic acidosis. Nephrology emergency consult done. Patient admitted to ICU. EPO therapy for anemia. Restrict K+ and phosphorus diet.) Tj
+(EMERGENCY — Hemodialysis must be initiated within 24 hours given hyperkalemia \(K+ 6.8\), oliguria,) Tj
+T*
+(    and metabolic acidosis. Nephrology emergency consult done. Patient admitted to ICU. EPO therapy) Tj
+T*
+(    for anemia. Restrict K+ and phosphorus diet.) Tj
 T*
 () Tj
 T*
@@ -141,19 +146,16 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
 0 6
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
 0000000115 00000 n 
-0000000241 00000 n 
-0000004306 00000 n 
+0000000210 00000 n 
+0000000336 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-4403
+4370
 %%EOF

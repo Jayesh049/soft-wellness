@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
 << /Length 3733 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Controlled Diabetes) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(DIABETIC MONITORING PANEL ? QUARTERLY REVIEW) Tj
+(DIABETIC MONITORING PANEL — QUARTERLY REVIEW) Tj
 T*
 (===========================================================) Tj
 T*
@@ -41,13 +42,15 @@ T*
 T*
 (--------------------) Tj
 T*
-(Fasting Blood Glucose \(FBG\):         138 mg/dL     [HIGH]           Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose \(FBG\):         138 mg/dL     [HIGH]           Normal: 70–99 mg/dL) Tj
 T*
 (Post-Prandial Glucose \(2hr PPG\):     196 mg/dL     [HIGH]           Normal: <140 mg/dL) Tj
 T*
-(HbA1c \(Glycated Hemoglobin\):           7.4 %        [CONTROLLED]     Normal: <5.7% | Diabetic target: <7%) Tj
+(HbA1c \(Glycated Hemoglobin\):           7.4 %        [CONTROLLED]     Normal: <5.7% | Diabetic) Tj
 T*
-(Fasting Insulin:                      22 µIU/mL     [BORDERLINE]     Normal: 2?25 µIU/mL) Tj
+(    target: <7%) Tj
+T*
+(Fasting Insulin:                      22 µIU/mL     [BORDERLINE]     Normal: 2–25 µIU/mL) Tj
 T*
 () Tj
 T*
@@ -55,13 +58,13 @@ T*
 T*
 (----------------) Tj
 T*
-(Serum Creatinine:                      1.4 mg/dL    [BORDERLINE]     Normal: 0.6?1.2 mg/dL) Tj
+(Serum Creatinine:                      1.4 mg/dL    [BORDERLINE]     Normal: 0.6–1.2 mg/dL) Tj
 T*
-(BUN \(Blood Urea Nitrogen\):             28 mg/dL     [NORMAL]         Normal: 7?25 mg/dL) Tj
+(BUN \(Blood Urea Nitrogen\):             28 mg/dL     [NORMAL]         Normal: 7–25 mg/dL) Tj
 T*
 (eGFR \(CKD-EPI\):                       54 mL/min    [BORDERLINE]     Normal: >60 mL/min | CKD G2) Tj
 T*
-(Serum Potassium:                        4.2 mEq/L   [NORMAL]         Normal: 3.5?5.1 mEq/L) Tj
+(Serum Potassium:                        4.2 mEq/L   [NORMAL]         Normal: 3.5–5.1 mEq/L) Tj
 T*
 (Microalbuminuria:                      48 mg/24hr   [MILDLY HIGH]    Normal: <30 mg/24hr) Tj
 T*
@@ -73,7 +76,9 @@ T*
 T*
 (Total Cholesterol:                   198 mg/dL      [NORMAL]         Normal: <200 mg/dL) Tj
 T*
-(LDL Cholesterol:                     116 mg/dL      [BORDERLINE]     Normal: <100 mg/dL \(diabetic target\)) Tj
+(LDL Cholesterol:                     116 mg/dL      [BORDERLINE]     Normal: <100 mg/dL \(diabetic) Tj
+T*
+(    target\)) Tj
 T*
 (HDL Cholesterol:                      38 mg/dL      [BORDERLINE LOW] Normal: >40 mg/dL \(male\)) Tj
 T*
@@ -85,11 +90,11 @@ T*
 T*
 (---------------) Tj
 T*
-(SGPT \(ALT\):                           52 U/L        [BORDERLINE]     Normal: 7?56 U/L) Tj
+(SGPT \(ALT\):                           52 U/L        [BORDERLINE]     Normal: 7–56 U/L) Tj
 T*
-(SGOT \(AST\):                           36 mg/dL      [NORMAL]         Normal: 10?40 U/L) Tj
+(SGOT \(AST\):                           36 mg/dL      [NORMAL]         Normal: 10–40 U/L) Tj
 T*
-(Total Bilirubin:                       0.9 mg/dL    [NORMAL]         Normal: 0.2?1.2 mg/dL) Tj
+(Total Bilirubin:                       0.9 mg/dL    [NORMAL]         Normal: 0.2–1.2 mg/dL) Tj
 T*
 () Tj
 T*
@@ -97,37 +102,43 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                           12.8 g/dL    [BORDERLINE]      Normal: 13?17 g/dL \(male\)) Tj
+(Hemoglobin:                           12.8 g/dL    [BORDERLINE]      Normal: 13–17 g/dL \(male\)) Tj
 T*
-(WBC Count:                             8,200 /µL   [NORMAL]          Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                             8,200 /µL   [NORMAL]          Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       242,000 /µL  [NORMAL]          Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       242,000 /µL  [NORMAL]          Normal: 150,000–400,000 /µL) Tj
 T*
 () Tj
 T*
 (OPHTHALMOLOGY NOTE:) Tj
 T*
-(Background diabetic retinopathy ? Grade 1 \(mild, non-proliferative\) on last eye exam 2 months ago.) Tj
+(Background diabetic retinopathy — Grade 1 \(mild, non-proliferative\) on last eye exam 2 months ago.) Tj
 T*
 () Tj
 T*
 (DIAGNOSIS / CLINICAL IMPRESSION:) Tj
 T*
-(- Type 2 Diabetes Mellitus ? reasonably controlled \(HbA1c 7.4%, target 7%\)) Tj
+(- Type 2 Diabetes Mellitus — reasonably controlled \(HbA1c 7.4%, target 7%\)) Tj
 T*
-(- CKD Stage 2 \(eGFR 54\) ? early diabetic nephropathy \(microalbuminuria 48 mg\)) Tj
+(- CKD Stage 2 \(eGFR 54\) — early diabetic nephropathy \(microalbuminuria 48 mg\)) Tj
 T*
-(- Borderline dyslipidemia ? LDL above diabetic target, triglycerides mildly elevated) Tj
+(- Borderline dyslipidemia — LDL above diabetic target, triglycerides mildly elevated) Tj
 T*
-(- Mild anemia ? likely anemia of chronic disease) Tj
+(- Mild anemia — likely anemia of chronic disease) Tj
 T*
-(- Early diabetic retinopathy ? Grade 1) Tj
+(- Early diabetic retinopathy — Grade 1) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(Optimize glycemic control to get HbA1c <7%: intensify lifestyle, consider adding DPP-4 inhibitor \(sitagliptin\) to current metformin. Add ACE inhibitor \(ramipril 5mg\) for microalbuminuria + renal protection. Atorvastatin 20mg for dyslipidemia. Annual eye exam, foot exam. Mandukasana + Kapalabhati yoga 3x/week.) Tj
+(Optimize glycemic control to get HbA1c <7%: intensify lifestyle, consider adding DPP-4 inhibitor) Tj
+T*
+(    \(sitagliptin\) to current metformin. Add ACE inhibitor \(ramipril 5mg\) for microalbuminuria +) Tj
+T*
+(    renal protection. Atorvastatin 20mg for dyslipidemia. Annual eye exam, foot exam. Mandukasana +) Tj
+T*
+(    Kapalabhati yoga 3x/week.) Tj
 T*
 () Tj
 T*
@@ -137,19 +148,16 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
 0 6
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
 0000000115 00000 n 
-0000000241 00000 n 
-0000004026 00000 n 
+0000000210 00000 n 
+0000000336 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-4123
+4121
 %%EOF

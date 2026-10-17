@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-30T03:20:46.836Z",
+  "generatedAt": "2026-10-17T06:59:42.258Z",
   "count": 1000,
   "holdoutFrac": 0.2,
   "byDomain": {
@@ -602,7 +602,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -1050,7 +1052,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -5387,7 +5391,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -7564,7 +7570,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -7734,7 +7742,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -8279,6 +8289,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease",
           "heart-disease"
         ]
@@ -8475,7 +8486,9 @@
             "flag": "H"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -8990,7 +9003,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -9462,7 +9477,8 @@
         ],
         "diseases": [
           "liver-disease",
-          "heart-disease"
+          "heart-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -10479,7 +10495,8 @@
         "diseases": [
           "liver-disease",
           "heart-disease",
-          "kidney-disease"
+          "kidney-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -11702,7 +11719,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -11925,6 +11944,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease"
         ]
       },
@@ -11989,7 +12009,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -12622,6 +12644,7 @@
         ],
         "diseases": [
           "heart-disease",
+          "anemia",
           "liver-disease"
         ]
       },
@@ -13643,6 +13666,7 @@
         ],
         "diseases": [
           "kidney-disease",
+          "anemia",
           "liver-disease"
         ]
       },
@@ -16011,7 +16035,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -16494,7 +16520,8 @@
           }
         ],
         "diseases": [
-          "heart-disease"
+          "heart-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -17486,7 +17513,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -18524,6 +18553,7 @@
         "diseases": [
           "liver-disease",
           "heart-disease",
+          "anemia",
           "diabetes"
         ]
       },
@@ -18872,6 +18902,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -20298,7 +20329,8 @@
           }
         ],
         "diseases": [
-          "heart-disease"
+          "heart-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -21992,7 +22024,8 @@
           }
         ],
         "diseases": [
-          "kidney-disease"
+          "kidney-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -22789,6 +22822,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "diabetes"
         ]
       },
@@ -23462,7 +23496,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -23989,6 +24025,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -24514,7 +24551,9 @@
             "flag": "L"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -24913,6 +24952,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "diabetes"
         ]
       },
@@ -25079,6 +25119,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease"
         ]
       },
@@ -25499,7 +25540,9 @@
             "flag": "L"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -26472,7 +26515,8 @@
           }
         ],
         "diseases": [
-          "liver-disease"
+          "liver-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -26732,7 +26776,8 @@
         ],
         "diseases": [
           "liver-disease",
-          "heart-disease"
+          "heart-disease",
+          "anemia"
         ]
       },
       "split": "train"
@@ -27182,7 +27227,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -28465,6 +28512,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "heart-disease"
         ]
       },
@@ -28763,6 +28811,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease",
           "heart-disease"
         ]
@@ -29896,7 +29945,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -30004,7 +30055,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -30716,6 +30769,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "heart-disease"
         ]
       },
@@ -35576,6 +35630,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -35748,6 +35803,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease",
           "diabetes"
         ]
@@ -36821,7 +36877,9 @@
             "flag": "H"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -37344,6 +37402,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease",
           "heart-disease"
         ]
@@ -37843,7 +37902,9 @@
             "flag": "H"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "train"
     },
@@ -38526,6 +38587,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -38846,7 +38908,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "holdout"
     },
@@ -39599,7 +39663,9 @@
             "flag": "L"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "holdout"
     },
@@ -40753,6 +40819,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease",
           "liver-disease"
         ]
@@ -40840,6 +40907,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -41205,7 +41273,9 @@
             "flag": "N"
           }
         ],
-        "diseases": []
+        "diseases": [
+          "anemia"
+        ]
       },
       "split": "holdout"
     },
@@ -41342,7 +41412,8 @@
           }
         ],
         "diseases": [
-          "liver-disease"
+          "liver-disease",
+          "anemia"
         ]
       },
       "split": "holdout"
@@ -42525,6 +42596,7 @@
         "diseases": [
           "kidney-disease",
           "liver-disease",
+          "anemia",
           "diabetes",
           "heart-disease"
         ]
@@ -43661,6 +43733,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "liver-disease"
         ]
       },
@@ -44901,7 +44974,8 @@
           }
         ],
         "diseases": [
-          "diabetes"
+          "diabetes",
+          "anemia"
         ]
       },
       "split": "holdout"
@@ -45189,6 +45263,7 @@
         ],
         "diseases": [
           "liver-disease",
+          "anemia",
           "diabetes"
         ]
       },
@@ -47283,6 +47358,7 @@
         ],
         "diseases": [
           "kidney-disease",
+          "anemia",
           "diabetes",
           "liver-disease"
         ]
@@ -47426,6 +47502,7 @@
           }
         ],
         "diseases": [
+          "anemia",
           "kidney-disease"
         ]
       },
@@ -48186,7 +48263,8 @@
           }
         ],
         "diseases": [
-          "diabetes"
+          "diabetes",
+          "anemia"
         ]
       },
       "split": "holdout"

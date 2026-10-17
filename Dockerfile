@@ -29,6 +29,9 @@ COPY src ./src
 COPY data/organ-evidence ./data/organ-evidence
 COPY data/reference-ranges ./data/reference-ranges
 COPY data/care ./data/care
+# OCR of scanned report PDFs (src/report/ocr.ts) reads the English model from the
+# app root, next to dist/, and never downloads it: the server may have no egress.
+COPY eng.traineddata ./
 # Held-out evaluation of the imaging models: what the API reports as accuracy
 # and the artifact hash it requires from the sidecar.
 COPY data/imaging-test/metrics-summary.json ./data/imaging-test/metrics-summary.json

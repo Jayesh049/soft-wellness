@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 4473 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3995 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Stroke Risk) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(NEUROVASCULAR RISK PANEL ? ACUTE STROKE WORKUP) Tj
+(NEUROVASCULAR RISK PANEL — ACUTE STROKE WORKUP) Tj
 T*
 (===========================================================) Tj
 T*
@@ -41,19 +42,21 @@ T*
 T*
 (------------------------) Tj
 T*
-(CHA?DS?-VASc Score:                  6 \(VERY HIGH\) [CRITICAL]       \(CHF+1, HTN+1, Age75+1, DM+1, Prior Stroke+2\)) Tj
+(CHA2DS2-VASc Score:                  6 \(VERY HIGH\) [CRITICAL]       \(CHF+1, HTN+1, Age75+1, DM+1,) Tj
+T*
+(    Prior Stroke+2\)) Tj
 T*
 (D-Dimer:                             4,200 ng/mL   [CRITICAL HIGH]  Normal: <500 ng/mL) Tj
 T*
-(Fibrinogen:                           780 mg/dL    [CRITICAL HIGH]  Normal: 200?400 mg/dL) Tj
+(Fibrinogen:                           780 mg/dL    [CRITICAL HIGH]  Normal: 200–400 mg/dL) Tj
 T*
 (hsCRP:                                22.8 mg/L    [CRITICAL HIGH]  Normal: <1.0 mg/L \(low risk\)) Tj
 T*
-(Homocysteine:                         36.8 µmol/L  [CRITICAL HIGH]  Normal: 5?15 µmol/L) Tj
+(Homocysteine:                         36.8 µmol/L  [CRITICAL HIGH]  Normal: 5–15 µmol/L) Tj
 T*
 (PT-INR:                                1.08         [NORMAL]) Tj
 T*
-(APTT:                                  36 seconds   [HIGH]           Normal: 25?35 sec) Tj
+(APTT:                                  36 seconds   [HIGH]           Normal: 25–35 sec) Tj
 T*
 () Tj
 T*
@@ -61,17 +64,17 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                           10.2 g/dL    [LOW]            Normal: 12?16 g/dL) Tj
+(Hemoglobin:                           10.2 g/dL    [LOW]            Normal: 12–16 g/dL) Tj
 T*
-(WBC Count:                            12,800 /µL   [HIGH]           Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                            12,800 /µL   [HIGH]           Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       534,000 /µL  [CRITICAL HIGH]  Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       534,000 /µL  [CRITICAL HIGH]  Normal: 150,000–400,000 /µL) Tj
 T*
-(RDW-CV:                               17.2 %       [HIGH]           Normal: 11.5?14.5%) Tj
+(RDW-CV:                               17.2 %       [HIGH]           Normal: 11.5–14.5%) Tj
 T*
-(MCV:                                   76 fL       [LOW]            Normal: 80?100 fL) Tj
+(MCV:                                   76 fL       [LOW]            Normal: 80–100 fL) Tj
 T*
-(MCH:                                   24 pg       [LOW]            Normal: 27?33 pg) Tj
+(MCH:                                   24 pg       [LOW]            Normal: 27–33 pg) Tj
 T*
 () Tj
 T*
@@ -93,11 +96,11 @@ T*
 T*
 (----------) Tj
 T*
-(Fasting Blood Glucose:               216 mg/dL     [HIGH]           Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose:               216 mg/dL     [HIGH]           Normal: 70–99 mg/dL) Tj
 T*
 (HbA1c:                                 9.8 %       [CRITICAL HIGH]  Normal: <5.7%) Tj
 T*
-(Serum Creatinine:                      1.6 mg/dL   [HIGH]           Normal: 0.5?1.1 mg/dL) Tj
+(Serum Creatinine:                      1.6 mg/dL   [HIGH]           Normal: 0.5–1.1 mg/dL) Tj
 T*
 (eGFR \(CKD-EPI\):                       36 mL/min   [LOW]            Normal: >60 mL/min) Tj
 T*
@@ -107,9 +110,9 @@ T*
 T*
 (--------) Tj
 T*
-(TSH \(Thyroid Stimulating Hormone\):    8.4 mIU/L   [HIGH]           Normal: 0.4?4.0 mIU/L) Tj
+(TSH \(Thyroid Stimulating Hormone\):    8.4 mIU/L   [HIGH]           Normal: 0.4–4.0 mIU/L) Tj
 T*
-(Free T4:                               0.6 ng/dL  [LOW]            Normal: 0.8?1.8 ng/dL) Tj
+(Free T4:                               0.6 ng/dL  [LOW]            Normal: 0.8–1.8 ng/dL) Tj
 T*
 () Tj
 T*
@@ -117,11 +120,11 @@ T*
 T*
 (---------------------) Tj
 T*
-(Serum B12 \(Vitamin B12\):               94 pg/mL   [CRITICAL LOW]   Normal: 200?900 pg/mL) Tj
+(Serum B12 \(Vitamin B12\):               94 pg/mL   [CRITICAL LOW]   Normal: 200–900 pg/mL) Tj
 T*
-(Folate:                                2.1 ng/mL  [CRITICAL LOW]   Normal: 3.1?12.4 ng/mL) Tj
+(Folate:                                2.1 ng/mL  [CRITICAL LOW]   Normal: 3.1–12.4 ng/mL) Tj
 T*
-(Serum Ferritin:                        8.2 ng/mL  [LOW]            Normal: 12?150 ng/mL \(female\)) Tj
+(Serum Ferritin:                        8.2 ng/mL  [LOW]            Normal: 12–150 ng/mL \(female\)) Tj
 T*
 () Tj
 T*
@@ -135,25 +138,41 @@ T*
 T*
 (DIAGNOSIS / CLINICAL IMPRESSION:) Tj
 T*
-(- Very high stroke risk ? CHA?DS?-VASc score 6 with prior TIA) Tj
+(- Very high stroke risk — CHA2DS2-VASc score 6 with prior TIA) Tj
 T*
-(- Severe hyperhomocysteinemia \(36.8 µmol/L\) ? independent stroke risk) Tj
+(- Severe hyperhomocysteinemia \(36.8 µmol/L\) — independent stroke risk) Tj
 T*
-(- Atrial fibrillation ? anticoagulation mandatory) Tj
+(- Atrial fibrillation — anticoagulation mandatory) Tj
 T*
-(- Reactive thrombocytosis \(534,000\) ? hypercoagulable state) Tj
+(- Reactive thrombocytosis \(534,000\) — hypercoagulable state) Tj
 T*
 (- Uncontrolled T2DM \(HbA1c 9.8%\) + Hypothyroidism) Tj
 T*
-(- Severe B12 + folate deficiency ? contributing to hyperhomocysteinemia) Tj
-T*
+(- Severe B12 + folate deficiency — contributing to hyperhomocysteinemia) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 489 >>
+stream
+BT
+/F1 9 Tf
+11 TL
+36 756 Td
 (- Dyslipidemia + CKD stage 3b) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(Start anticoagulation immediately \(rivaroxaban preferred given AF + CHA2DS2-VASc 6\). Folic acid 5mg/day + B12 injections for homocysteine. High-intensity statin \(atorvastatin 80mg\). Neurology + cardiology joint review. MRI brain to rule out silent infarcts.) Tj
+(Start anticoagulation immediately \(rivaroxaban preferred given AF + CHA2DS2-VASc 6\). Folic acid) Tj
+T*
+(    5mg/day + B12 injections for homocysteine. High-intensity statin \(atorvastatin 80mg\). Neurology) Tj
+T*
+(    + cardiology joint review. MRI brain to rule out silent infarcts.) Tj
 T*
 () Tj
 T*
@@ -163,19 +182,18 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000004766 00000 n 
+0000000121 00000 n 
+0000000216 00000 n 
+0000000342 00000 n 
+0000004389 00000 n 
+0000004515 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-4863
+5055
 %%EOF

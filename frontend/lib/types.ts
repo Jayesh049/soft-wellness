@@ -187,6 +187,10 @@ export type DiseaseHit = {
   riskLevel?: "low" | "medium" | "high";
   evidence: string[];
   evidenceSnippets: string[];
+  /** "risk": a guideline risk range (ADA prediabetes), not a diagnosis. */
+  tier?: "risk";
+  /** "lab-defined": a lab finding (anaemia, thyroid) that is not a registry disease: no disease page, no care plan. */
+  kind?: "lab-defined";
 };
 
 export type ElementStatus = "low" | "normal" | "high" | "not-found";

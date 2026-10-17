@@ -53,7 +53,7 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semenContext);
+    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semenContext, row.refLow);
     const el = match?.element;
     const catalogRow: LabCatalogRow = {
       testName: row.testName,

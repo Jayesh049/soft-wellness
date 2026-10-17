@@ -6,7 +6,7 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",
-        "set USE_PRODUCTION_DB=0&& set IMAGING_ML_URL=http://127.0.0.1:8091&& npm run dev"
+        "set PATH=C:\\Program Files\\nodejs;%PATH%&& set USE_PRODUCTION_DB=0&& set IMAGING_ML_URL=http://127.0.0.1:8091&& npm run dev"
       ],
       "port": 3333
     },
@@ -15,7 +15,7 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",
-        "npm run dev --prefix frontend"
+        "set PATH=C:\\Program Files\\nodejs;%PATH%&& npm run dev --prefix frontend"
       ],
       "port": 3001
     }

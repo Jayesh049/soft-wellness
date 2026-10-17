@@ -15,7 +15,7 @@
 //   REPORT_SCORE_GATE=1 npm run report:score
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLabCatalog } from "../../src/report/buildLabCatalog.js";
 import { interpretRow } from "../../src/report/interpretLab.js";
@@ -170,7 +170,13 @@ for (const c of corpus.cases) {
   if (!computeDiseaseScoring) {
     // no-op
   } else if (c.domain === "blood") {
-    const got = new Set(analyzeReportText(c.text).detectedDiseases.map((h) => h.slug));
+    // Gold labels are diagnostic criteria, so only diagnoses are scored: a risk
+    // range (tier "risk", ADA prediabetes) is not a diabetes diagnosis.
+    const got = new Set(
+      analyzeReportText(c.text)
+        .detectedDiseases.filter((h) => h.tier !== "risk")
+        .map((h) => h.slug)
+    );
     const want = new Set(c.expected.diseases);
     for (const s of want) {
       const kind = got.has(s) ? "TP" : "FN";
@@ -284,7 +290,8 @@ const checks = gateChecks();
 
 const baselines = {
   generatedAt: new Date().toISOString(),
-  corpusPath,
+  // Relative to the repository, so the committed file names no machine's folders.
+  corpusPath: relative(root, corpusPath).replace(/\\/g, "/"),
   corpusMeta: { count: corpus.cases.length, holdoutFrac: corpus.holdoutFrac ?? undefined },
   metrics: {
     train: {

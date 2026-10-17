@@ -144,8 +144,10 @@ export function valueInKbUnit(
   measuredUnit: string | undefined,
   kbUnit: string
 ): number {
-  const m = (measuredUnit ?? "").toLowerCase().replace(/\s+/g, "");
-  const k = kbUnit.toLowerCase().replace(/\s+/g, "");
+  // PDF text (pdfjs) spells the micro sign U+00B5 as Greek mu U+03BC. Fold it
+  // back so "/μL" counts are rescaled like "/µL" instead of compared raw.
+  const m = (measuredUnit ?? "").toLowerCase().replace(/\s+/g, "").replace(/\u03bc/g, "\u00b5");
+  const k = kbUnit.toLowerCase().replace(/\s+/g, "").replace(/\u03bc/g, "\u00b5");
   if (!m || !k || m === k) return value;
 
   const mCount = countScale(m);

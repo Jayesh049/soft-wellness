@@ -1,9 +1,9 @@
 import { buildCarePlan } from "../care/carePlan.js";
 import type { CarePlan } from "../care/types.js";
-import { detectDiseasesFromText, type DiseaseHit } from "./detectDiseasesFromText.js";
+import { detectDiseasesFromText, REPORT_CONDITIONS, type DiseaseHit } from "./detectDiseasesFromText.js";
 import { inferDiseasesFromLabs } from "./inferDiseasesFromLabs.js";
 import { clinicalRisksAndGaps, type ClinicalRiskGap } from "./labsToClinicalForm.js";
-import { listDiseases } from "../diseases/registry.js";
+import { getDiseaseBySlug, listDiseases } from "../diseases/registry.js";
 import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
 import { buildLabCatalog, type LabCatalogRow } from "./buildLabCatalog.js";
 import { inferReproductiveFindings, type ReproductiveFinding } from "./inferReproductiveFindings.js";
@@ -96,8 +96,8 @@ function scoreToRiskLevel(score: number): DiseaseHit["riskLevel"] {
 
 /**
  * Merge keyword-based disease hits with value-based lab signals. Lab signals
- * only contribute slugs that exist in the disease registry. Scores are combined
- * (max), evidence concatenated; sorted, top 5.
+ * only contribute registry slugs and the lab-defined report conditions. Scores
+ * are combined (max), evidence concatenated; sorted, top 5.
  */
 function mergeLabSignals(
   keywordHits: DiseaseHit[],
@@ -105,17 +105,33 @@ function mergeLabSignals(
   patient: Patient
 ): { hits: DiseaseHit[]; gaps: ClinicalRiskGap[] } {
   const nameBySlug = new Map(listDiseases().map((d) => [d.slug, d.name]));
+  // Anaemia and thyroid are lab findings the report can name, but they are not
+  // registry diseases: no disease page and no care plan, which kind "lab-defined" says.
+  const labDefined = new Set<string>();
+  for (const c of REPORT_CONDITIONS) {
+    nameBySlug.set(c.slug, c.name);
+    labDefined.add(c.slug);
+  }
   const bySlug = new Map<string, DiseaseHit>();
-  for (const h of keywordHits) bySlug.set(h.slug, { ...h, evidence: [...h.evidence], evidenceSnippets: [...h.evidenceSnippets] });
+  // Each slug's keyword (stated diagnosis) and lab-value scores, for the tie-break below.
+  const keywordScore = new Map<string, number>();
+  const labScore = new Map<string, number>();
+  for (const h of keywordHits) {
+    bySlug.set(h.slug, { ...h, evidence: [...h.evidence], evidenceSnippets: [...h.evidenceSnippets] });
+    keywordScore.set(h.slug, h.score);
+  }
 
   for (const sig of inferDiseasesFromLabs(labRows, patient)) {
     const name = nameBySlug.get(sig.slug);
-    if (!name) continue; // never invent diseases the registry doesn't know
+    if (!name) continue; // never invent a condition the registry or the report conditions don't know
+    if (sig.tier !== "atRisk") labScore.set(sig.slug, Math.max(labScore.get(sig.slug) ?? 0, sig.score));
     const existing = bySlug.get(sig.slug);
     if (existing) {
       existing.score = Math.min(0.95, Math.max(existing.score, sig.score));
       existing.evidence.push(...sig.evidence);
       existing.riskLevel = scoreToRiskLevel(existing.score);
+      // A diagnostic value outranks a risk range for the same condition.
+      if (sig.tier === "confirmed") delete existing.tier;
     } else if (sig.tier === "atRisk") {
       // A watch-band value on its own is not the disease. It still reaches the
       // reader through the organ report and the risk findings list.
@@ -127,7 +143,10 @@ function mergeLabSignals(
         score: sig.score,
         riskLevel: scoreToRiskLevel(sig.score),
         evidence: sig.evidence,
-        evidenceSnippets: []
+        evidenceSnippets: [],
+        // ADA prediabetes is shown, labelled as a risk range, not as diabetes.
+        ...(sig.tier === "riskRange" ? { tier: "risk" as const } : {}),
+        ...(labDefined.has(sig.slug) ? { kind: "lab-defined" as const } : {})
       });
     }
   }
@@ -153,7 +172,19 @@ function mergeLabSignals(
     existing.riskLevel = scoreToRiskLevel(existing.score);
   }
 
-  return { hits: [...bySlug.values()].sort((a, b) => b.score - a.score).slice(0, 5), gaps };
+  // Equal scores are ordered by evidence, never by insertion order: first the
+  // report's own stated diagnosis (keyword score), then the strength of the lab
+  // value (lab score), then registry order. Scores within 1e-9 are equal, so
+  // floating-point noise in summed keyword weights cannot decide a tie.
+  const higherFirst = (x: number, y: number) => (Math.abs(y - x) > 1e-9 ? y - x : 0);
+  const registryOrder = new Map([...nameBySlug.keys()].map((slug, i) => [slug, i]));
+  const byScoreThenEvidence = (a: DiseaseHit, b: DiseaseHit): number =>
+    higherFirst(a.score, b.score) ||
+    higherFirst(keywordScore.get(a.slug) ?? 0, keywordScore.get(b.slug) ?? 0) ||
+    higherFirst(labScore.get(a.slug) ?? 0, labScore.get(b.slug) ?? 0) ||
+    (registryOrder.get(a.slug) ?? registryOrder.size) - (registryOrder.get(b.slug) ?? registryOrder.size);
+
+  return { hits: [...bySlug.values()].sort(byScoreThenEvidence).slice(0, 5), gaps };
 }
 
 const FORMULA_NAME: Record<string, string> = {
@@ -167,7 +198,7 @@ function gapNotes(gaps: ClinicalRiskGap[]): string[] {
   return gaps.map((g) => `${FORMULA_NAME[g.slug] ?? g.slug} not computed from this report: ${g.reason}`);
 }
 
-const AGE_WORD = "(?:years?|yrs?|y|yo)";
+const AGE_WORD = "(?:years?|yrs?|y|yo|months?|mths?|mos?|weeks?|wks?|days?)";
 
 /**
  * Parse patient sex/age from common report headers (improves range accuracy).
@@ -187,9 +218,13 @@ export function parsePatient(text: string): Patient {
     return undefined;
   };
 
-  const setAge = (raw: string | undefined) => {
+  // An infant's age is printed in months, weeks or days ("18 Months"); it is
+  // kept in years, so 18 months is 1.5 and never read as 18 years.
+  const setAge = (raw: string | undefined, matched = "") => {
     if (patient.age != null || !raw) return;
-    const a = Number(raw);
+    const n = Number(raw);
+    const unit = new RegExp(`${raw}\\s*(months?|mths?|mos?|weeks?|wks?|days?)\\b`, "i").exec(matched)?.[1]?.toLowerCase() ?? "";
+    const a = unit.startsWith("d") ? n / 365 : unit.startsWith("w") ? n / 52 : unit.startsWith("m") ? n / 12 : n;
     if (Number.isFinite(a) && a > 0 && a < 130) patient.age = a;
   };
 
@@ -200,7 +235,7 @@ export function parsePatient(text: string): Patient {
     "i"
   ).exec(text);
   if (combined) {
-    setAge(combined[1]);
+    setAge(combined[1], combined[0]);
     patient.sex = normalizeSex(combined[2]) ?? patient.sex;
   }
 
@@ -212,7 +247,7 @@ export function parsePatient(text: string): Patient {
   ).exec(text);
   if (reversed) {
     patient.sex = patient.sex ?? normalizeSex(reversed[1]);
-    setAge(reversed[2]);
+    setAge(reversed[2], reversed[0]);
   }
 
   // 3) Standalone "Sex: Male" / "Gender : F".
@@ -225,7 +260,7 @@ export function parsePatient(text: string): Patient {
   if (!patient.sex || patient.age == null) {
     const bare = new RegExp(`\\b(\\d{1,3})\\s*${AGE_WORD}\\s*[/,\\-]\\s*(male|female|m|f)\\b`, "i").exec(text);
     if (bare) {
-      setAge(bare[1]);
+      setAge(bare[1], bare[0]);
       patient.sex = patient.sex ?? normalizeSex(bare[2]);
     }
   }
@@ -233,7 +268,7 @@ export function parsePatient(text: string): Patient {
   // 5) Standalone "Age: 40" / "Age 40 Years".
   if (patient.age == null) {
     const age = new RegExp(`\\bage\\s*[:\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?\\b`, "i").exec(text);
-    setAge(age?.[1]);
+    setAge(age?.[1], age?.[0]);
   }
 
   return patient;
@@ -251,25 +286,41 @@ function mergeLlmWording(
   }
 }
 
+/**
+ * The finding a care plan (and the instant yoga) is built for. A lab-defined
+ * finding (anaemia, thyroid) has no plan of its own, so the choice passes to the
+ * next finding; it never cancels a registry disease's plan. That next finding
+ * gets a plan only when it is a diagnosed registry disease: a risk range (ADA
+ * prediabetes) gets a plain note, not another disease's plan and medicines.
+ */
+export function carePlanSubject(hits: DiseaseHit[]): DiseaseHit | null {
+  const subject = hits.find((h) => h.kind !== "lab-defined");
+  return subject && subject.tier !== "risk" && getDiseaseBySlug(subject.slug) ? subject : null;
+}
+
 export async function analyzeReportTextAsync(text: string, pages?: number): Promise<ReportAnalysis> {
   const base = analyzeReportText(text, pages);
   const patient = parsePatient(text);
+  const hits = base.detectedDiseases;
 
   // Instant yoga: always available from static knowledge base (no LLM needed).
-  const primarySlug = base.detectedDiseases[0]?.slug ?? null;
-  const yogaRecommendation: AyurvedaYogaRecommendation | null = primarySlug
-    ? getInstantYogaRecommendation(primarySlug)
-    : null;
+  // It follows the first finding that is not lab-defined, as the care plan does.
+  // A risk range (ADA prediabetes) keeps its yoga, which is lifestyle advice,
+  // but is named as a risk range wherever the yoga is shown.
+  const yogaHit = hits.find((h) => h.kind !== "lab-defined");
+  const yoga = yogaHit ? getInstantYogaRecommendation(yogaHit.slug) : null;
+  const yogaRecommendation: AyurvedaYogaRecommendation | null =
+    yoga && yogaHit?.tier === "risk" ? { ...yoga, diseaseName: `${yoga.diseaseName} (risk range)` } : yoga;
 
   // Deterministic organ-element analysis — reference-range based, always available.
   const medicalAnalysis: ElementOrganAnalysis[] = base.labCatalog.length
     ? analyzeElementsDeterministic(base.labCatalog, patient)
     : [];
 
-  const hits = base.detectedDiseases;
-
   const primary = hits[0] ?? null;
-  const carePlan = primary ? await buildCarePlan(primary.slug) : null;
+  const planned = carePlanSubject(hits);
+  const carePlan = planned ? await buildCarePlan(planned.slug) : null;
+  const carePlanNote = primary ? carePlanNoteFor(primary, planned, hits) : null;
 
   // Optional LLM enrichment — reword explanations only; the deterministic flag stays authoritative.
   if (process.env.MEDICAL_LLM_ENRICH === "1" && medicalAnalysis.length) {
@@ -289,8 +340,28 @@ export async function analyzeReportTextAsync(text: string, pages?: number): Prom
     yogaRecommendation,
     medicalAnalysis,
     medicalAnalysisNote: undefined,
-    notes: [...base.notes]
+    notes: carePlanNote ? [...base.notes, carePlanNote] : [...base.notes]
   };
+}
+
+/** Why the care plan is missing, or is for another finding than the top one, in plain words. */
+function carePlanNoteFor(primary: DiseaseHit, planned: DiseaseHit | null, hits: DiseaseHit[]): string | null {
+  if (planned === primary) return null;
+  const labFinding =
+    primary.kind === "lab-defined"
+      ? `${primary.name} has no care plan of its own in this app. `
+      : "";
+  if (planned) {
+    return `${labFinding}The care plan shown is for ${planned.name}, the next finding in this report. Please review these results with a doctor.`;
+  }
+  const next = hits.find((h) => h.kind !== "lab-defined");
+  if (next?.tier === "risk") {
+    return `${labFinding}No care plan is shown: ${next.name} is in a guideline risk range, such as prediabetes, not a diagnosis. Lifestyle steps and a repeat test with your doctor are the usual next step.`;
+  }
+  if (primary.kind === "lab-defined") {
+    return `${labFinding}No care plan is shown. Please review these results with a doctor.`;
+  }
+  return `No care plan is shown: this app has care plans only for the diseases in its registry, and ${primary.name} is not one of them. Please review these results with a doctor.`;
 }
 
 export function analyzeReportText(text: string, pages?: number): ReportAnalysis {
@@ -345,7 +416,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       ...gapNotes(gaps),
       ...(tooShort
         ? [
-            "No/very little text was extracted. This usually means the PDF is scanned (image-only). Add OCR or upload a searchable PDF."
+            "No/very little text was extracted. This usually means the PDF is a scan that could not be read. Upload the lab's original PDF, or a clearer scan (150 dpi or better, upright and flat)."
           ]
         : []),
       ...(medicalish

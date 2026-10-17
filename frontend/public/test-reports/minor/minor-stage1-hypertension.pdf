@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 3924 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 3808 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Stage1 Hypertension) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(HYPERTENSION WORKUP ? ROUTINE PANEL) Tj
+(HYPERTENSION WORKUP — ROUTINE PANEL) Tj
 T*
 (===========================================================) Tj
 T*
@@ -53,15 +54,15 @@ T*
 T*
 (----------------) Tj
 T*
-(Serum Creatinine:                      1.1 mg/dL    [NORMAL]         Normal: 0.6?1.2 mg/dL) Tj
+(Serum Creatinine:                      1.1 mg/dL    [NORMAL]         Normal: 0.6–1.2 mg/dL) Tj
 T*
-(Serum Urea:                           28 mg/dL      [NORMAL]         Normal: 15?45 mg/dL) Tj
+(Serum Urea:                           28 mg/dL      [NORMAL]         Normal: 15–45 mg/dL) Tj
 T*
 (eGFR \(CKD-EPI\):                       72 mL/min    [NORMAL]         Normal: >60 mL/min) Tj
 T*
-(Serum Potassium \(K\):                   4.1 mEq/L   [NORMAL]         Normal: 3.5?5.1 mEq/L) Tj
+(Serum Potassium \(K\):                   4.1 mEq/L   [NORMAL]         Normal: 3.5–5.1 mEq/L) Tj
 T*
-(Serum Sodium \(Na\):                   140 mEq/L     [NORMAL]         Normal: 136?145 mEq/L) Tj
+(Serum Sodium \(Na\):                   140 mEq/L     [NORMAL]         Normal: 136–145 mEq/L) Tj
 T*
 () Tj
 T*
@@ -83,7 +84,7 @@ T*
 T*
 (--------) Tj
 T*
-(Fasting Blood Glucose:                94 mg/dL      [NORMAL]         Normal: 70?99 mg/dL) Tj
+(Fasting Blood Glucose:                94 mg/dL      [NORMAL]         Normal: 70–99 mg/dL) Tj
 T*
 (HbA1c:                                 5.4 %        [NORMAL]         Normal: <5.7%) Tj
 T*
@@ -93,11 +94,11 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                           14.8 g/dL    [NORMAL]          Normal: 13?17 g/dL \(male\)) Tj
+(Hemoglobin:                           14.8 g/dL    [NORMAL]          Normal: 13–17 g/dL \(male\)) Tj
 T*
-(WBC Count:                             6,800 /µL   [NORMAL]          Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                             6,800 /µL   [NORMAL]          Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       264,000 /µL  [NORMAL]          Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       264,000 /µL  [NORMAL]          Normal: 150,000–400,000 /µL) Tj
 T*
 () Tj
 T*
@@ -117,51 +118,68 @@ T*
 T*
 (---------------------) Tj
 T*
-(TSH:                                   2.4 mIU/L   [NORMAL]         Normal: 0.4?4.0 mIU/L) Tj
+(TSH:                                   2.4 mIU/L   [NORMAL]         Normal: 0.4–4.0 mIU/L) Tj
 T*
-(Serum Aldosterone:                    12 ng/dL     [NORMAL]         Normal: 4?31 ng/dL \(supine\)) Tj
+(Serum Aldosterone:                    12 ng/dL     [NORMAL]         Normal: 4–31 ng/dL \(supine\)) Tj
 T*
-(Plasma Renin Activity:                 1.8 ng/mL/hr [NORMAL]        Normal: 0.6?4.3 ng/mL/hr) Tj
+(Plasma Renin Activity:                 1.8 ng/mL/hr [NORMAL]        Normal: 0.6–4.3 ng/mL/hr) Tj
 T*
 () Tj
 T*
 (DIAGNOSIS / CLINICAL IMPRESSION:) Tj
 T*
-(- Stage 1 Hypertension \(ACC/AHA 2017: systolic 130?139 or diastolic 80?89 mmHg\)) Tj
+(- Stage 1 Hypertension \(ACC/AHA 2017: systolic 130–139 or diastolic 80–89 mmHg\)) Tj
 T*
-(- Borderline dyslipidemia ? 10-year ASCVD risk: 6.8% \(moderate\)) Tj
+(- Borderline dyslipidemia — 10-year ASCVD risk: 6.8% \(moderate\)) Tj
 T*
 (- No secondary cause identified) Tj
 T*
-(- Early microalbuminuria \(trace\) ? monitor) Tj
+(- Early microalbuminuria \(trace\) — monitor) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(Lifestyle modifications first: DASH diet, reduce sodium to <1500mg/day, alcohol reduction, weight loss \(BMI 28.2\), aerobic exercise 150 min/week. Yoga: Shavasana, Nadi Shodhana, Sitali Pranayama shown to reduce systolic BP by 5?10 mmHg. Re-evaluate BP in 3 months. Pharmacotherapy \(ACE inhibitor/ARB\) only if BP remains ?130/80 after 3 months lifestyle.) Tj
+(Lifestyle modifications first: DASH diet, reduce sodium to <1500mg/day, alcohol reduction, weight) Tj
+T*
+(    loss \(BMI 28.2\), aerobic exercise 150 min/week. Yoga: Shavasana, Nadi Shodhana, Sitali Pranayama) Tj
+T*
+(    shown to reduce systolic BP by 5–10 mmHg. Re-evaluate BP in 3 months. Pharmacotherapy \(ACE) Tj
+T*
+(    inhibitor/ARB\) only if BP remains >=130/80 after 3 months lifestyle.) Tj
 T*
 () Tj
-T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 120 >>
+stream
+BT
+/F1 9 Tf
+11 TL
+36 756 Td
 (Lab Signature: Dr. Mahesh Rao, MD \(Internal Medicine\), Kokilaben Hospital) Tj
 T*
 () Tj
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000004217 00000 n 
+0000000121 00000 n 
+0000000216 00000 n 
+0000000342 00000 n 
+0000004202 00000 n 
+0000004328 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-4314
+4499
 %%EOF

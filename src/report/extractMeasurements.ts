@@ -5,7 +5,7 @@
 
 import { indexElementsByAlias } from "./organPanels.js";
 import { parseLabTableRows } from "./parseLabTableRows.js";
-import { scoreRowAgainstIndex } from "./matchLabRowToElement.js";
+import { belongsToAnotherTest, normalizeToken, scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
 
 export type ExtractedMeasurement = {
@@ -69,8 +69,19 @@ export function extractMeasurements(text: string): ExtractedMeasurement[] {
     });
   }
 
+  // Lines of rows the matcher refused as another test (a urine albumin in mg/L,
+  // an HbA1c named "Glycated Haemoglobin"): the free-text scan below must not
+  // bind the same text that the row match refused.
+  const refusedLines: string[] = [];
   for (const row of parseLabTableRows(text)) {
-    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon);
+    const namePart = normalizeToken(row.testName);
+    for (const [alias, el] of index) {
+      if (namePart.includes(alias) && belongsToAnotherTest(namePart, el.key, row.unit, row.refLow)) {
+        refusedLines.push(normalize(row.rawLine));
+        break;
+      }
+    }
+    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, undefined, row.refLow);
     if (!match) continue;
     consider(
       match.element.key,
@@ -101,8 +112,13 @@ export function extractMeasurements(text: string): ExtractedMeasurement[] {
       }
     }
 
-    const re = aliasValueRegex(alias);
-    const m = re.exec(haystack);
+    const re = new RegExp(aliasValueRegex(alias).source, "gi");
+    let m: RegExpExecArray | null = null;
+    for (const found of haystack.matchAll(re)) {
+      if (refusedLines.some((line) => line.includes(found[0].trim()))) continue;
+      m = found as RegExpExecArray;
+      break;
+    }
     if (!m) continue;
 
     const value = Number(m[1]);

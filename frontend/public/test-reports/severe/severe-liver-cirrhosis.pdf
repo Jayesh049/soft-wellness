@@ -3,20 +3,21 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 4276 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 4150 >>
 stream
 BT
-/F1 11 Tf
-14 TL
-42 752 Td
-(PERSONAL HEALTH SMART REPORT ? Liver Cirrhosis) Tj
-T*
+/F1 9 Tf
+11 TL
+36 756 Td
 (De-identified sample · for testing only) Tj
 T*
 () Tj
@@ -31,7 +32,7 @@ T*
 T*
 (===========================================================) Tj
 T*
-(LIVER FUNCTION PANEL ? DECOMPENSATED CIRRHOSIS) Tj
+(LIVER FUNCTION PANEL — DECOMPENSATED CIRRHOSIS) Tj
 T*
 (===========================================================) Tj
 T*
@@ -41,27 +42,27 @@ T*
 T*
 (----------------------------) Tj
 T*
-(SGPT \(ALT\):                          248 U/L        [CRITICAL HIGH]  Normal: 7?56 U/L) Tj
+(SGPT \(ALT\):                          248 U/L        [CRITICAL HIGH]  Normal: 7–56 U/L) Tj
 T*
-(SGOT \(AST\):                          312 U/L        [CRITICAL HIGH]  Normal: 10?40 U/L) Tj
+(SGOT \(AST\):                          312 U/L        [CRITICAL HIGH]  Normal: 10–40 U/L) Tj
 T*
-(Alkaline Phosphatase \(ALP\):          520 U/L        [CRITICAL HIGH]  Normal: 44?147 U/L) Tj
+(Alkaline Phosphatase \(ALP\):          520 U/L        [CRITICAL HIGH]  Normal: 44–147 U/L) Tj
 T*
-(Gamma-GT \(GGT\):                      680 U/L        [CRITICAL HIGH]  Normal: 9?48 U/L) Tj
+(Gamma-GT \(GGT\):                      680 U/L        [CRITICAL HIGH]  Normal: 9–48 U/L) Tj
 T*
-(Total Bilirubin:                      14.8 mg/dL    [CRITICAL HIGH]  Normal: 0.2?1.2 mg/dL) Tj
+(Total Bilirubin:                      14.8 mg/dL    [CRITICAL HIGH]  Normal: 0.2–1.2 mg/dL) Tj
 T*
-(Direct Bilirubin:                      9.6 mg/dL    [CRITICAL HIGH]  Normal: 0.0?0.4 mg/dL) Tj
+(Direct Bilirubin:                      9.6 mg/dL    [CRITICAL HIGH]  Normal: 0.0–0.4 mg/dL) Tj
 T*
-(Indirect Bilirubin:                    5.2 mg/dL    [HIGH]           Normal: 0.2?0.8 mg/dL) Tj
+(Indirect Bilirubin:                    5.2 mg/dL    [HIGH]           Normal: 0.2–0.8 mg/dL) Tj
 T*
-(Total Protein:                         4.2 g/dL     [CRITICAL LOW]   Normal: 6.3?8.2 g/dL) Tj
+(Total Protein:                         4.2 g/dL     [CRITICAL LOW]   Normal: 6.3–8.2 g/dL) Tj
 T*
-(Serum Albumin:                         1.8 g/dL     [CRITICAL LOW]   Normal: 3.5?5.0 g/dL) Tj
+(Serum Albumin:                         1.8 g/dL     [CRITICAL LOW]   Normal: 3.5–5.0 g/dL) Tj
 T*
 (Serum Globulin:                        2.4 g/dL     [NORMAL]) Tj
 T*
-(A/G Ratio:                             0.75          [LOW]            Normal: 1.1?2.5) Tj
+(A/G Ratio:                             0.75          [LOW]            Normal: 1.1–2.5) Tj
 T*
 () Tj
 T*
@@ -69,13 +70,13 @@ T*
 T*
 (--------------------) Tj
 T*
-(PT \(Prothrombin Time\):                32 seconds    [CRITICAL HIGH]  Normal: 11?14 sec) Tj
+(PT \(Prothrombin Time\):                32 seconds    [CRITICAL HIGH]  Normal: 11–14 sec) Tj
 T*
-(PT-INR:                                2.9           [CRITICAL HIGH]  Normal: 0.8?1.1) Tj
+(PT-INR:                                2.9           [CRITICAL HIGH]  Normal: 0.8–1.1) Tj
 T*
-(APTT:                                 68 seconds    [CRITICAL HIGH]  Normal: 25?35 sec) Tj
+(APTT:                                 68 seconds    [CRITICAL HIGH]  Normal: 25–35 sec) Tj
 T*
-(Fibrinogen:                           98 mg/dL      [CRITICAL LOW]   Normal: 200?400 mg/dL) Tj
+(Fibrinogen:                           98 mg/dL      [CRITICAL LOW]   Normal: 200–400 mg/dL) Tj
 T*
 () Tj
 T*
@@ -83,13 +84,13 @@ T*
 T*
 (---------------------) Tj
 T*
-(Hemoglobin:                            8.2 g/dL     [CRITICAL LOW]   Normal: 13?17 g/dL) Tj
+(Hemoglobin:                            8.2 g/dL     [CRITICAL LOW]   Normal: 13–17 g/dL) Tj
 T*
-(WBC Count:                             2,400 /µL    [CRITICAL LOW]   Normal: 4,000?11,000 /µL) Tj
+(WBC Count:                             2,400 /µL    [CRITICAL LOW]   Normal: 4,000–11,000 /µL) Tj
 T*
-(Platelet Count:                       44,000 /µL    [CRITICAL LOW]   Normal: 150,000?400,000 /µL) Tj
+(Platelet Count:                       44,000 /µL    [CRITICAL LOW]   Normal: 150,000–400,000 /µL) Tj
 T*
-(RDW-CV:                               18.4 %        [HIGH]           Normal: 11.5?14.5%) Tj
+(RDW-CV:                               18.4 %        [HIGH]           Normal: 11.5–14.5%) Tj
 T*
 () Tj
 T*
@@ -97,15 +98,15 @@ T*
 T*
 (------------------) Tj
 T*
-(Serum Ammonia:                        148 µg/dL     [CRITICAL HIGH]  Normal: 15?45 µg/dL) Tj
+(Serum Ammonia:                        148 µg/dL     [CRITICAL HIGH]  Normal: 15–45 µg/dL) Tj
 T*
-(Serum Sodium \(Na\):                   126 mEq/L      [CRITICAL LOW]   Normal: 136?145 mEq/L) Tj
+(Serum Sodium \(Na\):                   126 mEq/L      [CRITICAL LOW]   Normal: 136–145 mEq/L) Tj
 T*
-(Serum Potassium \(K\):                   3.0 mEq/L    [LOW]            Normal: 3.5?5.1 mEq/L) Tj
+(Serum Potassium \(K\):                   3.0 mEq/L    [LOW]            Normal: 3.5–5.1 mEq/L) Tj
 T*
 (AFP \(Alpha-fetoprotein\):             1240 ng/mL     [CRITICAL HIGH]  Normal: <10 ng/mL) Tj
 T*
-(Serum Ferritin:                      2840 ng/mL     [CRITICAL HIGH]  Normal: 12?300 ng/mL) Tj
+(Serum Ferritin:                      2840 ng/mL     [CRITICAL HIGH]  Normal: 12–300 ng/mL) Tj
 T*
 () Tj
 T*
@@ -131,20 +132,36 @@ T*
 T*
 (- Hepatic encephalopathy \(ammonia 148\)) Tj
 T*
-(- Coagulopathy ? INR 2.9, high bleeding risk) Tj
+(- Coagulopathy — INR 2.9, high bleeding risk) Tj
 T*
 (- Thrombocytopenia \(platelets 44,000\)) Tj
 T*
-(- Hyponatremia ? dilutional) Tj
+(- Hyponatremia — dilutional) Tj
 T*
-(- Elevated AFP ? hepatocellular carcinoma cannot be excluded; urgent MRI abdomen) Tj
+(- Elevated AFP — hepatocellular carcinoma cannot be excluded; urgent MRI abdomen) Tj
 T*
 () Tj
 T*
 (DOCTOR'S NOTE:) Tj
 T*
-(Immediate hepatology consult. Liver transplant evaluation initiated. Lactulose for encephalopathy. Avoid NSAIDs. Fresh frozen plasma \(FFP\) before any invasive procedure. Restrict sodium and protein carefully. Ultrasound-guided ascites tap if needed.) Tj
+(Immediate hepatology consult. Liver transplant evaluation initiated. Lactulose for encephalopathy.) Tj
 T*
+(    Avoid NSAIDs. Fresh frozen plasma \(FFP\) before any invasive procedure. Restrict sodium and) Tj
+T*
+(    protein carefully. Ultrasound-guided ascites tap if needed.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 121 >>
+stream
+BT
+/F1 9 Tf
+11 TL
+36 756 Td
 () Tj
 T*
 (Lab Signature: Dr. Sanjay Mehta, MD \(Hepatology\), AIIMS New Delhi) Tj
@@ -153,19 +170,18 @@ T*
 ET
 endstream
 endobj
-5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
-endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000004569 00000 n 
+0000000121 00000 n 
+0000000216 00000 n 
+0000000342 00000 n 
+0000004544 00000 n 
+0000004670 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-4666
+4842
 %%EOF

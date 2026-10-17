@@ -479,7 +479,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "fasting-glucose",
         name: "Fasting Glucose",
-        aliases: ["glucose - fasting", "fasting glucose", "fasting blood sugar", "fbs", "glucose fasting"],
+        aliases: ["glucose - fasting", "fasting glucose", "fasting blood sugar", "fbs", "glucose fasting", "fasting blood glucose", "fasting plasma glucose", "fbg", "fpg"],
         unit: "mg/dL",
         normalLow: 70,
         normalHigh: 99,
