@@ -1,29 +1,39 @@
 "use client";
 
 /**
- * Care · Element Details — every parsed lab value with its flag, reference and
- * plain-language meaning; tap to expand "what it means / how to fix it / sources".
- * Driven by the report's medicalAnalysis (or organReport elements) + the curated
- * per-element nutrition KB.
+ * Care · Test details: every lab value read from the report with its status,
+ * range and plain-language meaning; open one for "what it means / what may
+ * help / sources". Driven by the report's medicalAnalysis (or organReport
+ * elements) + the curated per-element nutrition KB.
  */
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForElement } from "../../lib/nutrition-elements";
 import { sourceLabel } from "../../lib/nutrition-kb";
 import type { OrganReport, ElementOrganAnalysis, ElementStatus, ReportPatient } from "../../lib/types";
-import { LeafLoader } from "../ui/LeafLoader";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { EmptyState, Skeleton } from "../ds/States";
+import { Icon, type IconName } from "../ds/icons";
+import { plainDashes } from "./plain-dashes";
 
-type Flag = "hi" | "lo" | "ok";
-const FLAG_META: Record<Flag, { label: string; color: string; soft: string; v: string }> = {
-  hi: { label: "High", color: "var(--risk-high)", soft: "color-mix(in srgb, var(--risk-high) 12%, transparent)", v: "▲" },
-  lo: { label: "Low", color: "var(--risk-med)", soft: "color-mix(in srgb, var(--risk-med) 12%, transparent)", v: "▼" },
-  ok: { label: "Normal", color: "var(--risk-low)", soft: "color-mix(in srgb, var(--risk-low) 12%, transparent)", v: "✓" }
+/** hi / lo / out: needs attention. ok: in range. ref: shown for reference, not judged against a range. */
+type Flag = "hi" | "lo" | "out" | "ok" | "ref";
+const FLAG_META: Record<Flag, { label: string; color: string; soft: string; icon: IconName }> = {
+  hi: { label: "High", color: "var(--ds-danger-ink)", soft: "var(--ds-danger-soft)", icon: "circle-alert" },
+  lo: { label: "Low", color: "var(--ds-warning-ink)", soft: "var(--ds-warning-soft)", icon: "circle-alert" },
+  out: { label: "Out of range", color: "var(--ds-danger-ink)", soft: "var(--ds-danger-soft)", icon: "circle-alert" },
+  ok: { label: "In range", color: "var(--ds-success-ink)", soft: "var(--ds-success-soft)", icon: "check" },
+  ref: { label: "Reference only", color: "var(--ds-text-2)", soft: "var(--ds-surface-sunken)", icon: "info" }
 };
 function toFlag(s: ElementOrganAnalysis["status"] | ElementStatus): Flag {
-  if (s === "high" || s === "abnormal") return "hi";
+  if (s === "high") return "hi";
   if (s === "low") return "lo";
+  if (s === "abnormal") return "out";
+  if (s === "informational" || s === "not-found") return "ref";
   return "ok";
 }
+const needsAttention = (f: Flag) => f === "hi" || f === "lo" || f === "out";
 
 type Row = {
   id: string;
@@ -33,6 +43,8 @@ type Row = {
   unit: string;
   ref: string;
   flag: Flag;
+  /** Why a value was not judged (a child's value with no printed range). */
+  notJudged?: string;
   status: "low" | "normal" | "high" | "abnormal" | "informational";
   why: string;
   fix: string;
@@ -62,9 +74,11 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         unit: a.measuredUnit ?? "",
         ref: a.referenceText ?? "—",
         flag: toFlag(status),
+        notJudged: a.notJudged,
         status,
         why: a.whatItMeans,
-        fix: a.howToFix.length ? a.howToFix.join(" ") : fix(a.elementKey, status, ""),
+        // Each step reads as its own sentence (the steps come without closing stops).
+        fix: a.howToFix.length ? a.howToFix.map((s) => s.trim()).filter(Boolean).map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(" ") : fix(a.elementKey, status, ""),
         src: srcOf(a.elementKey, status)
       };
     });
@@ -82,6 +96,7 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         unit: e.measuredUnit ?? e.unit,
         ref: e.normalText,
         flag: toFlag(e.status),
+        notJudged: e.status === "not-found" ? "no range to compare with" : undefined,
         status: e.status === "not-found" ? "normal" : e.status,
         why: e.whyNormalMatters,
         fix: fix(e.key, e.status === "not-found" ? "normal" : e.status, e.fixes.join(" ")),
@@ -94,43 +109,73 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
 
 function ElCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => void }) {
   const f = FLAG_META[r.flag];
+  const label = r.flag === "ref" && r.notJudged ? "Not judged" : f.label;
+  const bodyId = `el-body-${r.id}`;
   return (
-    <div className={`el-card${r.flag !== "ok" ? " flagged" : ""}${open ? " open" : ""}`}>
-      <button type="button" className="el-top" onClick={onToggle} aria-expanded={open}>
+    <div className={`el-card${needsAttention(r.flag) ? " flagged" : ""}${open ? " open" : ""}`}>
+      <button type="button" className="el-top" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
         <div className="el-flag" style={{ background: f.soft, color: f.color }}>
-          <b>{f.label}</b><span className="v">{f.v}</span>
+          <Icon name={f.icon} size={16} />
+          <b>{label}</b>
         </div>
-        <div className="el-name"><b>{r.name}</b><span>{r.panel}</span></div>
+        <div className="el-name"><b>{plainDashes(r.name)}</b><span>{plainDashes(r.panel)}</span></div>
         <div className="el-vals">
-          <div className="val" style={{ color: f.color }}>{r.value} <span style={{ fontSize: 12, color: "var(--txt3)" }}>{r.unit}</span></div>
-          <div className="ref">ref {r.ref}</div>
+          <div className="val" style={{ color: f.color }}>{r.value} <span className="unit">{r.unit}</span></div>
+          <div className="ref">Range {plainDashes(r.ref)}</div>
         </div>
-        <span className="el-chev">▸</span>
+        <span className="el-chev" aria-hidden>
+          <Icon name="chevron-right" size={16} />
+        </span>
       </button>
-      <div className="el-body">
-        <div className="el-inner">
-          <div className="el-row">
-            <span className="ic">❓</span>
-            <div className="tx"><b>What it means</b><span>{r.why}</span></div>
-          </div>
-          {r.fix && (
+      <div className="el-body" id={bodyId}>
+        <div className="el-clip">
+          <div className="el-inner">
             <div className="el-row">
-              <span className="ic">{r.flag === "ok" ? "✅" : "🛠️"}</span>
-              <div className="tx">
-                <b>{r.flag === "hi" ? "How to lower it" : r.flag === "lo" ? "How to raise it" : "Keep it here"}</b>
-                <span>{r.fix}</span>
+              <span className="ic" aria-hidden><Icon name="info" size={15} /></span>
+              <div className="tx"><b>What it means</b><span>{plainDashes(r.why)}</span></div>
+            </div>
+            {r.fix && (
+              <div className="el-row">
+                <span className="ic" aria-hidden><Icon name={r.flag === "ok" ? "circle-check" : "sprout"} size={15} /></span>
+                <div className="tx">
+                  <b>{r.flag === "hi" ? "How to lower it" : r.flag === "lo" ? "How to raise it" : r.flag === "ok" ? "Keep it here" : "What may help"}</b>
+                  <span>{plainDashes(r.fix)}</span>
+                </div>
               </div>
-            </div>
-          )}
-          {r.src.length > 0 && (
-            <div className="aa-srcs">
-              <span className="lbl">Sources</span>
-              {r.src.map((s) => <span key={s} className="aa-chip src">{s}</span>)}
-            </div>
-          )}
+            )}
+            {r.src.length > 0 && (
+              <div className="aa-srcs">
+                <span className="lbl">Sources</span>
+                {r.src.map((s) => <span key={s} className="aa-chip src">{plainDashes(s)}</span>)}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function CareHeader({ total, attention }: { total?: number; attention?: number }) {
+  return (
+    <>
+      <a className="cp-back" href="/report">
+        <Icon name="arrow-left" size={15} /> Report Analyzer
+      </a>
+      <PageHeader
+        eyebrow="Care"
+        title="Test details"
+        description="Each test result from your report with its value, range and status. Open one to see what it means and what may help."
+        aside={
+          total ? (
+            <span className="care-count">
+              {total === 1 ? "1 result" : `${total} results`}
+              {attention ? `, ${attention} ${attention === 1 ? "needs" : "need"} attention` : ""}
+            </span>
+          ) : undefined
+        }
+      />
+    </>
   );
 }
 
@@ -145,7 +190,7 @@ export function CareElements() {
     if (s?.organReport?.organs?.length) {
       const r = rowsFromSession(s.organReport, s.medicalAnalysis);
       setRows(r);
-      const firstFlagged = r.find((x) => x.flag !== "ok");
+      const firstFlagged = r.find((x) => needsAttention(x.flag));
       setOpen((firstFlagged ?? r[0])?.id ?? null);
     }
     setReady(true);
@@ -153,55 +198,49 @@ export function CareElements() {
 
   const counts = useMemo(() => {
     const all = rows ?? [];
-    return { all: all.length, flagged: all.filter((e) => e.flag !== "ok").length, normal: all.filter((e) => e.flag === "ok").length };
+    return { all: all.length, flagged: all.filter((e) => needsAttention(e.flag)).length, normal: all.filter((e) => e.flag === "ok").length };
   }, [rows]);
 
   if (!ready)
     return (
-      <div className="aa-wrap">
-        <LeafLoader overlay label="Loading…" sub="Care plan" />
+      <div className="aa-wrap care-page ds-stack" aria-label="Loading your test details">
+        <Skeleton h={40} w="40%" />
+        <Skeleton h={320} r={18} />
       </div>
     );
 
   if (!rows || rows.length === 0) {
     return (
-      <div className="care-empty">
-        <div className="care-empty-card">
-          <div className="care-empty-emoji">🔬</div>
-          <h2>No elements yet</h2>
-          <p>Analyze a lab report first — every parsed value will be explained here.</p>
-          <a className="aa-btn aa-btn-pri" href="/report">Open Report Analyzer →</a>
-        </div>
+      <div className="aa-wrap care-page">
+        <CareHeader />
+        <EmptyState
+          icon="test-tubes"
+          title="No test results yet"
+          description="Analyze a lab report first. Every result read from it is explained here."
+          action={
+            <Button variant="primary" href="/report" iconRight="arrow-right">
+              Open Report Analyzer
+            </Button>
+          }
+        />
       </div>
     );
   }
 
-  const list = rows.filter((e) => (filter === "all" ? true : filter === "flagged" ? e.flag !== "ok" : e.flag === "ok"));
+  const list = rows.filter((e) => (filter === "all" ? true : filter === "flagged" ? needsAttention(e.flag) : e.flag === "ok"));
 
   return (
-    <div className="aa-scroll">
-      <div className="aa-wrap">
-        <a className="cp-back" href="/report">← Back to report</a>
-        <div className="aa-pagehead">
-          <div>
-            <h2>Element Details 🔬</h2>
-            <p className="sub">Each parsed lab element with its value, reference range and flag — tap any to learn what it means, why it&apos;s high or low, and exactly how to improve it.</p>
-          </div>
-          <div className="aa-tags">
-            <span className="aa-pill">🔬 {counts.all} parsed</span>
-            <span className="aa-pill amber">📋 {counts.flagged} need attention</span>
-          </div>
-        </div>
-        <div className="el-filter">
-          <button className={`el-fl${filter === "all" ? " on" : ""}`} onClick={() => setFilter("all")}>All ({counts.all})</button>
-          <button className={`el-fl${filter === "flagged" ? " on" : ""}`} onClick={() => setFilter("flagged")}>Needs attention ({counts.flagged})</button>
-          <button className={`el-fl${filter === "normal" ? " on" : ""}`} onClick={() => setFilter("normal")}>Normal ({counts.normal})</button>
-        </div>
-        <div className="el-list">
-          {list.map((r) => <ElCard key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
-        </div>
-        <p className="aa-disc">Reference ranges vary by lab and individual — always interpret results with your doctor.</p>
+    <div className="aa-wrap care-page">
+      <CareHeader total={counts.all} attention={counts.flagged} />
+      <div className="el-filter" role="group" aria-label="Show results">
+        <button type="button" className={`el-fl${filter === "all" ? " on" : ""}`} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({counts.all})</button>
+        <button type="button" className={`el-fl${filter === "flagged" ? " on" : ""}`} aria-pressed={filter === "flagged"} onClick={() => setFilter("flagged")}>Needs attention ({counts.flagged})</button>
+        <button type="button" className={`el-fl${filter === "normal" ? " on" : ""}`} aria-pressed={filter === "normal"} onClick={() => setFilter("normal")}>In range ({counts.normal})</button>
       </div>
+      <div className="el-list">
+        {list.map((r) => <ElCard key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
+      </div>
+      <p className="aa-disc">Ranges differ between labs and people. Talk through your results with your doctor.</p>
     </div>
   );
 }

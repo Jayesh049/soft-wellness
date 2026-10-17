@@ -6,6 +6,8 @@ import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
 import { ElementFoods } from "../report/ElementFoods";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
+import { Icon } from "../ds/icons";
+import { plainDashes } from "../care/plain-dashes";
 
 type Props = {
   organ: OrganReportEntry;
@@ -19,7 +21,7 @@ function ElementRow({ el, patient }: { el: OrganReportEntry["elements"][number];
   return (
     <div className={`organ-el organ-el-${el.status}`}>
       <div className="organ-el-head">
-        <span className="organ-el-name">{el.name}</span>
+        <span className="organ-el-name">{plainDashes(el.name)}</span>
         <span className={`organ-el-badge badge-${el.status}`}>{STATUS_LABEL[el.status]}</span>
       </div>
       <div className="organ-el-vals">
@@ -28,17 +30,17 @@ function ElementRow({ el, patient }: { el: OrganReportEntry["elements"][number];
             ? `Your value: ${el.measuredValue} ${el.measuredUnit ?? el.unit}`
             : "Your value: not found in this report"}
         </span>
-        <span className="organ-el-normal">Perfect (normal): {el.normalText}</span>
+        <span className="organ-el-normal">Standard range: {plainDashes(el.normalText)}</span>
       </div>
       <p className="organ-el-why">
-        <strong>Why it matters:</strong> {el.whyNormalMatters}
+        <strong>Why it matters:</strong> {plainDashes(el.whyNormalMatters)}
       </p>
       <div className="organ-el-fixes">
-        <span className="organ-el-fixes-label">To maintain or improve:</span>
+        <span className="organ-el-fixes-label">What may help:</span>
         <div className="organ-el-chips">
           {el.fixes.map((f) => (
             <span key={f} className="organ-chip">
-              {f}
+              {plainDashes(f)}
             </span>
           ))}
         </div>
@@ -57,19 +59,19 @@ export function OrganElementsStep({ organ, onBackOrgan, onBackBody, patient: pat
     <div className="oh-step oh-step-elements">
       <div className="oh-step-nav">
         <button type="button" className="btn btn-g oh-back-btn" onClick={onBackOrgan}>
-          ← {organ.organName}
+          <Icon name="arrow-left" size={14} /> {organ.organName}
         </button>
         <button type="button" className="btn btn-g oh-back-btn" onClick={onBackBody}>
-          Body diagram
+          Body map
         </button>
       </div>
 
       <div className="oh-elements-head">
         <OrganIconLarge organSlug={organ.organSlug} size={64} />
         <div>
-          <h2 className="oh-step-title">Elements responsible for this organ</h2>
+          <h2 className="oh-step-title">Tests for this organ</h2>
           <p className="oh-step-sub">
-            {organ.organName} — how healthy it is, why doctors call it ideal, and what to do
+            {organ.organName}: what each test shows, why it matters and what may help
           </p>
         </div>
       </div>
@@ -81,7 +83,7 @@ export function OrganElementsStep({ organ, onBackOrgan, onBackBody, patient: pat
       </div>
 
       <p className="organ-disclaimer">
-        Education / synthetic demo only — keyword-based extraction can miss values. Not a diagnosis.
+        Educational only, not a diagnosis. A value on the report can be missed, so check against your paper report.
       </p>
     </div>
   );

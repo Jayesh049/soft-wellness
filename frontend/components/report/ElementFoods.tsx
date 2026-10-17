@@ -3,12 +3,14 @@
 import { nutritionForElement } from "../../lib/nutrition-elements";
 import { sourceLabel, type FoodItem } from "../../lib/nutrition-kb";
 import type { ReportPatient } from "../../lib/types";
+import { Icon } from "../ds/icons";
+import { plainDashes } from "../care/plain-dashes";
 
 function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
   return (
-    <span className={`nutri-chip${easy ? " easy" : ""}`} title={f.why}>
+    <span className={`nutri-chip${easy ? " easy" : ""}`} title={plainDashes(f.why)}>
       <span className="nutri-emoji" aria-hidden>{f.emoji}</span>
-      {f.name}
+      {plainDashes(f.name)}
     </span>
   );
 }
@@ -16,31 +18,40 @@ function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
 /**
  * Per-marker strip shown under each lab row. Flagged markers get the researched
  * "why" + corrective foods + go-easy + sources; normal markers get a compact
- * "keep it here with…" note.
+ * "keep it here with…" note. Foods named in `alreadyShown` (the organ's own
+ * list just above) are not repeated here.
  */
 export function ElementFoods({
   elementKey,
   status,
-  patient
+  patient,
+  alreadyShown
 }: {
   elementKey: string;
   status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
   /** The report's patient: the foods follow the age (milk only under 6 months). */
   patient?: ReportPatient | null;
+  /** Food names already listed on the page for this organ: left out here so a list is shown once. */
+  alreadyShown?: string[];
 }) {
   const fix = nutritionForElement(elementKey, status, patient);
   if (!fix) return null;
   const outOfRange = status === "low" || status === "high" || status === "abnormal";
+  const shown = new Set(alreadyShown ?? []);
+  const eat = fix.eat.filter((f) => !shown.has(f.name));
+  const goEasy = (fix.goEasy ?? []).filter((f) => !shown.has(f.name));
 
   // In range → one compact maintain line. An out-of-range marker with no plan
   // of its own is not "kept here": it shows its why and note below instead.
   if (fix.direction === "maintain" && !outOfRange) {
-    if (fix.eat.length === 0) return null;
+    if (eat.length === 0) return null;
     return (
       <div className="el-foods">
-        <span className="el-foods-lbl ok">✅ Keep it here with</span>
+        <span className="el-foods-lbl ok">
+          <Icon name="circle-check" size={13} /> Keep it in range with
+        </span>
         <div className="nutri-chiprow">
-          {fix.eat.slice(0, 3).map((f) => (
+          {eat.slice(0, 3).map((f) => (
             <Chip key={f.name} f={f} />
           ))}
         </div>
@@ -53,34 +64,40 @@ export function ElementFoods({
   return (
     <div className="el-foods flag">
       <div className="el-why">
-        <span className="el-why-tag">🔎 {whyTag}</span> {fix.why}
+        <span className="el-why-tag">{whyTag}:</span> {plainDashes(fix.why)}
       </div>
-      {fix.eat.length > 0 && (
+      {eat.length > 0 && (
         <>
-          <span className="el-foods-lbl">🍎 {verb}</span>
+          <span className="el-foods-lbl">
+            {shown.size && fix.direction !== "maintain" ? `Also ${verb.charAt(0).toLowerCase()}${verb.slice(1)}` : verb}
+          </span>
           <div className="nutri-chiprow">
-            {fix.eat.map((f) => (
+            {eat.map((f) => (
               <Chip key={f.name} f={f} />
             ))}
           </div>
         </>
       )}
-      {fix.goEasy && fix.goEasy.length > 0 && (
+      {goEasy.length > 0 && (
         <>
-          <span className="el-foods-lbl">Go easy on</span>
+          <span className="el-foods-lbl">{shown.size ? "Also go easy on" : "Go easy on"}</span>
           <div className="nutri-chiprow">
-            {fix.goEasy.map((f) => (
+            {goEasy.map((f) => (
               <Chip key={f.name} f={f} easy />
             ))}
           </div>
         </>
       )}
-      {fix.note && <div className="el-foods-note">⚕️ {fix.note}</div>}
+      {fix.note && (
+        <div className="el-foods-note">
+          <Icon name="info" size={13} /> {plainDashes(fix.note)}
+        </div>
+      )}
       {fix.sources && fix.sources.length > 0 && (
         <div className="nutri-srcs">
           <span className="nutri-srcs-lbl">Sources</span>
           {fix.sources.map((s) => (
-            <span className="nutri-src" key={s}>{sourceLabel(s)}</span>
+            <span className="nutri-src" key={s}>{plainDashes(sourceLabel(s))}</span>
           ))}
         </div>
       )}

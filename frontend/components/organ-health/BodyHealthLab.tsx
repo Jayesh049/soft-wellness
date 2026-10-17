@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Body Health Lab — the 3-column "anatomy lab" body-map (ported from the
+ * Body Health Lab: the 3-column "anatomy lab" body-map (ported from the
  * MCPUI1 export, themed via tokens). Left: report + organ-systems list. Center:
  * body stage with glowing pins + 3D zoom. Right: organ detail with findings,
- * healing foods (ElementFoods/NutritionCard), an AI Action panel + score donut.
+ * foods that may help (ElementFoods/NutritionCard), an assistant panel and how
+ * many results are in range.
  * Driven entirely by the analyzed OrganReport (loadReportOrganSession()).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,11 @@ import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
 import { ElementFoods } from "../report/ElementFoods";
 import { nutritionForOrgan } from "../../lib/nutrition-kb";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { EmptyState, Skeleton } from "../ds/States";
+import { Icon } from "../ds/icons";
+import { plainDashes } from "../care/plain-dashes";
 
 /* status → badge tone + colour token */
 type Tone = "good" | "high" | "low" | "nodata";
@@ -26,23 +32,23 @@ function toneFor(s: ElementStatus): Tone {
   if (s === "low") return "low";
   return "nodata";
 }
-const TONE_LABEL: Record<Tone, string> = { good: "Healthy", high: "High", low: "Low", nodata: "No data" };
+const TONE_LABEL: Record<Tone, string> = { good: "In range", high: "High", low: "Low", nodata: "No data" };
 const TONE_VAR: Record<Tone, string> = {
-  good: "var(--risk-low)",
-  high: "var(--risk-high)",
-  low: "var(--risk-med)",
+  good: "var(--ds-success-ink, var(--risk-low))",
+  high: "var(--ds-danger-ink, var(--risk-high))",
+  low: "var(--ds-warning-ink, var(--risk-med))",
   nodata: "var(--txt3)"
 };
 
 /* bodyRegion → human system name + sort order */
 const REGION_META: Record<string, { name: string; order: number }> = {
-  head: { name: "Nervous System", order: 1 },
+  head: { name: "Nervous system", order: 1 },
   neck: { name: "Endocrine", order: 2 },
-  chest: { name: "Cardio-Respiratory", order: 3 },
-  "upper-abdomen": { name: "Hepatic & Metabolic", order: 4 },
-  "mid-abdomen": { name: "Renal & Abdominal", order: 5 },
-  "lower-abdomen": { name: "Lower Abdomen", order: 6 },
-  skeleton: { name: "Skeletal & Blood", order: 7 }
+  chest: { name: "Heart and lungs", order: 3 },
+  "upper-abdomen": { name: "Liver and metabolism", order: 4 },
+  "mid-abdomen": { name: "Kidneys and abdomen", order: 5 },
+  "lower-abdomen": { name: "Lower abdomen", order: 6 },
+  skeleton: { name: "Bones and blood", order: 7 }
 };
 
 /* organ slug → pin position (% of the body stage) */
@@ -86,21 +92,39 @@ const MODEL_FILE: Record<string, string> = {
   intestines: "intestines-realistic.html"
 };
 
-const BODY_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 880'><defs><radialGradient id='g' cx='50%' cy='34%' r='70%'><stop offset='0%' stop-color='#163a3f'/><stop offset='55%' stop-color='#0e2429'/><stop offset='100%' stop-color='#081417'/></radialGradient><linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#3b6e72' stop-opacity='.55'/><stop offset='100%' stop-color='#1c4044' stop-opacity='.35'/></linearGradient></defs><rect width='600' height='880' fill='url(#g)'/><g fill='url(#m)' stroke='#5fd8d2' stroke-opacity='.14' stroke-width='1.4'><circle cx='300' cy='96' r='58'/><rect x='276' y='146' width='48' height='40' rx='18'/><circle cx='214' cy='236' r='44'/><circle cx='386' cy='236' r='44'/><path d='M214,240 Q210,206 252,202 L348,202 Q390,206 386,240 L374,470 Q368,556 318,562 L282,562 Q232,556 226,470 Z'/><rect x='150' y='238' width='48' height='250' rx='24' transform='rotate(9 174 363)'/><rect x='402' y='238' width='48' height='250' rx='24' transform='rotate(-9 426 363)'/><rect x='250' y='548' width='52' height='250' rx='26' transform='rotate(2 276 673)'/><rect x='298' y='548' width='52' height='250' rx='26' transform='rotate(-2 324 673)'/></g><g stroke='#5fd8d2' stroke-opacity='.12' stroke-width='1.2' fill='none'><path d='M255,250 H345 M250,275 H350 M248,300 H352 M250,325 H350 M255,350 H345'/><path d='M300,205 V470'/></g></svg>`;
+/* The figure sits on the stage's own (theme) background: no dark panel of its own. */
+const BODY_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 880'><defs><linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#5f8f94' stop-opacity='.42'/><stop offset='100%' stop-color='#3d6a70' stop-opacity='.3'/></linearGradient></defs><g fill='url(#m)' stroke='#3d6a70' stroke-opacity='.28' stroke-width='1.4'><circle cx='300' cy='96' r='58'/><rect x='276' y='146' width='48' height='40' rx='18'/><circle cx='214' cy='236' r='44'/><circle cx='386' cy='236' r='44'/><path d='M214,240 Q210,206 252,202 L348,202 Q390,206 386,240 L374,470 Q368,556 318,562 L282,562 Q232,556 226,470 Z'/><rect x='150' y='238' width='48' height='250' rx='24' transform='rotate(9 174 363)'/><rect x='402' y='238' width='48' height='250' rx='24' transform='rotate(-9 426 363)'/><rect x='250' y='548' width='52' height='250' rx='26' transform='rotate(2 276 673)'/><rect x='298' y='548' width='52' height='250' rx='26' transform='rotate(-2 324 673)'/></g><g stroke='#3d6a70' stroke-opacity='.18' stroke-width='1.2' fill='none'><path d='M255,250 H345 M250,275 H350 M248,300 H352 M250,325 H350 M255,350 H345'/><path d='M300,205 V470'/></g></svg>`;
 const BODY_URI = "data:image/svg+xml;utf8," + encodeURIComponent(BODY_SVG.trim());
 
 function Badge({ tone }: { tone: Tone }) {
   return (
     <em className={`lb-badge t-${tone}`} style={{ ["--c" as string]: TONE_VAR[tone] }}>
-      <span className="lb-bdot" /> {TONE_LABEL[tone]}
+      <span className="lb-bdot" aria-hidden /> {TONE_LABEL[tone]}
     </em>
   );
 }
 
-/* ── AI Action (wires to /api/chat/patient with graceful fallback) ── */
+/**
+ * Results on this report, each test once (a test can sit under two organs):
+ * how many could be judged against a range, and how many of those are in range.
+ */
+function resultCounts(report: OrganReport): { read: number; judged: number; inRange: number } {
+  const byKey = new Map<string, ElementStatus>();
+  for (const o of report.organs) {
+    for (const e of o.elements) {
+      if (e.measuredValue === undefined || byKey.has(e.key)) continue;
+      byKey.set(e.key, e.status);
+    }
+  }
+  const statuses = [...byKey.values()];
+  const judged = statuses.filter((s) => s === "normal" || s === "high" || s === "low");
+  return { read: statuses.length, judged: judged.length, inRange: judged.filter((s) => s === "normal").length };
+}
+
+/* ── Assistant (wires to /api/chat/patient with graceful fallback) ── */
 const AI_KINDS = [
   { k: "explain", label: "Explain simply" },
-  { k: "compare", label: "Compare to normal" },
+  { k: "compare", label: "Compare with the ranges" },
   { k: "notes", label: "Copy summary" },
   { k: "quiz", label: "Quiz me" }
 ] as const;
@@ -140,7 +164,7 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
         } catch {
           /* clipboard blocked */
         }
-        setOut(copied ? "Copied this organ's summary and findings to your clipboard." : summary);
+        setOut(copied ? "Copied this organ's summary and results to your clipboard." : summary);
         return;
       }
       if (cache.current[kind]) {
@@ -190,16 +214,18 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
 
   return (
     <div className="lb-ai">
-      <div className="lb-ai-h">✨ AI Action</div>
+      <h3 className="lb-ai-h">
+        <Icon name="sparkles" size={15} /> Ask the assistant
+      </h3>
       <div className="lb-ai-grid">
         {AI_KINDS.map((m) => (
-          <button key={m.k} type="button" className={`lb-ai-btn${active === m.k ? " on" : ""}`} onClick={() => run(m.k)}>
+          <button key={m.k} type="button" className={`lb-ai-btn${active === m.k ? " on" : ""}`} aria-pressed={active === m.k} onClick={() => run(m.k)}>
             {m.label}
           </button>
         ))}
       </div>
       {(loading || out) && (
-        <div className="lb-ai-out">
+        <div className="lb-ai-out" aria-live="polite">
           <div className="lb-ai-out-h">
             {active && AI_KINDS.find((x) => x.k === active)?.label}
             {loading && " · thinking…"}
@@ -211,11 +237,26 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
               <span />
             </div>
           ) : (
-            <p>{out}</p>
+            <p>{plainDashes(out)}</p>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function LabHeader({ name }: { name?: string }) {
+  return (
+    <PageHeader
+      eyebrow="Report Analyzer"
+      title="Body Health Lab"
+      description={name ? `Your results organ by organ, from ${name}.` : "Your results organ by organ."}
+      aside={
+        <Button variant="secondary" size="sm" href="/report/organs?view=classic" iconLeft="list">
+          Step-by-step view
+        </Button>
+      }
+    />
   );
 }
 
@@ -262,28 +303,30 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
 
   const organ = report?.organs.find((o) => o.organSlug === selSlug) ?? null;
 
-  const score = useMemo(() => {
-    if (!report) return { pct: 0, good: 0, total: 0 };
-    const withData = report.organs.filter((o) => o.hasData);
-    const good = withData.filter((o) => o.overallStatus === "normal").length;
-    const total = withData.length || report.organs.length;
-    return { pct: total ? Math.round((good / total) * 100) : 0, good, total };
-  }, [report]);
+  const counts = useMemo(() => (report ? resultCounts(report) : { read: 0, judged: 0, inRange: 0 }), [report]);
 
   if (!ready) {
-    return <div className="lb-empty">Loading body map…</div>;
+    return (
+      <div className="body-lab ds-stack" aria-label="Loading the Body Health Lab">
+        <Skeleton h={40} w="40%" />
+        <Skeleton h={420} r={20} />
+      </div>
+    );
   }
   if (!report) {
     return (
-      <div className="lb-empty">
-        <div className="lb-empty-card">
-          <div className="lb-empty-emoji">🧬</div>
-          <h2>No analyzed report yet</h2>
-          <p>Analyze a lab report first — then your Body Health Lab map appears here.</p>
-          <a className="lb-continue" href="/report" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", maxWidth: 240 }}>
-            Open Report Analyzer →
-          </a>
-        </div>
+      <div className="body-lab">
+        <LabHeader />
+        <EmptyState
+          icon="scan-search"
+          title="No analyzed report yet"
+          description="Analyze a lab report first. Your Body Health Lab then appears here."
+          action={
+            <Button variant="primary" href="/report" iconRight="arrow-right">
+              Open Report Analyzer
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -295,48 +338,63 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   // Foods follow the report's patient: the age rules, and the fertility plan that fits.
   const patient = report.patient ?? null;
   const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
+  // Foods already in the organ's list are not repeated under each test.
+  const organFoods = foodsEntry ? [...foodsEntry.eat, ...foodsEntry.goEasy].map((f) => f.name) : [];
+  const attention = counts.judged - counts.inRange;
+  const inRangePct = counts.judged ? Math.round((counts.inRange / counts.judged) * 100) : 0;
 
   return (
     <div className="body-lab">
-      <div className="lb-crumb">
-        <span>Report Analyzer</span> <span className="lb-crumb-sep">›</span> <b>Body Health Lab</b>
-        <a href="/report/organs?view=classic" className="lb-classic">Classic view</a>
-      </div>
+      <LabHeader name={name} />
 
       <div className="lb-grid">
         {/* ── LEFT ── */}
-        <aside className="lb-left">
-          <div className="lb-card lb-report">
+        <aside className="lb-left" aria-label="Your report and organ systems">
+          <section className="lb-card lb-report" aria-labelledby="lb-report-h">
             <div className="lb-report-top">
-              <div className="lb-report-ico">🧪</div>
+              <div className="lb-report-ico" aria-hidden>
+                <Icon name="test-tubes" size={20} />
+              </div>
             </div>
-            <h2>Body Health Map</h2>
-            <p className="lb-report-by">{name ? `Report · ${name}` : "Your analyzed report"}</p>
+            <h2 id="lb-report-h">Your report</h2>
+            <p className="lb-report-by">{name ?? "Your analyzed report"}</p>
             <div className="lb-prog">
               <div className="lb-prog-h">
-                <span>ANALYSIS</span>
-                <span>{reviewed}/{report.organs.length} ORGANS ({pct}%)</span>
+                <span>Organs with results</span>
+                <span>
+                  {reviewed} of {report.organs.length}
+                </span>
               </div>
-              <div className="lb-prog-bar"><i style={{ width: pct + "%" }} /></div>
+              <div className="lb-prog-bar" role="presentation"><i style={{ width: pct + "%" }} /></div>
             </div>
             <div className="lb-report-rows">
               <div className="lb-report-row"><span>Organ systems</span><b>{systems.length}</b></div>
-              <div className="lb-report-row"><span>Values measured</span><b>{report.totalMeasured}</b></div>
-              <div className="lb-report-row"><span>In healthy range</span><b style={{ color: "var(--risk-low)" }}>{score.good}/{score.total}</b></div>
+              <div className="lb-report-row"><span>Results read</span><b>{counts.read}</b></div>
             </div>
-          </div>
+          </section>
 
-          <div className="lb-card lb-systems">
-            <div className="lb-systems-h">🫀 {systems.length} Organ Systems</div>
+          <section className="lb-card lb-systems" aria-labelledby="lb-systems-h">
+            <h2 className="lb-systems-h" id="lb-systems-h">
+              <Icon name="layers" size={16} /> Organ systems ({systems.length})
+            </h2>
             {systems.map((sys) => {
               const isOpen = openSystems[sys.region] ?? false;
               const hasSel = sys.organs.some((o) => o.organSlug === selSlug);
               return (
                 <div className={`lb-sys${hasSel ? " has-sel" : ""}`} key={sys.region}>
-                  <button className="lb-sys-head" onClick={() => setOpenSystems((p) => ({ ...p, [sys.region]: !isOpen }))}>
+                  <button
+                    type="button"
+                    className="lb-sys-head"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenSystems((p) => ({ ...p, [sys.region]: !isOpen }))}
+                  >
                     <span className="lb-sys-name">{sys.name}</span>
-                    <span className="lb-sys-count">{sys.organs.length}</span>
-                    <span className="lb-sys-caret">{isOpen ? "▾" : "▸"}</span>
+                    <span className="lb-sys-count" aria-label={`${sys.organs.length} ${sys.organs.length === 1 ? "organ" : "organs"}`}>
+                      {sys.organs.length}
+                    </span>
+                    <span className="lb-sys-caret" aria-hidden>
+                      <Icon name={isOpen ? "chevron-down" : "chevron-right"} size={14} />
+                    </span>
                   </button>
                   {isOpen && (
                     <div className="lb-sys-body">
@@ -344,9 +402,15 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                         const tone = toneFor(o.overallStatus);
                         const sel = o.organSlug === selSlug;
                         return (
-                          <button key={o.organSlug} className={`lb-orow${sel ? " on" : ""}`} onClick={() => setSelSlug(o.organSlug)}>
-                            <span className={`lb-orow-mark${sel ? " play" : ""}`}>
-                              {sel ? "▸" : <span className="lb-orow-dot" style={{ background: TONE_VAR[tone] }} />}
+                          <button
+                            key={o.organSlug}
+                            type="button"
+                            className={`lb-orow${sel ? " on" : ""}`}
+                            aria-pressed={sel}
+                            onClick={() => setSelSlug(o.organSlug)}
+                          >
+                            <span className={`lb-orow-mark${sel ? " play" : ""}`} aria-hidden>
+                              {sel ? <Icon name="chevron-right" size={12} strokeWidth={2.5} /> : <span className="lb-orow-dot" style={{ background: TONE_VAR[tone] }} />}
                             </span>
                             <span className="lb-orow-name">{o.organName}</span>
                             <Badge tone={tone} />
@@ -358,14 +422,14 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                 </div>
               );
             })}
-          </div>
+          </section>
         </aside>
 
         {/* ── CENTER ── */}
-        <section className="lb-center">
+        <section className="lb-center" aria-label="Body map">
           <div className="lb-stage">
             <div className="lb-bodywrap" style={{ transform: `scale(${zoom / 100})` }}>
-              <img src={BODY_URI} alt="Anatomy body" className="lb-body-img" />
+              <img src={BODY_URI} alt="Outline of a human body with a marker on each organ" className="lb-body-img" />
               {showPins &&
                 report.organs.map((o) => {
                   const p = pinFor(o);
@@ -377,10 +441,12 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                         {BONES_HAND_PINS.map((a, idx) => (
                           <button
                             key={`bone-hand-${idx}`}
+                            type="button"
                             className={`lb-pin bone-hand${sel ? " on" : ""}`}
                             style={{ left: a.px + "%", top: a.py + "%", ["--c" as string]: TONE_VAR[tone] }}
                             onClick={() => setSelSlug("bone")}
                             title="Bones"
+                            aria-label={`Bones: ${TONE_LABEL[tone]}`}
                           >
                             <span className="lb-pin-dot" />
                             {sel && <span className="lb-pin-ring" />}
@@ -392,10 +458,12 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                   return (
                     <button
                       key={o.organSlug}
+                      type="button"
                       className={`lb-pin${sel ? " on" : ""}`}
                       style={{ left: p.px + "%", top: p.py + "%", ["--c" as string]: TONE_VAR[tone] }}
                       onClick={() => setSelSlug(o.organSlug)}
                       title={o.organName}
+                      aria-label={`${o.organName}: ${TONE_LABEL[tone]}`}
                     >
                       <span className="lb-pin-dot" />
                       {sel && <span className="lb-pin-ring" />}
@@ -429,29 +497,43 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
 
           <div className="lb-tools">
             <div className="lb-tools-l">
-              <button className={`lb-tool${showPins ? " on" : ""}`} onClick={() => setShowPins((v) => !v)} title="Toggle markers">👁</button>
-              <button className="lb-tool" onClick={() => setZoom(100)} title="Reset">⟲</button>
+              <button
+                type="button"
+                className={`lb-tool${showPins ? " on" : ""}`}
+                onClick={() => setShowPins((v) => !v)}
+                aria-pressed={showPins}
+                aria-label="Show organ markers"
+                title="Show organ markers"
+              >
+                <Icon name={showPins ? "eye" : "eye-off"} size={18} />
+              </button>
+              <button type="button" className="lb-tool" onClick={() => setZoom(100)} aria-label="Reset zoom" title="Reset zoom">
+                <Icon name="rotate-ccw" size={18} />
+              </button>
             </div>
             <div className="lb-zoomctl">
-              <button onClick={() => setZoom((z) => Math.max(70, z - 10))}>−</button>
-              <span>{zoom}%</span>
-              <button onClick={() => setZoom((z) => Math.min(150, z + 10))}>+</button>
+              <button type="button" onClick={() => setZoom((z) => Math.max(70, z - 10))} aria-label="Zoom out">−</button>
+              <span aria-live="polite">{zoom}%</span>
+              <button type="button" onClick={() => setZoom((z) => Math.min(150, z + 10))} aria-label="Zoom in">+</button>
             </div>
           </div>
         </section>
 
         {/* ── RIGHT ── */}
-        <aside className="lb-right">
+        <aside className="lb-right" aria-label="Organ details">
           {organ ? (
             <>
-              <div className="lb-card lb-detail">
-                <h1>{organ.organName}</h1>
+              <section className="lb-card lb-detail" aria-labelledby="lb-organ-h">
+                <h2 id="lb-organ-h">{organ.organName}</h2>
                 <span className="lb-detail-sys">{REGION_META[organ.bodyRegion]?.name ?? organ.bodyRegion}</span>
                 <div className="lb-detail-badges">
                   <Badge tone={toneFor(organ.overallStatus)} />
-                  <em className="lb-detail-score">{organ.elements.filter((e) => e.measuredValue !== undefined).length} measured</em>
+                  {(() => {
+                    const n = organ.elements.filter((e) => e.measuredValue !== undefined).length;
+                    return <em className="lb-detail-score">{n === 1 ? "1 result" : `${n} results`}</em>;
+                  })()}
                 </div>
-                <p className="lb-detail-desc">{organ.summary}</p>
+                <p className="lb-detail-desc">{plainDashes(organ.summary)}</p>
 
                 {organ.elements.some((e) => e.measuredValue !== undefined) && (
                   <div className="lb-findings">
@@ -459,9 +541,10 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                       .filter((e) => e.measuredValue !== undefined)
                       .map((e) => (
                         <div className="lb-finding" key={e.key}>
-                          <span>{e.name}</span>
+                          <span>{plainDashes(e.name)}</span>
                           <b style={{ color: TONE_VAR[toneFor(e.status)] }}>
                             {e.measuredValue} {e.measuredUnit ?? e.unit}
+                            {e.status === "high" || e.status === "low" ? <span className="lb-finding-tag"> {TONE_LABEL[toneFor(e.status)]}</span> : null}
                           </b>
                         </div>
                       ))}
@@ -469,44 +552,58 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                 )}
 
                 {foodsEntry && (
-                  <NutritionCard title={`Foods that heal your ${organ.organName}`} entry={foodsEntry} organSlug={organ.organSlug} />
+                  <NutritionCard title={`Foods that may help your ${organ.organName.toLowerCase()}`} entry={foodsEntry} organSlug={organ.organSlug} />
                 )}
                 {organ.elements
                   .filter((e) => e.status === "high" || e.status === "low")
                   .slice(0, 3)
                   .map((e) => (
-                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} />
+                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} alreadyShown={organFoods} />
                   ))}
 
                 <AIAction organ={organ} />
 
-                <button className="lb-continue" onClick={() => router.push("/care/elements")}>
-                  Continue to elements →
+                <button type="button" className="lb-continue" onClick={() => router.push("/care/elements")}>
+                  See all test details <Icon name="arrow-right" size={16} />
                 </button>
-              </div>
+              </section>
 
-              <div className="lb-card lb-score">
-                <div className="lb-score-h">🛡 Body Health Score</div>
-                <div className="lb-score-row">
-                  <div className="lb-donut" style={{ ["--p" as string]: score.pct }}>
-                    <div className="lb-donut-in"><b>{score.pct}%</b></div>
+              <section className="lb-card lb-score" aria-labelledby="lb-score-h">
+                <h2 className="lb-score-h" id="lb-score-h">
+                  <Icon name="clipboard-check" size={16} /> Results in range
+                </h2>
+                {counts.judged > 0 ? (
+                  <div className="lb-score-row">
+                    <div className="lb-donut" style={{ ["--p" as string]: inRangePct }} aria-hidden>
+                      <div className="lb-donut-in"><b>{counts.inRange}</b></div>
+                    </div>
+                    <div className="lb-score-tx">
+                      <div className="lb-score-big">
+                        {counts.inRange} of {counts.judged} results in range
+                      </div>
+                      <span className="lb-score-sub">
+                        {attention > 0
+                          ? `${attention} ${attention === 1 ? "needs" : "need"} attention. Open an organ to see which.`
+                          : "None of the results we could judge is out of range."}
+                        {counts.read > counts.judged ? ` ${counts.read - counts.judged} could not be judged against a range.` : ""}
+                      </span>
+                    </div>
                   </div>
-                  <div className="lb-score-tx">
-                    <em className="lb-score-chip">{score.pct >= 80 ? "LOOKING GOOD!" : score.pct >= 60 ? "NEEDS ATTENTION" : "ACTION NEEDED"}</em>
-                    <div className="lb-score-big">{score.good} <span>/ {score.total}</span></div>
-                    <span className="lb-score-sub">organs in healthy range</span>
-                  </div>
-                </div>
-              </div>
+                ) : (
+                  <p className="lb-score-sub">No result on this report could be judged against a range.</p>
+                )}
+              </section>
 
               {next && (
-                <div className="lb-card lb-next">
-                  <div className="lb-next-h">▸ Next: review</div>
-                  <button className="lb-next-row" onClick={() => setSelSlug(next.organSlug)}>
+                <section className="lb-card lb-next" aria-labelledby="lb-next-h">
+                  <h2 className="lb-next-h" id="lb-next-h">
+                    <Icon name="arrow-right" size={14} /> Next to review
+                  </h2>
+                  <button type="button" className="lb-next-row" onClick={() => setSelSlug(next.organSlug)}>
                     <span>{next.organName}</span>
                     <Badge tone={toneFor(next.overallStatus)} />
                   </button>
-                </div>
+                </section>
               )}
             </>
           ) : (

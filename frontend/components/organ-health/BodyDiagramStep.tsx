@@ -34,10 +34,9 @@ export function BodyDiagramStep({ report, onSelectOrgan }: Props) {
   return (
     <div className="oh-step oh-step-body">
       <div className="oh-step-head">
-        <h2 className="oh-step-title">Full body — click a region</h2>
+        <h2 className="oh-step-title">The whole body</h2>
         <p className="oh-step-sub">
-          Click any organ to see what your report showed, which markers are responsible, and how healthy they
-          look.
+          Select an organ to see what your report showed for it and which tests belong to it.
         </p>
       </div>
 
@@ -142,13 +141,13 @@ export function BodyDiagramStep({ report, onSelectOrgan }: Props) {
 
       <div className="organ-legend oh-legend">
         <span>
-          <i className="organ-dot ok" /> Perfect
+          <i className="organ-dot ok" /> In range
         </span>
         <span>
           <i className="organ-dot warn" /> Out of range
         </span>
         <span>
-          <i className="organ-dot dim" /> No data / coming soon
+          <i className="organ-dot dim" /> No data or not yet available
         </span>
       </div>
     </div>

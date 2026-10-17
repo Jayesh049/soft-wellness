@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Care · Yoga & Exercises — a safe per-condition movement plan (asanas /
- * pranayama / exercise + cautions). Curated, offline-reliable plans keyed by the
+ * Care · Yoga and exercises: a gentle per-condition movement plan (poses /
+ * breathing / exercise + cautions). Curated, offline-reliable plans keyed by the
  * report's detected conditions, enriched by the report's grounded
  * yogaRecommendation (from the Ayurveda RAG) when present.
  */
@@ -10,14 +10,19 @@ import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseDisplayName } from "../../lib/nutrition-kb";
 import type { DiseaseHit, YogaRecommendation, Exercise, ReportPatient } from "../../lib/types";
-import { LeafLoader } from "../ui/LeafLoader";
 import { childActivityGuide, type ChildActivityGuide } from "../report/journal/child-activity";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { EmptyState, Skeleton } from "../ds/States";
+import { Reveal } from "../ds/Reveal";
+import { Icon, type IconName } from "../ds/icons";
+import { plainDashes } from "./plain-dashes";
 
-type Item = { em: string; name: string; note: string; dur: string };
+type Item = { name: string; note: string; dur: string };
 type YogaCardData = {
   id: string;
   name: string;
-  em: string;
+  icon: IconName;
   goal: string;
   asanas: Item[];
   pranayama: Item[];
@@ -29,126 +34,149 @@ type YogaCardData = {
 
 const CURATED: Record<string, Omit<YogaCardData, "id">> = {
   hypertension: {
-    name: "Hypertension", em: "🫀", goal: "calm the nervous system, lower resting BP",
+    name: "Hypertension", icon: "heart-pulse", goal: "calm the nervous system and support a lower resting blood pressure",
     asanas: [
-      { em: "🧘", name: "Shavasana", dur: "5–10 min", note: "deep relaxation" },
-      { em: "🌉", name: "Setu Bandha (supported)", dur: "1–2 min", note: "gentle bridge" },
-      { em: "🐈", name: "Cat–Cow (Marjari)", dur: "8 rounds", note: "spinal ease" }
+      { name: "Shavasana", dur: "5 to 10 min", note: "deep relaxation" },
+      { name: "Setu Bandha (supported)", dur: "1 to 2 min", note: "gentle bridge" },
+      { name: "Cat-Cow (Marjari)", dur: "8 rounds", note: "spinal ease" }
     ],
     pranayama: [
-      { em: "🌬️", name: "Anulom-Vilom", dur: "5 min", note: "alternate nostril" },
-      { em: "🐝", name: "Bhramari", dur: "6 rounds", note: "humming, lowers BP" }
+      { name: "Anulom-Vilom", dur: "5 min", note: "alternate nostril" },
+      { name: "Bhramari", dur: "6 rounds", note: "humming breath, calming" }
     ],
-    exercise: [{ em: "🚶", name: "Brisk walk", dur: "30 min/day", note: "moderate pace" }],
-    caution: "Avoid Kapalbhati, breath-retention and full inversions if BP is uncontrolled (>160).",
+    exercise: [{ name: "Brisk walk", dur: "30 min a day", note: "moderate pace" }],
+    caution: "Avoid Kapalbhati, breath holding and full inversions if blood pressure is uncontrolled (above 160).",
     src: ["Hatha Yoga Pradipika", "AYUSH · Yoga for HTN"]
   },
   "heart-disease": {
-    name: "Heart health", em: "🫀", goal: "gentle cardio + relaxation for the heart",
+    name: "Heart health", icon: "heart-pulse", goal: "gentle cardio and relaxation for the heart",
     asanas: [
-      { em: "🧘", name: "Shavasana", dur: "5–10 min", note: "rest & recover" },
-      { em: "🙆", name: "Sukhasana + breath", dur: "5 min", note: "seated calm" }
+      { name: "Shavasana", dur: "5 to 10 min", note: "rest and recover" },
+      { name: "Sukhasana with breath", dur: "5 min", note: "seated calm" }
     ],
-    pranayama: [{ em: "🌬️", name: "Anulom-Vilom", dur: "5 min", note: "steady breath" }],
-    exercise: [{ em: "🚶", name: "Brisk walk", dur: "30 min/day", note: "build gradually" }, { em: "🏊", name: "Swimming", dur: "2–3×/week", note: "low impact" }],
-    caution: "Stop with chest pain, breathlessness or dizziness; avoid strenuous holds without clearance.",
+    pranayama: [{ name: "Anulom-Vilom", dur: "5 min", note: "steady breath" }],
+    exercise: [
+      { name: "Brisk walk", dur: "30 min a day", note: "build up gradually" },
+      { name: "Swimming", dur: "2 to 3 times a week", note: "low impact" }
+    ],
+    caution: "Stop with chest pain, breathlessness or dizziness; avoid strenuous holds until your doctor says it is fine.",
     src: ["AHA activity", "AYUSH"]
   },
   diabetes: {
-    name: "Diabetes", em: "🩸", goal: "improve insulin sensitivity & circulation",
+    name: "Diabetes", icon: "droplet", goal: "support insulin sensitivity and circulation",
     asanas: [
-      { em: "🐍", name: "Bhujangasana (cobra)", dur: "20 s ×3", note: "abdominal tone" },
-      { em: "🌉", name: "Setu Bandha", dur: "1 min", note: "pancreas stimulation" },
-      { em: "🔄", name: "Ardha Matsyendrasana", dur: "30 s/side", note: "spinal twist" }
+      { name: "Bhujangasana (cobra)", dur: "20 s, 3 times", note: "abdominal tone" },
+      { name: "Setu Bandha", dur: "1 min", note: "gentle backbend" },
+      { name: "Ardha Matsyendrasana", dur: "30 s each side", note: "spinal twist" }
     ],
-    pranayama: [{ em: "🌬️", name: "Kapalbhati (gentle)", dur: "3 min", note: "only if no HTN" }],
-    exercise: [{ em: "🚶", name: "Post-meal walk", dur: "10–15 min ×3", note: "lowers glucose spikes" }],
-    caution: "Carry a snack for hypoglycaemia; skip Kapalbhati if you also have high BP.",
+    pranayama: [{ name: "Kapalbhati (gentle)", dur: "3 min", note: "only without high blood pressure" }],
+    exercise: [{ name: "Walk after meals", dur: "10 to 15 min, 3 times a day", note: "helps blood sugar after eating" }],
+    caution: "Carry a snack in case of low blood sugar; skip Kapalbhati if you also have high blood pressure.",
     src: ["AYUSH · Yoga for diabetes", "ADA activity"]
   },
   "kidney-disease": {
-    name: "Kidney care", em: "💧", goal: "gentle movement, blood-pressure control",
-    asanas: [{ em: "🧘", name: "Shavasana", dur: "5–10 min", note: "rest" }, { em: "🦵", name: "Viparita Karani", dur: "3–5 min", note: "legs-up-wall" }],
-    pranayama: [{ em: "🌬️", name: "Anulom-Vilom", dur: "5 min", note: "calming" }],
-    exercise: [{ em: "🚶", name: "Light walk", dur: "20–30 min", note: "as tolerated" }],
-    caution: "Stay hydrated as advised; avoid strong abdominal compression and over-exertion.",
+    name: "Kidney care", icon: "droplets", goal: "gentle movement and blood pressure control",
+    asanas: [
+      { name: "Shavasana", dur: "5 to 10 min", note: "rest" },
+      { name: "Viparita Karani", dur: "3 to 5 min", note: "legs up the wall" }
+    ],
+    pranayama: [{ name: "Anulom-Vilom", dur: "5 min", note: "calming" }],
+    exercise: [{ name: "Light walk", dur: "20 to 30 min", note: "as you can manage" }],
+    caution: "Drink fluids as your doctor advises; avoid strong pressure on the belly and over-exertion.",
     src: ["KDIGO lifestyle", "AYUSH"]
   },
   "liver-disease": {
-    name: "Liver care", em: "🍃", goal: "support metabolism, reduce liver fat",
-    asanas: [{ em: "🔄", name: "Ardha Matsyendrasana", dur: "30 s/side", note: "abdominal twist" }, { em: "🐍", name: "Bhujangasana", dur: "20 s ×3", note: "core tone" }],
-    pranayama: [{ em: "🌬️", name: "Kapalbhati (gentle)", dur: "3 min", note: "abdominal" }],
-    exercise: [{ em: "🚶", name: "Brisk walk", dur: "30 min/day", note: "reduces liver fat" }],
+    name: "Liver care", icon: "leaf", goal: "support metabolism and a healthy weight",
+    asanas: [
+      { name: "Ardha Matsyendrasana", dur: "30 s each side", note: "abdominal twist" },
+      { name: "Bhujangasana", dur: "20 s, 3 times", note: "core tone" }
+    ],
+    pranayama: [{ name: "Kapalbhati (gentle)", dur: "3 min", note: "abdominal" }],
+    exercise: [{ name: "Brisk walk", dur: "30 min a day", note: "regular activity helps with liver fat" }],
     caution: "Avoid deep twists right after meals; stop if you feel nausea or pain.",
     src: ["AASLD lifestyle", "Charaka"]
   },
   stroke: {
-    name: "Stroke recovery", em: "🧠", goal: "gentle mobility, circulation, calm",
-    asanas: [{ em: "🧘", name: "Supported seated poses", dur: "5 min", note: "with support" }, { em: "🐈", name: "Cat–Cow (gentle)", dur: "6 rounds", note: "spine mobility" }],
-    pranayama: [{ em: "🌬️", name: "Anulom-Vilom", dur: "5 min", note: "calming" }],
-    exercise: [{ em: "🚶", name: "Assisted walking", dur: "as advised", note: "with physio" }],
-    caution: "Practise only with medical/physio clearance; never strain or hold the breath.",
+    name: "Stroke recovery", icon: "brain", goal: "gentle mobility, circulation and calm",
+    asanas: [
+      { name: "Supported seated poses", dur: "5 min", note: "with support" },
+      { name: "Cat-Cow (gentle)", dur: "6 rounds", note: "spine mobility" }
+    ],
+    pranayama: [{ name: "Anulom-Vilom", dur: "5 min", note: "calming" }],
+    exercise: [{ name: "Assisted walking", dur: "as advised", note: "with your physiotherapist" }],
+    caution: "Practice only once your doctor or physiotherapist agrees; never strain or hold the breath.",
     src: ["Stroke rehab guidance", "AYUSH"]
   }
 };
 
 const GENERAL: Omit<YogaCardData, "id"> = {
-  name: "General wellness", em: "🌿", goal: "balanced strength, flexibility and calm",
+  name: "General wellness", icon: "sprout", goal: "balanced strength, flexibility and calm",
   asanas: [
-    { em: "🌳", name: "Vrksasana (tree)", dur: "30 s/side", note: "balance" },
-    { em: "🐈", name: "Cat–Cow", dur: "8 rounds", note: "spine mobility" },
-    { em: "🧘", name: "Shavasana", dur: "5 min", note: "relaxation" }
+    { name: "Vrksasana (tree)", dur: "30 s each side", note: "balance" },
+    { name: "Cat-Cow", dur: "8 rounds", note: "spine mobility" },
+    { name: "Shavasana", dur: "5 min", note: "relaxation" }
   ],
-  pranayama: [{ em: "🌬️", name: "Anulom-Vilom", dur: "5 min", note: "alternate nostril" }],
-  exercise: [{ em: "🚶", name: "Daily walk", dur: "30 min", note: "moderate pace" }],
-  caution: "Practise gently; stop if you feel pain, dizziness or breathlessness.",
+  pranayama: [{ name: "Anulom-Vilom", dur: "5 min", note: "alternate nostril" }],
+  exercise: [{ name: "Daily walk", dur: "30 min", note: "moderate pace" }],
+  caution: "Practice gently; stop if you feel pain, dizziness or breathlessness.",
   src: ["Hatha Yoga Pradipika", "AYUSH"]
 };
+
+/** One line icon per practice, by what it is: breathing, a pose, or movement. */
+function practiceIcon(name: string, group: "asana" | "breath" | "move"): IconName {
+  if (/pranayama|breath|bhramari|anulom|kapal|bhastrika|nadi/i.test(name)) return "lungs";
+  if (group === "asana" || /asana|pose|shavasana|yoga|stretch/i.test(name)) return "person-standing";
+  return "footprints";
+}
 
 /** A child's card: the WHO activity for the age, no asanas or breathing practice. */
 function fromChildGuide(g: ChildActivityGuide): YogaCardData {
   return {
     id: "child-activity",
     name: g.title,
-    em: "🧒",
+    icon: "person-standing",
     goal: "active play, movement and sleep for the child's age",
     asanas: [],
     pranayama: [],
-    exercise: g.items.map((it) => ({ em: "🏃", name: it.name, note: it.detail, dur: "" })),
+    exercise: g.items.map((it) => ({ name: it.name, note: it.detail, dur: "" })),
     caution: g.caution,
     src: [g.source]
   };
 }
 
 function fromRecommendation(y: YogaRecommendation): YogaCardData {
-  const map = (em: string) => (p: YogaRecommendation["asanas"][number]): Item => ({
-    em, name: p.name, note: p.purpose ?? p.howTo ?? "", dur: p.duration ?? p.frequency ?? ""
+  const map = (p: YogaRecommendation["asanas"][number]): Item => ({
+    name: p.name, note: p.purpose ?? p.howTo ?? "", dur: p.duration ?? p.frequency ?? ""
   });
   return {
     id: `rec-${y.diseaseSlug}`,
     name: y.diseaseName,
-    em: "🧘",
+    icon: "person-standing",
     goal: y.intent,
-    asanas: y.asanas.map(map("🧘")),
-    pranayama: y.pranayama.map(map("🌬️")),
+    asanas: y.asanas.map(map),
+    pranayama: y.pranayama.map(map),
     exercise: [],
-    caution: y.contraindications.join("; ") || "Practise gently and stop if uncomfortable.",
+    caution: y.contraindications.join("; ") || "Practice gently and stop if uncomfortable.",
     src: y.citations.map((c) => c.sourceTitle).filter(Boolean),
     grounded: true
   };
 }
 
-function Group({ lbl, items }: { lbl: string; items: Item[] }) {
+function Group({ lbl, icon, group, items }: { lbl: string; icon: IconName; group: "asana" | "breath" | "move"; items: Item[] }) {
   if (!items.length) return null;
   return (
     <div className="yg-group">
-      <div className="yg-glbl">{lbl}</div>
+      <div className="yg-glbl">
+        <Icon name={icon} size={15} /> {lbl}
+      </div>
       <div className="yg-items">
         {items.map((it) => (
           <div className="yg-item" key={it.name}>
-            <span className="em">{it.em}</span>
-            <div><b>{it.name}</b>{it.note && <span className="nt">{it.note}</span>}</div>
-            {it.dur && <span className="dur">{it.dur}</span>}
+            <span className="yg-ico" aria-hidden>
+              <Icon name={practiceIcon(it.name, group)} size={18} />
+            </span>
+            <div><b>{plainDashes(it.name)}</b>{it.note && <span className="nt">{plainDashes(it.note)}</span>}</div>
+            {it.dur && <span className="dur">{plainDashes(it.dur)}</span>}
           </div>
         ))}
       </div>
@@ -156,25 +184,49 @@ function Group({ lbl, items }: { lbl: string; items: Item[] }) {
   );
 }
 
-function YogaCard({ y }: { y: YogaCardData }) {
+function YogaCard({ y, index }: { y: YogaCardData; index: number }) {
   return (
-    <div className="aa-card yg-card" id={y.id}>
+    <Reveal as="article" className="aa-card yg-card" id={y.id} index={index % 3} aria-labelledby={`${y.id}-h`}>
       <div className="yg-head">
-        <span className="em">{y.em}</span>
-        <div><h3>{y.name}</h3><span>{y.grounded ? "Grounded in the Ayurveda corpus" : "Practice plan for your report"}</span></div>
+        <span className="care-ico" aria-hidden>
+          <Icon name={y.icon} size={22} />
+        </span>
+        <div><h3 id={`${y.id}-h`}>{plainDashes(y.name)}</h3><span>{y.grounded ? "From the Ayurveda texts" : "Practice plan for your report"}</span></div>
       </div>
-      <div className="yg-goal">🎯 Goal — {y.goal}</div>
-      <Group lbl="🧘 Asanas" items={y.asanas} />
-      <Group lbl="🌬️ Pranayama (breathing)" items={y.pranayama} />
-      <Group lbl="🏃 Exercise" items={y.exercise} />
-      <div className="yg-caution"><span className="em">⚠️</span><div><b>Caution:</b> {y.caution}</div></div>
+      <div className="yg-goal">
+        <Icon name="target" size={16} />
+        <span>Goal: {plainDashes(y.goal)}</span>
+      </div>
+      <Group lbl="Poses (asanas)" icon="person-standing" group="asana" items={y.asanas} />
+      <Group lbl="Breathing (pranayama)" icon="lungs" group="breath" items={y.pranayama} />
+      <Group lbl="Exercise" icon="footprints" group="move" items={y.exercise} />
+      <div className="yg-caution">
+        <Icon name="triangle-alert" size={17} />
+        <div><b>Caution:</b> {plainDashes(y.caution)}</div>
+      </div>
       {y.src.length > 0 && (
         <div className="aa-srcs">
           <span className="lbl">Sources</span>
-          {y.src.map((s) => <span key={s} className="aa-chip src">{s}</span>)}
+          {y.src.map((s) => <span key={s} className="aa-chip src">{plainDashes(s)}</span>)}
         </div>
       )}
-    </div>
+    </Reveal>
+  );
+}
+
+function CareHeader({ count }: { count?: number }) {
+  return (
+    <>
+      <a className="cp-back" href="/report">
+        <Icon name="arrow-left" size={15} /> Report Analyzer
+      </a>
+      <PageHeader
+        eyebrow="Care"
+        title="Yoga and exercises"
+        description="A gentle movement plan for each condition found in your report, from classical yoga texts and modern exercise guidance, with cautions on what to avoid."
+        aside={count ? <span className="care-count">{count === 1 ? "1 practice plan" : `${count} practice plans`}</span> : undefined}
+      />
+    </>
   );
 }
 
@@ -210,12 +262,12 @@ export function CareYoga() {
     if (lifestyle && lifestyle.length && (!childGuide || planForChild)) {
       out.push({
         id: "lifestyle",
-        name: "Lifestyle & exercise",
-        em: "🏃",
+        name: "Lifestyle and exercise",
+        icon: "footprints",
         goal: "daily habits and movement from your care plan",
         asanas: [],
         pranayama: [],
-        exercise: lifestyle.map((e) => ({ em: "🏃", name: e.name, note: e.description, dur: e.frequency })),
+        exercise: lifestyle.map((e) => ({ name: e.name, note: e.description, dur: e.frequency })),
         caution: lifestyle.flatMap((e) => e.cautions ?? []).slice(0, 2).join("; ") || "Build up gradually; stop if you feel unwell.",
         src: ["Your care plan"]
       });
@@ -232,7 +284,7 @@ export function CareYoga() {
         const card = fromRecommendation(rec);
         const named = { ...card, name: label(rec.diseaseSlug, card.name) };
         // A child's activities are play and movement, listed as such rather than as asanas.
-        out.push(childGuide ? { ...named, asanas: [], exercise: card.asanas.map((a) => ({ ...a, em: "🏃" })) } : named);
+        out.push(childGuide ? { ...named, asanas: [], exercise: card.asanas } : named);
       }
       seen.add(rec.diseaseSlug);
     }
@@ -255,44 +307,45 @@ export function CareYoga() {
 
   if (!ready)
     return (
-      <div className="aa-wrap">
-        <LeafLoader overlay label="Loading…" sub="Yoga & movement" />
+      <div className="aa-wrap care-page ds-stack" aria-label="Loading your practice plan">
+        <Skeleton h={40} w="40%" />
+        <Skeleton h={320} r={18} />
       </div>
     );
 
   if (!hasReport) {
     return (
-      <div className="care-empty">
-        <div className="care-empty-card">
-          <div className="care-empty-emoji">🧘</div>
-          <h2>No practice plan yet</h2>
-          <p>Analyze a lab report first — a safe, personalised yoga &amp; exercise plan appears here.</p>
-          <a className="aa-btn aa-btn-pri" href="/report">Open Report Analyzer →</a>
-        </div>
+      <div className="aa-wrap care-page">
+        <CareHeader />
+        <EmptyState
+          icon="person-standing"
+          title="No practice plan yet"
+          description="Analyze a lab report first. A gentle yoga and exercise plan for it then appears here."
+          action={
+            <Button variant="primary" href="/report" iconRight="arrow-right">
+              Open Report Analyzer
+            </Button>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="aa-scroll">
-      <div className="aa-wrap">
-        <a className="cp-back" href="/report">← Back to report</a>
-        <div className="aa-pagehead">
-          <div>
-            <h2>Yoga &amp; Exercises 🧘</h2>
-            <p className="sub">A safe, personalised movement plan for each detected condition — drawn from classical yoga texts and modern exercise guidance, with clear cautions on what to avoid.</p>
-          </div>
-          <div className="aa-tags">
-            <span className="aa-pill">🧘 {cards.length} plans</span>
-            <span className="aa-pill amber">🌿 AYUSH + clinical</span>
-          </div>
-        </div>
-        <div className="cp-jump">
-          {cards.map((y) => <a key={y.id} href={`#${y.id}`}>{y.em} {y.name}</a>)}
-        </div>
-        {cards.map((y) => <YogaCard key={y.id} y={y} />)}
-        <p className="aa-disc">Practise gently and stop if you feel pain, dizziness or breathlessness. If pregnant, post-surgery, or with severe disease, consult a qualified yoga therapist or doctor first.</p>
-      </div>
+    <div className="aa-wrap care-page">
+      <CareHeader count={cards.length} />
+      <nav className="cp-jump" aria-label="Jump to a practice plan">
+        {cards.map((y) => (
+          <a key={y.id} href={`#${y.id}`}>
+            <Icon name={y.icon} size={14} /> {plainDashes(y.name)}
+          </a>
+        ))}
+      </nav>
+      {cards.map((y, i) => <YogaCard key={y.id} y={y} index={i} />)}
+      <p className="aa-disc">
+        Practice gently and stop if you feel pain, dizziness or breathlessness. If you are pregnant, recovering from surgery or
+        have a serious illness, ask a qualified yoga therapist or your doctor first.
+      </p>
     </div>
   );
 }

@@ -4,19 +4,12 @@
    used by the Care pages (Foods / Elements / Yoga).
    ========================================================================== */
 
-.aa-wrap { max-width: 1080px; margin: 0 auto; padding: 26px 30px 60px; }
-
-/* page head */
-.aa-pagehead { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 8px; }
-.aa-pagehead h2 { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: -.01em; color: var(--txt); font-family: var(--font-display), "Outfit", system-ui, sans-serif; }
-.aa-pagehead .sub { margin: 5px 0 0; font-size: 13.5px; color: var(--txt2); max-width: 640px; line-height: 1.55; }
-.aa-tags { display: flex; flex-direction: column; gap: 9px; align-items: flex-end; }
-.aa-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--bdr2); background: var(--c3); color: var(--txt2); white-space: nowrap; }
-.aa-pill .em { font-size: 13px; }
-.aa-pill.amber { color: var(--acc2); border-color: color-mix(in srgb, var(--acc2) 40%, transparent); background: color-mix(in srgb, var(--acc2) 7%, transparent); }
+/* The app shell already pads the page: no second side padding here. */
+.aa-wrap { padding: 0 0 24px; }
 
 /* cards */
-.aa-card { background: linear-gradient(180deg, var(--c3), var(--c2)); border: 1px solid var(--bdr); border-radius: 18px; padding: 22px; margin-top: 18px; }
+.aa-card { background: var(--ds-surface, var(--c3)); border: 1px solid var(--bdr); border-radius: var(--ds-radius-xl, 18px); box-shadow: var(--ds-shadow-sm, none); padding: 22px; margin-top: 18px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.aa-card:hover { transform: translateY(-2px); box-shadow: var(--ds-shadow-md, none); border-color: var(--ds-border-strong, var(--bdr2)); }
 .aa-card-h { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; margin-bottom: 16px; color: var(--txt); }
 .aa-card-h .em { font-size: 19px; }
 .aa-sectlbl { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--txt3); font-weight: 700; margin: 0 0 10px; }
@@ -27,11 +20,11 @@
 .aa-chip .em { font-size: 15px; }
 .aa-chip.good { border-color: color-mix(in srgb, var(--risk-low) 40%, transparent); background: color-mix(in srgb, var(--risk-low) 8%, transparent); color: color-mix(in srgb, var(--risk-low) 70%, var(--txt)); }
 .aa-chip.avoid { border-color: color-mix(in srgb, var(--risk-high) 35%, transparent); background: color-mix(in srgb, var(--risk-high) 7%, transparent); color: color-mix(in srgb, var(--risk-high) 70%, var(--txt)); }
-.aa-chip.src { padding: 5px 11px; font-size: 11.5px; color: var(--txt3); background: transparent; border-color: var(--bdr); }
+.aa-chip.src { padding: 5px 11px; font-size: 12px; color: var(--txt2); background: transparent; border-color: var(--bdr); }
 
 .aa-note { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--txt2); margin: 14px 0 4px; font-style: italic; }
 .aa-srcs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.aa-srcs .lbl { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--txt3); font-weight: 700; margin-right: 4px; }
+.aa-srcs .lbl { font-size: 12.5px; color: var(--txt2); font-weight: 650; margin-right: 4px; }
 
 /* risk chips */
 .aa-risks { display: flex; flex-wrap: wrap; gap: 11px; }
@@ -50,21 +43,27 @@
 
 .aa-cardlink { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--acc); margin-top: 16px; cursor: pointer; }
 .aa-cardlink:hover { gap: 9px; }
-.aa-disc { font-size: 12px; color: var(--txt3); font-style: italic; margin-top: 14px; }
+.aa-disc { font-size: 13px; line-height: 1.55; color: var(--txt2); margin-top: 22px; }
 
 .aa-fab { position: fixed; right: 26px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--c3); border: 1px solid var(--bdr2); color: var(--acc); font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 34px -16px #000; z-index: 40; }
 .aa-fab:hover { border-color: var(--acc); }
 
 /* care-page back link + jump bar (shared by Foods/Yoga/Elements) */
-.cp-back { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--acc); margin-bottom: 14px; cursor: pointer; }
-.cp-jump { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 4px; }
-.cp-jump a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; border: 1px solid var(--bdr2); background: var(--surface2); color: var(--txt2); cursor: pointer; }
+.cp-back { display: inline-flex; align-self: flex-start; align-items: center; gap: 7px; min-height: 32px; font-size: 13.5px; font-weight: 600; color: var(--acc); margin-bottom: 6px; cursor: pointer; text-decoration: none; }
+.cp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cp-jump { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 4px; }
+.cp-jump a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500; border: 1px solid var(--bdr2); background: var(--ds-surface, var(--surface2)); color: var(--txt2); cursor: pointer; text-decoration: none; }
 .cp-jump a:hover { border-color: var(--acc3); color: color-mix(in srgb, var(--acc) 60%, var(--txt)); }
+/* On phones the jump links sit in one row that scrolls sideways, so the first plan is near the top. */
+@media (max-width: 560px) {
+  .cp-jump { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+  .cp-jump::-webkit-scrollbar { display: none; }
+  .cp-jump a { flex: none; white-space: nowrap; }
+}
 
-@media (max-width: 760px) {
-  .aa-wrap { padding: 18px 16px 48px; }
-  .aa-pagehead { flex-direction: column; }
-  .aa-tags { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) {
+  .aa-card { transition: none; }
+  .aa-card:hover { transform: none; }
 }
 
 /* System status (not-found / error) — replaces bare Next.js 404 */

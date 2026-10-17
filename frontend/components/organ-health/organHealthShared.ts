@@ -3,7 +3,7 @@ import type { ElementStatus } from "../../lib/types";
 export type WizardStep = "body" | "organ" | "elements";
 
 export const STATUS_LABEL: Record<ElementStatus, string> = {
-  normal: "Perfect",
+  normal: "In range",
   high: "High",
   low: "Low",
   "not-found": "No data"
@@ -22,11 +22,11 @@ export function statusColor(status: ElementStatus): string {
 }
 
 export const WIZARD_STEPS: { id: WizardStep; label: string; hint: string }[] = [
-  { id: "body", label: "1. Body", hint: "Full body — click a region" },
-  { id: "organ", label: "2. Organ", hint: "Data for this organ from your report" },
+  { id: "body", label: "Body", hint: "Choose an organ on the body" },
+  { id: "organ", label: "Organ", hint: "Results for this organ from your report" },
   {
     id: "elements",
-    label: "3. Elements",
-    hint: "Which markers matter · how healthy · why it matters"
+    label: "Tests",
+    hint: "Each test for this organ: what it means and what may help"
   }
 ];

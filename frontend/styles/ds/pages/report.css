@@ -1,5 +1,5 @@
 /* ============================================================================
-   Report Analyzer — Lab Report Intelligence
+   Report Analyzer
    ========================================================================== */
 
 .ds-ra__notice {
@@ -45,7 +45,8 @@
 }
 
 .ds-ra__upload,
-.ds-ra__pipeline {
+.ds-ra__pipeline,
+.ds-ra__samples {
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -57,8 +58,23 @@
   animation-delay: 180ms;
 }
 
+/* The sample reports are their own full-width row, so the two cards above stay close in height. */
+.ds-ra__samples {
+  gap: 12px;
+  margin-top: 22px;
+  animation-delay: 240ms;
+}
+
+/* Side by side, both cards end level. */
+@media (min-width: 1101px) {
+  .ds-ra__work {
+    align-items: stretch;
+  }
+}
+
 .ds-ra__upload > .ds-card__head,
-.ds-ra__pipeline > .ds-card__head {
+.ds-ra__pipeline > .ds-card__head,
+.ds-ra__samples > .ds-card__head {
   margin-bottom: 0;
 }
 
@@ -113,29 +129,42 @@
   flex: 1 1 200px;
 }
 
-/* Sample reports */
-.ds-ra__samples {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--ds-border-subtle);
+/* A disabled Analyze button reads as off, not as a paler active button. */
+.ds-ra__actions > .ds-btn--primary:disabled:not([data-loading="true"]) {
+  --btn-bg: var(--ds-surface-sunken);
+  --btn-fg: var(--ds-text-3);
+  --btn-bd: var(--ds-border);
+  box-shadow: none;
+  opacity: 1;
 }
 
-.ds-ra__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: var(--ds-tracking-caps);
-  text-transform: uppercase;
+.ds-ra__hint {
+  margin: -6px 0 0;
+  font-size: 13px;
   color: var(--ds-text-3);
 }
 
+/* Spacing for stacked blocks in the summaries (was inline styles). */
+.ds-ra__gap-xs {
+  margin-top: 6px;
+}
+
+.ds-ra__gap-sm {
+  margin-top: 8px;
+}
+
+.ds-ra__gap-md {
+  margin-top: 16px;
+}
+
+.ds-ra__gap-lg {
+  margin-top: 28px;
+}
+
+/* Sample reports */
 .ds-ra__sample-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -197,15 +226,14 @@
 }
 
 .ds-ra__sample-t {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .ds-ra__sample-k {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ds-text-3);
 }
 
@@ -240,6 +268,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+}
+
+.ds-ra__sum-wide {
+  grid-column: span 2;
+}
+
+.ds-ra__sum-full {
+  grid-column: 1 / -1;
 }
 
 .ds-ra__sum-v {
@@ -305,7 +341,7 @@
   color: var(--ds-primary-ink);
 }
 
-.ds-ra__info-card h3 {
+.ds-ra__info-card h2 {
   margin: 0 0 8px;
   font-size: 15.5px;
   font-weight: 650;
@@ -345,6 +381,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ds-ra__sample-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ds-ra__info {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -356,7 +396,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ds-ra__sum-grid > [style] {
-    grid-column: auto !important;
+  .ds-ra__sum-wide {
+    grid-column: auto;
   }
 }

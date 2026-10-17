@@ -13,6 +13,9 @@ import { OrganElementsStep } from "./OrganElementsStep";
 import { OrganExtractStep } from "./OrganExtractStep";
 import { WIZARD_STEPS, type WizardStep } from "./organHealthShared";
 import { InlineLoader } from "../ui/Loader";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { ErrorState } from "../ds/States";
 
 type Props = {
   demoMode?: boolean;
@@ -166,7 +169,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if (!ready || (mode === "myreport" && !report)) {
     return (
       <div className="oh-loading">
-        <InlineLoader />Loading body map…
+        <InlineLoader />Loading the Body Health Lab…
       </div>
     );
   }
@@ -174,7 +177,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if (mode === "corpus" && corpusLoading) {
     return (
       <div className="oh-loading">
-        <InlineLoader />Loading corpus ({">"}500 reports)…
+        <InlineLoader />Loading the report library…
       </div>
     );
   }
@@ -182,16 +185,16 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
   if (mode === "corpus" && (corpusError || !corpus)) {
     return (
       <div className="organ-wizard-root">
-        <div className="sec-h">
-          <div className="sec-title">Body Health Map — Corpus</div>
-          <p style={{ color: "var(--rose)", fontSize: 13 }}>{corpusError ?? "Corpus not available"}</p>
-          <p style={{ fontSize: 12, color: "var(--txt3)", marginTop: 8 }}>
-            Run: <code>npm run train:report:download</code> then <code>npm run train:report:corpus</code>
-          </p>
-        </div>
-        <button type="button" className="btn btn-g" onClick={() => setMode("myreport")}>
-          ← My report
-        </button>
+        <PageHeader eyebrow="Report Analyzer" title="Body Health Lab" description="The report library, across many reports." />
+        <ErrorState
+          title="The report library did not load"
+          description="It is not available right now. Your own report is still here."
+          action={
+            <Button variant="secondary" iconLeft="arrow-left" onClick={() => setMode("myreport")}>
+              Back to my report
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -204,39 +207,42 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
     );
   }
 
-  const currentHint =
+  // One line for the page; each step says what it shows in its own heading.
+  const headerLine =
     mode === "corpus"
-      ? step === "body"
-        ? "Corpus aggregate — click an organ"
-        : "Corpus — this organ’s tests across all reports"
-      : (WIZARD_STEPS.find((s) => s.id === step)?.hint ?? "");
+      ? "The report library: what many lab reports showed, organ by organ."
+      : "Your results step by step: the body, one organ, then each of its tests.";
 
   const sessionFilename = filename ?? loadReportOrganSession()?.filename;
 
   return (
     <div className="organ-wizard-root">
-      <div className="sec-h">
-        <div>
-          <div className="sec-title">Body Health Map</div>
-          <div className="sec-sub">{currentHint}</div>
-          {mode === "myreport" && sessionFilename ? (
-            <div style={{ fontSize: 11, color: "var(--txt3)", marginTop: 4 }}>Report: {sessionFilename}</div>
-          ) : null}
-          {mode === "corpus" && corpus ? (
-            <div style={{ fontSize: 11, color: "var(--txt3)", marginTop: 4 }}>
-              Corpus: {corpus.totalReports.toLocaleString()} reports · {corpus.sources[0] ?? "NidaanKosha"}
-            </div>
-          ) : null}
-        </div>
-        <a href="/report" className="btn btn-g" style={{ fontSize: 12 }}>
-          ← Report analyzer
-        </a>
-      </div>
+      <PageHeader
+        eyebrow="Report Analyzer"
+        title="Body Health Lab"
+        description={
+          <>
+            {headerLine}
+            {mode === "myreport" && sessionFilename ? <span className="oh-head-meta">Report: {sessionFilename}</span> : null}
+            {mode === "corpus" && corpus ? (
+              <span className="oh-head-meta">
+                Report library: {corpus.totalReports.toLocaleString()} reports · {corpus.sources[0] ?? "NidaanKosha"}
+              </span>
+            ) : null}
+          </>
+        }
+        aside={
+          <Button variant="secondary" size="sm" href="/report" iconLeft="arrow-left">
+            Report Analyzer
+          </Button>
+        }
+      />
 
       <div className="oh-mode-toggle" role="tablist" aria-label="View mode">
         <button
           type="button"
           role="tab"
+          aria-selected={mode === "myreport"}
           className={`oh-mode-btn${mode === "myreport" ? " active" : ""}`}
           onClick={() => setMode("myreport")}
         >
@@ -245,15 +251,16 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
         <button
           type="button"
           role="tab"
+          aria-selected={mode === "corpus"}
           className={`oh-mode-btn${mode === "corpus" ? " active" : ""}`}
           onClick={() => setMode("corpus")}
         >
-          Corpus{corpus ? ` (${corpus.totalReports})` : ""}
+          Report library{corpus ? ` (${corpus.totalReports})` : ""}
         </button>
       </div>
 
       {mode === "myreport" ? (
-        <nav className="oh-progress" aria-label="Wizard steps">
+        <nav className="oh-progress" aria-label="Steps">
           {WIZARD_STEPS.map((s, i) => {
             const active = s.id === step;
             const done =
@@ -263,6 +270,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
               <button
                 key={s.id}
                 type="button"
+                aria-current={active ? "step" : undefined}
                 className={`oh-progress-item${active ? " active" : ""}${done ? " done" : ""}`}
                 disabled={s.id === "organ" && !organSlug}
                 onClick={() => {

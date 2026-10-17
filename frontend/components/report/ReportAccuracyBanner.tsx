@@ -3,32 +3,39 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api-base";
 
-type DomainRow = {
-  domain: string;
-  extractionPct: string;
-  flagsPct: string;
-  mappingPct: string | null;
-};
+type Tally = { ok?: number; total?: number; pct?: string };
 
 type BaselinesResponse = {
   summary?: string;
-  detail?: {
-    domains?: DomainRow[];
-    headerSexPct?: string | null;
-    gatePass?: boolean | null;
-  };
   baselines?: {
     generatedAt?: string;
     corpusMeta?: { count?: number; holdoutFrac?: number };
     metrics?: {
       holdout?: {
-        domains?: Record<string, { extraction?: { pct?: string }; flagAccuracy?: { pct?: string } }>;
-        bloodDisease?: { precisionPct?: number | null; recallPct?: number | null };
+        domains?: Record<string, { extraction?: Tally; flagAccuracy?: Tally }>;
       };
     };
   };
 };
 
+/** Whole-number percent of ok over total across every report type, or null when nothing was counted. */
+function percent(tallies: (Tally | undefined)[]): number | null {
+  let ok = 0;
+  let total = 0;
+  for (const t of tallies) {
+    if (typeof t?.ok === "number" && typeof t.total === "number") {
+      ok += t.ok;
+      total += t.total;
+    }
+  }
+  return total > 0 ? Math.floor((ok / total) * 1000) / 10 : null;
+}
+
+/**
+ * One plain line on how well test reports are read, measured on the reports
+ * kept aside for testing, with its limit said in the same place: they are
+ * sample reports written for testing, not every lab's layout.
+ */
 export function ReportAccuracyBanner() {
   const [data, setData] = useState<BaselinesResponse | null>(null);
 
@@ -45,23 +52,20 @@ export function ReportAccuracyBanner() {
     };
   }, []);
 
-  if (!data?.summary) return null;
+  const domains = Object.values(data?.baselines?.metrics?.holdout?.domains ?? {});
+  const read = percent(domains.map((d) => d.extraction));
+  const flagged = percent(domains.map((d) => d.flagAccuracy));
+  if (read === null || flagged === null) return null;
 
-  const hold = data.baselines?.metrics?.holdout;
-  const disease = hold?.bloodDisease;
+  const meta = data?.baselines?.corpusMeta;
+  const tested = meta?.count && meta.holdoutFrac ? Math.round(meta.count * meta.holdoutFrac) : null;
 
   return (
-    <div
-      className="report-accuracy-banner ds-callout ds-callout--info"
-      title="Measured on synthetic labeled gold corpus (holdout fold). Not a claim for arbitrary unknown PDFs."
-    >
+    <div className="report-accuracy-banner ds-callout ds-callout--info">
       <div>
-        <strong>Reading accuracy (labeled gold):</strong> {data.summary}
-        {disease?.precisionPct != null ? (
-          <span style={{ display: "block", marginTop: 4, opacity: 0.9 }}>
-            Disease inference is reported separately (precision/recall), not lumped into extraction/flags.
-          </span>
-        ) : null}
+        <strong>How accurately we read test reports:</strong> on {tested ? `${tested.toLocaleString()} ` : ""}sample reports kept
+        aside for testing, {read}% of results were read and {flagged}% were marked high, low or in range as expected. These are
+        reports we wrote with known answers, not every lab&apos;s layout, so check important values against your paper report.
       </div>
     </div>
   );

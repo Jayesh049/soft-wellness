@@ -39,9 +39,9 @@ export const ML_NAV: NavItem[] = [
 ];
 
 export const CARE_NAV: NavItem[] = [
-  { href: "/care/foods", label: "Foods & Nutrition", icon: "salad", match: (p) => p === "/care/foods" },
-  { href: "/care/elements", label: "Element Details", icon: "test-tubes", match: (p) => p === "/care/elements" },
-  { href: "/care/yoga", label: "Yoga & Exercises", icon: "person-standing", match: (p) => p === "/care/yoga" }
+  { href: "/care/foods", label: "Foods and nutrition", icon: "salad", match: (p) => p === "/care/foods" },
+  { href: "/care/elements", label: "Test details", icon: "test-tubes", match: (p) => p === "/care/elements" },
+  { href: "/care/yoga", label: "Yoga and exercises", icon: "person-standing", match: (p) => p === "/care/yoga" }
 ];
 
 export type Crumb = { label: string; href?: string };
@@ -52,7 +52,7 @@ export function crumbsFor(path: string, diseaseName?: (slug: string) => string |
     const name = diseaseName?.(slug) ?? slug.replace(/-/g, " ");
     return [{ label: "Disease Hub", href: "/hub" }, { label: name }];
   }
-  if (path.startsWith("/report/organs")) return [{ label: "Report Analyzer", href: "/report" }, { label: "Organ health" }];
+  if (path.startsWith("/report/organs")) return [{ label: "Report Analyzer", href: "/report" }, { label: "Body Health Lab" }];
   const ml = ML_NAV.find((n) => n.match(path));
   if (ml) return [{ label: "ML Sidecar", href: "/ml/training-status" }, { label: ml.label }];
   const care = CARE_NAV.find((n) => n.match(path));

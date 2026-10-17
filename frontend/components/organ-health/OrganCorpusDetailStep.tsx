@@ -14,18 +14,18 @@ export function OrganCorpusDetailStep({ organ, totalReports, sources, onBack }: 
     <div className="oh-step oh-step-corpus">
       <div className="oh-step-nav">
         <button type="button" className="btn btn-g oh-back-btn" onClick={onBack}>
-          ← Body diagram
+          ← Body map
         </button>
       </div>
 
       <h2 className="oh-step-title">{organ.organName}</h2>
       <p className="oh-step-sub">
-        Corpus aggregate — mapped tests for this organ across {organ.reportCount.toLocaleString()} reports (
-        {totalReports.toLocaleString()} total reports)
+        Tests for this organ across {organ.reportCount.toLocaleString()} reports in the library (
+        {totalReports.toLocaleString()} reports in all)
       </p>
 
       {organ.elements.length === 0 ? (
-        <p className="oh-empty-msg">No mapped tests found in the corpus for this organ yet.</p>
+        <p className="oh-empty-msg">No tests for this organ were found in the library yet.</p>
       ) : (
         <div className="oh-corpus-table-wrap">
           <table className="oh-corpus-table">
@@ -50,7 +50,7 @@ export function OrganCorpusDetailStep({ organ, totalReports, sources, onBack }: 
                   <td>{el.reportCount.toLocaleString()}</td>
                   <td>{el.avg}</td>
                   <td>
-                    {el.min} – {el.max}
+                    {el.min} to {el.max}
                   </td>
                   <td>{el.pctLow}%</td>
                   <td>{el.pctNormal}%</td>

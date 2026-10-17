@@ -40,10 +40,10 @@ export function BodyDiagramCorpusStep({ aggregate, onSelectOrgan }: Props) {
   return (
     <div className="oh-step oh-step-body">
       <div className="oh-step-head">
-        <h2 className="oh-step-title">Corpus — full body (aggregate)</h2>
+        <h2 className="oh-step-title">Report library: whole body</h2>
         <p className="oh-step-sub">
-          Organ-wise summary from {aggregate.totalReports.toLocaleString()} de-identified lab reports. Click an
-          organ — which tests appeared in how many reports, plus average values.
+          A summary by organ from {aggregate.totalReports.toLocaleString()} de-identified lab reports. Select an
+          organ to see which tests appeared in how many reports, with average values.
         </p>
       </div>
 

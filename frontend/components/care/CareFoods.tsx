@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Care · Foods & Nutrition — per detected condition / organ, a 2-column
+ * Care · Foods and nutrition: per detected condition / organ, a 2-column
  * "Eat more / Go easy on" card with a tip + sources. Driven by the analyzed
- * report (loadReportOrganSession) + the curated nutrition KB.
+ * report (loadReportOrganSession) + the curated nutrition KB. A plan whose food
+ * lists are the same as an earlier one is listed once and pointed to.
  */
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
@@ -17,66 +18,121 @@ import {
   type NutritionEntry
 } from "../../lib/nutrition-kb";
 import type { OrganReport, DiseaseHit } from "../../lib/types";
-import { LeafLoader } from "../ui/LeafLoader";
+import { PageHeader } from "../ds/PageHeader";
+import { Button } from "../ds/Button";
+import { EmptyState, Skeleton } from "../ds/States";
+import { Reveal } from "../ds/Reveal";
+import { Icon, type IconName } from "../ds/icons";
+import { plainDashes } from "./plain-dashes";
 
-const EMOJI: Record<string, string> = {
-  liver: "🍃", "liver-disease": "🍃",
-  kidney: "💧", "kidney-disease": "💧",
-  heart: "🫀", "heart-disease": "🫀", hypertension: "🫀",
-  pancreas: "🩸", diabetes: "🩸",
-  thyroid: "🦋", blood: "🩸", lungs: "🫁", bone: "🦴",
-  immune: "🛡️", brain: "🧠", stroke: "🧠",
-  reproductive: "🧬", "for-age": "🍼"
+/** Line icons in place of the emoji titles, by organ or condition. */
+const ICON: Record<string, IconName> = {
+  liver: "leaf", "liver-disease": "leaf",
+  kidney: "droplets", "kidney-disease": "droplets",
+  heart: "heart-pulse", "heart-disease": "heart-pulse", hypertension: "heart-pulse",
+  pancreas: "droplet", diabetes: "droplet",
+  thyroid: "activity", blood: "droplet", lungs: "lungs", bone: "bone",
+  immune: "shield-check", brain: "brain", stroke: "brain",
+  reproductive: "flower-2", "for-age": "sprout"
 };
-const emojiFor = (key: string) => EMOJI[key] ?? "🍽️";
+const iconFor = (key: string): IconName => ICON[key] ?? "salad";
 
-type Card = { id: string; name: string; em: string; entry: NutritionEntry; sub?: string };
+type Card = { id: string; name: string; icon: IconName; entry: NutritionEntry; sub?: string };
 
-function FoodCard({ c }: { c: Card }) {
+/** Two plans with the same foods to eat and to go easy on are one list. */
+function foodsKey(entry: NutritionEntry): string {
+  return `${entry.eat.map((f) => f.name).join("|")}#${entry.goEasy.map((f) => f.name).join("|")}`;
+}
+
+function CareHeader({ count }: { count?: number }) {
+  return (
+    <>
+      <a className="cp-back" href="/report">
+        <Icon name="arrow-left" size={15} /> Report Analyzer
+      </a>
+      <PageHeader
+        eyebrow="Care"
+        title="Foods and nutrition"
+        description="Foods that may help, and foods to go easy on, for what your report found. Clinical nutrition and Ayurveda together."
+        aside={count ? <span className="care-count">{count === 1 ? "1 food plan" : `${count} food plans`}</span> : undefined}
+      />
+    </>
+  );
+}
+
+function FoodCard({ c, index }: { c: Card; index: number }) {
   const srcs = entrySourceRefs(c.entry);
   return (
-    <div className="aa-card fd-card" id={c.id}>
+    <Reveal as="article" className="aa-card fd-card" id={c.id} index={index % 3} aria-labelledby={`${c.id}-h`}>
       <div className="fd-head">
-        <span className="em">{c.em}</span>
+        <span className="care-ico" aria-hidden>
+          <Icon name={c.icon} size={22} />
+        </span>
         <div>
-          <h3>{c.name}</h3>
-          <span>{c.sub ?? "Personalised from your report findings"}</span>
+          <h3 id={`${c.id}-h`}>{plainDashes(c.name)}</h3>
+          <span>{c.sub ?? "Based on your report"}</span>
         </div>
       </div>
       <div className="fd-cols">
         <div className="fd-col">
-          <div className="lbl eat">✅ Eat more</div>
+          <div className="lbl eat">
+            <Icon name="circle-check" size={16} /> Eat more
+          </div>
           <div className="fd-items">
             {c.entry.eat.map((it) => (
               <div className="fd-item eat" key={it.name}>
-                <span className="em">{it.emoji}</span>
-                <div><b>{it.name}</b><span>{it.why}</span></div>
+                <span className="em" aria-hidden>{it.emoji}</span>
+                <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
               </div>
             ))}
           </div>
         </div>
         <div className="fd-col">
-          <div className="lbl avoid">⚠️ Go easy on</div>
+          <div className="lbl avoid">
+            <Icon name="triangle-alert" size={16} /> Go easy on
+          </div>
           <div className="fd-items">
             {c.entry.goEasy.map((it) => (
               <div className="fd-item avoid" key={it.name}>
-                <span className="em">{it.emoji}</span>
-                <div><b>{it.name}</b><span>{it.why}</span></div>
+                <span className="em" aria-hidden>{it.emoji}</span>
+                <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
               </div>
             ))}
           </div>
         </div>
       </div>
       {c.entry.note && (
-        <div className="fd-tip"><span className="em">💡</span><div>{c.entry.note}</div></div>
+        <div className="fd-tip">
+          <Icon name="lightbulb" size={17} />
+          <div>{plainDashes(c.entry.note)}</div>
+        </div>
       )}
       {srcs.length > 0 && (
         <div className="aa-srcs">
           <span className="lbl">Sources</span>
-          {srcs.map((s) => <span key={s} className="aa-chip src">{sourceLabel(s)}</span>)}
+          {srcs.map((s) => <span key={s} className="aa-chip src">{plainDashes(sourceLabel(s))}</span>)}
         </div>
       )}
-    </div>
+    </Reveal>
+  );
+}
+
+/** A plan with the same foods as one above: named here, the list shown once. */
+function SameFoodsCard({ c, same, index }: { c: Card; same: Card; index: number }) {
+  return (
+    <Reveal as="article" className="aa-card fd-card fd-card--same" id={c.id} index={index % 3} aria-labelledby={`${c.id}-h`}>
+      <div className="fd-head">
+        <span className="care-ico" aria-hidden>
+          <Icon name={c.icon} size={22} />
+        </span>
+        <div>
+          <h3 id={`${c.id}-h`}>{plainDashes(c.name)}</h3>
+          <span>
+            Same foods as <a href={`#${same.id}`}>{plainDashes(same.name)}</a>, listed once above.
+          </span>
+        </div>
+      </div>
+    </Reveal>
   );
 }
 
@@ -101,37 +157,54 @@ export function CareFoods() {
     const out: Card[] = [];
     // A baby's feeding for the age comes first (milk only under 6 months).
     if (food.forAge) {
-      out.push({ id: "for-age", name: food.forAge.title, em: emojiFor("for-age"), entry: food.forAge.entry, sub: "For the baby's age (WHO)" });
+      out.push({ id: "for-age", name: food.forAge.title, icon: iconFor("for-age"), entry: food.forAge.entry, sub: "For the baby's age (WHO)" });
     }
     for (const d of food.byDisease) {
       if (seen.has(d.slug)) continue;
       seen.add(d.slug);
-      out.push({ id: d.slug, name: d.name, em: emojiFor(d.slug), entry: d.entry });
+      out.push({ id: d.slug, name: d.name, icon: iconFor(d.slug), entry: d.entry });
     }
     for (const o of food.byOrgan) {
       if (seen.has(o.organSlug)) continue;
       seen.add(o.organSlug);
-      out.push({ id: o.organSlug, name: o.organName, em: emojiFor(o.organSlug), entry: o.entry });
+      out.push({ id: o.organSlug, name: o.organName, icon: iconFor(o.organSlug), entry: o.entry });
     }
     return out;
   }, [report, diseases]);
 
+  /** For each card, the earlier card with the same food lists, if any. */
+  const sameAs = useMemo(() => {
+    const first = new Map<string, Card>();
+    return cards.map((c) => {
+      const key = foodsKey(c.entry);
+      const earlier = first.get(key);
+      if (!earlier) first.set(key, c);
+      return earlier ?? null;
+    });
+  }, [cards]);
+
   if (!ready)
     return (
-      <div className="aa-wrap">
-        <LeafLoader overlay label="Loading…" sub="Nutrition" />
+      <div className="aa-wrap care-page ds-stack" aria-label="Loading your food plan">
+        <Skeleton h={40} w="40%" />
+        <Skeleton h={320} r={18} />
       </div>
     );
 
   if (!report) {
     return (
-      <div className="care-empty">
-        <div className="care-empty-card">
-          <div className="care-empty-emoji">🥗</div>
-          <h2>No food plan yet</h2>
-          <p>Analyze a lab report first — then your personalised foods plan appears here.</p>
-          <a className="aa-btn aa-btn-pri" href="/report">Open Report Analyzer →</a>
-        </div>
+      <div className="aa-wrap care-page">
+        <CareHeader />
+        <EmptyState
+          icon="salad"
+          title="No food plan yet"
+          description="Analyze a lab report first. Your food plan then appears here."
+          action={
+            <Button variant="primary" href="/report" iconRight="arrow-right">
+              Open Report Analyzer
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -140,17 +213,22 @@ export function CareFoods() {
   if (cards.length === 0) {
     const nothingRead = report.organsWithData === 0;
     return (
-      <div className="care-empty">
-        <div className="care-empty-card">
-          <div className="care-empty-emoji">🥗</div>
-          <h2>{nothingRead ? "No values read" : "No food changes needed"}</h2>
-          <p>
-            {nothingRead
+      <div className="aa-wrap care-page">
+        <CareHeader />
+        <EmptyState
+          icon="salad"
+          title={nothingRead ? "No values read" : "No food changes needed"}
+          description={
+            nothingRead
               ? "No lab values were read from this report, so there is no food plan. Upload the lab's original PDF or a clearer scan."
-              : "Every value we read on this report is in range, so there is no personalised food plan. Keep a balanced plate."}
-          </p>
-          <a className="aa-btn aa-btn-pri" href="/report">Back to report →</a>
-        </div>
+              : "Every value we read on this report is in range, so there is no food plan for it. Keep a balanced plate."
+          }
+          action={
+            <Button variant="primary" href="/report" iconRight="arrow-right">
+              Open Report Analyzer
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -158,32 +236,35 @@ export function CareFoods() {
   const patient = report.patient ?? null;
   const ageText = patientAgeText(patient);
   const ageCaption = isChildPatient(patient)
-    ? `Shown for a child of ${ageText ?? "the age on the report"}: foods that do not suit this age are left out, and portions are set by the paediatrician.`
+    ? `Shown for a child of ${ageText ?? "the age on the report"}: foods that do not suit this age are left out, and portions are set by the pediatrician.`
     : ageMonthsOf(patient) === null
-      ? "The report does not show an age, so these are adult food lists. If this report is for a child, follow the paediatrician's advice instead."
+      ? "The report does not show an age, so these are adult food lists. If this report is for a child, follow the pediatrician's advice instead."
       : null;
 
   return (
-    <div className="aa-scroll">
-      <div className="aa-wrap">
-        <a className="cp-back" href="/report">← Back to report</a>
-        <div className="aa-pagehead">
-          <div>
-            <h2>Foods &amp; Nutrition 🥗</h2>
-            <p className="sub">Diet guidance tailored to your results — which foods help, which to limit, and how to take them. Combines clinical nutrition with Ayurvedic wisdom.</p>
-          </div>
-          <div className="aa-tags">
-            <span className="aa-pill">🍎 {cards.length} plans</span>
-            <span className="aa-pill amber">🌿 Ayurveda + clinical</span>
-          </div>
-        </div>
-        {ageCaption ? <p className="aa-disc fd-age-note">{ageCaption}</p> : null}
-        <div className="cp-jump">
-          {cards.map((c) => <a key={c.id} href={`#${c.id}`}>{c.em} {c.name}</a>)}
-        </div>
-        {cards.map((c) => <FoodCard key={c.id} c={c} />)}
-        <p className="aa-disc">Educational guidance only — confirm any major dietary change with your doctor or dietitian, especially if you have allergies or take medication.</p>
-      </div>
+    <div className="aa-wrap care-page">
+      <CareHeader count={cards.length} />
+      {ageCaption ? (
+        <p className="care-note fd-age-note">
+          <Icon name="info" size={16} />
+          <span>{ageCaption}</span>
+        </p>
+      ) : null}
+      <nav className="cp-jump" aria-label="Jump to a food plan">
+        {cards.map((c) => (
+          <a key={c.id} href={`#${c.id}`}>
+            <Icon name={c.icon} size={14} /> {plainDashes(c.name)}
+          </a>
+        ))}
+      </nav>
+      {cards.map((c, i) => {
+        const same = sameAs[i];
+        return same ? <SameFoodsCard key={c.id} c={c} same={same} index={i} /> : <FoodCard key={c.id} c={c} index={i} />;
+      })}
+      <p className="aa-disc">
+        Educational guidance only. Check any major change to what you eat with your doctor or dietitian, especially if you have
+        allergies or take medication.
+      </p>
     </div>
   );
 }

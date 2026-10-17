@@ -86,10 +86,44 @@ function persistOrganSession(data: ReportAnalysisResult, filename?: string) {
 
 async function fileFromUrl(src: string, fallbackName: string, pdf: boolean): Promise<File> {
   const res = await fetch(src);
-  if (!res.ok) throw new Error(`Couldn’t load the sample report (${res.status}).`);
+  if (!res.ok) throw new Error("The sample report could not be loaded. Try again.");
   const blob = await res.blob();
   const fname = src.split("/").pop() ?? fallbackName;
   return new File([blob], fname, { type: pdf ? "application/pdf" : "text/plain" });
+}
+
+/** Plain names for the shipped sample reports (their titles come from file ids, like "CKD Stage2"). */
+const SAMPLE_NAME: Record<string, string> = {
+  "minor-elevated-ldl": "High LDL cholesterol",
+  "minor-mild-anemia": "Mild anemia",
+  "minor-prediabetes": "Prediabetes",
+  "minor-stage1-hypertension": "High blood pressure, stage 1",
+  "minor-thyroid": "Thyroid check",
+  "average-ckd-stage2": "Kidney disease, stage 2",
+  "average-controlled-diabetes": "Controlled diabetes",
+  "average-hypertension": "High blood pressure",
+  "average-nafld": "Fatty liver",
+  "average-tb-recovery": "TB recovery",
+  "cbc-lipid-lft-diabetes": "Blood count, lipids, liver and sugar",
+  "severe-diabetes": "Diabetes",
+  "severe-heart-disease": "Heart disease",
+  "severe-kidney-failure": "Kidney failure",
+  "severe-liver-cirrhosis": "Liver cirrhosis",
+  "severe-stroke-risk": "Stroke risk"
+};
+
+/** How serious each sample is, in plain words (the hub's labels read "Minor / borderline", "Combined panel"). */
+const SAMPLE_KIND: Record<string, string> = {
+  minor: "Mild or borderline",
+  average: "Moderate",
+  combined: "Several panels",
+  severe: "Severe"
+};
+
+/** A network failure reads as plain words here, never as a port or service name. */
+function readableError(e: unknown): { message: string } {
+  const { message, detail } = describeError(e);
+  return { message: detail ? "The analyzer could not be reached. Check your connection and try again." : message };
 }
 
 export function ReportAnalyzer() {
@@ -237,7 +271,7 @@ export function ReportAnalyzer() {
   );
 
   const failWith = useCallback((e: unknown) => {
-    setError(describeError(e));
+    setError(readableError(e));
     setPhase("error");
   }, []);
 
@@ -473,7 +507,7 @@ export function ReportAnalyzer() {
       id: "upload",
       label: "Upload",
       icon: "upload",
-      description: shownFile ? shownFile.name : "Choose a de-identified PDF",
+      description: shownFile ? shownFile.name : "Choose your lab report as a PDF",
       meta: shownFile ? formatBytes(shownFile.size) : undefined
     },
     { id: "read", label: "Read file", icon: "file-search", description: "Checked in your browser" },
@@ -486,7 +520,7 @@ export function ReportAnalyzer() {
           ? (progress?.message ?? "Sending the report")
           : answered && readSummary
             ? readSummary
-            : "POST /api/report/jobs",
+            : "Each test result is read from the report",
       meta:
         phase === "analyzing" ? (
           <span className="ds-num" aria-hidden>
@@ -504,15 +538,15 @@ export function ReportAnalyzer() {
         phase === "opening" || phase === "check"
           ? `${organCount} organ${organCount === 1 ? "" : "s"} · ${measured} value${measured === 1 ? "" : "s"} matched`
           : phase === "nomap"
-            ? "No organ markers recognised in this file"
-            : "Values matched to reference ranges and organs"
+            ? "No test results recognized in this file"
+            : "Results compared with their ranges and matched to organs"
     },
     {
       id: "results",
       label: "Results",
       icon: "book-open-text",
       description:
-        phase === "opening" ? "Opening your Health Journal…" : phase === "check" ? "Opens once you have checked the lines below" : "Opens in the Health Journal"
+        phase === "opening" ? "Opening your Health Journal…" : phase === "check" ? "Opens once you have checked the lines below" : "Opens in your Health Journal"
     }
   ];
 
@@ -531,24 +565,14 @@ export function ReportAnalyzer() {
     <div className="ds-ra">
       <PageHeader
         eyebrow="Report Analyzer"
-        title="Lab Report Intelligence"
-        description="Upload a de-identified lab report. Each value is read, compared with its reference range and mapped to the organ it describes — then your results open in the Health Journal."
-        aside={
-          <>
-            <Badge tone="ai" icon="zap" size="lg">
-              POST /api/report/jobs
-            </Badge>
-            <Badge tone="outline" icon="shield-check" size="lg">
-              De-identified PDFs only
-            </Badge>
-          </>
-        }
+        title="Understand your lab report"
+        description="Upload your lab report as a PDF. Each test result is read, compared with its range and matched to the organ it describes. Your results then open in your Health Journal."
       />
 
       {organMapMissing ? (
         <div className="ds-callout ds-callout--warning ds-ra__notice">
           <Icon name="triangle-alert" size={17} />
-          <div>Analyze a report first, then open the Body Health Map.</div>
+          <div>Analyze a report first, then open the Body Health Lab.</div>
         </div>
       ) : null}
 
@@ -561,7 +585,7 @@ export function ReportAnalyzer() {
             <div className="ds-ra__resume-title">Your last analysis is still here</div>
             <div className="ds-tiny">
               {previous.filename ?? "Lab report"} · {previous.organReport.organs.filter((o) => o.hasData).length} organs ·{" "}
-              {timeAgo(previous.analyzedAt)} · Full results: this browser tab. Marker values: your Health Journal
+              {timeAgo(previous.analyzedAt)}
             </div>
           </div>
           <Button variant="secondary" size="sm" href="/report/results/overview" iconRight="arrow-right">
@@ -616,7 +640,7 @@ export function ReportAnalyzer() {
             <UploadZone
               accept=".pdf,application/pdf"
               onFile={(f) => void onFile(f)}
-              title="Drop your de-identified lab report here"
+              title="Drop your lab report here"
               hint={
                 <>
                   or <span className="ds-upload__browse">choose a PDF</span> from your computer
@@ -631,16 +655,24 @@ export function ReportAnalyzer() {
           <p className="ds-ra__privacy">
             <Icon name="shield-check" size={15} />
             <span>
-              Your privacy matters. Remove names, phone numbers and addresses first. Full results stay in this browser tab; the marker
-              values are saved to your Health Journal.{" "}
+              Remove names, phone numbers and addresses before you upload.{" "}
               <a className="ds-link" href="#privacy">
-                Learn more
+                Where your results are kept
               </a>
             </span>
           </p>
 
           <div className="ds-ra__actions">
-            <Button variant="primary" size="lg" iconLeft="sparkles" onClick={() => void analyze()} disabled={!fileOk || !file || busy} loading={phase === "analyzing" && lastSource.kind === "upload"} loadingLabel="Analyzing…">
+            <Button
+              variant="primary"
+              size="lg"
+              iconLeft="sparkles"
+              onClick={() => void analyze()}
+              disabled={!fileOk || !file || busy}
+              loading={phase === "analyzing" && lastSource.kind === "upload"}
+              loadingLabel="Analyzing…"
+              aria-describedby={!file && !busy ? "ds-ra-analyze-hint" : undefined}
+            >
               Analyze report
             </Button>
             {phase === "analyzing" && (jobId || uploading) ? (
@@ -653,6 +685,11 @@ export function ReportAnalyzer() {
               </Button>
             )}
           </div>
+          {!file && !busy ? (
+            <p id="ds-ra-analyze-hint" className="ds-ra__hint">
+              Choose a PDF to turn on Analyze report, or run a sample report.
+            </p>
+          ) : null}
 
           {phase === "cancelled" ? (
             <div className="ds-callout ds-callout--info ds-ra__notice" role="status">
@@ -666,7 +703,6 @@ export function ReportAnalyzer() {
               compact
               title="We couldn’t analyze this report"
               description={error.message}
-              detail={error.detail ?? "POST /api/report/jobs"}
               action={
                 <>
                   <Button variant="primary" iconLeft="refresh-cw" onClick={retry}>
@@ -678,31 +714,6 @@ export function ReportAnalyzer() {
                 </>
               }
             />
-          ) : null}
-
-          {featured.length ? (
-            <div className="ds-ra__samples">
-              <div className="ds-ra__label">
-                <Icon name="file-text" size={14} /> Or run a sample report
-              </div>
-              <div className="ds-ra__sample-row">
-                {featured.map((rep) => {
-                  const sev = SEVERITY_META[rep.severity];
-                  return (
-                    <button key={rep.id} type="button" className="ds-ra__sample" onClick={() => void runSample(rep)} disabled={busy}>
-                      <span className={`ds-ra__sev ds-ra__sev--${sev?.tone ?? "warning"}`} aria-hidden>
-                        <Icon name={sev?.icon ?? "triangle-alert"} size={13} />
-                      </span>
-                      <span className="ds-ra__sample-t">{rep.title}</span>
-                      <span className="ds-ra__sample-k">{sev?.label ?? rep.severity}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <Link href="/test-lab?tab=reports" className="ds-ra__all">
-                All {reports.length} lab-report tests in the Test Lab <Icon name="arrow-right" size={13} />
-              </Link>
-            </div>
           ) : null}
         </section>
 
@@ -763,7 +774,7 @@ export function ReportAnalyzer() {
             description={`This report was read from a scan. ${checkLines.length === 1 ? "One line with a lab value was" : `${checkLines.length} lines with lab values were`} read less clearly than the rest, so a number in ${checkLines.length === 1 ? "it" : "them"} may be wrong.`}
           />
           {/* One list of these lines, on the Overview: this step only points to it. */}
-          <div className="ds-callout ds-callout--warning" style={{ marginTop: 8 }} data-testid="ra-check-pointer">
+          <div className="ds-callout ds-callout--warning ds-ra__gap-sm" data-testid="ra-check-pointer">
             <Icon name="triangle-alert" size={17} />
             <div>
               {checkLines.length === 1 ? "That line is" : `Those ${checkLines.length} lines are`} listed on the Overview page of your
@@ -771,7 +782,7 @@ export function ReportAnalyzer() {
               relying on the values read from {checkLines.length === 1 ? "it" : "them"}.
             </div>
           </div>
-          <div className="ds-ra__actions" style={{ marginTop: 16 }}>
+          <div className="ds-ra__actions ds-ra__gap-md">
             <Button variant="primary" size="lg" iconRight="arrow-right" onClick={() => router.push("/report/results/overview")}>
               Open results
             </Button>
@@ -784,16 +795,16 @@ export function ReportAnalyzer() {
           <SectionHeader
             id="ds-ra-sum-h"
             eyebrow="Analysis summary"
-            title="No organ markers recognised"
-            description="The API read this file but couldn’t match its values to organs, so there’s no Health Journal to open. Here’s what it did find."
+            title="No test results recognized"
+            description="We read this file but could not match its values to organs, so there is no Health Journal to open. Here is what we found."
           />
           <div className="ds-ra__sum-grid">
             <div className="ds-card ds-card--pad-sm">
-              <div className="ds-eyebrow">Extracted</div>
+              <div className="ds-eyebrow">Text read</div>
               <div className="ds-ra__sum-v ds-num">{result.extracted.charCount.toLocaleString()}</div>
               <div className="ds-tiny">characters{result.extracted.pages ? ` · ${result.extracted.pages} pages` : ""}</div>
             </div>
-            <div className="ds-card ds-card--pad-sm" style={{ gridColumn: "span 2" }}>
+            <div className="ds-card ds-card--pad-sm ds-ra__sum-wide">
               <div className="ds-eyebrow">Possible conditions</div>
               {result.detectedDiseases.length ? (
                 <ul className="ds-ra__hits">
@@ -808,18 +819,16 @@ export function ReportAnalyzer() {
                         </Link>
                       )}
                       {h.tier === "risk" ? <span className="ds-tiny"> (risk range, not a diagnosis)</span> : null}
-                      {h.evidence.length ? <span className="ds-tiny"> — {h.evidence.slice(0, 2).join(" · ")}</span> : null}
+                      {h.evidence.length ? <span className="ds-tiny">: {h.evidence.slice(0, 2).join(" · ")}</span> : null}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="ds-tiny" style={{ marginTop: 6 }}>
-                  None detected.
-                </p>
+                <p className="ds-tiny ds-ra__gap-xs">None found.</p>
               )}
             </div>
             {result.reproductiveFindings?.length ? (
-              <div className="ds-card ds-card--pad-sm" style={{ gridColumn: "span 3" }}>
+              <div className="ds-card ds-card--pad-sm ds-ra__sum-full">
                 <div className="ds-eyebrow">Named findings</div>
                 <ul className="ds-ra__hits">
                   {result.reproductiveFindings.map((f) => (
@@ -833,13 +842,13 @@ export function ReportAnalyzer() {
             ) : null}
           </div>
           {checkLines.length ? (
-            <div style={{ marginTop: 14 }}>
+            <div className="ds-ra__gap-md">
               <div className="ds-eyebrow">Read from a scan: check these lines against your paper report</div>
               <OcrCheckLines lines={checkLines} />
             </div>
           ) : null}
           {result.notes.length ? (
-            <div className="ds-callout ds-callout--info" style={{ marginTop: 14 }}>
+            <div className="ds-callout ds-callout--info ds-ra__gap-md">
               <Icon name="info" size={17} />
               <ul className="ds-ra__notes">
                 {result.notes.map((n) => (
@@ -849,7 +858,7 @@ export function ReportAnalyzer() {
             </div>
           ) : null}
           {result.carePlan ? (
-            <div style={{ marginTop: 28 }}>
+            <div className="ds-ra__gap-lg">
               <CarePlanView plan={result.carePlan} />
             </div>
           ) : null}
@@ -861,7 +870,7 @@ export function ReportAnalyzer() {
           <div className="ds-callout ds-callout--sage">
             <Icon name="layout-grid" size={17} />
             <div>
-              <strong>Opened from the Disease Hub.</strong> Here’s the synthetic care plan for {hubPick.name}. Upload a lab report
+              <strong>Opened from the Disease Hub.</strong> Here is an example care plan for {hubPick.name}. Upload a lab report
               above to see your own values.
             </div>
           </div>
@@ -869,43 +878,69 @@ export function ReportAnalyzer() {
         </div>
       ) : null}
 
+      {featured.length ? (
+        <section className="ds-card ds-card--pad ds-ra__samples" aria-labelledby="ds-ra-samples-h">
+          <div className="ds-card__head">
+            <div>
+              <h2 id="ds-ra-samples-h" className="ds-card__title">
+                Or run a sample report
+              </h2>
+              <div className="ds-card__sub">See how the analyzer works without uploading your own</div>
+            </div>
+          </div>
+          <div className="ds-ra__sample-row">
+            {featured.map((rep) => {
+              const sev = SEVERITY_META[rep.severity];
+              return (
+                <button key={rep.id} type="button" className="ds-ra__sample" onClick={() => void runSample(rep)} disabled={busy}>
+                  <span className={`ds-ra__sev ds-ra__sev--${sev?.tone ?? "warning"}`} aria-hidden>
+                    <Icon name={sev?.icon ?? "triangle-alert"} size={13} />
+                  </span>
+                  <span className="ds-ra__sample-t">{SAMPLE_NAME[rep.id] ?? rep.title}</span>
+                  <span className="ds-ra__sample-k">{SAMPLE_KIND[rep.severity] ?? sev?.label ?? rep.severity}</span>
+                </button>
+              );
+            })}
+          </div>
+          <Link href="/test-lab?tab=reports" className="ds-ra__all">
+            All {reports.length} sample reports in the Test Lab <Icon name="arrow-right" size={13} />
+          </Link>
+        </section>
+      ) : null}
+
       <section className="ds-section ds-ra__info" aria-label="About the analyzer">
         <article id="how" className="ds-card ds-card--pad ds-ra__info-card">
           <span className="ds-ra__info-ico" aria-hidden>
             <Icon name="workflow" size={18} />
           </span>
-          <h3>How it works</h3>
+          <h2>How it works</h2>
           <ol>
-            <li>Choose a de-identified lab PDF (no patient name or phone).</li>
-            <li>We read values and compare them to reference ranges.</li>
-            <li>You get a clear view of what looks high, low, or normal — organ by organ.</li>
+            <li>Choose your lab report as a PDF.</li>
+            <li>We read each test result and compare it with its range.</li>
+            <li>You see which results are high, low or in range, organ by organ.</li>
           </ol>
         </article>
         <article id="check" className="ds-card ds-card--pad ds-ra__info-card">
           <span className="ds-ra__info-ico" aria-hidden>
             <Icon name="heart-pulse" size={18} />
           </span>
-          <h3>What we check</h3>
-          <p>
-            Common blood panels, lipids, liver and kidney markers, and more — explained in plain language. This is educational
-            support, not a diagnosis.
-          </p>
+          <h2>What we check</h2>
+          <p>Common blood panels, lipids, liver and kidney tests and more, explained in plain language.</p>
           <ReportAccuracyBanner />
         </article>
         <article id="privacy" className="ds-card ds-card--pad ds-ra__info-card">
           <span className="ds-ra__info-ico" aria-hidden>
             <Icon name="lock" size={18} />
           </span>
-          <h3>Privacy</h3>
+          <h2>Where your results are kept</h2>
           <p>
-            Prefer de-identified reports only. Do not upload documents with names, addresses, or phone numbers. Full results stay
-            in this browser tab; the marker values are saved to your Health Journal (on this device, or in your account when you
-            are signed in).
+            Your full results stay in this browser tab. The test values are also saved to your Health Journal: on this device, or in
+            your account when you are signed in.
           </p>
         </article>
       </section>
 
-      <p className="ds-ra__disclaimer">This tool is for informational purposes only and not a substitute for professional medical advice.</p>
+      <p className="ds-ra__disclaimer">This is educational support, not a diagnosis or a substitute for advice from your doctor.</p>
     </div>
   );
 }
@@ -919,7 +954,7 @@ export function ReportAnalyzer() {
 function OcrCheckLines({ lines }: { lines: string[] }) {
   const shown = lines.slice(0, 50);
   return (
-    <div className="ds-callout ds-callout--warning" style={{ marginTop: 8 }}>
+    <div className="ds-callout ds-callout--warning ds-ra__gap-sm">
       <Icon name="triangle-alert" size={17} />
       <div>
         <ul className="ds-ra__notes">

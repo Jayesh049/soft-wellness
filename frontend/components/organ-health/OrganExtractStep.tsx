@@ -7,6 +7,8 @@ import { STATUS_LABEL } from "./organHealthShared";
 import { NutritionCard } from "../report/NutritionCard";
 import { nutritionForOrgan, ORGAN_NAME } from "../../lib/nutrition-kb";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
+import { Icon } from "../ds/icons";
+import { plainDashes } from "../care/plain-dashes";
 
 type Props = {
   organ: OrganReportEntry;
@@ -24,7 +26,7 @@ function MiniElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
   return (
     <div className={`organ-el organ-el-${el.status} oh-mini-el`}>
       <div className="organ-el-head">
-        <span className="organ-el-name">{el.name}</span>
+        <span className="organ-el-name">{plainDashes(el.name)}</span>
         <span className={`organ-el-badge badge-${el.status}`}>{STATUS_LABEL[el.status]}</span>
       </div>
       <div className="organ-el-vals">
@@ -33,7 +35,7 @@ function MiniElementRow({ el }: { el: OrganReportEntry["elements"][number] }) {
             ? `Your value: ${el.measuredValue} ${el.measuredUnit ?? el.unit}`
             : "Not found in this report"}
         </span>
-        <span className="organ-el-normal">Normal: {el.normalText}</span>
+        <span className="organ-el-normal">Standard range: {plainDashes(el.normalText)}</span>
       </div>
     </div>
   );
@@ -53,7 +55,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
     <div className="oh-step oh-step-organ">
       <div className="oh-step-nav">
         <button type="button" className="btn btn-g oh-back-btn" onClick={onBack}>
-          ← Body diagram
+          <Icon name="arrow-left" size={14} /> Body map
         </button>
       </div>
 
@@ -63,8 +65,8 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
         </div>
         <div>
           <h2 className="oh-step-title">{organ.organName}</h2>
-          <p className="oh-step-sub">Data for this organ from your report</p>
-          <p className="oh-organ-summary">{organ.summary}</p>
+          <p className="oh-step-sub">Results for this organ from your report</p>
+          <p className="oh-organ-summary">{plainDashes(organ.summary)}</p>
           <span className={`organ-el-badge badge-${organ.overallStatus}`}>
             {organ.hasData ? STATUS_LABEL[organ.overallStatus] : "No data in report"}
           </span>
@@ -75,7 +77,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
         const foods = nutritionForOrgan(organ, patient);
         return foods ? (
           <NutritionCard
-            title={`Foods that heal your ${ORGAN_NAME[organ.organSlug] ?? organ.organName}`}
+            title={`Foods that may help your ${(ORGAN_NAME[organ.organSlug] ?? organ.organName).toLowerCase()}`}
             entry={foods}
             organSlug={organ.organSlug}
           />
@@ -83,17 +85,17 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
       })()}
 
       <div className="oh-extract-panel">
-        <h3 className="oh-panel-title">Extracted from this report</h3>
+        <h3 className="oh-panel-title">Read from this report</h3>
         {extracted.length === 0 ? (
           <p className="oh-empty-msg">
-            No lab values for this organ matched in the report. Below are all responsible
-            markers with their reference ranges.
+            No results for this organ were found in the report. All the tests for this organ
+            and their standard ranges are listed below.
           </p>
         ) : (
           <ul className="oh-extract-list">
             {extracted.map((el) => (
               <li key={el.key} className={`oh-extract-item oh-extract-${el.status}`}>
-                <span className="oh-extract-name">{el.name}</span>
+                <span className="oh-extract-name">{plainDashes(el.name)}</span>
                 <span className="oh-extract-val">
                   {el.measuredValue} {el.measuredUnit ?? el.unit}
                 </span>
@@ -106,11 +108,11 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
 
       {catalogForOrgan.length > 0 ? (
         <div className="oh-extract-panel">
-          <h3 className="oh-panel-title">All PDF tests — {organ.organName} ({catalogForOrgan.length})</h3>
+          <h3 className="oh-panel-title">All tests on the report for {organ.organName} ({catalogForOrgan.length})</h3>
           <ul className="oh-extract-list oh-catalog-mini">
             {catalogForOrgan.map((r) => (
               <li key={`${r.testName}-${r.valueRaw}`} className="oh-extract-item">
-                <span className="oh-extract-name">{r.testName}</span>
+                <span className="oh-extract-name">{plainDashes(r.testName)}</span>
                 <span className="oh-extract-val">
                   {r.valueRaw}
                   {r.unit ? ` ${r.unit}` : ""}
@@ -123,11 +125,11 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
 
       <div className="oh-all-elements-panel">
         <h3 className="oh-panel-title">
-          Responsible markers for this organ ({organ.elements.length})
+          Tests for this organ ({organ.elements.length})
         </h3>
         <p className="oh-step-sub" style={{ marginBottom: 12 }}>
-          Each element: your value (if present in the report), normal range, and why it matters —
-          use the button below for detail.
+          Each test with your value (when the report has it) and its standard range. The button
+          below opens the full detail.
         </p>
         <div className="organ-el-list oh-mini-list">
           {organ.elements.map((el) => (
@@ -137,7 +139,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
       </div>
 
       <button type="button" className="btn btn-p oh-cta" onClick={onViewElements}>
-        Full detail: why it matters + how to improve →
+        See each test in detail <Icon name="arrow-right" size={15} />
       </button>
     </div>
   );
