@@ -6,27 +6,217 @@
   --hj-olive: #4a5d4e;
   --hj-olive-mid: #5b7052;
   --hj-olive-soft: #e8ebe0;
-  --hj-alert: #b35a4d;
+  /* "Needs attention" text and marks: the old #b35a4d was 4.26:1 on paper. */
+  --hj-alert: #9a4538;
   --hj-ink: #2d3e33;
-  --hj-muted: #7a8478;
+  /* Muted text: 5.35:1 on paper (the old #7a8478 was 3.54:1). */
+  --hj-muted: #5e675c;
   --hj-card: #fffcf6;
   --hj-line: rgba(74, 93, 78, 0.14);
+  --hj-line-strong: rgba(74, 93, 78, 0.26);
+
+  /* Status: each passes 4.5:1 as text on paper, cream, card and its own soft tint. */
+  --hj-good: #256b4a;
+  --hj-good-soft: #e3efe6;
+  --hj-warn: #85601a;
+  --hj-warn-soft: #f6ecd6;
+  --hj-crit: #9a4538;
+  --hj-crit-soft: #f6e4df;
+  --hj-info: #2f5f7a;
+  --hj-info-soft: #e1ecf2;
+  --hj-focus: #5b7052;
+
+  /* Type: Playfair for titles, Inter for everything else, Lora only for the quote. */
   --hj-serif: "Playfair Display", "Cormorant Garamond", Georgia, serif;
   --hj-sans: Inter, "Segoe UI", system-ui, sans-serif;
-  --hj-body: Lora, Georgia, serif;
+  --hj-display: var(--hj-serif);
+  --hj-ui: var(--hj-sans);
+  --hj-body: var(--hj-sans);
+  --hj-quote: Lora, Georgia, serif;
+
+  /* Type scale: nothing under 12px; body text 14 to 16px. */
+  --hj-fs-caption: 12px;
+  --hj-fs-small: 13px;
+  --hj-fs-body-sm: 14px;
+  --hj-fs-body: 15px;
+  --hj-fs-body-lg: 16px;
+  --hj-fs-h4: 16px;
+  --hj-fs-h3: 18px;
+  --hj-fs-h2: 22px;
+  --hj-fs-h1: 34px;
+
+  /* Spacing: one 4px-based scale. */
+  --hj-space-1: 4px;
+  --hj-space-2: 8px;
+  --hj-space-3: 12px;
+  --hj-space-4: 16px;
+  --hj-space-5: 20px;
+  --hj-space-6: 24px;
+  --hj-space-7: 32px;
+  --hj-space-8: 40px;
+  --hj-space-9: 48px;
+
+  /* Radius. */
+  --hj-radius-sm: 8px;
+  --hj-radius: 12px;
+  --hj-radius-lg: 16px;
+  --hj-radius-xl: 22px;
+  --hj-radius-pill: 999px;
+
+  /* Motion: gentle, short; all of it is switched off under reduced motion. */
+  --hj-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hj-dur-fast: 150ms;
+  --hj-dur: 240ms;
+  --hj-dur-enter: 420ms;
+  --hj-stagger: 45ms;
+  --hj-shadow-card: 0 4px 18px rgba(45, 62, 51, 0.05);
+  --hj-shadow-lift: 0 10px 28px rgba(45, 62, 51, 0.1);
 
   position: fixed;
   inset: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   background:
     radial-gradient(ellipse at 10% 0%, rgba(91, 112, 82, 0.06), transparent 42%),
     radial-gradient(ellipse at 90% 100%, rgba(179, 90, 77, 0.04), transparent 40%),
     var(--hj-cream);
   color: var(--hj-ink);
   font-family: var(--hj-sans);
+  font-size: var(--hj-fs-body);
   overflow: hidden;
+  /* The journal is light only: native scrollbars and select popups follow it, not the app's dark theme. */
+  color-scheme: light;
+  scrollbar-color: rgba(74, 93, 78, 0.32) transparent;
+}
+
+/* globals.css sets overflow-x: hidden on html and body, which turns <body> into
+   a scroll container that never scrolls, so the phone top bar would scroll away.
+   `clip` still stops sideways overflow without that (the app shell does the same). */
+html:has(.hj-root),
+html:has(.hj-root) body {
+  overflow-x: clip;
+}
+
+/* Shell basics, zero specificity so every view's own rules still win. */
+:where(.hj-root, .hj-root *) {
+  scrollbar-width: thin;
+}
+
+:where(.hj-root) :where(button, input, select, textarea) {
+  font: inherit;
+}
+
+.hj-root :focus-visible {
+  outline: 2px solid var(--hj-focus);
+  outline-offset: 2px;
+}
+
+/* Skip link: off screen until a keyboard user reaches it. */
+.hj-skip {
+  position: absolute;
+  left: var(--hj-space-3);
+  top: var(--hj-space-3);
+  z-index: 80;
+  padding: var(--hj-space-2) var(--hj-space-4);
+  border-radius: var(--hj-radius-pill);
+  background: var(--hj-olive);
+  color: #fff;
+  font-size: var(--hj-fs-body-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--hj-dur-fast) var(--hj-ease);
+}
+
+.hj-skip:focus-visible,
+.hj-skip:focus {
+  transform: none;
+}
+
+/* Gentle motion. Sections cross-fade in; each view's top-level blocks rise in,
+   staggered. `:where` keeps this at zero specificity, so a view's own
+   animation always wins. Fill mode "backwards" releases the transform once the
+   entrance ends (fixed and sticky descendants keep their usual frame). */
+@keyframes hj-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hj-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+.hj-section-stage,
+.hj-jheader {
+  animation: hj-fade-in var(--hj-dur) var(--hj-ease) backwards;
+}
+
+:where(.hj-section-stage > .hj-view) > * {
+  animation: hj-rise var(--hj-dur-enter) var(--hj-ease) backwards;
+}
+
+:where(.hj-section-stage > .hj-view) > :nth-child(2) { animation-delay: calc(var(--hj-stagger) * 1); }
+:where(.hj-section-stage > .hj-view) > :nth-child(3) { animation-delay: calc(var(--hj-stagger) * 2); }
+:where(.hj-section-stage > .hj-view) > :nth-child(4) { animation-delay: calc(var(--hj-stagger) * 3); }
+:where(.hj-section-stage > .hj-view) > :nth-child(5) { animation-delay: calc(var(--hj-stagger) * 4); }
+:where(.hj-section-stage > .hj-view) > :nth-child(n + 6) { animation-delay: calc(var(--hj-stagger) * 5); }
+
+/* Opt-in helpers for the views: `.hj-reveal` rises as it scrolls into view
+   (where the browser supports scroll-driven animation; otherwise on mount),
+   `.hj-lift` rises a little on hover. */
+.hj-reveal {
+  animation: hj-rise var(--hj-dur-enter) var(--hj-ease) backwards;
+}
+
+@supports (animation-timeline: view()) {
+  .hj-reveal {
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+    animation-fill-mode: backwards;
+  }
+}
+
+.hj-lift {
+  transition:
+    transform var(--hj-dur) var(--hj-ease),
+    box-shadow var(--hj-dur) var(--hj-ease),
+    border-color var(--hj-dur) var(--hj-ease);
+}
+
+@media (hover: hover) {
+  .hj-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--hj-shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hj-root *,
+  .hj-root *::before,
+  .hj-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html:has(.hj-root) {
+    scroll-behavior: auto;
+  }
+
+  .hj-reveal {
+    animation: none !important;
+  }
+
+  .hj-lift:hover {
+    transform: none;
+  }
 }
 
 .hj-loading {
@@ -36,60 +226,80 @@
   grid-template-columns: 1fr;
 }
 
-/* Still Water — in-module + section transition */
+/* Journal loaders: a leaf on two ripples and one plain line (no brand words),
+   inside the panel that is loading. */
 .hj-module-loader {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: min(420px, 52vh);
+  min-height: 180px;
   width: 100%;
-  padding: 36px 20px;
+  padding: var(--hj-space-7) var(--hj-space-5);
   border: 1px dashed var(--hj-line);
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(217, 235, 232, 0.45) 0%, rgba(237, 242, 234, 0.35) 100%);
+  border-radius: var(--hj-radius-lg);
+  background: rgba(255, 255, 255, 0.4);
 }
 
-.hj-module-loader .calm-loader {
-  min-height: 0;
-  padding: 16px;
-  background: transparent;
-  --calm-ripple-size: clamp(180px, 36vw, 260px);
+.hj-module-loader .calm-inline {
+  flex-direction: column;
+  gap: var(--hj-space-3);
+  font-size: var(--hj-fs-body-sm);
+  font-weight: 500;
+  color: var(--hj-muted);
+  text-align: center;
 }
 
+.hj-module-loader .calm-inline__ripples {
+  width: 44px;
+  height: 44px;
+  color: var(--hj-olive-mid);
+}
+
+.hj-module-loader .calm-inline__leaf {
+  width: 12px;
+  height: 28px;
+  margin: -14px 0 0 -6px;
+}
+
+/* Section change: covers the content area only, and only while the next
+   section is still loading (HealthJournalShell). */
 .hj-module-loader--fill {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 30;
-  min-height: 100vh;
-  min-height: 100dvh;
-  width: 100%;
+  z-index: 5;
+  min-height: 0;
+  align-items: flex-start;
+  padding-top: clamp(48px, 12vh, 120px);
   border: none;
   border-radius: 0;
-  background: linear-gradient(180deg, #d9ebe8 0%, #e4efe6 55%, #edf2ea 100%);
-}
-
-.hj-module-loader--fill .calm-loader {
-  --calm-ripple-size: clamp(220px, 40vw, 320px);
+  background: rgba(247, 244, 236, 0.84);
+  animation: hj-fade-in var(--hj-dur) var(--hj-ease) backwards;
 }
 
 .hj-main-body {
   position: relative;
-  flex: 1;
-  min-height: 240px;
 }
 
 /* ?? Sidebar ??????????????????????????????????????????????????????????????? */
+/* Fits a 720px-tall screen without scrolling (13 links, reminder, profile);
+   it scrolls, with a thin scrollbar, only on shorter screens. */
 .hj-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 28px 20px 22px;
+  gap: var(--hj-space-3);
+  min-height: 0;
+  padding: 18px var(--hj-space-4) 14px;
   border-right: 1px solid var(--hj-line);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%),
     var(--hj-cream);
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hj-sidebar-close {
+  display: none;
 }
 
 .hj-brand {
@@ -104,24 +314,24 @@
 }
 
 .hj-brand-stack {
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 4px 0 6px;
+  gap: var(--hj-space-2);
+  padding: 2px 6px var(--hj-space-1);
 }
 
 .hj-brand-stack .sw-botany-logo {
-  width: 46px;
+  width: 30px;
   height: auto;
   display: block;
+  flex-shrink: 0;
   mix-blend-mode: multiply;
 }
 
 .hj-brand-stack strong {
   display: block;
   font-family: var(--hj-serif);
-  font-size: 18px;
+  font-size: var(--hj-fs-h3);
   font-weight: 600;
   letter-spacing: 0;
   color: #5f634f;
@@ -136,31 +346,44 @@
 .hj-nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .hj-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   text-align: left;
   border: 0;
   background: transparent;
   color: var(--hj-muted);
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-size: 13.5px;
+  padding: 7px var(--hj-space-3);
+  border-radius: var(--hj-radius-pill);
+  font-size: var(--hj-fs-body-sm);
+  line-height: 20px;
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background var(--hj-dur-fast) ease,
+    color var(--hj-dur-fast) ease;
   position: relative;
   overflow: visible;
 }
 
 .hj-nav-item i {
   font-size: 16px;
+  flex-shrink: 0;
   opacity: 0.85;
+}
+
+/* One line per link: a long name ends in an ellipsis, it never wraps. */
+.hj-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hj-nav-item:hover {
@@ -168,11 +391,12 @@
   background: rgba(74, 93, 78, 0.06);
 }
 
-.hj-nav-item.active {
+.hj-nav-item.active,
+.hj-nav-item[aria-current="page"] {
   background: var(--hj-olive-soft);
   color: var(--hj-olive);
   font-weight: 600;
-  padding-right: 44px;
+  padding-right: 38px;
 }
 
 .hj-nav-sprig {
@@ -180,8 +404,8 @@
   right: 6px;
   top: 50%;
   bottom: auto;
-  width: 34px;
-  height: 30px;
+  width: 28px;
+  height: 24px;
   object-fit: contain;
   object-position: center;
   opacity: 0.95;
@@ -195,58 +419,31 @@
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.hj-side-quote {
-  position: relative;
-  padding: 14px 14px 16px;
-  border: 1px solid var(--hj-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.hj-side-quote p {
-  margin: 0;
-  font-family: var(--hj-body);
-  font-style: italic;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--hj-olive);
-  padding-right: 28px;
-}
-
-.hj-side-quote-leaf {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  width: 18px;
-  height: 18px;
-  opacity: 0.7;
+  gap: var(--hj-space-3);
+  padding: 0 6px;
 }
 
 .hj-daily {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--hj-fs-small);
   line-height: 1.45;
   color: var(--hj-muted);
 }
 
 .hj-daily span {
   display: block;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--hj-fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--hj-olive-mid);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .hj-profile {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: 14px;
+  padding-top: var(--hj-space-3);
   border-top: 1px solid var(--hj-line);
 }
 
@@ -254,12 +451,15 @@
   width: 100%;
   border: 0;
   background: transparent;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   font-family: inherit;
-  border-radius: 14px;
-  padding: 10px 6px 2px;
+  border-radius: var(--hj-radius);
+  padding: var(--hj-space-2) 6px;
   margin: 0;
+  transition: background var(--hj-dur-fast) ease;
 }
 
 .hj-profile-soft:hover {
@@ -267,8 +467,9 @@
 }
 
 .hj-avatar {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--hj-olive-soft);
   color: var(--hj-ink);
@@ -299,7 +500,7 @@
 
 .hj-profile strong {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--hj-fs-body-sm);
   font-weight: 600;
   color: var(--hj-ink);
 }
@@ -313,7 +514,7 @@
 
 .hj-profile-text em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: var(--hj-fs-caption);
   color: var(--hj-muted);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -331,12 +532,14 @@
 }
 
 /* ?? Main ?????????????????????????????????????????????????????????????????? */
+/* Content is at most 1200px wide and centred on very wide screens. */
 .hj-main {
   overflow-y: auto;
   overflow-x: hidden;
   max-width: 100%;
   min-width: 0;
-  padding: 36px 40px 48px;
+  padding: var(--hj-space-7) max(40px, calc((100% - 1200px) / 2)) var(--hj-space-8);
+  scrollbar-gutter: stable;
   background:
     repeating-linear-gradient(
       0deg,
@@ -348,12 +551,26 @@
     var(--hj-paper);
 }
 
+/* Page header (JournalHeader in journal/shared.tsx): title, subtitle and the
+   actions column share one top line; the subtitle starts on the leaf's edge. */
 .hj-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 22px;
+  gap: var(--hj-space-6);
+  margin-bottom: var(--hj-space-6);
+}
+
+.hj-jheader-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hj-jheader-kicker {
+  margin: 0 0 var(--hj-space-2);
+  font-size: var(--hj-fs-small);
+  font-weight: 600;
+  color: var(--hj-olive-mid);
 }
 
 .hj-main h1 {
@@ -362,7 +579,7 @@
   gap: 12px;
   margin: 0;
   font-family: var(--hj-serif);
-  font-size: 34px;
+  font-size: var(--hj-fs-h1);
   font-weight: 600;
   color: var(--hj-ink);
   letter-spacing: -0.02em;
@@ -373,11 +590,41 @@
   height: 26px;
 }
 
+/* The leaf sits on the baseline and is as tall as a capital letter; its
+   visible edge lines up with the subtitle below. (The leaf path fills
+   x 6 to 22 and y 4 to 24 of its 28 by 28 box.) */
+.hj-jheader .hj-jheader-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  margin: 0;
+  font-family: var(--hj-display);
+  font-size: var(--hj-fs-h1);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--hj-ink);
+  letter-spacing: -0.02em;
+}
+
+.hj-jheader .hj-jheader-title .hj-title-leaf {
+  position: relative;
+  top: 0.143em;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  margin-left: -0.214em;
+}
+
+.hj-jheader-title > span {
+  min-width: 0;
+}
+
 .hj-sub {
-  margin: 8px 0 0 38px;
-  font-family: var(--hj-body);
-  font-style: italic;
-  font-size: 15px;
+  margin: var(--hj-space-2) 0 0;
+  max-width: 68ch;
+  font-family: var(--hj-ui);
+  font-size: var(--hj-fs-body-lg);
+  line-height: 1.5;
   color: var(--hj-muted);
 }
 
@@ -385,23 +632,36 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
+  text-align: right;
+}
+
+.hj-top-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--hj-space-2);
 }
 
 .hj-download {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-height: 40px;
   border: 1.5px solid var(--hj-olive);
   background: transparent;
   color: var(--hj-olive);
-  border-radius: 999px;
-  padding: 9px 18px;
-  font-size: 13px;
+  border-radius: var(--hj-radius-pill);
+  padding: 8px 18px;
+  font-size: var(--hj-fs-body-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background var(--hj-dur-fast) ease,
+    color var(--hj-dur-fast) ease;
 }
 
 .hj-download:hover {
@@ -409,8 +669,11 @@
   color: #fff;
 }
 
+.hj-print-hint,
 .hj-updated {
-  font-size: 12px;
+  margin: 0;
+  font-size: var(--hj-fs-caption);
+  line-height: 1.4;
   color: var(--hj-muted);
 }
 
@@ -1115,21 +1378,22 @@
 
 /* ?? Footer ???????????????????????????????????????????????????????????????? */
 .hj-footer {
-  margin-top: 32px;
+  margin-top: var(--hj-space-7);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--hj-space-4);
 }
 
 .hj-quote-bar {
   flex: 1 1 360px;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--hj-space-3);
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: var(--hj-radius);
   background: var(--hj-olive-soft);
   border: 1px solid rgba(74, 93, 78, 0.12);
 }
@@ -1140,19 +1404,20 @@
   flex-shrink: 0;
 }
 
+/* The journal's one quote: the only place Lora is used. */
 .hj-quote-bar p {
   margin: 0;
   flex: 1;
-  font-family: var(--hj-body);
+  font-family: var(--hj-quote);
   font-style: italic;
-  font-size: 14px;
+  font-size: var(--hj-fs-body-sm);
   color: var(--hj-olive);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .hj-heart {
   color: var(--hj-alert);
-  font-size: 16px;
+  font-size: 18px;
   opacity: 0.85;
 }
 
@@ -1200,19 +1465,28 @@
 }
 
 .hj-disclaimer {
-  margin: 16px 0 0;
-  font-size: 11.5px;
+  margin: var(--hj-space-4) 0 0;
+  font-size: var(--hj-fs-small);
   color: var(--hj-muted);
 }
 
 .hj-linkish {
   border: 0;
   background: none;
-  padding: 0;
+  padding: 6px 2px;
   color: var(--hj-olive);
-  text-decoration: underline;
-  cursor: pointer;
   font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .hj-linkish {
+    display: inline-block;
+    padding: 12px 2px;
+  }
 }
 
 .hj-root .sr-only {
@@ -1227,46 +1501,445 @@
   border: 0;
 }
 
+/* The skip link's target is the scroll container itself, not a control. */
+.hj-main:focus,
+.hj-main:focus-visible {
+  outline: none;
+}
+
+/* Phone and tablet top bar, nav drawer close button and scrim
+   (HealthJournalShell). Desktop shows none of them. */
+.hj-mobilebar,
+.hj-scrim {
+  display: none;
+}
+
+/* -- Shared journal primitives (journal/shared.tsx) --------------------- */
+
+/* Card */
+.hj-jcard {
+  position: relative;
+  min-width: 0;
+  background: var(--hj-card);
+  border: 1px solid var(--hj-line);
+  border-radius: var(--hj-radius-lg);
+  box-shadow: var(--hj-shadow-card);
+  padding: var(--hj-space-5);
+}
+
+.hj-jcard--compact {
+  padding: var(--hj-space-4);
+}
+
+.hj-jcard--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.hj-jcard--attention {
+  border-color: rgba(154, 69, 56, 0.3);
+}
+
+.hj-jcard--good {
+  border-color: rgba(37, 107, 74, 0.26);
+}
+
+.hj-jcard-title {
+  margin: 0 0 var(--hj-space-2);
+  font-family: var(--hj-display);
+  font-size: var(--hj-fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--hj-ink);
+}
+
+/* Badge: words always, colour only as a second signal. */
+.hj-jbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hj-space-1);
+  min-height: 22px;
+  padding: 2px 10px;
+  border-radius: var(--hj-radius-pill);
+  background: var(--hj-olive-soft);
+  color: var(--hj-olive);
+  font-size: var(--hj-fs-caption);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.hj-jbadge i {
+  font-size: 14px;
+}
+
+.hj-jbadge--good {
+  background: var(--hj-good-soft);
+  color: var(--hj-good);
+}
+
+.hj-jbadge--warn {
+  background: var(--hj-warn-soft);
+  color: var(--hj-warn);
+}
+
+.hj-jbadge--crit {
+  background: var(--hj-crit-soft);
+  color: var(--hj-crit);
+}
+
+.hj-jbadge--info {
+  background: var(--hj-info-soft);
+  color: var(--hj-info);
+}
+
+/* Segmented control: plain buttons with aria-pressed. */
+.hj-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--hj-space-1);
+  max-width: 100%;
+  padding: var(--hj-space-1);
+  border: 1px solid var(--hj-line);
+  border-radius: var(--hj-radius-pill);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.hj-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--hj-radius-pill);
+  background: transparent;
+  color: var(--hj-muted);
+  font-size: var(--hj-fs-body-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background var(--hj-dur-fast) ease,
+    color var(--hj-dur-fast) ease;
+}
+
+.hj-seg-btn:hover {
+  color: var(--hj-olive);
+  background: rgba(74, 93, 78, 0.07);
+}
+
+.hj-seg-btn[aria-pressed="true"] {
+  background: var(--hj-olive);
+  color: #fff;
+  font-weight: 600;
+}
+
+.hj-seg-count {
+  font-size: var(--hj-fs-caption);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Buttons: primary, outline, ghost, link. */
+.hj-jbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hj-space-2);
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1.5px solid transparent;
+  border-radius: var(--hj-radius-pill);
+  background: transparent;
+  font-size: var(--hj-fs-body-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--hj-dur-fast) ease,
+    color var(--hj-dur-fast) ease,
+    border-color var(--hj-dur-fast) ease;
+}
+
+.hj-jbtn i {
+  font-size: 16px;
+}
+
+.hj-jbtn--sm {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: var(--hj-fs-small);
+}
+
+.hj-jbtn--primary {
+  background: var(--hj-olive);
+  border-color: var(--hj-olive);
+  color: #fff;
+}
+
+.hj-jbtn--primary:not(:disabled):hover {
+  background: var(--hj-ink);
+  border-color: var(--hj-ink);
+}
+
+.hj-jbtn--outline {
+  border-color: var(--hj-olive);
+  color: var(--hj-olive);
+}
+
+.hj-jbtn--outline:not(:disabled):hover {
+  background: var(--hj-olive);
+  color: #fff;
+}
+
+.hj-jbtn--ghost {
+  color: var(--hj-olive);
+}
+
+.hj-jbtn--ghost:not(:disabled):hover {
+  background: rgba(74, 93, 78, 0.08);
+}
+
+.hj-jbtn--link {
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--hj-olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+}
+
+.hj-jbtn--link:not(:disabled):hover {
+  color: var(--hj-ink);
+}
+
+/* Disabled reads as disabled: flat, faded and no hover change. */
+.hj-jbtn:disabled,
+.hj-jbtn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .hj-jbtn:not(.hj-jbtn--link),
+  .hj-seg-btn {
+    min-height: 44px;
+  }
+}
+
+/* Empty and error states */
+.hj-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hj-space-2);
+  padding: var(--hj-space-8) var(--hj-space-6);
+  border: 1px dashed var(--hj-line-strong);
+  border-radius: var(--hj-radius-lg);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--hj-muted);
+  text-align: center;
+}
+
+.hj-state-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--hj-space-1);
+  border-radius: 50%;
+  background: var(--hj-olive-soft);
+  color: var(--hj-olive);
+  font-size: 22px;
+}
+
+.hj-state--error .hj-state-icon {
+  background: var(--hj-crit-soft);
+  color: var(--hj-crit);
+}
+
+.hj-state-title {
+  margin: 0;
+  font-size: var(--hj-fs-body-lg);
+  font-weight: 600;
+  color: var(--hj-ink);
+}
+
+.hj-state-body {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--hj-fs-body-sm);
+  line-height: 1.55;
+}
+
+.hj-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--hj-space-2);
+  margin-top: var(--hj-space-2);
+}
+
 @media (max-width: 1200px) {
   .hj-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* Phone and tablet: a top bar with the section name and a menu button; the
+   nav opens as a drawer (focus moves into it, Escape and the scrim close it),
+   so every section starts at the top of the screen. */
 @media (max-width: 900px) {
   .hj-root {
     position: relative;
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
     height: auto;
     min-height: 100vh;
     overflow: visible;
   }
 
-  .hj-sidebar {
-    border-right: 0;
+  .hj-mobilebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--hj-space-2);
+    min-height: 56px;
+    padding: 6px var(--hj-space-3) 6px 6px;
     border-bottom: 1px solid var(--hj-line);
-    max-height: none;
+    background: rgba(252, 250, 242, 0.95);
+    backdrop-filter: blur(8px);
   }
 
+  .hj-menu-btn,
+  .hj-sidebar-close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--hj-radius);
+    background: transparent;
+    color: var(--hj-olive);
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .hj-menu-btn:hover,
+  .hj-sidebar-close:hover {
+    background: rgba(74, 93, 78, 0.08);
+  }
+
+  .hj-mobilebar-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.25;
+  }
+
+  .hj-mobilebar-title span {
+    font-size: var(--hj-fs-caption);
+    color: var(--hj-muted);
+  }
+
+  .hj-mobilebar-title strong {
+    overflow: hidden;
+    font-size: var(--hj-fs-body-lg);
+    font-weight: 600;
+    color: var(--hj-ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hj-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(300px, 86vw);
+    border-right: 1px solid var(--hj-line);
+    box-shadow: 0 0 40px rgba(45, 62, 51, 0.18);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform var(--hj-dur) var(--hj-ease),
+      visibility 0s linear var(--hj-dur);
+  }
+
+  .hj-root[data-nav-open] .hj-sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--hj-dur) var(--hj-ease);
+  }
+
+  .hj-sidebar-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .hj-brand-stack {
+    min-height: 44px;
+    padding-right: 52px;
+  }
+
+  .hj-sidebar,
   .hj-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
+    gap: 0;
   }
 
   .hj-side-widgets {
-    margin-top: 8px;
+    margin-top: auto;
+    padding-block: var(--hj-space-3);
+  }
+
+  .hj-nav-item {
+    min-height: 44px;
+    padding-block: 12px;
+  }
+
+  .hj-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: block;
+    background: rgba(45, 62, 51, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--hj-dur) var(--hj-ease);
+  }
+
+  .hj-root[data-nav-open] .hj-scrim {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .hj-main {
-    padding: 22px 16px 40px;
+    padding: var(--hj-space-5) var(--hj-space-4) var(--hj-space-8);
+    scrollbar-gutter: auto;
   }
 
   .hj-top {
     flex-direction: column;
+    gap: var(--hj-space-4);
   }
 
   .hj-top-actions {
     align-items: flex-start;
+    text-align: left;
+  }
+
+  .hj-top-actions-row {
+    justify-content: flex-start;
   }
 
   .hj-sub {
@@ -1277,7 +1950,8 @@
     grid-template-columns: 1fr;
   }
 
-  .hj-main h1 {
+  .hj-main h1,
+  .hj-jheader .hj-jheader-title {
     font-size: 28px;
   }
 }
@@ -1292,9 +1966,19 @@
 
   .hj-sidebar,
   .hj-download,
+  .hj-print-hint,
+  .hj-mobilebar,
+  .hj-scrim,
+  .hj-skip,
   .hj-note,
   .hj-tabs {
     display: none !important;
+  }
+
+  .hj-root *,
+  .hj-root *::before,
+  .hj-root *::after {
+    animation: none !important;
   }
 
   .hj-cards {
@@ -1372,13 +2056,17 @@
 }
 
 .hj-veg-toggle {
-  border: 1px solid var(--hj-line);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid var(--hj-line-strong);
   background: var(--hj-card);
   color: var(--hj-olive);
   border-radius: 999px;
   padding: 8px 14px;
   font-family: var(--hj-sans);
-  font-size: 12px;
+  font-size: var(--hj-fs-body-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -1451,7 +2139,7 @@
   gap: 18px;
 }
 .hj-view-lead {
-  font-size: 13px;
+  font-size: var(--hj-fs-body-sm);
   color: var(--hj-muted);
   max-width: 62ch;
 }
@@ -1462,7 +2150,7 @@
   border-radius: 10px;
   padding: 9px 16px;
   font-family: var(--hj-sans);
-  font-size: 12.5px;
+  font-size: var(--hj-fs-small);
   font-weight: 600;
   cursor: pointer;
 }

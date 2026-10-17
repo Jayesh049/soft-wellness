@@ -5,7 +5,16 @@
  * veg/non-veg food split and classical-text passages), decorative marks and
  * status helpers. Extracted from HealthJournalResults.tsx.
  */
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type ReactNode
+} from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { nutritionForElement } from "../../../lib/nutrition-elements";
 import { sourceLabel, isVegFood, isChildPatient, type FoodItem } from "../../../lib/nutrition-kb";
@@ -20,14 +29,342 @@ export const PrintAllContext = createContext<() => void>(() => {
   if (typeof window !== "undefined") window.print();
 });
 
-/** "Download Report": prints every journal section, not only the one open. */
-export function DownloadReportButton() {
+/** What "Download Report" really does, shown next to it. */
+export const DOWNLOAD_HINT = "Opens print, where you can save it as a PDF.";
+
+/**
+ * "Download Report": prints every journal section, not only the one open.
+ * `describedBy` points at the visible hint (JournalHeader renders it).
+ */
+export function DownloadReportButton({ describedBy }: { describedBy?: string } = {}) {
   const printAll = useContext(PrintAllContext);
   return (
-    <button type="button" className="hj-download" onClick={printAll}>
+    <button type="button" className="hj-download" onClick={printAll} aria-describedby={describedBy}>
       <i className="ti ti-download" aria-hidden />
       Download Report
     </button>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Journal primitives: one header, card, badge, segmented control, button set,
+   empty and error states and one date formatter for every section.
+   Styles: the "Shared journal primitives" block in styles/health-journal.css.
+   ------------------------------------------------------------------------- */
+
+/**
+ * One date format for the whole journal ("Oct 17, 2026", in the reader's own
+ * locale), with the time when `time` is set ("Oct 17, 2026, 3:40 PM").
+ * An unreadable date shows the journal's empty-value placeholder.
+ */
+export function formatJournalDate(ts: number | string | Date, opts: { time?: boolean } = {}): string {
+  const d = ts instanceof Date ? ts : new Date(ts);
+  if (Number.isNaN(d.getTime())) return "—";
+  try {
+    return d.toLocaleString(
+      undefined,
+      opts.time
+        ? { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }
+        : { month: "short", day: "numeric", year: "numeric" }
+    );
+  } catch {
+    return "—";
+  }
+}
+
+/** ISO string for a `<time dateTime>`; empty when the date cannot be read. */
+function isoOrEmpty(ts: number | string | Date): string {
+  const d = ts instanceof Date ? ts : new Date(ts);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+
+/**
+ * The page header every section uses: leaf and title on one baseline, the
+ * subtitle on the same left edge, and an actions column with "Download Report",
+ * what it does, and the date the report was analyzed.
+ */
+export function JournalHeader({
+  title,
+  subtitle,
+  kicker,
+  actions,
+  analyzedAt,
+  download = true,
+  leaf = true,
+  titleId,
+  className,
+  children
+}: {
+  /** The section's name, one h1 per page. */
+  title: ReactNode;
+  /** One or two plain sentences on what the page is for. */
+  subtitle?: ReactNode;
+  /** A short line above the title (for example "Male body"). */
+  kicker?: ReactNode;
+  /** Extra controls placed before "Download Report" (for example the veg toggle). */
+  actions?: ReactNode;
+  /** When the report was analyzed; shows "Analyzed {date}". */
+  analyzedAt?: number;
+  /** Show "Download Report" and its hint (default true). */
+  download?: boolean;
+  /** Show the leaf before the title (default true). */
+  leaf?: boolean;
+  /** Optional id for the h1 (for aria-labelledby). */
+  titleId?: string;
+  className?: string;
+  /** Anything that belongs under the subtitle (chips, a filter row). */
+  children?: ReactNode;
+}) {
+  const hintId = useId();
+  const hasActions = download || actions != null || analyzedAt != null;
+  return (
+    <header className={`hj-top hj-jheader${className ? ` ${className}` : ""}`}>
+      <div className="hj-jheader-text">
+        {kicker ? <p className="hj-jheader-kicker">{kicker}</p> : null}
+        <h1 className="hj-jheader-title" id={titleId}>
+          {leaf ? <LeafMark className="hj-title-leaf" /> : null}
+          <span>{title}</span>
+        </h1>
+        {subtitle ? <p className="hj-sub">{subtitle}</p> : null}
+        {children}
+      </div>
+      {hasActions ? (
+        <div className="hj-top-actions">
+          {actions != null || download ? (
+            <div className="hj-top-actions-row">
+              {actions}
+              {download ? <DownloadReportButton describedBy={hintId} /> : null}
+            </div>
+          ) : null}
+          {download ? (
+            <p className="hj-print-hint" id={hintId}>
+              {DOWNLOAD_HINT}
+            </p>
+          ) : null}
+          {analyzedAt != null ? (
+            <p className="hj-updated">
+              Analyzed <time dateTime={isoOrEmpty(analyzedAt)}>{formatJournalDate(analyzedAt)}</time>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/**
+ * A journal card. `interactive` adds the gentle hover lift (use it when the
+ * whole card opens something); `reveal` fades it up as it scrolls into view.
+ */
+export function JournalCard({
+  as: Tag = "div",
+  title,
+  titleAs: TitleTag = "h3",
+  tone = "default",
+  padding = "md",
+  interactive = false,
+  reveal = false,
+  className,
+  children,
+  ...rest
+}: {
+  as?: "div" | "article" | "section" | "li";
+  title?: ReactNode;
+  titleAs?: "h2" | "h3" | "h4";
+  tone?: "default" | "attention" | "good";
+  padding?: "md" | "compact" | "flush";
+  interactive?: boolean;
+  reveal?: boolean;
+  className?: string;
+  children?: ReactNode;
+} & Omit<HTMLAttributes<HTMLElement>, "title">) {
+  const classes = [
+    "hj-jcard",
+    tone !== "default" ? `hj-jcard--${tone}` : "",
+    padding !== "md" ? `hj-jcard--${padding}` : "",
+    interactive ? "hj-lift" : "",
+    reveal ? "hj-reveal" : "",
+    className ?? ""
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <Tag className={classes} {...rest}>
+      {title ? <TitleTag className="hj-jcard-title">{title}</TitleTag> : null}
+      {children}
+    </Tag>
+  );
+}
+
+export type JournalTone = "good" | "warn" | "crit" | "info" | "neutral";
+
+/**
+ * A status badge: the words carry the meaning, the colour repeats it.
+ * `icon` is a Tabler class such as "ti-alert-triangle".
+ */
+export function JournalBadge({
+  tone = "neutral",
+  icon,
+  className,
+  children
+}: {
+  tone?: JournalTone;
+  icon?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={`hj-jbadge${tone !== "neutral" ? ` hj-jbadge--${tone}` : ""}${className ? ` ${className}` : ""}`}>
+      {icon ? <i className={`ti ${icon}`} aria-hidden /> : null}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The badge tone for a result: in range is good, high, low and out of range
+ * need attention, and a test with no range to judge it by is neutral.
+ */
+export function statusTone(a: ElementOrganAnalysis): JournalTone {
+  if (isInformational(a)) return "neutral";
+  return isAbnormal(a) ? "crit" : "good";
+}
+
+/**
+ * A segmented control: a row of buttons with aria-pressed, one pressed at a
+ * time. Buttons keep role "button", so tests and screen readers find each
+ * option by its label.
+ */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className
+}: {
+  options: ReadonlyArray<{ value: T; label: ReactNode; icon?: string; count?: number }>;
+  value: T;
+  onChange: (value: T) => void;
+  /** Names the group for screen readers. */
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div className={`hj-seg${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className="hj-seg-btn"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.icon ? <i className={`ti ${o.icon}`} aria-hidden /> : null}
+          {o.label}
+          {o.count != null ? <span className="hj-seg-count">{o.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export type JournalButtonVariant = "primary" | "outline" | "ghost" | "link";
+
+/** The button classes, for a Next `<Link>` that should look like a button. */
+export function journalButtonClass(variant: JournalButtonVariant = "primary", size: "md" | "sm" = "md"): string {
+  return `hj-jbtn hj-jbtn--${variant}${size === "sm" ? " hj-jbtn--sm" : ""}`;
+}
+
+/** A journal button. Use it for actions; use a Link with journalButtonClass for navigation. */
+export function JournalButton({
+  variant = "primary",
+  size = "md",
+  icon,
+  iconAfter,
+  className,
+  type = "button",
+  children,
+  ...rest
+}: {
+  variant?: JournalButtonVariant;
+  size?: "md" | "sm";
+  /** Tabler class shown before the label, for example "ti-plus". */
+  icon?: string;
+  /** Tabler class shown after the label, for example "ti-arrow-right". */
+  iconAfter?: string;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type={type}
+      className={`${journalButtonClass(variant, size)}${className ? ` ${className}` : ""}`}
+      {...rest}
+    >
+      {icon ? <i className={`ti ${icon}`} aria-hidden /> : null}
+      {children}
+      {iconAfter ? <i className={`ti ${iconAfter}`} aria-hidden /> : null}
+    </button>
+  );
+}
+
+/** Nothing to show yet: a calm line, and an action when there is a next step. */
+export function JournalEmptyState({
+  title,
+  icon = "ti-leaf",
+  action,
+  className,
+  children
+}: {
+  title: ReactNode;
+  /** Tabler class for the round icon. */
+  icon?: string;
+  action?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`hj-state${className ? ` ${className}` : ""}`}>
+      <span className="hj-state-icon" aria-hidden>
+        <i className={`ti ${icon}`} />
+      </span>
+      <p className="hj-state-title">{title}</p>
+      {children ? <div className="hj-state-body">{children}</div> : null}
+      {action ? <div className="hj-state-actions">{action}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * Something did not load: a plain message and, when it can help, a retry.
+ * Never shows technical detail (status codes, server names, commands).
+ */
+export function JournalErrorState({
+  title = "This part did not load",
+  message = "Check your connection and try again.",
+  onRetry,
+  retryLabel = "Try again",
+  className
+}: {
+  title?: ReactNode;
+  message?: ReactNode;
+  onRetry?: () => void;
+  retryLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`hj-state hj-state--error${className ? ` ${className}` : ""}`} role="alert">
+      <span className="hj-state-icon" aria-hidden>
+        <i className="ti ti-cloud-off" />
+      </span>
+      <p className="hj-state-title">{title}</p>
+      {message ? <div className="hj-state-body">{message}</div> : null}
+      {onRetry ? (
+        <div className="hj-state-actions">
+          <JournalButton variant="outline" size="sm" icon="ti-refresh" onClick={onRetry}>
+            {retryLabel}
+          </JournalButton>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -71,7 +408,7 @@ export function statusPhrase(a: ElementOrganAnalysis): string {
   if (a.flag === "H" || a.status === "high") return "High";
   if (a.flag === "L" || a.status === "low") return "Low";
   if (a.status === "abnormal") return "Out of range";
-  return "Normal";
+  return "In range";
 }
 
 export function formatValue(a: ElementOrganAnalysis): string {
@@ -80,16 +417,9 @@ export function formatValue(a: ElementOrganAnalysis): string {
   return `${a.measuredValue}${unit}`;
 }
 
+/** Kept for the views that already call it: the journal's one date format. */
 export function formatCardDate(ts: number | string): string {
-  try {
-    return new Date(ts).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
-  } catch {
-    return "—";
-  }
+  return formatJournalDate(ts);
 }
 
 export function Sprig({ className }: { className?: string }) {
@@ -149,13 +479,13 @@ export type ClassicalPassage = {
   localPath?: string;
 };
 
-/** "lines 1,234–1,260 · match 78%" provenance line for a passage. */
+/** "lines 1,234 to 1,260 · match 78%" provenance line for a passage. */
 export function passageProvenance(p: ClassicalPassage): string {
   const parts: string[] = [];
   if (p.lineStart != null) {
     parts.push(
       p.lineEnd && p.lineEnd !== p.lineStart
-        ? `lines ${p.lineStart.toLocaleString()}–${p.lineEnd.toLocaleString()}`
+        ? `lines ${p.lineStart.toLocaleString()} to ${p.lineEnd.toLocaleString()}`
         : `line ${p.lineStart.toLocaleString()}`
     );
   }
@@ -196,9 +526,9 @@ export function PercentilePill({ elementKey, value }: { elementKey: string; valu
   return (
     <span
       className="hj-pct-pill"
-      title={`${pct.total.toLocaleString()} real de-identified lab reports (NidaanKosha corpus)`}
+      title={`Compared with ${pct.total.toLocaleString()} de-identified lab reports`}
     >
-      📊 higher than {pct.percentile}% of {pct.total.toLocaleString()} reports
+      <i className="ti ti-chart-bar" aria-hidden /> Higher than {pct.percentile}% of {pct.total.toLocaleString()} reports
     </span>
   );
 }

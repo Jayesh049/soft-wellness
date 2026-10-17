@@ -280,7 +280,8 @@ test.describe("results pages after a report is analysed", () => {
     await expect(printView.locator(".hj-print-section")).toHaveCount(13);
     const titles = await printView.locator(".hj-print-title").allInnerTexts();
     expect(titles).toEqual(
-      expect.arrayContaining(["Overview", "Lab Results", "Body Map", "Evidence", "Nutrition", "Lifestyle", "Trends", "Resources"])
+      // Section names follow the journal's glossary (sentence case: "Lab results", "Body map").
+      expect.arrayContaining(["Overview", "Lab results", "Body map", "Evidence", "Nutrition", "Lifestyle", "Trends", "Resources"])
     );
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __printCalls?: number }).__printCalls ?? 0), { timeout: 10_000 })

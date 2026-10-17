@@ -15,6 +15,14 @@ export const ROUTE_LOADER_MIN_MS = 700;
 /** In-panel list loaders — brief beat only; route overlay covers navigation. */
 export const PANEL_LOADER_MIN_MS = 400;
 
+/**
+ * Health Journal section changes (HealthJournalShell only): the content-area
+ * loader shows only while the next section is still loading, and only once
+ * that has taken this long, so a quick switch never flashes it. A delay before
+ * showing, not a floor: the journal does not hold a loader up on ready content.
+ */
+export const JOURNAL_SECTION_LOADER_DELAY_MS = 150;
+
 /** Hard safety cap: never pin an overlay forever on a hung request. */
 export const LOADER_MAX_MS = 12_000;
 

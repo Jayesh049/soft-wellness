@@ -1,36 +1,52 @@
 /** Health Journal nav + route helpers. */
 import type { NavId } from "../components/report/journal/shared";
 
+/** The journal's name in the browser tab, the top bar and the print cover. */
+export const HJ_NAME = "Health Journal";
+
 export const HJ_NAV: { id: NavId; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "ti-layout-dashboard" },
-  { id: "labs", label: "Lab Results", icon: "ti-flask" },
-  { id: "bodymap", label: "Body Map", icon: "ti-body-scan" },
+  { id: "labs", label: "Lab results", icon: "ti-flask" },
+  { id: "bodymap", label: "Body map", icon: "ti-body-scan" },
   { id: "evidence", label: "Evidence", icon: "ti-zoom-check" },
-  { id: "journal", label: "Journal", icon: "ti-book" },
+  { id: "journal", label: "Past reports", icon: "ti-book" },
   { id: "nutrition", label: "Nutrition", icon: "ti-salad" },
   { id: "lifestyle", label: "Lifestyle", icon: "ti-walk" },
-  { id: "plan", label: "7/14/21-Day Plan", icon: "ti-calendar-check" },
+  { id: "plan", label: "7, 14 or 21-day plan", icon: "ti-calendar-check" },
   { id: "trends", label: "Trends", icon: "ti-chart-line" },
   { id: "notes", label: "Notes", icon: "ti-notes" },
   { id: "reminders", label: "Reminders", icon: "ti-bell" },
-  { id: "reference", label: "Reference Ranges", icon: "ti-ruler-2" },
+  { id: "reference", label: "Reference ranges", icon: "ti-ruler-2" },
   { id: "resources", label: "Resources", icon: "ti-books" }
 ];
 
+/**
+ * Page title and subtitle per section. Each subtitle says what the page is for
+ * in one or two plain sentences, so a view does not repeat it in a lead line.
+ */
 export const HJ_HEADINGS: Record<NavId, { title: string; sub: string }> = {
   overview: { title: "Overview", sub: "Your report at a glance." },
-  bodymap: { title: "Body Map", sub: "Explore your body systems and view key health insights." },
-  labs: { title: "Lab Results", sub: "Tap a marker for a simple explanation and what you can do." },
-  evidence: { title: "Evidence", sub: "Which book, which lines — the source behind every suggestion." },
-  journal: { title: "Journal", sub: "Every report you've analyzed, in one place." },
-  nutrition: { title: "Nutrition", sub: "Your combined healing-foods plan." },
-  lifestyle: { title: "Lifestyle", sub: "Daily actions and yoga drawn from this report." },
-  plan: { title: "7 / 14 / 21-Day Plan", sub: "Which asana, pranayam and exercise — day by day, with timings." },
-  trends: { title: "Trends", sub: "How your markers move across reports." },
-  notes: { title: "Notes", sub: "Your thoughts and follow-ups for this report." },
-  reminders: { title: "Reminders", sub: "Gentle nudges from this report’s action list." },
-  reference: { title: "Reference Ranges", sub: "The correct measurement for each element — and where it came from." },
-  resources: { title: "Resources", sub: "The texts and guidelines behind this journal." }
+  bodymap: { title: "Body map", sub: "Your body systems, with the tests from this report that relate to each one." },
+  labs: { title: "Lab results", sub: "Every test read from your report. Select a test for a plain explanation and simple next steps." },
+  evidence: {
+    title: "Evidence",
+    sub: "The books and guidelines behind each suggestion. Select a book to read the lines that matched your report."
+  },
+  journal: { title: "Past reports", sub: "Every report you have analyzed, in one place." },
+  nutrition: { title: "Nutrition", sub: "Foods to favor and foods to limit, based on this report's results." },
+  lifestyle: { title: "Lifestyle", sub: "Daily actions, yoga and breathing practices drawn from this report." },
+  plan: {
+    title: "7, 14 or 21-day plan",
+    sub: "Asana, pranayama and movement, day by day with timings. The load builds each week, with a lighter recovery day every seventh day."
+  },
+  trends: { title: "Trends", sub: "How your results change from one report to the next." },
+  notes: { title: "Notes", sub: "Questions for your doctor, symptoms and anything else worth remembering about this report." },
+  reminders: {
+    title: "Reminders",
+    sub: "A to-do list from this report that you tick off as you go. It does not send alerts."
+  },
+  reference: { title: "Reference ranges", sub: "The standard range for each test, its bands, and where each range comes from." },
+  resources: { title: "Resources", sub: "The books and guidelines this journal draws on." }
 };
 
 export const HJ_SECTIONS = HJ_NAV.map((n) => n.id);

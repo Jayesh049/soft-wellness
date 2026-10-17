@@ -1,37 +1,40 @@
 "use client";
 
 /**
- * My Health Journal chrome — sidebar + header. Section body comes from children
- * (separate routes under /report/results/[section]).
+ * Health Journal chrome: sidebar, page header and footer. The section body
+ * comes from children (separate routes under /report/results/[section]).
+ *
+ * On phones and tablets the sidebar is a drawer opened from a top bar, so a
+ * section starts at the top of the screen. A content-area loader shows only
+ * while the next section is still loading.
  *
  * "Download Report" prints the whole journal: it mounts every section, one
  * after another, in a print-only container and opens the print dialog. The
  * browser's own print (Ctrl+P) still prints the section on screen.
  */
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { DownloadReportButton, LeafMark, PrintAllContext, type NavId } from "./journal/shared";
+import { JournalHeader, LeafMark, PrintAllContext, formatJournalDate, type NavId } from "./journal/shared";
 import { HjModuleLoader } from "./journal/HjModuleLoader";
 import { HealthJournalSection } from "./HealthJournalSection";
-import { HJ_HEADINGS, HJ_NAV, hjPath, isHjSection } from "../../lib/health-journal-nav";
-import { ROUTE_LOADER_MIN_MS, waitAtLeast } from "../../lib/min-loader";
+import { HJ_HEADINGS, HJ_NAME, HJ_NAV, hjPath, isHjSection } from "../../lib/health-journal-nav";
+import { JOURNAL_SECTION_LOADER_DELAY_MS } from "../../lib/min-loader";
+import { useModalA11y } from "../../lib/use-modal-a11y";
 import { HealthJournalProvider, useHealthJournal } from "../../lib/use-health-journal-session";
 import { AvatarLeaf, LeafLogo, useDailyBotany } from "../platform/botany/LeafProps";
-
-function formatUpdated(ts: number): string {
-  try {
-    return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  } catch {
-    return "—";
-  }
-}
 
 /**
  * Time for the print view's sections to load what they fetch (passages, the
  * practice library, the journal list) before the print dialog opens.
  */
 const PRINT_SETTLE_MS = 1500;
+
+/** Widths where the nav is a drawer (the 900px rule in health-journal.css). */
+const DRAWER_QUERY = "(max-width: 900px)";
+
+/** Sections that draw their own page header; the shell draws it for the rest. */
+const OWN_HEADER: ReadonlySet<NavId> = new Set<NavId>(["overview", "bodymap", "lifestyle"]);
 
 function sectionFromPath(pathname: string): NavId {
   const parts = pathname.split("/").filter(Boolean);
@@ -41,8 +44,16 @@ function sectionFromPath(pathname: string): NavId {
   return "overview";
 }
 
+/** Lives inside a nav link and reports while that link's navigation is pending. */
+function NavPending({ id, onChange }: { id: NavId; onChange: (id: NavId, pending: boolean) => void }) {
+  const { pending } = useLinkStatus();
+  useEffect(() => {
+    onChange(id, pending);
+  }, [id, pending, onChange]);
+  return null;
+}
+
 function JournalChrome({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname() ?? "";
   const nav = sectionFromPath(pathname);
   const { analyzedAt, profileName, vegOnly, toggleVeg, session } = useHealthJournal();
@@ -50,9 +61,45 @@ function JournalChrome({ children }: { children: ReactNode }) {
   const heading = HJ_HEADINGS[nav];
   const showVegToggle = nav === "labs" || nav === "nutrition";
   const mainRef = useRef<HTMLElement | null>(null);
-  const [sectionPulse, setSectionPulse] = useState(true);
+  const sidebarRef = useRef<HTMLElement | null>(null);
   const [printingAll, setPrintingAll] = useState(false);
   const requestPrintAll = useCallback(() => setPrintingAll(true), []);
+
+  // Phone and tablet nav drawer: focus moves in, Tab stays in, Escape closes, focus returns.
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  useModalA11y(navOpen, closeNav, sidebarRef);
+
+  // A drawer left open while the window grows to desktop width closes itself.
+  useEffect(() => {
+    if (!navOpen) return;
+    const query = window.matchMedia(DRAWER_QUERY);
+    const onChange = () => {
+      if (!query.matches) setNavOpen(false);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [navOpen]);
+
+  // The section loader: only while a clicked section is still loading, and
+  // only once that has taken JOURNAL_SECTION_LOADER_DELAY_MS.
+  const pendingSeq = useRef(0);
+  const [pending, setPending] = useState<{ id: NavId; seq: number } | null>(null);
+  const [slowSeq, setSlowSeq] = useState(0);
+  const onNavPending = useCallback((id: NavId, isPending: boolean) => {
+    if (isPending) {
+      pendingSeq.current += 1;
+      setPending({ id, seq: pendingSeq.current });
+    } else {
+      setPending((cur) => (cur?.id === id ? null : cur));
+    }
+  }, []);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlowSeq(pending.seq), JOURNAL_SECTION_LOADER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+  const sectionLoading = pending !== null && pending.id !== nav && slowSeq === pending.seq;
 
   // Mount every section, give them a moment to load, print, then unmount.
   useEffect(() => {
@@ -67,35 +114,53 @@ function JournalChrome({ children }: { children: ReactNode }) {
   }, [printingAll]);
 
   // `.hj-main` is the scroll container (not the window), and this layout stays
-  // mounted across section routes — so Next's scroll restoration can't reach it
+  // mounted across section routes, so Next's scroll restoration can't reach it
   // and the previous section's scroll position carries over. Reset it per section.
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0 });
   }, [nav]);
 
-  // Calm Still Water beat on every module switch (sidebar stays put).
-  useEffect(() => {
-    let cancelled = false;
-    const started = Date.now();
-    setSectionPulse(true);
-    void (async () => {
-      await waitAtLeast(started, ROUTE_LOADER_MIN_MS);
-      if (!cancelled) setSectionPulse(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [nav]);
-
   const chrome = (
-    <div className={`hj-root${printingAll ? " hj-printing-all" : ""}`}>
-      <aside className="hj-sidebar">
+    <div className={`hj-root${printingAll ? " hj-printing-all" : ""}`} data-nav-open={navOpen ? "" : undefined}>
+      <a className="hj-skip" href="#hj-content">
+        Skip to content
+      </a>
+
+      <div className="hj-mobilebar">
+        <button
+          type="button"
+          className="hj-menu-btn"
+          aria-label="Open the journal menu"
+          aria-expanded={navOpen}
+          aria-controls="hj-sidebar"
+          onClick={() => setNavOpen(true)}
+        >
+          <i className="ti ti-menu-2" aria-hidden />
+        </button>
+        <p className="hj-mobilebar-title">
+          <span>{HJ_NAME}</span>
+          <strong>{heading.title}</strong>
+        </p>
+      </div>
+
+      <aside
+        className="hj-sidebar"
+        id="hj-sidebar"
+        ref={sidebarRef}
+        role={navOpen ? "dialog" : undefined}
+        aria-modal={navOpen ? true : undefined}
+        aria-label={navOpen ? "Journal menu" : undefined}
+      >
+        <button type="button" className="hj-sidebar-close" aria-label="Close the journal menu" onClick={closeNav}>
+          <i className="ti ti-x" aria-hidden />
+        </button>
+
         <div className="hj-brand hj-brand-stack">
-          <LeafLogo size={44} />
+          <LeafLogo size={30} />
           <strong>Soft Wellness</strong>
         </div>
 
-        <nav className="hj-nav" aria-label="Journal">
+        <nav className="hj-nav" aria-label="Journal sections">
           {HJ_NAV.map((item) => {
             const on = nav === item.id;
             return (
@@ -103,31 +168,30 @@ function JournalChrome({ children }: { children: ReactNode }) {
                 key={item.id}
                 href={hjPath(item.id)}
                 className={`hj-nav-item${on ? " active" : ""}`}
+                aria-current={on ? "page" : undefined}
                 prefetch
+                onClick={closeNav}
               >
                 <i className={`ti ${item.icon}`} aria-hidden />
-                {item.label}
+                <span className="hj-nav-label">{item.label}</span>
                 {on ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={navSrc} alt="" className="hj-nav-sprig" aria-hidden draggable={false} />
                 ) : null}
+                <NavPending id={item.id} onChange={onNavPending} />
               </Link>
             );
           })}
         </nav>
 
         <div className="hj-side-widgets">
-          <div className="hj-side-quote">
-            <p>Small steps today, lasting wellness tomorrow.</p>
-            <LeafMark className="hj-side-quote-leaf" />
-          </div>
           <p className="hj-daily">
             <span>Daily reminder</span>
-            You&apos;re doing better than you think.
+            Note questions for your doctor as they come up.
           </p>
         </div>
 
-        <button type="button" className="hj-profile hj-profile-soft" onClick={() => router.push("/platform/profile")}>
+        <Link href="/platform/profile" className="hj-profile hj-profile-soft" prefetch={false} onClick={closeNav}>
           <span className="hj-avatar hj-avatar-leaf" aria-hidden>
             <AvatarLeaf size={22} />
           </span>
@@ -135,21 +199,20 @@ function JournalChrome({ children }: { children: ReactNode }) {
             <strong>{profileName}</strong>
             <em>View profile</em>
           </span>
-        </button>
+        </Link>
       </aside>
 
-      <main className="hj-main" data-section={nav} ref={mainRef}>
-        {nav !== "overview" && nav !== "bodymap" && nav !== "lifestyle" ? (
-          <div className="hj-top">
-            <div>
-              <h1 id="hj-labs">
-                <LeafMark className="hj-title-leaf" />
-                {heading.title}
-              </h1>
-              <p className="hj-sub">{heading.sub}</p>
-            </div>
-            <div className="hj-top-actions">
-              {showVegToggle ? (
+      <div className="hj-scrim" aria-hidden onClick={closeNav} />
+
+      <main className="hj-main" data-section={nav} ref={mainRef} id="hj-content" tabIndex={-1}>
+        {!OWN_HEADER.has(nav) ? (
+          <JournalHeader
+            key={nav}
+            title={heading.title}
+            subtitle={heading.sub}
+            analyzedAt={analyzedAt}
+            actions={
+              showVegToggle ? (
                 <button
                   type="button"
                   className={`hj-veg-toggle${vegOnly ? " on" : ""}`}
@@ -157,44 +220,43 @@ function JournalChrome({ children }: { children: ReactNode }) {
                   onClick={toggleVeg}
                   title="Show only vegetarian foods"
                 >
-                  🌱 Veg only
+                  <i className="ti ti-leaf" aria-hidden />
+                  Veg only
                 </button>
-              ) : null}
-              <DownloadReportButton />
-              <span className="hj-updated">Last updated: {formatUpdated(analyzedAt)}</span>
-            </div>
-          </div>
+              ) : null
+            }
+          />
         ) : null}
 
-        <div className="hj-main-body">
-          {children}
-          {sectionPulse ? <HjModuleLoader fill label={heading.title} /> : null}
+        <div className="hj-main-body" aria-busy={sectionLoading || undefined}>
+          <div className="hj-section-stage">{children}</div>
+          {sectionLoading && pending ? (
+            <HjModuleLoader fill label={`Opening ${HJ_HEADINGS[pending.id].title.toLowerCase()}`} />
+          ) : null}
         </div>
 
         <div className="hj-footer" id="hj-footer">
           <div className="hj-quote-bar">
             <LeafMark className="hj-quote-leaf" />
-            <p>Healing is a journey, not a race. Small, consistent steps make a big difference.</p>
-            <span className="hj-heart" aria-hidden>
-              ♡
-            </span>
+            <p>Wellness is a journey, not a race. Small, consistent steps make a big difference.</p>
+            <i className="ti ti-heart hj-heart" aria-hidden />
           </div>
         </div>
 
         <p className="hj-disclaimer">
-          Educational support only — not a diagnosis.{" "}
-          <button type="button" className="hj-linkish" onClick={() => router.push("/report")}>
+          Educational support only, not a diagnosis.{" "}
+          <Link href="/report" className="hj-linkish">
             Analyze another report
-          </button>
+          </Link>
         </p>
       </main>
 
       {printingAll ? (
         <div className="hj-print-all" data-testid="hj-print-all">
           <header className="hj-print-cover">
-            <h1>My Health Journal</h1>
+            <h1>{HJ_NAME}</h1>
             <p>
-              Report analyzed {formatUpdated(analyzedAt)}
+              Report analyzed {formatJournalDate(analyzedAt)}
               {session.filename ? ` · ${session.filename}` : ""}
             </p>
             <p>Educational support only, not a diagnosis.</p>
