@@ -127,7 +127,12 @@ check(p("Age: 5 Days Sex: M\nGestational age: 38 weeks").pregnant === undefined,
 
 console.log("\n7) unknown age stays unknown");
 check(p("Hemoglobin 12.5 g/dL").age === undefined && p("Hemoglobin 12.5 g/dL").ageBand === undefined, "no age printed: no age and no band (adult logic runs, with a note)", p("Hemoglobin 12.5 g/dL"));
-check(p("Age: 0 Years").age === undefined, "an age of 0 with no months or days is not used", p("Age: 0 Years"));
+{
+  // "0 Y" is a baby under 1 year: the infant band (the safer side), with no age in months.
+  const a = p("Age/Sex: 0 Y / M");
+  check(a.age === undefined && a.ageDays === undefined && a.ageBand === "infant" && a.sex === "M" && a.ageText === "0 Y", "0 Y / M is a baby boy under 1 year: infant band, no exact age", a);
+  check(p("Age: 0 Years").age === undefined && p("Age: 0 Years").ageBand === "infant", "Age: 0 Years alone is the infant band, never an unknown (adult) age", p("Age: 0 Years"));
+}
 
 console.log("\n8) age bands");
 check(ageBandOf({ ageDays: 27 }) === "newborn" && ageBandOf({ ageDays: 28 }) === "infant", "newborn is under 28 days");
@@ -136,6 +141,57 @@ check(ageBandOf({ age: 2.9 }) === "toddler" && ageBandOf({ age: 3 }) === "child"
 check(ageBandOf({ age: 9.9 }) === "child" && ageBandOf({ age: 10 }) === "adolescent", "child is 3 to under 10");
 check(ageBandOf({ age: 17.9 }) === "adolescent" && ageBandOf({ age: 18 }) === "adult", "adolescent is 10 to under 18");
 check(ageBandOf({}) === undefined, "no age, no band");
+
+console.log("\n9) the age comes from the Age field only (Phase 5b review)");
+{
+  // A duration elsewhere in the text is never the age.
+  const a = p("Clinical history: Known diabetic for 10 years 6 months\nAge/Sex: 55 Years / Male");
+  check(a.age === 55 && a.ageBand === "adult" && a.sex === "M", "'Known diabetic for 10 years 6 months' does not beat 'Age/Sex: 55 Years / Male'", a);
+  const b = p("Age/Sex: 30 Y / M\nMarried life: 3 Y 2 M");
+  check(b.age === 30 && b.sex === "M", "'Married life: 3 Y 2 M' on a 30 Y / M semen report is not the age", b);
+  const c = p("Name: X\nAge/Sex: 0 Y 6 M 10 D / Male");
+  check(c.ageDays === 193 && c.sex === "M", "years, months and days in the Age field are still read", c);
+  const d = p("Gestational age: 38 weeks\nAge: 5 Days Sex: M");
+  check(d.ageDays === 5 && d.ageBand === "newborn", "a gestational age printed first is not the baby's age", d);
+}
+
+console.log("\n10) hours, short month and day spellings");
+for (const [text, days, band] of [
+  ["Age: 36 Hours  Sex: M", 2, "newborn"],
+  ["Age: 48 hrs", 2, "newborn"],
+  ["Age: 10 Hrs", 0, "newborn"],
+  ["Age/Sex: 5 D / M", 5, "newborn"],
+  ["Age/Sex: 15 D/F", 15, "newborn"],
+  ["Age: 6 Mon", 183, "infant"],
+  ["Age/Sex: 6 Mon / F", 183, "infant"],
+  ["Age/Sex: 7 Mnths / Male", 213, "infant"]
+] as const) {
+  const a = p(text);
+  check(a.ageDays === days && a.ageBand === band, `${text}: ${days} days, ${band} (never read as years)`, a);
+}
+check(p("Age/Sex: 15 D/F").sex === "F" && p("Age/Sex: 7 Mnths / Male").sex === "M", "the sex after a day or month age is read");
+
+console.log("\n11) M as months, not the sex");
+{
+  const a = p("Age/Sex: 5M/F");
+  check(a.ageDays === 152 && a.ageBand === "infant" && a.sex === "F", "5M/F is 5 months and female (an M followed by a sex can only be months)", a);
+  const b = p("Age: 11 M  Sex: Male");
+  check(b.ageDays === 335 && b.ageBand === "infant" && b.sex === "M", "Age: 11 M with a separate Sex field is 11 months", b);
+  const c = p("Age: 45 M  Sex: Male");
+  check(c.age === 45 && c.ageBand === "adult", "45 M is not read as months (labs print months only under 2 years)", c);
+  const d = p("Age/Sex: 5 M");
+  check(d.age === 5 && d.sex === "M", "a bare 5 M with nothing after it is still 5 years, male", d);
+}
+
+console.log("\n12) a parent or husband named on the header line keeps the patient's age and sex");
+{
+  const a = p("Name: Baby A   Father: B   Age: 8 Months   Sex: M");
+  check(a.ageDays === 244 && a.ageBand === "infant" && a.sex === "M", "Father: B in the middle of the line drops only the father's field", a);
+  const b = p("Patient Name: A  Husband: B  Age: 27 Y  Sex: F");
+  check(b.age === 27 && b.sex === "F", "Husband: B in the middle of the line", b);
+  const c = p("Patient: Test Child  Father's Name: Test Parent  Age/Sex: 8 Y / M");
+  check(c.age === 8 && c.ageBand === "child" && c.sex === "M", "Father's Name before Age/Sex on the same line", c);
+}
 
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);

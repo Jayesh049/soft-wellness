@@ -80,10 +80,27 @@ export function isChildBand(band: AgeBand | undefined): boolean {
   return band !== undefined && band !== "adult";
 }
 
-/** Age in days when it can be told (printed days, months or a date of birth, else the age in years). */
-export function ageInDays(patient?: Pick<Patient, "age" | "ageDays">): number | undefined {
+/**
+ * The first day of each band, the age used when only the band is known (a
+ * report that prints "0 Y"): the youngest age in the band is the safer side,
+ * so every rule that waits for an age (6 months for HbA1c, glucose and the WHO
+ * anaemia cut-offs, 2 years for eGFR) waits. Mirrors BAND_FLOOR_MONTHS in
+ * frontend/lib/nutrition-kb.ts.
+ */
+const BAND_FLOOR_DAYS: Record<AgeBand, number> = {
+  newborn: 0,
+  infant: 28,
+  toddler: 366,
+  child: 1096,
+  adolescent: 3653,
+  adult: 6575
+};
+
+/** Age in days when it can be told (printed days, months or a date of birth, else the age in years, else the band's first day). */
+export function ageInDays(patient?: Pick<Patient, "age" | "ageDays" | "ageBand">): number | undefined {
   if (patient?.ageDays !== undefined) return patient.ageDays;
-  return patient?.age === undefined ? undefined : patient.age * DAYS_PER_YEAR;
+  if (patient?.age !== undefined) return patient.age * DAYS_PER_YEAR;
+  return patient?.ageBand ? BAND_FLOOR_DAYS[patient.ageBand] : undefined;
 }
 
 export type InterpretedRange = {
@@ -151,6 +168,9 @@ const CRITICAL: Record<string, { low?: number; high?: number }> = {
  * different unit first — the trained KB stores platelets as 10³/µL while the
  * table says /µL — so rebase the threshold into the same space. Without this,
  * a normal platelet count of 240 ×10³/µL tripped the 20000 /µL "critical low".
+ * A threshold that cannot be converted into the target unit is dropped, never
+ * compared raw: a child's fasting glucose of 5.0 mmol/L was set against the
+ * 40 mg/dL panic value and shown "critical-low".
  */
 function criticalIn(
   el: { key: string; unit: string } | undefined,
@@ -159,8 +179,8 @@ function criticalIn(
   const crit = el ? CRITICAL[el.key] : undefined;
   if (!crit) return undefined;
   return {
-    low: crit.low === undefined ? undefined : valueInKbUnit(crit.low, el!.unit, targetUnit, el!.key),
-    high: crit.high === undefined ? undefined : valueInKbUnit(crit.high, el!.unit, targetUnit, el!.key)
+    low: crit.low === undefined ? undefined : convertUnit(crit.low, el!.unit, targetUnit, el!.key),
+    high: crit.high === undefined ? undefined : convertUnit(crit.high, el!.unit, targetUnit, el!.key)
   };
 }
 
@@ -186,8 +206,95 @@ export function unitMayBeAssumed(key: string): boolean {
 const AGE_INDEPENDENT_FROM_6_MONTHS = new Set(["hba1c", "fasting-glucose", "post-prandial-glucose", "estimated-average-glucose"]);
 const HALF_YEAR_DAYS = 182;
 
+/**
+ * Enzyme activities whose reference interval depends on the lab's method
+ * (assay, temperature, pyridoxal phosphate), so the lab's own printed upper
+ * limit decides, inclusive of the limit (CLSI EP28): ALT 56 in a printed
+ * 7 - 56 is in range, though the trained KB's Tata interval ends at 49.
+ */
+const METHOD_DEPENDENT = new Set(["alt", "ast", "alp", "ggt", "ldh", "ck-total", "amylase", "lipase"]);
+
 /** Shown for a child's value when the report prints no range for it. */
 export const NO_CHILD_RANGE_TEXT = "No children's range printed on the report";
+
+/** Why a child's value with no printed range is not marked high or low (Lab Results, the Body Map and the Overview count). */
+export const CHILD_NOT_JUDGED = "could not be judged for a child without the lab's own range";
+
+/** Why a value printed with no unit and no range is not marked high or low, on every surface. */
+export const NO_UNIT_NOR_RANGE_TEXT = "No unit or range printed with the value";
+
+/** Elements that have no unit by nature (pH, ratios): a value printed without a unit is still read. */
+const UNITLESS_UNITS = new Set(["", "ratio"]);
+
+/**
+ * WHO 2024 haemoglobin cut-offs (g/dL) for anaemia and its grades, by age,
+ * sex and pregnancy (WHO, Guideline on haemoglobin cutoffs to define anaemia
+ * in individuals and populations, 2024). `below` is the anaemia cut-off; a
+ * value under `moderateBelow` is moderate and under `severeBelow` severe.
+ * Used by the anaemia rule (inferDiseasesFromLabs.ts) and, for a child whose
+ * report prints no range, by the Lab Results verdict below.
+ */
+export type HbCutoff = { below: number; moderateBelow: number; severeBelow: number; who: string };
+
+const HB_6_TO_23_MONTHS: HbCutoff = { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "child 6 to 23 months" };
+const HB_24_TO_59_MONTHS: HbCutoff = { below: 11, moderateBelow: 10, severeBelow: 7, who: "child 24 to 59 months" };
+const HB_5_TO_11_YEARS: HbCutoff = { below: 11.5, moderateBelow: 11, severeBelow: 8, who: "child 5 to 11 years" };
+const HB_12_TO_14_YEARS: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adolescent 12 to 14 years" };
+const HB_MAN: HbCutoff = { below: 13, moderateBelow: 11, severeBelow: 8, who: "adult man" };
+const HB_WOMAN: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adult woman" };
+const HB_SEX_UNKNOWN: HbCutoff = { ...HB_WOMAN, who: "sex unknown, female cut-off" };
+const HB_PREGNANCY: Record<1 | 2 | 3, HbCutoff> = {
+  1: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, first trimester" },
+  2: { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "pregnancy, second trimester" },
+  3: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, third trimester" }
+};
+const HB_PREGNANCY_TRIMESTER_UNKNOWN: HbCutoff = { ...HB_PREGNANCY[1], who: "pregnancy, trimester not stated" };
+
+/**
+ * The WHO cut-off that applies, or undefined when none may be applied: under 6
+ * months (WHO sets none), or with the age unknown and a printed lower limit
+ * under 12.0, which marks a child's or a pregnancy interval.
+ */
+export function anaemiaCutoff(patient: Patient | undefined, hbLowerLimit: number | undefined): HbCutoff | undefined {
+  if (patient?.pregnant && patient.sex !== "M") {
+    return patient.trimester ? HB_PREGNANCY[patient.trimester] : HB_PREGNANCY_TRIMESTER_UNKNOWN;
+  }
+  const days = ageInDays(patient);
+  if (days === undefined) {
+    if (hbLowerLimit !== undefined && hbLowerLimit < 12) return undefined;
+  } else {
+    const years = days / DAYS_PER_YEAR;
+    if (days < 182) return undefined;
+    if (years < 2) return HB_6_TO_23_MONTHS;
+    if (years < 5) return HB_24_TO_59_MONTHS;
+    if (years < 12) return HB_5_TO_11_YEARS;
+    if (years < 15) return HB_12_TO_14_YEARS;
+  }
+  return patient?.sex === "M" ? HB_MAN : patient?.sex === "F" ? HB_WOMAN : HB_SEX_UNKNOWN;
+}
+
+/** The highest child's haemoglobin (g/dL) called normal by the WHO cut-off when no range is printed (see interpretRow). */
+const CHILD_HB_NORMAL_CEILING = 17;
+
+/** Haemoglobin per mmol/L of haem: 16,114 g/mol, so 6.0 mmol/L is 9.7 g/dL. */
+export const HB_G_DL_PER_MMOL_L = 1.6114;
+
+/**
+ * Haemoglobin in g/dL from a g/dL, gm%, g/L or mmol/L value; undefined for any
+ * other unit, so no anaemia call is made on a unit we cannot read. A value above
+ * 30 cannot be g/dL, so it is read as g/L even when the unit is missing. The row
+ * parser reads "gm%" (grams per 100 mL, which is g/dL) as "%"; the matcher binds
+ * such a row only when it is named plain haemoglobin, and a "%" value above 25
+ * is a haemoglobin fraction, not a concentration.
+ */
+export function haemoglobinGPerDl(value: number, unit: string | undefined): number | undefined {
+  const u = (unit ?? "").toLowerCase().replace(/\s+/g, "");
+  if (u === "g/l") return value / 10;
+  if (u === "mmol/l") return Math.round(value * HB_G_DL_PER_MMOL_L * 10) / 10;
+  if (/^(g|gm|gms)?%$/.test(u)) return value <= 25 ? value : undefined;
+  if (!u || /^(g|gm|gms)\/dl$/.test(u)) return value > 30 ? value / 10 : value;
+  return undefined;
+}
 
 export type LabRowLike = {
   value: number;
@@ -204,18 +311,21 @@ export type LabRowLike = {
  * (8.2 ×10³/µL, 4.9 million/µL), and the trained KB stores the scaled form.
  * Without this, a perfectly normal WBC of 8200 /µL was compared against a
  * 4–10 ×10³/µL range and reported "high" — a false abnormal on both Lab
- * Results and the Body Map.
+ * Results and the Body Map. "cells/cu.mm" (7500 in the demo sample) is per
+ * microlitre too, and Indian labs print platelets in lakhs (100,000) per cumm.
  */
 function countScale(u: string): number | undefined {
-  if (/^(cells)?\/?(µl|ul|cmm|cumm|mm3|mm\^3)$/.test(u)) return 1;
-  if (/^(10\^?3|10³|k|thou|thousand)\/?(µl|ul|cmm|cumm)$/.test(u)) return 1e3;
-  if (/^(10\^?6|10⁶|million|mill|mio)\/?(µl|ul|cmm|cumm)$/.test(u)) return 1e6;
+  if (/^(cells)?\/?(µl|ul|cmm|cumm|cu\.?mm|mm3|mm\^3)$/.test(u)) return 1;
+  if (/^(10\^?3|10³|k|thou|thousand)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e3;
+  if (/^(lakhs?|lacs?)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e5;
+  if (/^(10\^?6|10⁶|million|mill|mio)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e6;
   return undefined;
 }
 
 /**
  * Mass-per-volume units as a multiple of ng/mL. pg/mL and ng/L are the same
- * unit, so a high-sensitivity troponin of 10 pg/mL is 0.01 ng/mL.
+ * unit, so a high-sensitivity troponin of 10 pg/mL is 0.01 ng/mL; g/L is a
+ * tenth of g/dL, so haemoglobin 92 g/L is 9.2 g/dL.
  */
 const MASS_IN_NG_PER_ML: Record<string, number> = {
   "pg/ml": 1e-3,
@@ -226,8 +336,13 @@ const MASS_IN_NG_PER_ML: Record<string, number> = {
   "µg/dl": 10,
   "µg/ml": 1e3,
   "mg/l": 1e3,
-  "mg/dl": 1e4
+  "mg/dl": 1e4,
+  "g/l": 1e6,
+  "g/dl": 1e7
 };
+
+/** Monovalent ions, for which one mmol/L is one mEq/L. */
+const MONOVALENT = new Set(["sodium", "potassium", "chloride", "bicarbonate"]);
 
 /**
  * Molar mass (g/mol, so mg per mmol) of the analytes labs also print in SI
@@ -264,18 +379,26 @@ function normUnit(u: string): string {
     .replace(/^(?:mcmol|umol)(?=\/)/, "µmol");
 }
 
+/** HbA1c in NGSP % from IFCC mmol/mol (IFCC-NGSP master equation: NGSP = 0.0915 x IFCC + 2.15). Not rounded: 47 mmol/mol is 6.45 %, under the 6.5 % cut-off. */
+export function ngspFromIfcc(mmolPerMol: number): number {
+  return 0.0915 * mmolPerMol + 2.15;
+}
+
 /**
- * Convert a measured value into the trained KB's unit when needed: cell-count
- * scales, mass units (ng/mL and ng/dL, pg/mL and ng/L, ug/mL and ug/dL, mg/L
- * and mg/dL) and, when the analyte `key` is given, SI molar units (mmol/L and
- * umol/L into mg/dL). A pair it cannot convert leaves the value as it is.
+ * Convert a value from one unit into another: cell-count scales (per µL,
+ * x10^3, lakhs, millions), mass units (ng/mL and ng/dL, pg/mL and ng/L, ug/mL
+ * and ug/dL, mg/L and mg/dL, g/L and g/dL) and, when the analyte `key` is
+ * given, SI molar units both ways (mmol/L and umol/L to and from mg/dL),
+ * haemoglobin in mmol/L, HbA1c in IFCC mmol/mol, and mEq/L as mmol/L for a
+ * monovalent ion. A missing unit on either side means "the same unit".
+ * Undefined when both units are known, differ, and cannot be converted.
  */
-export function valueInKbUnit(
+export function convertUnit(
   value: number,
   measuredUnit: string | undefined,
   kbUnit: string,
   key?: string
-): number {
+): number | undefined {
   // PDF text (pdfjs) spells the micro sign U+00B5 as Greek mu U+03BC; normUnit
   // folds it back so "/μL" counts are rescaled like "/µL" instead of compared raw.
   const m = normUnit(measuredUnit ?? "");
@@ -284,20 +407,43 @@ export function valueInKbUnit(
 
   const mCount = countScale(m);
   const kCount = countScale(k);
-  if (mCount !== undefined && kCount !== undefined && mCount !== kCount) {
-    return (value * mCount) / kCount;
-  }
+  if (mCount !== undefined && kCount !== undefined) return (value * mCount) / kCount;
 
   const mMass = MASS_IN_NG_PER_ML[m];
   const kMass = MASS_IN_NG_PER_ML[k];
   if (mMass !== undefined && kMass !== undefined) return (value * mMass) / kMass;
 
   const molar = key ? MOLAR_MASS[key] : undefined;
-  if (molar !== undefined && k === "mg/dl") {
-    if (m === "mmol/l") return (value * molar) / 10;
-    if (m === "µmol/l") return (value * molar) / 10_000;
+  if (molar !== undefined) {
+    if (k === "mg/dl" && m === "mmol/l") return (value * molar) / 10;
+    if (k === "mg/dl" && m === "µmol/l") return (value * molar) / 10_000;
+    // A panic value written in mg/dL, set against a row printed in SI units.
+    if (m === "mg/dl" && k === "mmol/l") return (value * 10) / molar;
+    if (m === "mg/dl" && k === "µmol/l") return (value * 10_000) / molar;
   }
-  return value;
+  if (key === "hemoglobin") {
+    const gramPercent = (u: string) => /^(g|gm|gms)?%$/.test(u);
+    if ((gramPercent(m) && k === "g/dl") || (m === "g/dl" && gramPercent(k))) return value;
+    if (m === "mmol/l" && k === "g/dl") return value * HB_G_DL_PER_MMOL_L;
+    if (m === "g/dl" && k === "mmol/l") return value / HB_G_DL_PER_MMOL_L;
+  }
+  if (key === "hba1c" && m === "mmol/mol" && k === "%") return ngspFromIfcc(value);
+  if (key === "hba1c" && m === "%" && k === "mmol/mol") return (value - 2.15) / 0.0915;
+  if (key && MONOVALENT.has(key) && /^(mmol|meq)\/l$/.test(m) && /^(mmol|meq)\/l$/.test(k)) return value;
+  return undefined;
+}
+
+/**
+ * Convert a measured value into the trained KB's unit when needed (see
+ * convertUnit). A pair it cannot convert leaves the value as it is.
+ */
+export function valueInKbUnit(
+  value: number,
+  measuredUnit: string | undefined,
+  kbUnit: string,
+  key?: string
+): number {
+  return convertUnit(value, measuredUnit, kbUnit, key) ?? value;
 }
 
 function pickVariant(
@@ -353,10 +499,12 @@ function flagOf(status: LabStatus): "H" | "L" | "" {
  *   "printed": the lab's own printed range (a child's age-specific range, or an assay-specific troponin limit);
  *   "child-none": a child's marker with no printed range, so no verdict unless a panic value is crossed;
  *   "unread": a troponin value inside a printed interval whose unit was not printed, so no verdict;
+ *   "no-unit": a value printed with neither a unit nor a range, so no verdict on any surface;
  *   "default": the adult logic (trained KB first, then printed, then built-in).
  */
-function rangeAuthority(row: LabRowLike, el: OrganElement | undefined, patient?: Patient): "printed" | "child-none" | "unread" | "default" {
+function rangeAuthority(row: LabRowLike, el: OrganElement | undefined, patient?: Patient): "printed" | "child-none" | "unread" | "no-unit" | "default" {
   const hasPrinted = row.refLow !== undefined || row.refHigh !== undefined;
+  if (!hasPrinted && !row.unit?.trim() && el && !UNITLESS_UNITS.has(el.unit.trim().toLowerCase())) return "no-unit";
   if (el && ASSAY_SPECIFIC.has(el.key) && hasPrinted) {
     // A printed interval above 0 is a normal range ("3 - 14") or an interpretive
     // band ("0.04 - 0.40"). Above its top, or at or below its bottom, both
@@ -389,18 +537,34 @@ export function interpretRow(
     return { status: "unknown", flag: "", range: { text: `${text} (unit not printed)`, source: "none" }, printedRange };
   }
 
+  if (authority === "no-unit") {
+    return { status: "unknown", flag: "", range: { text: NO_UNIT_NOR_RANGE_TEXT, source: "none" }, printedRange };
+  }
+
   if (authority === "child-none") {
     // A child's intervals change with age and the report printed none, so no
-    // adult range is applied. Only a panic value still raises a flag; troponin
-    // has no age-free panic value (a newborn's runs higher).
+    // adult range is applied. Haemoglobin from 6 months is graded by the WHO
+    // 2024 cut-off for the child's age; a panic value still raises a flag, in
+    // the value's own unit; troponin has no age-free panic value (a newborn's
+    // runs higher). Anything else is shown as not judged, never as normal.
     let status: LabStatus = "unknown";
-    if (el && !ASSAY_SPECIFIC.has(el.key)) {
-      const crit = criticalIn(el, el.unit);
-      const value = valueInKbUnit(row.value, row.unit, el.unit, el.key);
-      if (crit?.high !== undefined && value > crit.high) status = "critical-high";
-      if (crit?.low !== undefined && value < crit.low) status = "critical-low";
+    let range: InterpretedRange = { text: NO_CHILD_RANGE_TEXT, source: "none" };
+    const who = el?.key === "hemoglobin" ? anaemiaCutoff(patient, undefined) : undefined;
+    const hb = who ? haemoglobinGPerDl(row.value, row.unit) : undefined;
+    // WHO sets only the anaemia cut-off. Above it the value is normal up to
+    // 17 g/dL, the top of the adult man's range, which no healthy child's value
+    // exceeds after the newborn weeks; a higher value is left not judged rather
+    // than called normal.
+    if (who && hb !== undefined && hb <= CHILD_HB_NORMAL_CEILING) {
+      status = hb < who.below ? "low" : "normal";
+      range = { low: who.below, text: `≥ ${who.below} g/dL (WHO 2024 anaemia cut-off, ${who.who})`, source: "builtin" };
     }
-    return { status, flag: flagOf(status), range: { text: NO_CHILD_RANGE_TEXT, source: "none" }, printedRange };
+    if (el && !ASSAY_SPECIFIC.has(el.key)) {
+      const crit = criticalIn(el, row.unit ?? el.unit);
+      if (crit?.high !== undefined && row.value > crit.high) status = "critical-high";
+      if (crit?.low !== undefined && row.value < crit.low) status = "critical-low";
+    }
+    return { status, flag: flagOf(status), range, printedRange };
   }
 
   // Trained KB is the verdict authority for adults (per design).
@@ -416,7 +580,9 @@ export function interpretRow(
     // range made hemoglobin 16.88 in a female read Normal, because nothing could
     // ever exceed an absent upper bound.
     const hasFullPrintedBounds = row.refLow != null && row.refHigh != null;
-    if (needsSex && hasFullPrintedBounds) {
+    // An enzyme's interval is the lab's method's own: its printed upper limit decides.
+    const methodLimitPrinted = METHOD_DEPENDENT.has(trained.key) && row.refHigh != null;
+    if ((needsSex && hasFullPrintedBounds) || methodLimitPrinted) {
       // fall through to printed-range path below
     } else {
       const { bands, source } = resolveBands(trained, patient);

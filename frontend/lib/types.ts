@@ -380,6 +380,8 @@ export type ElementOrganAnalysis = {
   howToFix: string[];
   urgency: "routine" | "soon" | "urgent";
   citations: Array<{ sourceId: string; sourceTitle: string; url: string }>;
+  /** Set when the value could not be judged, with the reason (a child's value with no printed range). Mirrors src/medical/recommend.ts. */
+  notJudged?: string;
 };
 
 /** A named reproductive-health finding (semen analysis, female fertility). Mirrors src/report/inferReproductiveFindings.ts. */

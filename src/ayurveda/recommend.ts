@@ -7,7 +7,7 @@ import { cosineSimilarity } from "../rag/similarity.js";
 import { LlmRefusedError, synthesizeFreeLlm } from "../llm/freeLlm.js";
 import { ValidationError } from "../diseases/errors.js";
 import { getStaticYogaForDisease } from "./diseaseYogaKnowledge.js";
-import { CHILD_ACTIVITY, childActivityGroup } from "../care/dataPools.js";
+import { CHILD_ACTIVITY_GUIDES, childActivityGroup } from "../care/childActivity.js";
 import { ageBandOf, ageInDays, isChildBand, type Patient } from "../report/interpretLab.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.AYURVEDA_TOP_K ?? "6"), 1), 20);
@@ -88,35 +88,28 @@ export type AyurvedaYogaRecommendation = {
   };
 };
 
-const WHO_UNDER_5 = {
-  title: "WHO guidelines on physical activity, sedentary behaviour and sleep for children under 5 years of age (2019)",
-  url: "https://www.who.int/publications/i/item/9789241550536"
-};
-const WHO_5_TO_17 = {
-  title: "WHO guidelines on physical activity and sedentary behaviour (2020), ages 5 to 17",
-  url: "https://www.who.int/publications/i/item/9789240015128"
-};
-
 /**
  * A child's version of the recommendation, in the same shape: the WHO activity
- * plan for the child's age in place of asanas, no pranayama (forceful breathing
- * such as Kapalabhati is not for children), and the WHO guidelines as sources.
+ * plan for the child's age in place of asanas (care/childActivity.ts, the one
+ * source the journal and the care plan read too), no pranayama (forceful
+ * breathing such as Kapalabhati is not for children), and the WHO guidelines as
+ * sources.
  */
 function childActivityRecommendation(diseaseSlug: string, diseaseName: string, patient: Patient): AyurvedaYogaRecommendation {
   const days = ageInDays(patient);
   const group = childActivityGroup(days === undefined ? 0 : days / 365.25);
-  const source = group === "5-to-17" ? WHO_5_TO_17 : WHO_UNDER_5;
+  const guide = CHILD_ACTIVITY_GUIDES[group];
   return {
     diseaseSlug,
     diseaseName,
     intent: "Play and movement for the child's age (WHO), not an adult yoga programme. Follow the paediatrician's advice for the child's condition.",
-    asanas: CHILD_ACTIVITY[group].map((a) => ({ name: a.name, purpose: a.description, frequency: a.frequency })),
+    asanas: guide.items.map((a) => ({ name: a.name, purpose: a.description, frequency: a.frequency })),
     pranayama: [],
     contraindications: [
       "Yoga breathing techniques such as Kapalabhati, Bhastrika and breath holding are not for children.",
       "Adult exercise targets (for example 150 minutes a week of aerobic exercise) do not apply to a child."
     ],
-    citations: [{ sourceId: `who_child_activity_${group}`, sourceTitle: source.title, url: source.url, quote: "" }],
+    citations: [{ sourceId: `who_child_activity_${group}`, sourceTitle: guide.source, url: guide.sourceUrl, quote: "" }],
     meta: {
       llmProvider: "static-who-child-activity",
       embeddingProvider: "none",

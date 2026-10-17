@@ -224,5 +224,22 @@ for (const band of BANDS) {
   check(!JSON.stringify(newborn).match(/green tea|alcohol|turmeric/i), "5 days: no green tea, alcohol or turmeric anywhere");
 }
 
+console.log("\n8) an anaemic baby or toddler keeps a haem-iron food (decision 8: liver from 6 months)");
+for (const [label, patient] of [
+  ["9 months", { ageDays: 274, ageBand: "infant" }],
+  ["2 years", { age: 2, ageBand: "toddler" }]
+] as const) {
+  const fix = nutritionForElement("hemoglobin", "low", patient as ReportPatient);
+  const meat = fix?.eat.find((f) => /lean meat \/ liver/i.test(f.name));
+  check(!!meat, `${label}, low haemoglobin: "Lean meat / liver" (haem iron) is offered`);
+  check(/mash or mince it finely/i.test(meat?.howToEat ?? ""), `${label}: with how to give it to a young child`);
+}
+{
+  const under6 = nutritionForElement("hemoglobin", "low", { ageDays: 120, ageBand: "infant" });
+  check(under6?.eat.length === 1 && /breast milk/i.test(under6.eat[0].name), "4 months: still milk only (no liver or meat before 6 months)");
+  const rules = (kbMod.AGE_RULES ?? kbMod.default?.AGE_RULES) as Array<{ label: string }>;
+  check(!rules.some((r) => /liver/i.test(r.label)), "no age rule hides liver; whole nuts, honey, tea and coffee, alcohol and supplements stay gated");
+}
+
 console.log(failed === 0 ? "\n✓ all element-nutrition checks passed" : `\n✗ ${failed} element-nutrition check(s) failed`);
 process.exit(failed ? 1 : 0);

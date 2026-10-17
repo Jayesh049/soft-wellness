@@ -57,7 +57,17 @@ export type OrganElement = {
   whyNormalMatters: string;
   /** Exercises / lifestyle steps that help normalise this value. */
   fixes: string[];
+  /**
+   * The direction the fix lines without a "Low:" or "High:" prefix are written
+   * for ("Reduce sugary drinks" lowers a high glucose). They are not shown for
+   * a value in the other direction, nor for a value with no verdict.
+   */
+  fixesFor?: "high" | "low";
 };
+
+/** The one fix line for a low blood glucose: the lifestyle lines are written for a high one. */
+const LOW_SUGAR_LINE =
+  "Low blood sugar needs prompt medical advice: if there is shaking, sweating, confusion or drowsiness, take a sugary drink or food and get help now.";
 
 export type OrganPanel = {
   organSlug: string;
@@ -77,6 +87,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "alt",
+        fixesFor: "high",
         name: "ALT (SGPT)",
         aliases: ["sgpt", "alanine aminotransferase", "alanine transaminase"],
         unit: "U/L",
@@ -93,6 +104,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "ast",
+        fixesFor: "high",
         name: "AST (SGOT)",
         aliases: ["sgot", "aspartate aminotransferase", "aspartate transaminase"],
         unit: "U/L",
@@ -109,6 +121,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "alp",
+        fixesFor: "high",
         name: "ALP",
         aliases: ["alkaline phosphatase"],
         unit: "U/L",
@@ -125,6 +138,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "ggt",
+        fixesFor: "high",
         name: "GGT",
         aliases: [
           "gamma glutamyltransferase",
@@ -143,6 +157,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "bilirubin",
+        fixesFor: "high",
         name: "Total Bilirubin",
         aliases: ["bilirubin - total", "bilirubin", "total bilirubin", "t.bilirubin", "tbili"],
         unit: "mg/dL",
@@ -159,6 +174,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "albumin",
+        fixesFor: "low",
         name: "Albumin",
         aliases: ["albumin", "serum albumin"],
         unit: "g/dL",
@@ -220,6 +236,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "creatinine",
+        fixesFor: "high",
         name: "Creatinine",
         aliases: ["creatinine", "serum creatinine", "s.creatinine"],
         unit: "mg/dL",
@@ -241,6 +258,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "egfr",
+        fixesFor: "low",
         name: "eGFR",
         aliases: ["egfr", "gfr", "estimated gfr", "glomerular filtration"],
         unit: "mL/min",
@@ -259,6 +277,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "urea",
+        fixesFor: "high",
         name: "Urea",
         aliases: ["urea", "blood urea", "serum urea"],
         unit: "mg/dL",
@@ -271,6 +290,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "bun",
+        fixesFor: "high",
         name: "Blood Urea Nitrogen (BUN)",
         aliases: ["bun", "blood urea nitrogen", "urea nitrogen"],
         unit: "mg/dL",
@@ -283,6 +303,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "uric-acid",
+        fixesFor: "high",
         name: "Uric Acid",
         aliases: ["uric acid", "urate"],
         unit: "mg/dL",
@@ -304,6 +325,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "sodium",
+        fixesFor: "high",
         name: "Sodium",
         aliases: ["sodium", "na+", "serum sodium"],
         unit: "mEq/L",
@@ -316,6 +338,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "potassium",
+        fixesFor: "low",
         name: "Potassium",
         aliases: ["potassium", "k+", "serum potassium"],
         unit: "mEq/L",
@@ -365,6 +388,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "ldl",
+        fixesFor: "high",
         name: "LDL Cholesterol",
         aliases: ["cholesterol - ldl", "ldl cholesterol", "ldl-c", "low density lipoprotein"],
         unit: "mg/dL",
@@ -380,6 +404,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "hdl",
+        fixesFor: "low",
         name: "HDL Cholesterol",
         aliases: ["hdl", "hdl cholesterol", "hdl-c", "high density lipoprotein"],
         unit: "mg/dL",
@@ -400,6 +425,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "triglycerides",
+        fixesFor: "high",
         name: "Triglycerides",
         aliases: ["triglycerides", "tg", "trigs"],
         unit: "mg/dL",
@@ -411,6 +437,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "total-cholesterol",
+        fixesFor: "high",
         name: "Total Cholesterol",
         aliases: ["total cholesterol", "cholesterol total", "cholesterol, total", "serum cholesterol"],
         unit: "mg/dL",
@@ -422,6 +449,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "troponin",
+        fixesFor: "high",
         name: "Troponin",
         aliases: ["troponin", "trop i", "troponin i", "troponin t"],
         unit: "ng/mL",
@@ -436,6 +464,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "homocysteine",
+        fixesFor: "high",
         name: "Homocysteine",
         aliases: ["homocysteine", "hcy", "total homocysteine"],
         unit: "µmol/L",
@@ -447,6 +476,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "lipoprotein-a",
+        fixesFor: "high",
         name: "Lipoprotein (a)",
         aliases: ["lipoprotein a", "lp(a)", "lpa", "lipoprotein(a)"],
         unit: "mg/dL",
@@ -458,6 +488,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "bnp",
+        fixesFor: "high",
         name: "BNP / NT-proBNP",
         aliases: ["bnp", "brain natriuretic peptide", "nt-probnp", "nt probnp", "proBNP"],
         unit: "pg/mL",
@@ -478,6 +509,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "fasting-glucose",
+        fixesFor: "high",
         name: "Fasting Glucose",
         aliases: ["glucose - fasting", "fasting glucose", "fasting blood sugar", "fbs", "glucose fasting", "fasting blood glucose", "fasting plasma glucose", "fbg", "fpg"],
         unit: "mg/dL",
@@ -489,11 +521,13 @@ export const ORGAN_PANELS: OrganPanel[] = [
         fixes: [
           "Walk 10-15 min after meals",
           "Reduce sugary drinks and refined carbs",
-          "Strength training 2-3x/week"
+          "Strength training 2-3x/week",
+          LOW_SUGAR_LINE
         ]
       },
       {
         key: "hba1c",
+        fixesFor: "high",
         name: "HbA1c",
         aliases: ["hba1c", "hb a1c", "a1c", "glycated hemoglobin", "glycosylated hemoglobin"],
         unit: "%",
@@ -509,6 +543,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "post-prandial-glucose",
+        fixesFor: "high",
         name: "Post-Prandial Glucose",
         aliases: ["post prandial glucose", "pp glucose", "2 hour glucose", "postprandial blood sugar", "ppbs", "2hr glucose"],
         unit: "mg/dL",
@@ -516,10 +551,11 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 140 mg/dL (2-hr after meal)",
         whyNormalMatters:
           "Post-meal glucose shows how fast insulin lowers sugar after eating. A normal value means healthy insulin response.",
-        fixes: ["Walk 10-15 min after every meal", "Choose low-GI foods (oats, pulses, vegetables)", "Avoid sugary drinks with meals"]
+        fixes: ["Walk 10-15 min after every meal", "Choose low-GI foods (oats, pulses, vegetables)", "Avoid sugary drinks with meals", LOW_SUGAR_LINE]
       },
       {
         key: "fasting-insulin",
+        fixesFor: "high",
         name: "Fasting Insulin",
         aliases: ["fasting insulin", "insulin fasting", "serum insulin"],
         unit: "µIU/mL",
@@ -553,6 +589,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "tsh",
+        fixesFor: "high",
         name: "TSH",
         aliases: ["tsh", "thyroid stimulating hormone", "thyrotropin"],
         unit: "mIU/L",
@@ -569,6 +606,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "t4",
+        fixesFor: "low",
         name: "T4, Total",
         aliases: ["t4, total", "t4 total", "total t4", "thyroxine"],
         unit: "ng/dL",
@@ -581,6 +619,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "t3",
+        fixesFor: "low",
         name: "T3, Total",
         aliases: ["t3, total", "t3 total", "total t3", "triiodothyronine"],
         unit: "pg/mL",
@@ -593,6 +632,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "free-t4",
+        fixesFor: "low",
         name: "Free T4",
         aliases: ["free t4", "ft4", "free thyroxine", "t4 free"],
         unit: "ng/dL",
@@ -605,6 +645,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "free-t3",
+        fixesFor: "low",
         name: "Free T3",
         aliases: ["free t3", "ft3", "free triiodothyronine", "t3 free"],
         unit: "pg/mL",
@@ -617,6 +658,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "anti-tpo",
+        fixesFor: "high",
         name: "Anti-TPO Antibodies",
         aliases: ["anti tpo", "anti-tpo", "thyroid peroxidase antibody", "tpo antibody", "tpo ab"],
         unit: "IU/mL",
@@ -637,6 +679,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "hemoglobin",
+        fixesFor: "low",
         name: "Hemoglobin",
         aliases: ["hemoglobin", "haemoglobin", "hb", "hgb"],
         unit: "g/dL",
@@ -680,6 +723,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "rbc",
+        fixesFor: "low",
         name: "RBC Count",
         aliases: ["rbc", "red blood cell", "erythrocyte count"],
         unit: "million/µL",
@@ -733,6 +777,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "mch",
+        fixesFor: "low",
         name: "MCH (Mean Corpuscular Hemoglobin)",
         aliases: ["mch", "mean corpuscular hemoglobin", "mean cell haemoglobin"],
         unit: "pg",
@@ -917,6 +962,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "spo2",
+        fixesFor: "low",
         name: "Oxygen Saturation (SpO₂)",
         aliases: ["spo2", "oxygen saturation", "o2 saturation", "sao2"],
         unit: "%",
@@ -942,6 +988,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     elements: [
       {
         key: "calcium",
+        fixesFor: "low",
         name: "Calcium",
         aliases: ["calcium", "serum calcium"],
         unit: "mg/dL",
@@ -958,6 +1005,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "vitamin-d",
+        fixesFor: "low",
         name: "Vitamin D",
         aliases: [
           "vitamin d (25-oh)",
@@ -1402,31 +1450,60 @@ const DIRECTION_PREFIX = /^(?:chronically\s+)?(low|high|elevated|raised|prolonge
 
 /**
  * Adult habits, doses and treatments that are not advice for a child: alcohol,
- * smoking, fasting, weight-loss targets, adult exercise prescriptions,
- * supplements and medicines, pregnancy planning and yoga breathing.
+ * smoking, fasting, weight-loss targets, adult exercise prescriptions (minutes,
+ * times a week, brisk walking), adult sleep hours, supplements and medicines,
+ * pregnancy planning and yoga breathing.
  */
 const NOT_FOR_A_CHILD =
-  /alcohol|smok|tobacco|fasting|lose \d|weight|150 min|min\/week|aerobic|strength training|resistance|supplement|injection|tablet|\bdose\b|\bmg\b|mcg|antibiotic|diuretic|inhibitor|niacin|statin|agonist|warfarin|heparin|levothyroxine|medication|pranayama|caffeine|coffee|pregnan|conception|abstinence|icsi|hot tubs|laptops/i;
+  /alcohol|smok|tobacco|fasting|lose \d|weight|150 min|min\/week|\d+\s*min\b|brisk|x\/week|days\/week|exercise during|sleep \d|\d\s*hrs?\b|aerobic|strength training|resistance|supplement|injection|tablet|\bdose\b|\bmg\b|mcg|antibiotic|diuretic|inhibitor|niacin|statin|agonist|warfarin|heparin|levothyroxine|medication|pranayama|caffeine|coffee|pregnan|conception|abstinence|icsi|hot tubs|laptops/i;
+/** Whole nuts are a choking risk under 5 years (AAP). */
+const NOT_UNDER_5_YEARS = /\b(?:nuts?|walnuts?|almonds?|peanuts?|cashews?)\b/i;
+/** A baby under 1 year moves through floor play, not exercise. */
+const NOT_UNDER_1_YEAR = /\b(?:walk\w*|exercise|aerobic|activity|training|sport|jog\w*)\b/i;
+/** Under 6 months a baby takes breast milk or infant formula only (WHO): no food, drink, water or sun advice. */
+const NOT_UNDER_6_MONTHS =
+  /\b(?:foods?|eat\w*|diet\w*|drinks?|water|hydrat\w*|fluids?|meals?|protein|fruits?|veg\w*|greens|dairy|fibre|fats?|fatty|oils?|salt\w*|sugar\w*|carb\w*|processed|portions?|calori\w*|nutrition|juice|snacks?|iron\w*|vitamin\w*|b12|folate|zinc|selenium|omega\w*|spinach|legumes|lentils|eggs?|oats|seeds?|sun\w*)\b/i;
 
 /** Added to a child's advice in place of the adult lines. */
 export const CHILD_ADVICE_LINE =
   "For a child, the paediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
 
+export type FixOptions = {
+  /** The element's `fixesFor`: the direction its unprefixed lines are written for. */
+  fixesFor?: "high" | "low";
+  /** The child's age in days (interpretLab ageInDays), for the age-specific limits. */
+  ageDays?: number;
+};
+
 /**
  * The fix lines that apply to a value: for a low or high value, lines naming the
- * other direction are dropped; for a value with no direction ("none": no range
- * to judge it by) only the general lines are kept; with no value (undefined) all
- * lines stay, as general background. For a child the adult habits and doses are
- * dropped and the paediatric line is added. The organ report and the Lab Results
- * advice both use this.
+ * other direction are dropped (an unprefixed line names the element's
+ * `fixesFor`); for a value with no direction ("none": no range to judge it by)
+ * only the general lines are kept; with no value (undefined) all lines stay, as
+ * general background. For a child the adult habits, doses, exercise
+ * prescriptions and sleep hours are dropped, whole nuts under 5 years, exercise
+ * under 1 year and any food or drink under 6 months, and the paediatric line is
+ * added. The organ report and the Lab Results advice both use this.
  */
-export function fixesForValue(fixes: string[], direction: "low" | "high" | "none" | undefined, child: boolean): string[] {
+export function fixesForValue(
+  fixes: string[],
+  direction: "low" | "high" | "none" | undefined,
+  child: boolean,
+  opts: FixOptions = {}
+): string[] {
   const out = fixes.filter((line) => {
+    if (direction === undefined) return true;
     const prefix = DIRECTION_PREFIX.exec(line)?.[1]?.toLowerCase();
-    if (!prefix || direction === undefined) return true;
-    const lineDirection = prefix === "low" ? "low" : "high";
-    return lineDirection === direction;
+    const lineDirection = prefix ? (prefix === "low" ? "low" : "high") : opts.fixesFor;
+    return lineDirection === undefined || lineDirection === direction;
   });
   if (!child) return out;
-  return [...out.filter((line) => !NOT_FOR_A_CHILD.test(line)), CHILD_ADVICE_LINE];
+  // A child whose age in days is not known gets the strictest limits.
+  const days = opts.ageDays ?? 0;
+  const forThisChild = (line: string) =>
+    !NOT_FOR_A_CHILD.test(line) &&
+    !(days < 5 * 365.25 && NOT_UNDER_5_YEARS.test(line)) &&
+    !(days < 365.25 && NOT_UNDER_1_YEAR.test(line)) &&
+    !(days < 182.6 && NOT_UNDER_6_MONTHS.test(line));
+  return [...out.filter(forThisChild), CHILD_ADVICE_LINE];
 }

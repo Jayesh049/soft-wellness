@@ -67,7 +67,7 @@ export function isAbnormal(a: ElementOrganAnalysis): boolean {
 }
 
 export function statusPhrase(a: ElementOrganAnalysis): string {
-  if (isInformational(a)) return "Reference only";
+  if (isInformational(a)) return a.notJudged ? "Not judged" : "Reference only";
   if (a.flag === "H" || a.status === "high") return "High";
   if (a.flag === "L" || a.status === "low") return "Low";
   if (a.status === "abnormal") return "Out of range";

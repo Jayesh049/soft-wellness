@@ -1,14 +1,19 @@
 /**
  * Activity for a child's age, used wherever the journal and the care pages
  * would otherwise show adult yoga and breathing practice (Lifestyle, the
- * 7/14/21-day Plan, /care/yoga). The backend sends a child's activity in the
- * yoga recommendation when a condition was found; this guide covers every other
- * case, so a child never sees an adult practice plan.
+ * 7/14/21-day Plan, /care/yoga).
+ *
+ * The guidance itself is the backend's (src/care/childActivity.ts, which the
+ * care plan and the child's yoga recommendation use), written to
+ * lib/child-activity.json by scripts/export-child-activity.ts; this file only
+ * picks the age group and shapes it for the views, so a child sees the same
+ * guidance on every surface.
  *
  * Sources: WHO 2019, Guidelines on physical activity, sedentary behaviour and
  * sleep for children under 5 years of age; WHO 2020, Guidelines on physical
  * activity and sedentary behaviour (children and adolescents, 5 to 17 years).
  */
+import whoChildActivity from "../../../lib/child-activity.json";
 import { ADULT_MONTHS, ageMonthsOf } from "../../../lib/nutrition-kb";
 import type { ReportPatient } from "../../../lib/types";
 
@@ -22,72 +27,54 @@ export type ChildActivityGuide = {
   sourceUrl: string;
 };
 
+type GroupKey = keyof typeof whoChildActivity.guides;
+
 /** Said wherever adult practice would have been shown to a child. */
-export const CHILD_BREATHING_CAUTION =
-  "Yoga breathing techniques such as Kapalabhati, and breath holding, are written for adults and are not for children.";
+export const CHILD_BREATHING_CAUTION: string = whoChildActivity.caution;
 
-const WHO_UNDER_5 = {
-  source: "WHO 2019, physical activity, sedentary behaviour and sleep for children under 5",
-  sourceUrl: "https://www.who.int/publications/i/item/9789241550536"
-};
-const WHO_5_TO_17 = {
-  source: "WHO 2020, guidelines on physical activity and sedentary behaviour",
-  sourceUrl: "https://www.who.int/publications/i/item/9789240015128"
-};
-
-const UNDER_1: ChildActivityGuide = {
-  title: "Activity for a baby under 1 year",
-  items: [
-    { name: "Tummy time", detail: "At least 30 minutes a day on the tummy while awake and watched, spread through the day." },
-    { name: "Floor play", detail: "Several times a day: reaching, grasping, rolling and, later, crawling." },
-    { name: "Not strapped in for long", detail: "No more than 1 hour at a time in a pram, high chair or carrier." },
-    { name: "Stories, not screens", detail: "No screen time. When the baby is still, read or tell stories together." },
-    { name: "Sleep", detail: "14 to 17 hours a day from 0 to 3 months, 12 to 16 hours from 4 to 11 months, naps included." }
-  ],
-  caution: CHILD_BREATHING_CAUTION,
-  ...WHO_UNDER_5
-};
-
-const AGE_1_TO_2: ChildActivityGuide = {
-  title: "Activity for a child of 1 to 2 years",
-  items: [
-    { name: "Active play", detail: "At least 180 minutes a day of varied play at any intensity; more is better." },
-    { name: "Not strapped in for long", detail: "No more than 1 hour at a time in a pram, high chair or car seat." },
-    { name: "Screens", detail: "None at 1 year; at 2 years no more than 1 hour a day, and less is better." },
-    { name: "Sleep", detail: "11 to 14 hours a day, naps included, with regular sleep and wake times." }
-  ],
-  caution: CHILD_BREATHING_CAUTION,
-  ...WHO_UNDER_5
-};
-
-const AGE_3_TO_4: ChildActivityGuide = {
-  title: "Activity for a child of 3 to 4 years",
-  items: [
-    { name: "Active play", detail: "At least 180 minutes a day, of which at least 60 minutes is running, jumping or other energetic play." },
-    { name: "Sitting", detail: "Not sitting for more than 1 hour at a time; screen time no more than 1 hour a day." },
-    { name: "Sleep", detail: "10 to 13 hours a day, which may include a nap." }
-  ],
-  caution: CHILD_BREATHING_CAUTION,
-  ...WHO_UNDER_5
-};
-
-const AGE_5_TO_17: ChildActivityGuide = {
-  title: "Activity for a child or teenager (5 to 17 years)",
-  items: [
-    { name: "Daily activity", detail: "An average of 60 minutes a day of moderate to vigorous activity, mostly aerobic: active play, running, cycling, sport." },
-    { name: "Strength and bone", detail: "Vigorous activity and muscle and bone strengthening play on at least 3 days a week." },
-    { name: "Sitting and screens", detail: "Limit time sitting, especially recreational screen time." }
-  ],
-  caution: CHILD_BREATHING_CAUTION,
-  ...WHO_5_TO_17
-};
+function guideFor(group: GroupKey): ChildActivityGuide {
+  const g = whoChildActivity.guides[group];
+  return {
+    title: g.title,
+    items: g.items.map((it) => ({ name: it.name, detail: `${it.frequency}. ${it.description}` })),
+    caution: CHILD_BREATHING_CAUTION,
+    source: g.source,
+    sourceUrl: g.sourceUrl
+  };
+}
 
 /** The WHO activity guidance for the patient's age; null for an adult or a report with no age. */
 export function childActivityGuide(patient?: ReportPatient | null): ChildActivityGuide | null {
   const months = ageMonthsOf(patient);
   if (months === null || months >= ADULT_MONTHS) return null;
-  if (months < 12) return UNDER_1;
-  if (months < 36) return AGE_1_TO_2;
-  if (months < 60) return AGE_3_TO_4;
-  return AGE_5_TO_17;
+  const band = whoChildActivity.ageGroups.find((g) => months < g.underMonths) ?? whoChildActivity.ageGroups[whoChildActivity.ageGroups.length - 1];
+  return guideFor(band.group as GroupKey);
+}
+
+/** What the practice library needs to know about a practice to judge it for a child. */
+export type LibraryPracticeFacts = {
+  kind: string;
+  level?: string;
+  breath?: { holdIn?: number; holdOut?: number; style?: string };
+};
+
+/** Said above a child's practice library: why some practices are left out. */
+export const CHILD_LIBRARY_NOTE =
+  "Only gentle practices are listed for a child. Forceful breathing (Kapalabhati, Bhastrika), breath holding and harder poses are left out: they are written for adults and are not for children. Under 5 years, play and movement for the child's age, above, take the place of these practices.";
+
+/**
+ * True when a library practice suits a child of this age: nothing under 5
+ * years (play for the age replaces practice), and from 5 years only beginner
+ * practices with no forceful breathing (rapid strokes, such as Kapalabhati and
+ * Bhastrika) and no breath holding. An adult or an unknown age keeps the whole
+ * library.
+ */
+export function practiceSafeForChild(practice: LibraryPracticeFacts, patient?: ReportPatient | null): boolean {
+  const months = ageMonthsOf(patient);
+  if (months === null || months >= ADULT_MONTHS) return true;
+  if (months < 60) return false;
+  if (practice.level === "intermediate") return false;
+  const b = practice.breath;
+  if (b && (b.style === "strokes" || (b.holdIn ?? 0) > 0 || (b.holdOut ?? 0) > 0)) return false;
+  return true;
 }

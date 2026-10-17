@@ -46,115 +46,114 @@ export const FALLBACK_DOCTOR_SEEDS: FallbackDoctorSeed[] = [
 
 export type MedicationTemplate = {
   name: string;
-  doseOptions: string[];
   schedule: string;
   rationale: string;
   cautions?: string[];
 };
 
 /**
- * Per-disease medication templates. Each entry below is a CANDIDATE pool;
- * the builder picks dose variants and assigns them to doctors. None of these
- * are clinical recommendations - they are placeholder education content.
+ * Per-disease medication templates: the curated names, schedules and reasons a
+ * care plan lists, with no dose (a dose is set by the treating doctor). None of
+ * these are clinical recommendations - they are placeholder education content.
  */
 export const MEDICATION_POOL: Record<string, MedicationTemplate[]> = {
   "lung-cancer": [
-    { name: "Pembrolizumab",   doseOptions: ["200 mg IV"],            schedule: "every 3 weeks", rationale: "Anti-PD-1 immunotherapy for eligible non-small-cell lung cancer.", cautions: ["Immune-related adverse events"] },
-    { name: "Cisplatin",       doseOptions: ["75 mg/m^2 IV"],         schedule: "day 1 of 21-day cycle", rationale: "Platinum chemotherapy backbone." },
-    { name: "Pemetrexed",      doseOptions: ["500 mg/m^2 IV"],        schedule: "day 1 of 21-day cycle", rationale: "Antifolate chemotherapy for non-squamous NSCLC." },
-    { name: "Osimertinib",     doseOptions: ["80 mg PO"],             schedule: "once daily", rationale: "EGFR-TKI for EGFR-mutant disease." },
-    { name: "Crizotinib",      doseOptions: ["250 mg PO"],            schedule: "twice daily", rationale: "ALK/ROS1 targeted therapy." },
-    { name: "Bevacizumab",     doseOptions: ["15 mg/kg IV"],          schedule: "every 3 weeks", rationale: "Anti-VEGF; used with chemo in non-squamous NSCLC." },
-    { name: "Dexamethasone",   doseOptions: ["4 mg PO", "8 mg PO"],   schedule: "with chemo cycles", rationale: "Antiemetic and anti-edema premedication." },
-    { name: "Ondansetron",     doseOptions: ["8 mg PO"],              schedule: "before chemo", rationale: "5-HT3 antagonist for nausea." },
-    { name: "Filgrastim",      doseOptions: ["5 mcg/kg SC"],          schedule: "daily for 5-7 days post-chemo", rationale: "G-CSF for febrile neutropenia prevention." },
-    { name: "Morphine ER",     doseOptions: ["15 mg PO", "30 mg PO"], schedule: "every 12 hours", rationale: "Cancer-related pain control.", cautions: ["Constipation","Sedation"] },
-    { name: "Albuterol",       doseOptions: ["2 puffs"],              schedule: "every 4-6 hours PRN", rationale: "Bronchospasm and dyspnea relief." },
-    { name: "Lorazepam",       doseOptions: ["0.5 mg PO"],            schedule: "every 8 hours PRN", rationale: "Anxiety and dyspnea-related distress." }
+    { name: "Pembrolizumab",   schedule: "every 3 weeks", rationale: "Anti-PD-1 immunotherapy for eligible non-small-cell lung cancer.", cautions: ["Immune-related adverse events"] },
+    { name: "Cisplatin",       schedule: "day 1 of 21-day cycle", rationale: "Platinum chemotherapy backbone." },
+    { name: "Pemetrexed",      schedule: "day 1 of 21-day cycle", rationale: "Antifolate chemotherapy for non-squamous NSCLC." },
+    { name: "Osimertinib",     schedule: "once daily", rationale: "EGFR-TKI for EGFR-mutant disease." },
+    { name: "Crizotinib",      schedule: "twice daily", rationale: "ALK/ROS1 targeted therapy." },
+    { name: "Bevacizumab",     schedule: "every 3 weeks", rationale: "Anti-VEGF; used with chemo in non-squamous NSCLC." },
+    { name: "Dexamethasone",   schedule: "with chemo cycles", rationale: "Antiemetic and anti-edema premedication." },
+    { name: "Ondansetron",     schedule: "before chemo", rationale: "5-HT3 antagonist for nausea." },
+    { name: "Filgrastim",      schedule: "daily for 5-7 days post-chemo", rationale: "G-CSF for febrile neutropenia prevention." },
+    { name: "Morphine ER",     schedule: "every 12 hours", rationale: "Cancer-related pain control.", cautions: ["Constipation","Sedation"] },
+    { name: "Albuterol",       schedule: "every 4-6 hours PRN", rationale: "Bronchospasm and dyspnea relief." },
+    { name: "Lorazepam",       schedule: "every 8 hours PRN", rationale: "Anxiety and dyspnea-related distress." }
   ],
   "breast-cancer": [
-    { name: "Tamoxifen",       doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "ER+ adjuvant endocrine therapy." },
-    { name: "Anastrozole",     doseOptions: ["1 mg PO"],  schedule: "once daily", rationale: "Aromatase inhibitor for postmenopausal ER+ disease." },
-    { name: "Trastuzumab",     doseOptions: ["6 mg/kg IV"], schedule: "every 3 weeks", rationale: "HER2-targeted therapy." },
-    { name: "Doxorubicin",     doseOptions: ["60 mg/m^2 IV"], schedule: "every 3 weeks", rationale: "Anthracycline chemo." },
-    { name: "Cyclophosphamide",doseOptions: ["600 mg/m^2 IV"], schedule: "every 3 weeks", rationale: "Alkylating chemo." },
-    { name: "Paclitaxel",      doseOptions: ["80 mg/m^2 IV"], schedule: "weekly", rationale: "Taxane chemo." },
-    { name: "Letrozole",       doseOptions: ["2.5 mg PO"], schedule: "once daily", rationale: "Aromatase inhibitor." },
-    { name: "Palbociclib",     doseOptions: ["125 mg PO"], schedule: "21 days on / 7 off", rationale: "CDK4/6 inhibitor for HR+/HER2- disease." },
-    { name: "Denosumab",       doseOptions: ["120 mg SC"], schedule: "every 4 weeks", rationale: "Bone-metastasis support." },
-    { name: "Ondansetron",     doseOptions: ["8 mg PO"],   schedule: "before chemo", rationale: "Antiemetic." },
-    { name: "Dexamethasone",   doseOptions: ["4 mg PO"],   schedule: "with chemo cycles", rationale: "Antiemetic premedication." },
-    { name: "Tramadol",        doseOptions: ["50 mg PO"],  schedule: "every 6 hours PRN", rationale: "Mild-to-moderate pain." }
+    { name: "Tamoxifen",       schedule: "once daily", rationale: "ER+ adjuvant endocrine therapy." },
+    { name: "Anastrozole",     schedule: "once daily", rationale: "Aromatase inhibitor for postmenopausal ER+ disease." },
+    { name: "Trastuzumab",     schedule: "every 3 weeks", rationale: "HER2-targeted therapy." },
+    { name: "Doxorubicin",     schedule: "every 3 weeks", rationale: "Anthracycline chemo." },
+    { name: "Cyclophosphamide",schedule: "every 3 weeks", rationale: "Alkylating chemo." },
+    { name: "Paclitaxel",      schedule: "weekly", rationale: "Taxane chemo." },
+    { name: "Letrozole",       schedule: "once daily", rationale: "Aromatase inhibitor." },
+    { name: "Palbociclib",     schedule: "21 days on / 7 off", rationale: "CDK4/6 inhibitor for HR+/HER2- disease." },
+    { name: "Denosumab",       schedule: "every 4 weeks", rationale: "Bone-metastasis support." },
+    { name: "Ondansetron",     schedule: "before chemo", rationale: "Antiemetic." },
+    { name: "Dexamethasone",   schedule: "with chemo cycles", rationale: "Antiemetic premedication." },
+    { name: "Tramadol",        schedule: "every 6 hours PRN", rationale: "Mild-to-moderate pain." }
   ],
   "diabetes": [
-    { name: "Metformin",       doseOptions: ["500 mg PO", "1000 mg PO"], schedule: "twice daily", rationale: "First-line therapy for type 2 diabetes." },
-    { name: "Glipizide",       doseOptions: ["5 mg PO"],  schedule: "once daily", rationale: "Sulfonylurea adjunct.", cautions: ["Hypoglycemia"] },
-    { name: "Sitagliptin",     doseOptions: ["100 mg PO"],schedule: "once daily", rationale: "DPP-4 inhibitor." },
-    { name: "Empagliflozin",   doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "SGLT2 inhibitor with cardio-renal benefit." },
-    { name: "Dulaglutide",     doseOptions: ["1.5 mg SC"],schedule: "weekly", rationale: "GLP-1 receptor agonist." },
-    { name: "Insulin glargine",doseOptions: ["10 units SC"],schedule:"once daily at bedtime", rationale: "Long-acting basal insulin." },
-    { name: "Insulin aspart",  doseOptions: ["4 units SC"],schedule: "with meals", rationale: "Rapid-acting prandial insulin." },
-    { name: "Atorvastatin",    doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "ASCVD risk reduction." },
-    { name: "Lisinopril",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "BP control / renal protection in T2DM." },
-    { name: "Aspirin",         doseOptions: ["81 mg PO"], schedule: "once daily", rationale: "Secondary cardiovascular prevention (case-by-case)." },
-    { name: "Pioglitazone",    doseOptions: ["15 mg PO"], schedule: "once daily", rationale: "Insulin sensitizer." },
-    { name: "Metoprolol",      doseOptions: ["25 mg PO"], schedule: "twice daily", rationale: "Cardio-protective in selected patients." }
+    { name: "Metformin",       schedule: "twice daily", rationale: "First-line therapy for type 2 diabetes." },
+    { name: "Glipizide",       schedule: "once daily", rationale: "Sulfonylurea adjunct.", cautions: ["Hypoglycemia"] },
+    { name: "Sitagliptin",     schedule: "once daily", rationale: "DPP-4 inhibitor." },
+    { name: "Empagliflozin",   schedule: "once daily", rationale: "SGLT2 inhibitor with cardio-renal benefit." },
+    { name: "Dulaglutide",     schedule: "weekly", rationale: "GLP-1 receptor agonist." },
+    { name: "Insulin glargine",schedule:"once daily at bedtime", rationale: "Long-acting basal insulin." },
+    { name: "Insulin aspart",  schedule: "with meals", rationale: "Rapid-acting prandial insulin." },
+    { name: "Atorvastatin",    schedule: "once daily", rationale: "ASCVD risk reduction." },
+    { name: "Lisinopril",      schedule: "once daily", rationale: "BP control / renal protection in T2DM." },
+    { name: "Aspirin",         schedule: "once daily", rationale: "Secondary cardiovascular prevention (case-by-case)." },
+    { name: "Pioglitazone",    schedule: "once daily", rationale: "Insulin sensitizer." },
+    { name: "Metoprolol",      schedule: "twice daily", rationale: "Cardio-protective in selected patients." }
   ],
   "heart-disease": [
-    { name: "Aspirin",         doseOptions: ["81 mg PO"], schedule: "once daily", rationale: "Antiplatelet for ASCVD." },
-    { name: "Clopidogrel",     doseOptions: ["75 mg PO"], schedule: "once daily", rationale: "Antiplatelet (DAPT)." },
-    { name: "Atorvastatin",    doseOptions: ["40 mg PO"], schedule: "once daily", rationale: "High-intensity statin." },
-    { name: "Metoprolol succinate", doseOptions: ["50 mg PO"], schedule: "once daily", rationale: "Beta-blocker for IHD/HF." },
-    { name: "Lisinopril",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "ACE inhibitor." },
-    { name: "Spironolactone",  doseOptions: ["25 mg PO"], schedule: "once daily", rationale: "Aldosterone antagonist for HFrEF." },
-    { name: "Furosemide",      doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "Diuretic for volume overload." },
-    { name: "Empagliflozin",   doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "SGLT2 inhibitor in HF." },
-    { name: "Nitroglycerin SL",doseOptions: ["0.4 mg SL"],schedule: "PRN angina", rationale: "Acute angina relief." },
-    { name: "Amiodarone",      doseOptions: ["200 mg PO"],schedule: "once daily", rationale: "Antiarrhythmic (selected cases)." },
-    { name: "Warfarin",        doseOptions: ["5 mg PO"],  schedule: "once daily", rationale: "Anticoagulation (INR-guided).", cautions: ["Bleeding"] },
-    { name: "Sacubitril/valsartan", doseOptions: ["49/51 mg PO"], schedule: "twice daily", rationale: "ARNI for HFrEF." }
+    { name: "Aspirin",         schedule: "once daily", rationale: "Antiplatelet for ASCVD." },
+    { name: "Clopidogrel",     schedule: "once daily", rationale: "Antiplatelet (DAPT)." },
+    { name: "Atorvastatin",    schedule: "once daily", rationale: "High-intensity statin." },
+    { name: "Metoprolol succinate", schedule: "once daily", rationale: "Beta-blocker for IHD/HF." },
+    { name: "Lisinopril",      schedule: "once daily", rationale: "ACE inhibitor." },
+    { name: "Spironolactone",  schedule: "once daily", rationale: "Aldosterone antagonist for HFrEF." },
+    { name: "Furosemide",      schedule: "once daily", rationale: "Diuretic for volume overload." },
+    { name: "Empagliflozin",   schedule: "once daily", rationale: "SGLT2 inhibitor in HF." },
+    { name: "Nitroglycerin SL",schedule: "PRN angina", rationale: "Acute angina relief." },
+    { name: "Amiodarone",      schedule: "once daily", rationale: "Antiarrhythmic (selected cases)." },
+    { name: "Warfarin",        schedule: "once daily", rationale: "Anticoagulation (INR-guided).", cautions: ["Bleeding"] },
+    { name: "Sacubitril/valsartan", schedule: "twice daily", rationale: "ARNI for HFrEF." }
   ],
   "hypertension": [
-    { name: "Amlodipine",      doseOptions: ["5 mg PO", "10 mg PO"], schedule: "once daily", rationale: "Calcium channel blocker." },
-    { name: "Lisinopril",      doseOptions: ["10 mg PO", "20 mg PO"],schedule: "once daily", rationale: "ACE inhibitor." },
-    { name: "Losartan",        doseOptions: ["50 mg PO"], schedule: "once daily", rationale: "ARB." },
-    { name: "Hydrochlorothiazide", doseOptions: ["12.5 mg PO"], schedule: "once daily", rationale: "Thiazide diuretic." },
-    { name: "Chlorthalidone",  doseOptions: ["25 mg PO"], schedule: "once daily", rationale: "Long-acting thiazide-like diuretic." },
-    { name: "Metoprolol",      doseOptions: ["50 mg PO"], schedule: "twice daily", rationale: "Beta-blocker." },
-    { name: "Carvedilol",      doseOptions: ["6.25 mg PO"],schedule: "twice daily", rationale: "Non-selective beta-blocker." },
-    { name: "Spironolactone",  doseOptions: ["25 mg PO"], schedule: "once daily", rationale: "Resistant hypertension add-on." },
-    { name: "Doxazosin",       doseOptions: ["2 mg PO"],  schedule: "at bedtime", rationale: "Alpha-blocker (selected cases)." },
-    { name: "Aliskiren",       doseOptions: ["150 mg PO"],schedule: "once daily", rationale: "Direct renin inhibitor." },
-    { name: "Atorvastatin",    doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "ASCVD risk reduction." },
-    { name: "Aspirin",         doseOptions: ["81 mg PO"], schedule: "once daily", rationale: "Secondary cardiovascular prevention (case-by-case)." }
+    { name: "Amlodipine",      schedule: "once daily", rationale: "Calcium channel blocker." },
+    { name: "Lisinopril",      schedule: "once daily", rationale: "ACE inhibitor." },
+    { name: "Losartan",        schedule: "once daily", rationale: "ARB." },
+    { name: "Hydrochlorothiazide", schedule: "once daily", rationale: "Thiazide diuretic." },
+    { name: "Chlorthalidone",  schedule: "once daily", rationale: "Long-acting thiazide-like diuretic." },
+    { name: "Metoprolol",      schedule: "twice daily", rationale: "Beta-blocker." },
+    { name: "Carvedilol",      schedule: "twice daily", rationale: "Non-selective beta-blocker." },
+    { name: "Spironolactone",  schedule: "once daily", rationale: "Resistant hypertension add-on." },
+    { name: "Doxazosin",       schedule: "at bedtime", rationale: "Alpha-blocker (selected cases)." },
+    { name: "Aliskiren",       schedule: "once daily", rationale: "Direct renin inhibitor." },
+    { name: "Atorvastatin",    schedule: "once daily", rationale: "ASCVD risk reduction." },
+    { name: "Aspirin",         schedule: "once daily", rationale: "Secondary cardiovascular prevention (case-by-case)." }
   ],
   "kidney-disease": [
-    { name: "Lisinopril",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "ACE inhibitor for proteinuria." },
-    { name: "Losartan",        doseOptions: ["50 mg PO"], schedule: "once daily", rationale: "ARB alternative." },
-    { name: "Empagliflozin",   doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "SGLT2 inhibitor for CKD progression." },
-    { name: "Sevelamer",       doseOptions: ["800 mg PO"],schedule: "with meals", rationale: "Phosphate binder." },
-    { name: "Calcitriol",      doseOptions: ["0.25 mcg PO"],schedule: "once daily", rationale: "Active vitamin D for CKD-MBD." },
-    { name: "Erythropoietin",  doseOptions: ["50 units/kg SC"], schedule: "3x/week", rationale: "Anemia of CKD." },
-    { name: "Furosemide",      doseOptions: ["40 mg PO"], schedule: "once daily", rationale: "Diuretic for volume control." },
-    { name: "Sodium bicarbonate", doseOptions: ["650 mg PO"], schedule: "twice daily", rationale: "Metabolic acidosis correction." },
-    { name: "Atorvastatin",    doseOptions: ["20 mg PO"], schedule: "once daily", rationale: "ASCVD risk reduction in CKD." },
-    { name: "Allopurinol",     doseOptions: ["100 mg PO"],schedule: "once daily", rationale: "Hyperuricemia management." },
-    { name: "Iron sucrose",    doseOptions: ["100 mg IV"], schedule: "weekly", rationale: "Iron repletion for renal anemia." },
-    { name: "Pantoprazole",    doseOptions: ["40 mg PO"], schedule: "once daily", rationale: "Gastroprotection (selected cases)." }
+    { name: "Lisinopril",      schedule: "once daily", rationale: "ACE inhibitor for proteinuria." },
+    { name: "Losartan",        schedule: "once daily", rationale: "ARB alternative." },
+    { name: "Empagliflozin",   schedule: "once daily", rationale: "SGLT2 inhibitor for CKD progression." },
+    { name: "Sevelamer",       schedule: "with meals", rationale: "Phosphate binder." },
+    { name: "Calcitriol",      schedule: "once daily", rationale: "Active vitamin D for CKD-MBD." },
+    { name: "Erythropoietin",  schedule: "3x/week", rationale: "Anemia of CKD." },
+    { name: "Furosemide",      schedule: "once daily", rationale: "Diuretic for volume control." },
+    { name: "Sodium bicarbonate", schedule: "twice daily", rationale: "Metabolic acidosis correction." },
+    { name: "Atorvastatin",    schedule: "once daily", rationale: "ASCVD risk reduction in CKD." },
+    { name: "Allopurinol",     schedule: "once daily", rationale: "Hyperuricemia management." },
+    { name: "Iron sucrose",    schedule: "weekly", rationale: "Iron repletion for renal anemia." },
+    { name: "Pantoprazole",    schedule: "once daily", rationale: "Gastroprotection (selected cases)." }
   ],
   "stroke": [
-    { name: "Aspirin",         doseOptions: ["81 mg PO"], schedule: "once daily", rationale: "Secondary prevention." },
-    { name: "Clopidogrel",     doseOptions: ["75 mg PO"], schedule: "once daily", rationale: "Antiplatelet alternative." },
-    { name: "Atorvastatin",    doseOptions: ["80 mg PO"], schedule: "once daily", rationale: "High-intensity statin post-stroke." },
-    { name: "Apixaban",        doseOptions: ["5 mg PO"],  schedule: "twice daily", rationale: "DOAC for AFib-related stroke." },
-    { name: "Warfarin",        doseOptions: ["5 mg PO"],  schedule: "once daily", rationale: "Alternative anticoagulant.", cautions: ["Bleeding"] },
-    { name: "Lisinopril",      doseOptions: ["10 mg PO"], schedule: "once daily", rationale: "BP control after stroke." },
-    { name: "Amlodipine",      doseOptions: ["5 mg PO"],  schedule: "once daily", rationale: "BP control." },
-    { name: "Metformin",       doseOptions: ["500 mg PO"],schedule: "twice daily", rationale: "Diabetes management to reduce recurrent stroke risk." },
-    { name: "Sertraline",      doseOptions: ["50 mg PO"], schedule: "once daily", rationale: "Post-stroke depression." },
-    { name: "Gabapentin",      doseOptions: ["300 mg PO"],schedule: "three times daily", rationale: "Neuropathic pain." },
-    { name: "Levetiracetam",   doseOptions: ["500 mg PO"],schedule: "twice daily", rationale: "Post-stroke seizure prophylaxis (case-by-case)." },
-    { name: "Pantoprazole",    doseOptions: ["40 mg PO"], schedule: "once daily", rationale: "Gastroprotection on antiplatelets/anticoagulants." }
+    { name: "Aspirin",         schedule: "once daily", rationale: "Secondary prevention." },
+    { name: "Clopidogrel",     schedule: "once daily", rationale: "Antiplatelet alternative." },
+    { name: "Atorvastatin",    schedule: "once daily", rationale: "High-intensity statin post-stroke." },
+    { name: "Apixaban",        schedule: "twice daily", rationale: "DOAC for AFib-related stroke." },
+    { name: "Warfarin",        schedule: "once daily", rationale: "Alternative anticoagulant.", cautions: ["Bleeding"] },
+    { name: "Lisinopril",      schedule: "once daily", rationale: "BP control after stroke." },
+    { name: "Amlodipine",      schedule: "once daily", rationale: "BP control." },
+    { name: "Metformin",       schedule: "twice daily", rationale: "Diabetes management to reduce recurrent stroke risk." },
+    { name: "Sertraline",      schedule: "once daily", rationale: "Post-stroke depression." },
+    { name: "Gabapentin",      schedule: "three times daily", rationale: "Neuropathic pain." },
+    { name: "Levetiracetam",   schedule: "twice daily", rationale: "Post-stroke seizure prophylaxis (case-by-case)." },
+    { name: "Pantoprazole",    schedule: "once daily", rationale: "Gastroprotection on antiplatelets/anticoagulants." }
   ]
 };
 
@@ -333,44 +332,6 @@ export const GENERIC_EXERCISE_POOL: ExerciseTemplate[] = [
   { name: "Anulom Vilom Pranayama", description: "Alternate nostril breathing for balance, calm, and stress reduction.", frequency: "10 min, 2x/day", intensity: "low" },
   { name: "Shavasana (Corpse Pose)", description: "Full conscious relaxation — foundation of all yoga-based healing.", frequency: "15-20 min daily", intensity: "low" }
 ];
-
-/**
- * A child's activity, by age group. Sources: WHO guidelines on physical
- * activity, sedentary behaviour and sleep for children under 5 years of age
- * (2019) and WHO guidelines on physical activity and sedentary behaviour (2020,
- * ages 5 to 17). No adult exercise prescription and no yoga breathing
- * technique: forceful breathing such as Kapalabhati is not for children.
- */
-const ACTIVITY_INFANT: ExerciseTemplate[] = [
-  { name: "Tummy time", description: "While awake and watched, lay the baby on the tummy to strengthen the neck, shoulders and back (WHO 2019).", frequency: "At least 30 minutes a day in short spells, building up from a few minutes", intensity: "low", cautions: ["Always supervised", "Put the baby to sleep on the back, never on the tummy"] },
-  { name: "Floor play", description: "Interactive play on a safe floor: reaching, rolling, kicking and grasping (WHO 2019).", frequency: "Several times a day", intensity: "low" },
-  { name: "Talking, singing and reading together", description: "Face-to-face time while the baby is calm and alert supports development; no screen time under 1 year (WHO 2019).", frequency: "Every day", intensity: "low" },
-  { name: "Good sleep", description: "Plenty of sleep, naps included: 14 to 17 hours a day up to 3 months, 12 to 16 hours from 4 to 11 months (WHO 2019).", frequency: "Every day", intensity: "low" }
-];
-const ACTIVITY_UNDER_5: ExerciseTemplate[] = [
-  { name: "Active play", description: "Physical activity of any intensity spread through the day: crawling, walking, climbing, ball play; for ages 3 to 4, at least 60 minutes of it energetic (WHO 2019).", frequency: "At least 180 minutes a day in total", intensity: "moderate", cautions: ["Follow the paediatrician's advice for the child's condition"] },
-  { name: "Less sitting still", description: "Not restrained for more than 1 hour at a time (pram, high chair); no screen time under 2 years and at most 1 hour a day from 2 to 4 (WHO 2019).", frequency: "Every day", intensity: "low" },
-  { name: "Good sleep", description: "Regular sleep and wake times: 11 to 14 hours a day from 1 to 2 years, 10 to 13 hours from 3 to 4, naps included (WHO 2019).", frequency: "Every day", intensity: "low" }
-];
-const ACTIVITY_5_TO_17: ExerciseTemplate[] = [
-  { name: "Active play and sport", description: "Moderate to vigorous activity, mostly aerobic: running games, cycling, swimming, dance, team sport (WHO 2020).", frequency: "An average of 60 minutes a day", intensity: "moderate", cautions: ["Follow the paediatrician's advice for the child's condition"] },
-  { name: "Strong muscles and bones", description: "Vigorous activity and play that strengthens muscles and bones: climbing, jumping, skipping (WHO 2020).", frequency: "At least 3 days a week", intensity: "moderate" },
-  { name: "Less screen time", description: "Limit time sitting still, especially recreational screen time (WHO 2020).", frequency: "Every day", intensity: "low" }
-];
-
-/** Which WHO activity plan applies: under 1 year, 1 to 4 years (WHO 2019), or 5 to 17 years (WHO 2020). */
-export type ChildActivityGroup = "under-1" | "1-to-4" | "5-to-17";
-
-export function childActivityGroup(ageYears: number): ChildActivityGroup {
-  if (ageYears < 1) return "under-1";
-  return ageYears < 5 ? "1-to-4" : "5-to-17";
-}
-
-export const CHILD_ACTIVITY: Record<ChildActivityGroup, ExerciseTemplate[]> = {
-  "under-1": ACTIVITY_INFANT,
-  "1-to-4": ACTIVITY_UNDER_5,
-  "5-to-17": ACTIVITY_5_TO_17
-};
 
 /** Affirmations for the parent or caregiver of a child. */
 export const CAREGIVER_AFFIRMATIONS = [

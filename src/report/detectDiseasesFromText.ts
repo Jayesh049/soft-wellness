@@ -282,21 +282,37 @@ function termRegex({ term, notAfter }: WeightedTerm): RegExp {
  *
  * Two more cue kinds follow NegEx and ConText (Harkema 2009), in the same clause
  * scope: a condition being ruled out ("to rule out", "r/o") is a question, not
- * the patient's diagnosis; and a relative's condition ("family history of",
- * "father had", "maternal") belongs to someone else. A line labelled as family
- * history, a relative or a rule-out ("Family history: diabetes", "Mother:
- * gestational diabetes", "R/O: hypothyroidism") is read the same way.
+ * the patient's diagnosis; and a relative's condition belongs to someone else
+ * when the text says so: "family history of", or a relative as the subject of
+ * a verb ("mother has", "father had", "sister with", "mother's"). A relative
+ * word alone is not a cue: "maternal" on an antenatal report is the patient
+ * herself, "Mother of two with type 2 diabetes" is the patient's own diagnosis,
+ * and "parents counselled regarding type 1 diabetes" is about the child. A line
+ * labelled as family history, a relative or a rule-out ("Family history:
+ * diabetes", "Mother: gestational diabetes", "R/O: hypothyroidism") is read the
+ * same way, up to the end of that sentence.
+ * A "negative" or "non reactive" after the term counts only when no other
+ * test's name stands between them: in "Hypothyroidism TPO antibody negative"
+ * the antibody is negative, not the diagnosis.
  */
 const CLAUSE_END = /[.,;:!?\n]|\b(?:but|however)\b/;
-const NEGATION_BEFORE =
-  /\b(?:no(?!\s*\d)|not|without|negative for|denies|ruled out|(?:to )?rule out|r\/o|family (?:history|h\/o) of|f\/h of|(?:grand)?(?:father|mother)(?:'s)?|brother(?:'s)?|sister(?:'s)?|siblings?|parents?|uncle|aunt|maternal|paternal)(?![a-z0-9])/g;
+const RELATIVE = String.raw`(?:grand)?(?:father|mother)|brothers?|sisters?|siblings?|parents?|uncles?|aunts?`;
+const NEGATION_BEFORE = new RegExp(
+  String.raw`\b(?:no(?!\s*\d)|not|without|negative for|denies|ruled out|(?:to )?rule out|r\/o|family (?:history|h\/o) of|f\/h of|(?:${RELATIVE})(?:'s|\s+(?:has|had|have|was|is|with|diagnosed|suffer(?:s|ed|ing)?|died)))(?![a-z0-9])`,
+  "g"
+);
 const NEGATION_AFTER =
   /\b(?:ruled out|not (?:seen|detected|present|found|identified|demonstrated|visuali[sz]ed)|absent|negative(?!\s+for)|non[- ]?reactive)\b/;
+/** Words that name another test: a "negative" after one of them is that test's result, not the diagnosis. */
+const OTHER_TEST_NAME =
+  /\b(?:antibod(?:y|ies)|antigen|abs?|ags?|afb|coombs|tpo|gad|ana|culture|smear|sputum|ig[gm]|pcr)\b/;
 const PSEUDO_NEGATION =
   /\b(?:no (?:significant |interval )?(?:change|increase|improvement|worsening)|not (?:only|necessarily|compliant|adherent|(?:well )?controlled)|non[- ]?compliant|(?:not|cannot|can not|can't|could not|has not|have not|had not)(?: been| be)? ruled out|(?:cannot|can not|can't|could not|unable to) rule out)\b/g;
 /** A line whose label names family history, a relative or a rule-out: what follows is not the patient's diagnosis. */
 const OTHER_PERSON_OR_RULE_OUT_LABEL =
-  /^\s*(?:family (?:history|h\/o)|f\/h|fh|history in (?:the )?family|(?:grand)?(?:father|mother)(?:'s)?(?: history)?|maternal (?:history|h\/o)|paternal (?:history|h\/o)|(?:to )?rule out|r\/o)\b[^:\n]{0,20}[:-]/;
+  /^\s*(?:family (?:history|h\/o)|f\/h|fh|history in (?:the )?family|(?:grand)?(?:father|mother)(?:'s)?(?: history)?|paternal (?:history|h\/o)|(?:to )?rule out|r\/o)\b[^:\n]{0,20}[:-]/;
+/** The end of a sentence (not a decimal point): a line label's scope stops here. */
+const SENTENCE_END = /[;!?]|\.(?=\s|$)/;
 /** Most words a cue may stand before / after the term it negates. */
 const SCOPE_BEFORE = 5;
 const SCOPE_AFTER = 3;
@@ -307,7 +323,9 @@ const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[a-z0-9]/
 
 function isNegated(haystack: string, start: number, end: number): boolean {
   const lineStart = haystack.lastIndexOf("\n", start - 1) + 1;
-  if (OTHER_PERSON_OR_RULE_OUT_LABEL.test(haystack.slice(lineStart, start))) return true;
+  const label = OTHER_PERSON_OR_RULE_OUT_LABEL.exec(haystack.slice(lineStart, start));
+  // "Mother: 28 Y. Child diagnosed with type 1 diabetes": the label covers its own sentence only.
+  if (label && !SENTENCE_END.test(haystack.slice(lineStart + label[0].length, start))) return true;
 
   const before = (haystack.slice(Math.max(0, start - CLAUSE_WINDOW), start).split(CLAUSE_END).pop() ?? "").replace(PSEUDO_NEGATION, " ");
   let cueEnd = -1;
@@ -317,7 +335,8 @@ function isNegated(haystack: string, start: number, end: number): boolean {
   const tail = haystack.slice(end, end + CLAUSE_WINDOW).replace(/^((?:[^\S\n]+[a-z]+){0,2})[^\S\n]*\)?[^\S\n]*[:-]\s*/, "$1 ");
   const after = (tail.split(CLAUSE_END)[0] ?? "").replace(PSEUDO_NEGATION, " ");
   const cue = NEGATION_AFTER.exec(after);
-  return cue !== null && wordCount(after.slice(0, cue.index)) <= SCOPE_AFTER;
+  if (cue === null || wordCount(after.slice(0, cue.index)) > SCOPE_AFTER) return false;
+  return !(/^(?:negative|non[- ]?reactive)/.test(cue[0]) && OTHER_TEST_NAME.test(after.slice(0, cue.index)));
 }
 
 /**

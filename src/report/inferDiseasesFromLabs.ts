@@ -20,7 +20,17 @@
  */
 
 import type { LabCatalogRow } from "./buildLabCatalog.js";
-import { ageBandOf, ageInDays, interpretRow, isChildBand, valueInKbUnit, type Patient } from "./interpretLab.js";
+import {
+  ageBandOf,
+  ageInDays,
+  anaemiaCutoff,
+  haemoglobinGPerDl,
+  interpretRow,
+  isChildBand,
+  ngspFromIfcc,
+  valueInKbUnit,
+  type Patient
+} from "./interpretLab.js";
 import { indexElementsByKey, type OrganElement } from "./organPanels.js";
 import { referenceForKey } from "./referenceRanges.js";
 
@@ -81,31 +91,16 @@ function troponinVsLimit(row: LabCatalogRow): { times: number; limit: string } |
 }
 
 /**
- * Haemoglobin in g/dL from a g/dL, gm% or g/L row; undefined for any other unit,
- * so no anaemia call is made on a unit we cannot read. A value above 30 cannot
- * be g/dL, so it is read as g/L even when the unit is missing. The row parser
- * reads "gm%" (grams per 100 mL, which is g/dL) as "%"; the matcher binds such
- * a row only when it is named plain haemoglobin, and a "%" value above 25 is a
- * haemoglobin fraction, not a concentration.
- */
-function haemoglobinGPerDl(row: LabCatalogRow): number | undefined {
-  const u = (row.unit ?? "").toLowerCase().replace(/\s+/g, "");
-  if (u === "g/l") return row.value / 10;
-  if (/^(g|gm|gms)?%$/.test(u)) return row.value <= 25 ? row.value : undefined;
-  if (!u || /^(g|gm|gms)\/dl$/.test(u)) return row.value > 30 ? row.value / 10 : row.value;
-  return undefined;
-}
-
-/**
- * HbA1c as an NGSP percentage. Labs that report IFCC units print mmol/mol,
- * which the row parser drops; a value above 20 cannot be a percentage, so it
- * is converted with the IFCC-NGSP master equation (NGSP = 0.0915 x IFCC + 2.15).
+ * HbA1c as an NGSP percentage. Labs that report IFCC units print mmol/mol (the
+ * row parser keeps it); a value above 20 cannot be a percentage either, so it
+ * is converted with the IFCC-NGSP master equation (ngspFromIfcc). The cut-offs
+ * are compared with the unrounded percentage: 47 mmol/mol is 6.45 %, under 6.5.
  */
 export function hba1cPercent(row: LabCatalogRow): { percent: number; reading: string } {
   const ifcc = /mmol\/mol/i.test(row.unit ?? "") || row.value > 20;
   if (!ifcc) return { percent: row.value, reading: `HbA1c ${row.value}%` };
-  const percent = Math.round((0.0915 * row.value + 2.15) * 10) / 10;
-  return { percent, reading: `HbA1c ${row.value} mmol/mol (${percent}% NGSP)` };
+  const percent = ngspFromIfcc(row.value);
+  return { percent, reading: `HbA1c ${row.value} mmol/mol (${Math.round(percent * 10) / 10}% NGSP)` };
 }
 
 /** True when two unit spellings mean the same unit (TSH's mIU/L is µIU/mL). */
@@ -132,52 +127,37 @@ function thyroidFlag(row: LabCatalogRow, el: OrganElement | undefined, patient?:
   return flag;
 }
 
-/** Anaemia scores by WHO severity grade, in clinical order. */
+/** Anaemia scores by WHO severity grade, in clinical order. The WHO 2024 cut-offs live in interpretLab.ts (anaemiaCutoff). */
 const ANAEMIA_SCORE = { mild: 0.45, moderate: 0.55, severe: 0.65 } as const;
 
-/**
- * WHO 2024 haemoglobin cut-offs (g/dL) for anaemia and its grades, by age,
- * sex and pregnancy (WHO, Guideline on haemoglobin cutoffs to define anaemia
- * in individuals and populations, 2024). `below` is the anaemia cut-off; a
- * value under `moderateBelow` is moderate and under `severeBelow` severe.
- */
-type HbCutoff = { below: number; moderateBelow: number; severeBelow: number; who: string };
-
-const HB_6_TO_23_MONTHS: HbCutoff = { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "child 6 to 23 months" };
-const HB_24_TO_59_MONTHS: HbCutoff = { below: 11, moderateBelow: 10, severeBelow: 7, who: "child 24 to 59 months" };
-const HB_5_TO_11_YEARS: HbCutoff = { below: 11.5, moderateBelow: 11, severeBelow: 8, who: "child 5 to 11 years" };
-const HB_12_TO_14_YEARS: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adolescent 12 to 14 years" };
-const HB_MAN: HbCutoff = { below: 13, moderateBelow: 11, severeBelow: 8, who: "adult man" };
-const HB_WOMAN: HbCutoff = { below: 12, moderateBelow: 11, severeBelow: 8, who: "adult woman" };
-const HB_SEX_UNKNOWN: HbCutoff = { ...HB_WOMAN, who: "sex unknown, female cut-off" };
-const HB_PREGNANCY: Record<1 | 2 | 3, HbCutoff> = {
-  1: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, first trimester" },
-  2: { below: 10.5, moderateBelow: 9.5, severeBelow: 7, who: "pregnancy, second trimester" },
-  3: { below: 11, moderateBelow: 10, severeBelow: 7, who: "pregnancy, third trimester" }
-};
-const HB_PREGNANCY_TRIMESTER_UNKNOWN: HbCutoff = { ...HB_PREGNANCY[1], who: "pregnancy, trimester not stated" };
+/** A baby's direct (conjugated) bilirubin that needs the paediatrician soon. */
+export type ConjugatedJaundice = { directMgDl: number; totalMgDl?: number; reason: string };
 
 /**
- * The WHO cut-off that applies, or undefined when none may be applied: under 6
- * months (WHO sets none), or with the age unknown and a printed lower limit
- * under 12.0, which marks a child's or a pregnancy interval.
+ * A newborn's or infant's raised direct (conjugated) bilirubin: above 1.0 mg/dL,
+ * or above 20 percent of the total when the total is above 5 mg/dL (AAP 2022
+ * hyperbilirubinemia guideline). Unlike the common unconjugated jaundice of the
+ * first weeks, it can mean a liver or bile-duct problem (biliary atresia) that
+ * is treated best when found early, so it needs a prompt review, not the next
+ * routine visit. Undefined for anyone older, or when the values do not meet it.
  */
-function anaemiaCutoff(patient: Patient | undefined, hbLowerLimit: number | undefined): HbCutoff | undefined {
-  if (patient?.pregnant && patient.sex !== "M") {
-    return patient.trimester ? HB_PREGNANCY[patient.trimester] : HB_PREGNANCY_TRIMESTER_UNKNOWN;
+export function infantConjugatedJaundice(rows: LabCatalogRow[], patient?: Patient): ConjugatedJaundice | undefined {
+  const band = ageBandOf(patient);
+  if (band !== "newborn" && band !== "infant") return undefined;
+  const mgDl = (key: string): number | undefined => {
+    const r = rows.find((x) => x.elementKey === key && Number.isFinite(x.value) && !x.duplicateConflict);
+    if (!r || (!r.unit?.trim() && r.refLow === undefined && r.refHigh === undefined)) return undefined;
+    return valueInKbUnit(r.value, r.unit, "mg/dL", key);
+  };
+  const direct = mgDl("direct-bilirubin");
+  if (direct === undefined) return undefined;
+  const total = mgDl("bilirubin");
+  const round = (v: number) => Math.round(v * 100) / 100;
+  if (direct > 1.0) return { directMgDl: round(direct), totalMgDl: total === undefined ? undefined : round(total), reason: `direct bilirubin ${round(direct)} mg/dL is above 1.0 mg/dL` };
+  if (total !== undefined && total > 5 && direct > 0.2 * total) {
+    return { directMgDl: round(direct), totalMgDl: round(total), reason: `direct bilirubin ${round(direct)} mg/dL is more than 20 percent of the total ${round(total)} mg/dL` };
   }
-  const days = ageInDays(patient);
-  if (days === undefined) {
-    if (hbLowerLimit !== undefined && hbLowerLimit < 12) return undefined;
-  } else {
-    const years = days / 365.25;
-    if (days < 182) return undefined;
-    if (years < 2) return HB_6_TO_23_MONTHS;
-    if (years < 5) return HB_24_TO_59_MONTHS;
-    if (years < 12) return HB_5_TO_11_YEARS;
-    if (years < 15) return HB_12_TO_14_YEARS;
-  }
-  return patient?.sex === "M" ? HB_MAN : patient?.sex === "F" ? HB_WOMAN : HB_SEX_UNKNOWN;
+  return undefined;
 }
 
 /** True when the lab printed a range for the row and the value sits inside it. */
@@ -195,11 +175,19 @@ export function inferDiseasesFromLabs(
   rows: LabCatalogRow[],
   patient?: Patient
 ): LabDiseaseSignal[] {
+  const elements = indexElementsByKey();
   const rowByKey = new Map<string, LabCatalogRow>();
   for (const r of rows) {
-    if (r.elementKey && Number.isFinite(r.value)) rowByKey.set(r.elementKey, r);
+    if (!r.elementKey || !Number.isFinite(r.value)) continue;
+    // A test printed twice with values that disagree, each with its own range
+    // and unit (or neither), is shown on Lab Results but triggers no finding by
+    // itself: which printing is the patient's current value cannot be told.
+    if (r.duplicateConflict) continue;
+    // A value with no unit and no printed range is not graded anywhere (interpretRow), so no rule reads it either.
+    const unitless = (elements.get(r.elementKey)?.unit ?? "").trim().toLowerCase();
+    if (!r.unit?.trim() && r.refLow === undefined && r.refHigh === undefined && unitless !== "" && unitless !== "ratio") continue;
+    rowByKey.set(r.elementKey, r);
   }
-  const elements = indexElementsByKey();
   // The rules below are written in each element's own unit (mg/dL for glucose,
   // lipids, creatinine, urea and bilirubin), so an SI value is converted first:
   // creatinine 88 umol/L is 1.0 mg/dL, not 88.
@@ -335,7 +323,8 @@ export function inferDiseasesFromLabs(
     return child ? abovePrinted(rowByKey.get(key)) : adultAbove(v);
   };
   if (enzyme("alt", (v) => v > 56)) add("liver-disease", "confirmed", 0.5, `ALT ${get("alt")} U/L elevated (${child ? "above the lab's printed limit" : "> 56"})`);
-  if (enzyme("ast", (v) => v >= 48)) add("liver-disease", "confirmed", 0.45, `AST ${get("ast")} U/L elevated (${child ? "above the lab's printed limit" : "≥ 48"})`);
+  // Reference limits include the limit itself (CLSI EP28): AST 48 on a printed 8 - 48 is in range.
+  if (enzyme("ast", (v) => v > 48)) add("liver-disease", "confirmed", 0.45, `AST ${get("ast")} U/L elevated (${child ? "above the lab's printed limit" : "> 48"})`);
   if (enzyme("ggt", (v) => v > 48)) add("liver-disease", "confirmed", 0.35, `GGT ${get("ggt")} U/L elevated (${child ? "above the lab's printed limit" : "> 48"})`);
   // A newborn's or infant's bilirubin is judged by a paediatrician against the
   // baby's age in hours (physiological jaundice), never as liver disease here.
@@ -351,8 +340,8 @@ export function inferDiseasesFromLabs(
   // a child's or a pregnancy interval, so the adult cut-off is not applied. A
   // child's value inside the lab's printed range is not called either.
   const hbRow = rowByKey.get("hemoglobin");
-  const hb = hbRow ? haemoglobinGPerDl(hbRow) : undefined;
-  const hbLowerLimit = hbRow?.refLow === undefined ? undefined : haemoglobinGPerDl({ ...hbRow, value: hbRow.refLow });
+  const hb = hbRow ? haemoglobinGPerDl(hbRow.value, hbRow.unit) : undefined;
+  const hbLowerLimit = hbRow?.refLow === undefined ? undefined : haemoglobinGPerDl(hbRow.refLow, hbRow.unit);
   const cutoff = anaemiaCutoff(patient, hbLowerLimit);
   const belowChildPrinted = !child || hbLowerLimit === undefined || (hb !== undefined && hb < hbLowerLimit);
   if (hb !== undefined && cutoff && hb < cutoff.below && belowChildPrinted) {

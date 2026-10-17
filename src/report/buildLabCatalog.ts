@@ -1,7 +1,8 @@
-import { indexElementsByAlias } from "./organPanels.js";
+import { indexElementsByAlias, type IndexedElement } from "./organPanels.js";
 import { parseLabTableRows } from "./parseLabTableRows.js";
 import { scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
+import { valueInKbUnit } from "./interpretLab.js";
 
 export type LabCatalogRow = {
   testName: string;
@@ -25,10 +26,37 @@ export type LabCatalogRow = {
    * counts the test twice.
    */
   duplicateOf?: string;
+  /**
+   * Set on the row used for the verdict when the same test is printed more
+   * than once with different values and neither printing is the fuller one
+   * (both with a printed range and unit, or both without). Both are shown;
+   * the Body Map shows the value furthest outside its range, and no disease
+   * rule reads this test on its own (inferDiseasesFromLabs.ts).
+   */
+  duplicateConflict?: true;
 };
 
 /** A row whose printed range has at least one bound. */
 const hasPrintedRange = (r: { refLow?: number; refHigh?: number }) => r.refLow !== undefined || r.refHigh !== undefined;
+
+/** A printing with both a printed range and a unit: the one the lab set out in full. */
+const isFullPrinting = (r: { refLow?: number; refHigh?: number; unit?: string }) => hasPrintedRange(r) && Boolean(r.unit?.trim());
+
+/**
+ * How far a value sits outside its range, as a share of the limit it crossed
+ * (0 inside): the printed range when there is one, else the element's built-in
+ * range in its own unit. Used only to choose between two printings of one test,
+ * so the order they are printed in never decides.
+ */
+function outsideShare(row: LabCatalogRow, el: IndexedElement): number {
+  const printed = hasPrintedRange(row);
+  const value = printed ? row.value : valueInKbUnit(row.value, row.unit, el.unit, el.key);
+  const low = printed ? row.refLow : el.normalLow;
+  const high = printed ? row.refHigh : el.normalHigh;
+  if (high !== undefined && value > high) return (value - high) / Math.max(Math.abs(high), 1e-9);
+  if (low !== undefined && value < low) return (low - value) / Math.max(Math.abs(low), 1e-9);
+  return 0;
+}
 
 /** A test name without bracketed parts, case or punctuation: "HbA1c (Glycated Hemoglobin)" is "hba1c". */
 const bareName = (name: string) => name.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
@@ -67,18 +95,27 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
   const seen = new Set<string>();
   const out: LabCatalogRow[] = [];
 
-  type ScoredRow = LabCatalogRow & { _score: number };
+  type ScoredRow = LabCatalogRow & { _score: number; _outside: number };
   const passthrough: LabCatalogRow[] = []; // rows that matched no element
   // One row per elementKey decides the verdict, so a biomarker listed twice
   // (summary + detailed panel) is never counted twice and never surfaces a
   // mis-attached derived value. The best match score wins; between equally good
-  // matches the row with a printed reference range wins, as the one the lab set
-  // out in full; then document order. A second printing with a different value
-  // is kept as well (see `duplicateOf`), never silently dropped.
+  // matches the printing with a printed range and unit wins, as the one the lab
+  // set out in full. Between two printings of the same test that are equally
+  // full, the value further outside its range is shown (then the higher value),
+  // so the order they are printed in never decides, and the test is marked
+  // `duplicateConflict`; other equal rows keep document order. A second
+  // printing with a different value is kept as well (see `duplicateOf`), never
+  // silently dropped.
   const bestByKey = new Map<string, ScoredRow>();
   const others: ScoredRow[] = [];
-  const better = (a: ScoredRow, b: ScoredRow): boolean =>
-    a._score !== b._score ? a._score > b._score : hasPrintedRange(a) && !hasPrintedRange(b);
+  const better = (a: ScoredRow, b: ScoredRow): boolean => {
+    if (a._score !== b._score) return a._score > b._score;
+    if (isFullPrinting(a) !== isFullPrinting(b)) return isFullPrinting(a);
+    if (hasPrintedRange(a) !== hasPrintedRange(b)) return hasPrintedRange(a);
+    if (!sameTest(a, b)) return false;
+    return a._outside !== b._outside ? a._outside > b._outside : a.value > b.value;
+  };
 
   for (const row of rows) {
     const key = `${row.testName.toLowerCase()}|${row.valueRaw}|${row.unit ?? ""}`;
@@ -119,7 +156,7 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
         el.aliases.some((a) => a.length > 3 && row.testName.toLowerCase().includes(a))) {
       score += 20;
     }
-    const scored: ScoredRow = { ...catalogRow, _score: score };
+    const scored: ScoredRow = { ...catalogRow, _score: score, _outside: outsideShare(catalogRow, el) };
     if (!prev || better(scored, prev)) {
       if (prev) others.push(prev);
       bestByKey.set(el.key, scored);
@@ -128,21 +165,29 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
     }
   }
 
-  for (const r of bestByKey.values()) {
-    const { _score, ...clean } = r;
-    void _score;
-    out.push(clean);
-  }
   // A second printing of the same test (same name, same unit) with a different
   // value is kept, without an element key, so the reader still sees it. The
   // same value adds nothing, and a row that is another test or a sentence that
   // merely names this one ("Optimize glycemic control to get HbA1c 3 %") is
-  // left out as before.
-  for (const r of others) {
+  // left out as before. When neither printing is the fuller one, the test is
+  // marked as a conflict on the row used for the verdict.
+  const secondPrintings = others.filter((r) => {
     const kept = bestByKey.get(r.elementKey!)!;
-    if (r.value === kept.value || !sameTest(r, kept)) continue;
-    const { _score, elementKey, ...rest } = r;
+    return r.value !== kept.value && sameTest(r, kept);
+  });
+  const conflicting = new Set(
+    secondPrintings.filter((r) => isFullPrinting(r) === isFullPrinting(bestByKey.get(r.elementKey!)!)).map((r) => r.elementKey!)
+  );
+  for (const [key, r] of bestByKey) {
+    const { _score, _outside, ...clean } = r;
     void _score;
+    void _outside;
+    out.push(conflicting.has(key) ? { ...clean, duplicateConflict: true } : clean);
+  }
+  for (const r of secondPrintings) {
+    const { _score, _outside, elementKey, ...rest } = r;
+    void _score;
+    void _outside;
     out.push({ ...rest, elementName: undefined, duplicateOf: elementKey });
   }
   out.push(...passthrough);

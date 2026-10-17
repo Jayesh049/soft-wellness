@@ -6,12 +6,16 @@ import { cosineSimilarity } from "../rag/similarity.js";
 import { synthesizeFreeLlm } from "../llm/freeLlm.js";
 import type { LabCatalogRow } from "../report/buildLabCatalog.js";
 import { fixesForValue, indexElementsByKey, organSummaryBySlug } from "../report/organPanels.js";
+import { infantConjugatedJaundice } from "../report/inferDiseasesFromLabs.js";
 import {
   ageBandOf,
+  ageInDays,
+  CHILD_NOT_JUDGED,
   formatRange,
   interpretRow,
   isChildBand,
   NO_CHILD_RANGE_TEXT,
+  NO_UNIT_NOR_RANGE_TEXT,
   rangeTextIsNoisy,
   toSimpleStatus,
   type LabStatus,
@@ -48,6 +52,12 @@ export type ElementOrganAnalysis = {
   whatItMeans: string;
   /** 3–5 actionable guidance points: diet, lifestyle, when to see doctor. */
   howToFix: string[];
+  /**
+   * Set when a value could not be judged, with the reason (a child's value with
+   * no printed range). The Overview counts these, so it never says every value
+   * is in range when some were not judged.
+   */
+  notJudged?: string;
   urgency: "routine" | "soon" | "urgent";
   citations: Array<{ sourceId: string; sourceTitle: string; url: string }>;
 };
@@ -70,6 +80,10 @@ function urgencyFor(status: LabStatus): "routine" | "soon" | "urgent" {
   if (status === "low" || status === "high") return "soon";
   return "routine";
 }
+
+/** Said for a baby's raised direct (conjugated) bilirubin (AAP 2022): soon, not at the next routine visit. */
+export const CONJUGATED_JAUNDICE_TIMING =
+  "see the paediatrician soon, within the next few days: a raised direct (conjugated) bilirubin in a baby needs a prompt check of the liver and bile ducts.";
 
 function doctorTiming(status: LabStatus, child: boolean): string {
   if (child && status !== "critical-high" && status !== "critical-low") {
@@ -101,8 +115,10 @@ function buildWhatItMeans(
     // No range to judge it by: say so, never "outside the healthy range".
     const reason =
       rangeStr === NO_CHILD_RANGE_TEXT
-        ? "The report prints no children's range for it, so it is not marked high or low; ask the paediatrician what it means at the child's age."
-        : "It is reported for information; it has no reference range, so it is not marked high or low.";
+        ? `It ${CHILD_NOT_JUDGED}: the report prints no children's range for it, so it is not marked high or low. Ask the paediatrician what it means at the child's age.`
+        : rangeStr === NO_UNIT_NOR_RANGE_TEXT
+          ? "No unit or range was printed with it, so it is not marked high or low; check the unit on your paper report."
+          : "It is reported for information; it has no reference range, so it is not marked high or low.";
     return `Your ${name} is ${valueStr}. ${reason} ${why}`;
   }
   const dir = simple === "high" ? "above" : simple === "low" ? "below" : "outside";
@@ -125,6 +141,8 @@ export function analyzeElementsDeterministic(
   const organSummaries = organSummaryBySlug();
   const out: ElementOrganAnalysis[] = [];
   const child = isChildBand(ageBandOf(patient));
+  const ageDays = ageInDays(patient);
+  const conjugated = infantConjugatedJaundice(labRows, patient);
 
   for (const row of labRows) {
     if (!row.elementKey || !row.organSlug) continue;
@@ -143,6 +161,8 @@ export function analyzeElementsDeterministic(
       patient
     );
     const simple = toSimpleStatus(interp.status);
+    const notJudged = simple === "informational" && interp.range.text === NO_CHILD_RANGE_TEXT ? CHILD_NOT_JUDGED : undefined;
+    const babyCholestasis = conjugated !== undefined && el.key === "direct-bilirubin";
     const unit = row.unit ?? el.unit;
     const valueStr = `${row.valueRaw}${unit ? " " + unit : ""}`;
     const trained = interp.range.source === "trained";
@@ -199,11 +219,15 @@ export function analyzeElementsDeterministic(
             ]
           : [
               // Advice follows the direction of the value; a child gets no adult habits or doses.
-              ...fixesForValue(el.fixes, simple === "low" || simple === "high" ? simple : "none", child),
-              `When to see a doctor: ${doctorTiming(interp.status, child)}`
+              ...fixesForValue(el.fixes, simple === "low" || simple === "high" ? simple : "none", child, {
+                fixesFor: el.fixesFor,
+                ageDays
+              }),
+              `When to see a doctor: ${babyCholestasis ? CONJUGATED_JAUNDICE_TIMING : doctorTiming(interp.status, child)}`
             ],
-      urgency: urgencyFor(interp.status),
-      citations: [citation]
+      urgency: babyCholestasis && urgencyFor(interp.status) === "routine" ? "soon" : urgencyFor(interp.status),
+      citations: [citation],
+      ...(notJudged ? { notJudged } : {})
     });
   }
 

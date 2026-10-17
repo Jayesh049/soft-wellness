@@ -45,7 +45,8 @@ const HOW_TO_EAT: Record<string, string> = {
   Pomegranate: "Use fresh seeds as a morning or daytime snack.",
   "Dates & jaggery": "Use dates as a small snack. Keep jaggery portions modest because it is still added sugar.",
   "Citrus / amla": "Serve fresh with an iron-rich meal; avoid prolonged cooking because vitamin C is heat-sensitive.",
-  "Lean meat / liver": "Cook thoroughly and keep portions moderate. Liver may not suit pregnancy or some medical conditions.",
+  "Lean meat / liver":
+    "Cook thoroughly and keep portions moderate; for a young child (from 6 months), mash or mince it finely. Liver may not suit pregnancy or some medical conditions.",
   Eggs: "Serve boiled, poached, or lightly cooked as part of breakfast or another balanced meal.",
   "Milk & curd": "Use milk or unsweetened curd as part of a meal or snack, according to tolerance.",
   Fish: "Choose steamed, baked, or grilled fish instead of deep-fried fish.",

@@ -72,19 +72,32 @@ export function OverviewView({
   const notes = (result?.notes ?? []).filter((n) => n.trim().length > 0);
   const checkLines = result?.input?.ocr?.lowConfidenceLines ?? [];
   const pages = pagesLine(result);
+  // A child's values with no printed range are not judged: never counted as in range.
+  const notJudged = analyses.filter((a) => a.notJudged);
+  const notJudgedLine =
+    notJudged.length > 0
+      ? `${notJudged.length} ${notJudged.length === 1 ? "value" : "values"} ${notJudged[0].notJudged}: ${notJudged
+          .slice(0, 4)
+          .map((a) => a.elementName)
+          .join(", ")}${notJudged.length > 4 ? ` and ${notJudged.length - 4} more` : ""}. Ask the paediatrician about them.`
+      : null;
 
   // Never an all-clear for a report we could not read: "no values" is not "all in range".
   const heroTitle = nothingRead
     ? "No lab values could be read from this report"
     : places > 0
       ? `Your body needs care in ${places} ${places === 1 ? "place" : "places"}`
-      : "Your markers look steady today";
+      : notJudgedLine
+        ? "Some values could not be judged"
+        : "Your markers look steady today";
 
   const heroSub = nothingRead
     ? "Nothing here is a result. Upload the lab's original PDF or a clearer scan, and see the notes below."
     : places > 0
-      ? "Your report highlights what needs attention and simple actions to help you feel your best."
-      : "Every value we read is within its range. Keep the habits that are working.";
+      ? `Your report highlights what needs attention and simple actions to help you feel your best.${notJudgedLine ? ` ${notJudgedLine}` : ""}`
+      : notJudgedLine
+        ? `None of the values we could judge is out of range. ${notJudgedLine}`
+        : "Every value we read is within its range. Keep the habits that are working.";
 
   return (
     <section className="hj-view hj-overview-editorial">
@@ -143,7 +156,9 @@ export function OverviewView({
             </ul>
           ) : (
             <p className="hj-overview-panel-empty">
-              {nothingRead ? "No values were read, so nothing can be marked in or out of range." : "Everything in this report is within range."}
+              {nothingRead
+                ? "No values were read, so nothing can be marked in or out of range."
+                : notJudgedLine ?? "Everything in this report is within range."}
             </p>
           )}
           <button type="button" className="hj-overview-panel-link" onClick={() => onNav("labs")}>

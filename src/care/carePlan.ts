@@ -2,16 +2,14 @@ import { getDiseaseBySlug, listDiseases } from "../diseases/registry.js";
 import {
   AFFIRMATION_POOL,
   CAREGIVER_AFFIRMATIONS,
-  CHILD_ACTIVITY,
-  childActivityGroup,
   EXERCISE_POOL,
   FALLBACK_DOCTOR_SEEDS,
   GENERIC_AFFIRMATIONS,
   GENERIC_EXERCISE_POOL,
   MEDICATION_POOL,
-  type ChildActivityGroup,
   type MedicationTemplate
 } from "./dataPools.js";
+import { CHILD_ACTIVITY_GUIDES, childActivityGroup, type ChildActivityGroup } from "./childActivity.js";
 import { getTopDoctorsForDisease, specialtyOk } from "./queryDoctorRag.js";
 import { specialtiesForSlug } from "./organSpecialties.js";
 import type { CarePlan, Doctor, Exercise, Medication } from "./types.js";
@@ -79,7 +77,7 @@ function childGroupOf(patient?: Patient): ChildActivityGroup | undefined {
   return childActivityGroup(days === undefined ? 0 : days / 365.25);
 }
 
-async function buildCarePlanForDate(slug: string, childGroup: ChildActivityGroup | undefined): Promise<CarePlan> {
+async function buildCarePlanUncached(slug: string, childGroup: ChildActivityGroup | undefined): Promise<CarePlan> {
   const disease = getDiseaseBySlug(slug);
   if (!disease) throw new Error(`Unknown disease slug: ${slug}`);
   const child = childGroup !== undefined;
@@ -87,7 +85,7 @@ async function buildCarePlanForDate(slug: string, childGroup: ChildActivityGroup
 
   // A child moves through play and age-appropriate activity (WHO 2019 and 2020),
   // never adult exercise prescriptions or forceful breathing such as Kapalabhati.
-  const exercises: Exercise[] = (childGroup ? CHILD_ACTIVITY[childGroup] : (EXERCISE_POOL[slug] ?? GENERIC_EXERCISE_POOL)).map((e) => ({
+  const exercises: Exercise[] = (childGroup ? CHILD_ACTIVITY_GUIDES[childGroup].items : (EXERCISE_POOL[slug] ?? GENERIC_EXERCISE_POOL)).map((e) => ({
     name: e.name,
     description: e.description,
     frequency: e.frequency,
@@ -157,9 +155,10 @@ async function buildCarePlanForDate(slug: string, childGroup: ChildActivityGroup
 }
 
 /**
- * In-memory daily cache: plan content refreshes by calendar day (YYYY-MM-DD).
- * The cache key holds the audience (a child's WHO age group), so a child's plan is
- * never served to an adult or the other way round.
+ * In-memory cache for a day (YYYY-MM-DD), so the doctor lookup runs at most
+ * once a day per plan; the plan's content is no longer drawn by date. The cache
+ * key holds the audience (a child's WHO age group), so a child's plan is never
+ * served to an adult or the other way round.
  */
 export async function buildCarePlan(slug: string, opts: CarePlanOptions = {}): Promise<CarePlan> {
   const today = new Date().toISOString().slice(0, 10);
@@ -169,7 +168,7 @@ export async function buildCarePlan(slug: string, opts: CarePlanOptions = {}): P
   if (cached && Date.now() - cached.cachedAt < ONE_DAY_MS) {
     return cached.plan;
   }
-  const plan = await buildCarePlanForDate(slug, childGroup);
+  const plan = await buildCarePlanUncached(slug, childGroup);
   PLAN_CACHE.set(cacheKey, { plan, cachedAt: Date.now() });
   for (const [key, val] of PLAN_CACHE.entries()) {
     if (!key.endsWith(today) && Date.now() - val.cachedAt > ONE_DAY_MS * 2) {

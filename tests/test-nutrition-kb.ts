@@ -270,5 +270,49 @@ console.log("\n9) a risk range is labelled as one");
   check(diseaseDisplayName({ name: "Diabetes" }) === "Diabetes", "a confirmed disease keeps its name");
 }
 
+console.log("\n10) an organ plan follows the direction of the abnormal value (Phase 5b review)");
+{
+  const organ = (organSlug: string, elements: OrganElementResult[]): OrganReportEntry => ({
+    organSlug,
+    organName: ORGAN_NAME[organSlug] ?? organSlug,
+    bodyRegion: "upper-abdomen",
+    summary: "",
+    hasData: true,
+    overallStatus: elements.some((e) => e.status === "high") ? "high" : "low",
+    elements
+  });
+  const adult: ReportPatient = { age: 45, ageBand: "adult", sex: "M" };
+  const NEUTRAL = kb.NO_ORGAN_PLAN_NOTE;
+
+  const hypo = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "low")]), adult);
+  check(!!hypo && hypo.note === NEUTRAL, "low glucose: the neutral entry, not the diabetes plan");
+  check(!/karela|bitter gourd|methi|fenugreek|jamun/i.test(JSON.stringify(hypo)) && !hypo?.goEasy.some((f) => /sugar/i.test(f.name)), "no sugar-lowering foods and no 'go easy on sugar' for a low glucose");
+  const high = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "high")]), adult);
+  check(/bitter gourd/i.test(JSON.stringify(high)), "a high glucose keeps the pancreas plan");
+
+  const hyper = nutritionForOrgan(organ("thyroid", [element("tsh", "low"), element("free-t4", "high")]), adult);
+  check(!!hyper && hyper.note === NEUTRAL && !/iodine|iodised|thyroid medicine/i.test(JSON.stringify(hyper)), "hyperthyroid (TSH low, FT4 high): no iodine foods and no thyroid-medicine note");
+  const hypoT = nutritionForOrgan(organ("thyroid", [element("tsh", "high")]), adult);
+  check(/iodine/i.test(JSON.stringify(hypoT)), "a high TSH keeps the thyroid plan");
+
+  const poly = nutritionForOrgan(organ("blood", [element("hemoglobin", "high")]), adult);
+  check(poly?.note === NEUTRAL, "a high haemoglobin does not get the iron-building plan");
+  const lowNa = nutritionForOrgan(organ("kidney", [element("sodium", "low")]), adult);
+  check(lowNa?.note === NEUTRAL && !/adequate water/i.test(JSON.stringify(lowNa)), "a low sodium does not get 'adequate water'");
+  const kid = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "low")]), { age: 6, ageBand: "child" });
+  check(kid?.note?.startsWith(NEUTRAL) === true && !/karela|bitter gourd/i.test(JSON.stringify(kid)), "a child's low glucose: the neutral entry too, with the child notes");
+
+  // The consult share and /care/foods read the whole report.
+  const report: OrganReport = { organs: [organ("pancreas", [element("fasting-glucose", "low")])], organsWithData: 1, totalMeasured: 1, patient: adult };
+  const share = foodsSummaryText(nutritionForReport(report, []));
+  check(!/karela|bitter gourd|methi|sugar & sweets|sugary drinks/i.test(share), "the consult share for a low glucose names no diabetes foods");
+}
+
+console.log("\n11) a baby whose age is printed '0 Y' (infant band, no exact age) gets milk only");
+{
+  const food = nutritionForReport({ organs: [report.organs[0]], organsWithData: 1, totalMeasured: 1, patient: { ageBand: "infant", sex: "M" } }, diseases);
+  check(food.forAge?.entry === MILK_ONLY && food.byOrgan.length === 0 && food.byDisease.length === 0, "the band's first month is used: breast milk or formula only");
+}
+
 console.log(failed === 0 ? "\n✓ all nutrition-KB checks passed" : `\n✗ ${failed} nutrition-KB check(s) failed`);
 process.exit(failed ? 1 : 0);

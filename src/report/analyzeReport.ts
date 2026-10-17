@@ -1,7 +1,8 @@
 import { buildCarePlan } from "../care/carePlan.js";
 import type { CarePlan } from "../care/types.js";
 import { detectDiseasesFromText, REPORT_CONDITIONS, type DiseaseHit } from "./detectDiseasesFromText.js";
-import { inferDiseasesFromLabs } from "./inferDiseasesFromLabs.js";
+import { inferDiseasesFromLabs, infantConjugatedJaundice } from "./inferDiseasesFromLabs.js";
+import { indexElementsByKey } from "./organPanels.js";
 import { clinicalRisksAndGaps, type ClinicalRiskGap } from "./labsToClinicalForm.js";
 import { getDiseaseBySlug, listDiseases } from "../diseases/registry.js";
 import { buildOrganReport, type OrganReport } from "./buildOrganReport.js";
@@ -10,7 +11,7 @@ import { inferReproductiveFindings, type ReproductiveFinding } from "./inferRepr
 import { getReportLexiconMeta } from "./reportLexicon.js";
 import { getInstantYogaRecommendation, type AyurvedaYogaRecommendation } from "../ayurveda/recommend.js";
 import { analyzeElementsDeterministic, analyzeElementsWithMedicalCorpus, type ElementOrganAnalysis } from "../medical/recommend.js";
-import { ageBandOf, isChildBand, type Patient } from "./interpretLab.js";
+import { ageBandOf, CHILD_NOT_JUDGED, interpretRow, isChildBand, NO_CHILD_RANGE_TEXT, type Patient } from "./interpretLab.js";
 
 export type ReportAnalysis = {
   extracted: {
@@ -204,34 +205,66 @@ function gapNotes(gaps: ClinicalRiskGap[]): string[] {
   return gaps.map((g) => `${FORMULA_NAME[g.slug] ?? g.slug} not computed from this report: ${g.reason}`);
 }
 
-const AGE_WORD = "(?:years?|yrs?|y|yo|months?|mths?|mos?|weeks?|wks?|days?)";
+/**
+ * The unit words an age may be printed with, longest first. Hours ("36 Hours",
+ * "48 hrs") and days ("5 D") are a newborn's; "Mon" and "Mnths" are months. A
+ * bare "M" is not here: after an age it is usually the sex.
+ */
+const AGE_WORD = "(?:years?|yrs?|yo|y|months?|mnths?|mths?|mons?|mos?|weeks?|wks?|days?|d|hours?|hrs?|h)";
+/** The same units, captured, for reading which one was printed. */
+const AGE_UNIT = "(years?|yrs?|yo|y|months?|mnths?|mths?|mons?|mos?|weeks?|wks?|days?|d|hours?|hrs?|h)";
+
+/**
+ * The patient's Age field label. Another age (gestational, bone or dental age)
+ * is not the patient's age.
+ */
+const AGE_LABEL = String.raw`(?<!(?:gestational|bone|dental)[\s-]?)\bage`;
 
 const DAYS_PER_YEAR = 365.25;
 const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
 
 /**
- * A line, or the rest of a line, about another person: a partner on a
+ * A line, or the field in a line, about another person: a partner on a
  * fertility report, a parent on a child's report. It is removed before the
  * patient's age and sex are read, so "Partner: 27Y / F" or "Mother: 28 Yrs"
- * never becomes the patient's. When such a label line carries no value (a
- * two-row header table), the value line under it goes too.
+ * never becomes the patient's. A label that starts its line takes the rest of
+ * the line, and when it carries no value (a two-row header table) the value
+ * line under it goes too. A label inside a line ("Name: Baby A   Father: B
+ * Age: 8 Months") takes only its own field: up to the next field label or a
+ * gap of two or more spaces, so the patient's own Age and Sex fields stay.
  */
 const OTHER_PERSON_LABEL = /\b(?:partner|spouse|husband|wife|(?:grand)?(?:mother|father)|guardian)(?:'s)?\b/i;
+/** The label part of a relative's field ("Father's Name:", "Husband :"). */
+const RELATIVE_FIELD_LABEL = /^[^:\n]{0,24}:/;
+/** Where the next field starts: a field label ("Age/Sex:", "Sex :", "DOB:") or a gap of two or more spaces. */
+const NEXT_FIELD = /\s{2,}|\b(?:age|sex|gender|d\.?\s?o\.?\s?b|uhid|mrn|ip\s*no|lab\s*no|sample|date|ref(?:erred)?(?:\s+by)?|reg(?:istration)?)\b[^:\n]{0,12}:/i;
 
 function withoutOtherPeople(text: string): string {
   const lines = text.split(/\r?\n/);
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
-    const m = OTHER_PERSON_LABEL.exec(line);
-    if (!m) {
-      out.push(line);
+    let line = lines[i]!;
+    let m = OTHER_PERSON_LABEL.exec(line);
+    if (m && line.slice(0, m.index).trim() === "") {
+      // The label starts the line: the whole line is the other person's.
+      const removed = line.slice(m.index);
+      out.push(line.slice(0, m.index));
+      const next = lines[i + 1];
+      if (!/\d/.test(removed) && next !== undefined && !next.includes(":")) i++;
       continue;
     }
-    const removed = line.slice(m.index);
-    out.push(line.slice(0, m.index));
-    const next = lines[i + 1];
-    if (!/\d/.test(removed) && next !== undefined && !next.includes(":")) i++;
+    // Labels inside the line: drop each relative's own field only.
+    while (m) {
+      const afterWord = m.index + m[0].length;
+      const label = RELATIVE_FIELD_LABEL.exec(line.slice(afterWord));
+      const labelEnd = afterWord + (label ? label[0].length : 0);
+      const valueStart = labelEnd + (/^\s*/.exec(line.slice(labelEnd))?.[0].length ?? 0);
+      const next = NEXT_FIELD.exec(line.slice(valueStart));
+      const end = next ? valueStart + next.index : line.length;
+      line = line.slice(0, m.index) + "  " + line.slice(end);
+      m = OTHER_PERSON_LABEL.exec(line);
+    }
+    out.push(line);
   }
   return out.join("\n");
 }
@@ -324,9 +357,15 @@ function parsePregnancy(text: string): { pregnant: boolean; trimester?: 1 | 2 | 
  * and every sex-specific reference band gets skipped.
  *
  * A child's age is printed in years, months and days ("0 Y 6 M 10 D"), in one
- * unit ("8 Months", "10 Days", "2 Wks") or as a date of birth; all of them are
- * read, so 8 months is never 8 years. "M" after a "Y" part is months; "/ M" after
- * an age is the sex; a bare "5 M" with no year part is read as 5 years, male.
+ * unit ("8 Months", "10 Days", "2 Wks", "36 Hours", "6 Mon", "5 D") or as a
+ * date of birth; all of them are read, so 8 months is never 8 years. "M" after
+ * a "Y" part is months; "/ M" after an age is the sex; "5M/F" is 5 months and
+ * female; "Age: 11 M" with a separate Sex field is 11 months; a bare "5 M" with
+ * no year part and nothing after it is read as 5 years, male. A printed "0 Y"
+ * is a baby under 1 year whose months are not known: the infant band, no age.
+ * A years-and-months duration counts only in the Age field (an age label before
+ * it on its line) or with a sex after it: "Known diabetic for 10 years 6 months"
+ * and "Married life: 3 Y 2 M" are not the patient's age.
  * The age is kept in years (fractional under 18), with whole days when months,
  * days or a date of birth were printed, the band, and the text as printed.
  * `today` is only for a date of birth with no report date (tests pass it).
@@ -334,6 +373,9 @@ function parsePregnancy(text: string): { pregnant: boolean; trimester?: 1 | 2 | 
 export function parsePatient(text: string, today: Date = new Date()): Patient {
   const patient: Patient = {};
   const header = withoutOtherPeople(text);
+  /** A printed age of 0 in years ("0 Y") or months ("0 M"): a baby whose age within the band is not known. */
+  let zeroAgeBand: "infant" | "newborn" | undefined;
+  let zeroAgeText: string | undefined;
 
   const normalizeSex = (raw: string | undefined): "M" | "F" | undefined => {
     const v = (raw || "").trim().toLowerCase();
@@ -353,16 +395,24 @@ export function parsePatient(text: string, today: Date = new Date()): Patient {
     patient.ageSource = "printed";
   };
 
-  // An age in one unit ("18 Months", "40 Years"): years stay whole and carry no
-  // day count; months, weeks and days are converted, so 18 months is 1.5 years.
+  // An age in one unit ("18 Months", "40 Years", "36 Hours"): years stay whole
+  // and carry no day count; months, weeks, days and hours are converted, so 18
+  // months is 1.5 years. A printed 0 in years or months is kept as the band only.
   const setAge = (raw: string | undefined, matched = "") => {
     if (patient.age != null || !raw) return;
     const n = Number(raw);
-    const unit = new RegExp(`${raw}\\s*(months?|mths?|mos?|weeks?|wks?|days?)\\b`, "i").exec(matched)?.[1]?.toLowerCase() ?? "";
-    const ageText = new RegExp(`${raw}\\s*${AGE_WORD}?`, "i").exec(matched)?.[0] ?? raw;
-    if (unit) {
-      if (n <= 0) return;
-      const days = unit.startsWith("d") ? n : unit.startsWith("w") ? n * 7 : n * DAYS_PER_MONTH;
+    const unit = new RegExp(`${raw}\\s*${AGE_UNIT}(?![a-z])`, "i").exec(matched)?.[1]?.toLowerCase() ?? "";
+    const ageText = new RegExp(`${raw}\\s*${AGE_WORD}?(?![a-z])`, "i").exec(matched)?.[0] ?? raw;
+    const isYears = unit === "" || unit.startsWith("y");
+    if (n === 0 && (isYears || unit.startsWith("m"))) {
+      // "0 Y" is under 1 year and "0 M" under 1 month; the exact age is not printed.
+      zeroAgeBand = zeroAgeBand ?? (isYears ? "infant" : "newborn");
+      zeroAgeText = zeroAgeText ?? ageText.trim();
+      return;
+    }
+    if (!isYears) {
+      if (!Number.isFinite(n) || n < 0) return;
+      const days = unit.startsWith("h") ? n / 24 : unit.startsWith("d") ? n : unit.startsWith("w") ? n * 7 : n * DAYS_PER_MONTH;
       setAgeDays(days, ageText);
       return;
     }
@@ -374,22 +424,41 @@ export function parsePatient(text: string, today: Date = new Date()): Patient {
   };
 
   // 0) Years with months (and days): "0 Y 6 M 10 D", "30 Y 7 M 0 D", "1 Yr 2 Mon",
-  //    optionally followed by the sex ("1 Y 6 M / F").
-  const compound = new RegExp(
-    String.raw`\b(\d{1,3})\s*(?:years?|yrs?|y)\.?[\s,/]*(\d{1,2})\s*(?:months?|mons?|mths?|mos?|m)\.?(?![a-z])(?:[\s,/]*(\d{1,2})\s*(?:days?|d)\b\.?)?(?:\s*[/,\-]?\s*(male|female|m|f)\b)?`,
-    "i"
-  ).exec(header);
-  if (compound) {
+  //    optionally followed by the sex ("1 Y 6 M / F"). Only in the Age field (an
+  //    age label before it on its line) or with the sex after it, so a duration
+  //    elsewhere ("Known diabetic for 10 years 6 months") is never the age.
+  const compoundRe = new RegExp(
+    String.raw`\b(\d{1,3})\s*(?:years?|yrs?|y)\.?[\s,/]*(\d{1,2})\s*(?:months?|mnths?|mons?|mths?|mos?|m)\.?(?![a-z])(?:[\s,/]*(\d{1,2})\s*(?:days?|d)\b\.?)?(?:\s*[/,\-]?\s*(male|female|m|f)\b)?`,
+    "gi"
+  );
+  const ageLabelBefore = new RegExp(AGE_LABEL + String.raw`\b[^\n\d]{0,25}$`, "i");
+  for (const compound of header.matchAll(compoundRe)) {
+    const lineStart = header.lastIndexOf("\n", compound.index - 1) + 1;
+    const inAgeField = ageLabelBefore.test(header.slice(lineStart, compound.index));
+    if (!inAgeField && !compound[4]) continue;
     const days = Number(compound[1]) * DAYS_PER_YEAR + Number(compound[2]) * DAYS_PER_MONTH + Number(compound[3] ?? 0);
     const sexPart = compound[4] ? compound[0].lastIndexOf(compound[4]) : -1;
     if (days > 0) setAgeDays(days, sexPart >= 0 ? compound[0].slice(0, sexPart).replace(/[\s/,-]+$/, "") : compound[0]);
+    else zeroAgeBand = zeroAgeBand ?? "newborn";
     patient.sex = normalizeSex(compound[4]) ?? patient.sex;
+    break;
+  }
+
+  // 1a) "Age/Sex: 5M/F": months, then the sex. An M followed by a sex can only be
+  //     months; only under 24, the ages labs print in months ("45 M/F" is an unfilled legend).
+  const monthsThenSex = new RegExp(
+    AGE_LABEL + String.raw`\s*[/&,\-]\s*(?:sex|gender)\s*[:\-]?\s*(\d{1,2})\s*m\s*[/,\-]\s*(male|female|m|f)\b`,
+    "i"
+  ).exec(header);
+  if (monthsThenSex && Number(monthsThenSex[1]) < 24) {
+    setAgeDays(Number(monthsThenSex[1]) * DAYS_PER_MONTH, `${monthsThenSex[1]} M`);
+    patient.sex = patient.sex ?? normalizeSex(monthsThenSex[2]);
   }
 
   // 1) Combined "Age/Sex: 40 Years / Female" (also Age-Gender, Age & Sex).
   const combined = new RegExp(
-    `\\bage\\s*[/&,\\-]\\s*(?:sex|gender)\\s*[:\\-]?\\s*` +
-      `(\\d{1,3})\\s*${AGE_WORD}?\\s*[/,\\-]?\\s*(male|female|m|f)\\b`,
+    AGE_LABEL + `\\s*[/&,\\-]\\s*(?:sex|gender)\\s*[:\\-]?\\s*` +
+      `(\\d{1,3})\\s*${AGE_WORD}?\\.?\\s*[/,\\-]?\\s*(male|female|m|f)\\b`,
     "i"
   ).exec(header);
   if (combined) {
@@ -400,7 +469,7 @@ export function parsePatient(text: string, today: Date = new Date()): Patient {
   // 2) Reversed "Sex/Age: Female / 29 Years".
   const reversed = new RegExp(
     `\\b(?:sex|gender)\\s*[/&,\\-]\\s*age\\s*[:\\-]?\\s*` +
-      `(male|female|m|f)\\s*[/,\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?\\b`,
+      `(male|female|m|f)\\s*[/,\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?(?![a-z])`,
     "i"
   ).exec(header);
   if (reversed) {
@@ -423,9 +492,17 @@ export function parsePatient(text: string, today: Date = new Date()): Patient {
     }
   }
 
-  // 5) Standalone "Age: 40" / "Age 40 Years" / "Age: 8 Months".
+  // 4b) "Age: 11 M" with the sex printed in its own field ("Sex: Male"): the M is
+  //     months, not the sex. Only under 24, the ages labs print in months.
   if (patient.age == null) {
-    const age = new RegExp(`\\bage\\s*[:\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?\\b`, "i").exec(header);
+    const months = new RegExp(AGE_LABEL + String.raw`\s*[:\-]?\s*(\d{1,2})\s*m\b(?!\s*[/,&\-])`, "i").exec(header);
+    const sexField = /\b(?:sex|gender)\s*[:-]\s*(?:male|female|m|f)\b/i.test(header);
+    if (months && sexField && Number(months[1]) < 24) setAgeDays(Number(months[1]) * DAYS_PER_MONTH, `${months[1]} M`);
+  }
+
+  // 5) Standalone "Age: 40" / "Age 40 Years" / "Age: 8 Months" / "Age: 36 Hours".
+  if (patient.age == null) {
+    const age = new RegExp(AGE_LABEL + `\\s*[:\\-]?\\s*(\\d{1,3})\\s*${AGE_WORD}?(?![a-z])`, "i").exec(header);
     setAge(age?.[1], age?.[0]);
   }
 
@@ -438,12 +515,20 @@ export function parsePatient(text: string, today: Date = new Date()): Patient {
     }
   }
 
+  // 7) A printed "0 Y" (or "0 M") and nothing better: the baby's band, the safer side, with no age.
+  if (patient.age == null && zeroAgeBand) {
+    patient.ageBand = zeroAgeBand;
+    patient.ageText = zeroAgeText;
+    patient.ageSource = "printed";
+  }
+
   const band = ageBandOf(patient);
   if (band) patient.ageBand = band;
 
   // Pregnancy, only for a woman (or a patient whose sex is not printed) of
   // child-bearing age; a newborn report's "gestational age 38 weeks" is the baby's.
-  const mayBePregnant = patient.sex !== "M" && (patient.age === undefined || (patient.age >= 10 && patient.age < 60));
+  const mayBePregnant =
+    patient.sex !== "M" && (patient.age === undefined ? patient.ageBand === undefined : patient.age >= 10 && patient.age < 60);
   if (mayBePregnant) {
     const pregnancy = parsePregnancy(header);
     if (pregnancy.pregnant) {
@@ -561,8 +646,14 @@ function patientNotes(patient: Patient, noText: boolean): string[] {
   } else if (isChildBand(band)) {
     const asPrinted = patient.ageText ? ` (age as printed: ${patient.ageText})` : "";
     notes.push(
-      `This report is for a child${asPrinted}. Values are judged against the lab's printed ranges, which are set for the child's age; a value with no printed range is not marked high or low. Advice is written for a child: no adult doses or habits.`
+      `This report is for a child${asPrinted}. Values are judged against the lab's printed ranges, which are set for the child's age; a value with no printed range is not marked high or low, except haemoglobin from 6 months (WHO 2024 cut-off for the age) and a value past a panic limit. Advice is written for a child: no adult doses or habits.`
     );
+    if (patient.age === undefined && patient.ageDays === undefined) {
+      const span = band === "newborn" ? "under 1 month" : "under 1 year";
+      notes.push(
+        `The report prints the age as ${patient.ageText ?? "0"}, so the exact age is not known; the rules for a baby ${span} are used, which is the safer side.`
+      );
+    }
   }
   if (patient.ageSource === "dob-analysis-date") {
     notes.push("The age was counted from the date of birth to today, because the report shows no collection or report date.");
@@ -576,19 +667,75 @@ function patientNotes(patient: Patient, noText: boolean): string[] {
   return notes;
 }
 
-/** A test printed twice with different values: say which value decides, so neither is silently dropped. */
+/** "a and b", "a, b and c". */
+function listInWords(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** At most this many values are named in a note about a test printed many times; the rest are counted. */
+const MAX_VALUES_NAMED = 4;
+
+/**
+ * A test printed more than once with different values: say which value decides
+ * (or that none can), so no printing is silently dropped. A long serial report
+ * (the same test on 30 days) gets one short line per test, not every value.
+ */
 function duplicateNotes(labCatalog: LabCatalogRow[]): string[] {
+  const othersByKey = new Map<string, LabCatalogRow[]>();
+  for (const r of labCatalog) {
+    if (r.duplicateOf) othersByKey.set(r.duplicateOf, [...(othersByKey.get(r.duplicateOf) ?? []), r]);
+  }
   const notes: string[] = [];
   for (const kept of labCatalog) {
-    if (!kept.elementKey) continue;
-    const others = labCatalog.filter((r) => r.duplicateOf === kept.elementKey);
-    if (!others.length) continue;
+    const others = kept.elementKey ? othersByKey.get(kept.elementKey) : undefined;
+    if (!others?.length) continue;
     const name = kept.elementName ?? kept.testName;
     const unit = kept.unit ? ` ${kept.unit}` : "";
-    const values = [kept, ...others].map((r) => r.valueRaw).join(" and ");
-    const why = kept.refLow !== undefined || kept.refHigh !== undefined ? ", the value with a printed range" : "";
+    const all = [kept, ...others];
+    let printed: string;
+    if (all.length <= MAX_VALUES_NAMED) {
+      printed = `is printed more than once with different values (${listInWords(all.map((r) => r.valueRaw))}${unit})`;
+    } else {
+      const sorted = all.map((r) => r.value).sort((a, b) => a - b);
+      const named = all.slice(0, 3).map((r) => r.valueRaw).join(", ");
+      printed = `is printed ${all.length} times with different values (${named} and ${all.length - 3} more, from ${sorted[0]} to ${sorted[sorted.length - 1]}${unit})`;
+    }
+    const theOthers = others.length === 1 ? "the other" : "the others";
+    const verdict = kept.duplicateConflict
+      ? `Which printing is the current value cannot be told, so this test raises no finding on its own; the Body Map shows ${kept.valueRaw}${unit}, the value furthest outside its range. Check ${theOthers} against your paper report.`
+      : `The verdict uses ${kept.valueRaw}${unit}${kept.refLow !== undefined || kept.refHigh !== undefined ? ", the printing with a printed range" : ""}; check ${theOthers} against your paper report.`;
+    notes.push(`${name} ${printed}. ${verdict}`);
+  }
+  return notes;
+}
+
+/**
+ * A child's values that could not be judged (no printed range, no WHO cut-off,
+ * no panic value crossed), named in one note so they are never read as an
+ * all-clear; and a baby's raised direct bilirubin, which needs the paediatrician
+ * soon (AAP 2022).
+ */
+function childValueNotes(labCatalog: LabCatalogRow[], patient: Patient): string[] {
+  if (!isChildBand(ageBandOf(patient))) return [];
+  const notes: string[] = [];
+  const elements = indexElementsByKey();
+  const notJudged = labCatalog.filter((r) => {
+    const el = r.elementKey ? elements.get(r.elementKey) : undefined;
+    if (!el) return false;
+    const i = interpretRow(r, el, patient);
+    return i.status === "unknown" && i.range.text === NO_CHILD_RANGE_TEXT;
+  });
+  if (notJudged.length) {
+    const names = notJudged.map((r) => r.elementName ?? r.testName);
+    const shown = names.length > 6 ? `${names.slice(0, 6).join(", ")} and ${names.length - 6} more` : listInWords(names);
     notes.push(
-      `${name} is printed more than once with different values (${values}${unit}). The verdict uses ${kept.valueRaw}${unit}${why}; check the other against your paper report.`
+      `${notJudged.length} ${notJudged.length === 1 ? "value" : "values"} ${CHILD_NOT_JUDGED}: ${shown}. They are not marked high or low and are not counted as in range; ask the paediatrician about them.`
+    );
+  }
+  const jaundice = infantConjugatedJaundice(labCatalog, patient);
+  if (jaundice) {
+    notes.push(
+      `See the paediatrician soon, within the next few days: the ${jaundice.reason}. In a baby, a raised direct (conjugated) bilirubin needs a prompt check of the liver and bile ducts (AAP 2022), unlike the common jaundice of the first weeks.`
     );
   }
   return notes;
@@ -600,6 +747,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
   const tooShort = text.trim().length < 80;
 
   if (strictGate && !medicalish) {
+    const blockedCatalog = buildLabCatalog(text);
     return {
       extracted: {
         pages,
@@ -609,8 +757,8 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
       detectedDiseases: [],
       primaryDisease: null,
       carePlan: null,
-      organReport: buildOrganReport(text, parsePatient(text), buildLabCatalog(text)),
-      labCatalog: buildLabCatalog(text),
+      organReport: buildOrganReport(text, parsePatient(text), blockedCatalog),
+      labCatalog: blockedCatalog,
       reproductiveFindings: [],
       formulaGaps: [],
       reportLexicon: getReportLexiconMeta(),
@@ -644,6 +792,7 @@ export function analyzeReportText(text: string, pages?: number): ReportAnalysis 
     reportLexicon: getReportLexiconMeta(),
     notes: [
       ...patientNotes(patient, tooShort),
+      ...childValueNotes(labCatalog, patient),
       ...duplicateNotes(labCatalog),
       ...gapNotes(gaps),
       ...(tooShort

@@ -13,10 +13,11 @@
  */
 
 import { analyzeReportText } from "../src/report/analyzeReport.js";
-import { valueInKbUnit, interpretRow } from "../src/report/interpretLab.js";
+import { valueInKbUnit, convertUnit, interpretRow, NO_UNIT_NOR_RANGE_TEXT } from "../src/report/interpretLab.js";
 import { detectDiseasesFromText } from "../src/report/detectDiseasesFromText.js";
 import { indexElementsByKey } from "../src/report/organPanels.js";
 import { analyzeElementsDeterministic } from "../src/medical/recommend.js";
+import { classifyValue, referenceForKey, resolveBands } from "../src/report/referenceRanges.js";
 
 let failed = 0;
 function check(cond: boolean, msg: string, got?: unknown) {
@@ -132,7 +133,7 @@ console.log("\n8) sex not on the report: both sexes' ranges");
 }
 check(organStatus("Age: 40 Years\nHemoglobin 11.5 g/dL", "hemoglobin") === "low", "Hb 11.5 is low for both sexes");
 check(organStatus("Age: 40 Years\nHemoglobin 16.5 g/dL", "hemoglobin") === "normal", "Hb 16.5 is normal for a man, so not flagged with the sex unknown");
-check(interpretRow({ value: 16.5 }, els.get("hemoglobin"), { sex: "F" }).status === "high", "with the sex printed, the female range still applies");
+check(interpretRow({ value: 16.5, unit: "g/dL" }, els.get("hemoglobin"), { sex: "F" }).status === "high", "with the sex printed, the female range still applies");
 
 console.log("\n9) advice follows the direction of the value");
 {
@@ -160,6 +161,139 @@ console.log("\n10) wording");
   check(!a.notes.some((n) => /may not be a medical report/.test(n)), "a semen analysis is a medical report");
 }
 check(analyzeReportText("").notes.some((n) => /No readable text was found/.test(n)), "an empty text says no readable text was found");
+
+/** Lab Results status (the internal one, so critical is visible) of one element. */
+const rawStatus = (t: string, key: string) => {
+  const a = analyzeReportText(t);
+  const row = a.labCatalog.find((r) => r.elementKey === key);
+  return row ? interpretRow(row, els.get(key), a.organReport.patient).status : "not read";
+};
+const organSeverity = (t: string, key: string) =>
+  analyzeReportText(t).organReport.organs.flatMap((o) => o.elements).find((e) => e.key === key)?.severity;
+
+console.log("\n11) SI units, count units and panic values (Phase 5b review)");
+check(Math.abs((convertUnit(40, "mg/dL", "mmol/L", "fasting-glucose") ?? 0) - 2.22) < 0.01, "the glucose panic value 40 mg/dL is 2.2 mmol/L (mg/dL into mmol/L)");
+check(Math.abs((convertUnit(6.5, "mg/dL", "mmol/L", "calcium") ?? 0) - 1.62) < 0.01, "the calcium panic value 6.5 mg/dL is 1.6 mmol/L");
+check(convertUnit(40, "mg/dL", "U/L", "fasting-glucose") === undefined, "a pair that cannot be converted gives no number (never compared raw)");
+check(valueInKbUnit(2.5, "lakhs/cumm", "10^3/µL") === 250 && valueInKbUnit(7500, "cells/cu.mm", "10^3/µL") === 7.5, "2.5 lakhs/cumm is 250 x10^3/µL; 7500 cells/cu.mm is 7.5");
+check(Math.abs(valueInKbUnit(36, "mmol/mol", "%", "hba1c") - 5.44) < 0.01, "HbA1c 36 mmol/mol (IFCC) is 5.4 %");
+check(Math.abs(valueInKbUnit(6.0, "mmol/L", "g/dL", "hemoglobin") - 9.67) < 0.01, "Hb 6.0 mmol/L is 9.7 g/dL");
+check(valueInKbUnit(92, "g/L", "g/dL") === 9.2, "92 g/L is 9.2 g/dL");
+{
+  const C = "Age/Sex: 7 Y / F\n";
+  for (const [line, key] of [["Fasting Blood Glucose 5.0 mmol/L 3.9 - 5.6", "fasting-glucose"], ["Calcium 2.4 mmol/L 2.2 - 2.7", "calcium"]] as const) {
+    check(rawStatus(C + line, key) === "normal" && organStatus(C + line, key) === "normal" && organSeverity(C + line, key) === undefined, `a 7-year-old's ${line} is normal, not critical-low`, [rawStatus(C + line, key), organSeverity(C + line, key)]);
+  }
+  const adultLow = M + "Fasting Blood Glucose 2.0 mmol/L 3.9 - 5.6";
+  check(rawStatus(adultLow, "fasting-glucose") === "critical-low", "an adult's glucose 2.0 mmol/L (36 mg/dL) is still critical-low", rawStatus(adultLow, "fasting-glucose"));
+  const childLow = C + "Fasting Blood Glucose 2.0 mmol/L 3.9 - 5.6";
+  check(rawStatus(childLow, "fasting-glucose") === "critical-low", "and so is a child's: the panic value is converted, not dropped", rawStatus(childLow, "fasting-glucose"));
+}
+for (const head of ["Age/Sex: 9 Y / M\n", "Age/Sex: 45 Y / M\n"]) {
+  const t = head + "Platelet Count 2.5 lakhs/cumm 1.5 - 4.5";
+  check(rawStatus(t, "platelets") === "normal" && organStatus(t, "platelets") === "normal", `platelets 2.5 lakhs/cumm (${head.trim()}) is normal, not critical-low`, rawStatus(t, "platelets"));
+}
+check(rawStatus(M + "Total Leucocyte Count 7500 cells/cu.mm 4000 - 11000", "wbc") === "normal", "WBC 7500 cells/cu.mm is normal");
+{
+  const t = M + "Hemoglobin 6.0 mmol/L 8.1 - 10.9";
+  check(rawStatus(t, "hemoglobin") === "low" && hitOf(t, "anemia") !== undefined, "Hb 6.0 mmol/L is low (not critical) and WHO moderate anaemia", [rawStatus(t, "hemoglobin"), hitOf(t, "anemia")?.evidence]);
+}
+check(labStatus(M + "HbA1c 36 mmol/mol 20 - 42", "hba1c") === "normal" && hitOf(M + "HbA1c 36 mmol/mol 20 - 42", "diabetes") === undefined, "HbA1c 36 mmol/mol is normal, no diabetes");
+check(hitOf(M + "HbA1c 53 mmol/mol", "diabetes")?.tier === undefined && hitOf(M + "HbA1c 53 mmol/mol", "diabetes") !== undefined, "HbA1c 53 mmol/mol (7.0 %) is diabetes");
+check(hitOf(M + "HbA1c 47 mmol/mol", "diabetes")?.tier === "risk", "HbA1c 47 mmol/mol (6.45 %) is prediabetes, not rounded up into diabetes", hitOf(M + "HbA1c 47 mmol/mol", "diabetes"));
+{
+  const t = M + "Troponin T (hs) 9 ng/L 3 - 14";
+  const row = analyzeReportText(t).labCatalog.find((r) => r.elementKey === "troponin");
+  check(row?.unit === "ng/L" && labStatus(t, "troponin") === "normal" && organStatus(t, "troponin") === "normal", "hs-troponin 9 ng/L keeps its unit and is normal everywhere", row);
+  check(organStatus(M + "Troponin T (hs) 40 ng/L 3 - 14", "troponin") === "high", "40 ng/L above 3 - 14 is high");
+}
+{
+  const t = M + "Hemoglobin 92 g/L";
+  check(labStatus(t, "hemoglobin") === "low" && organStatus(t, "hemoglobin") === "low" && hitOf(t, "anemia") !== undefined, "Hb 92 g/L with no printed range is low (9.2 g/dL) and anaemia", [labStatus(t, "hemoglobin"), organStatus(t, "hemoglobin")]);
+  check(labStatus(M + "Albumin 42 g/L 35 - 50", "albumin") === "normal", "albumin 42 g/L in 35 - 50 is normal");
+  check(analyzeReportText(M + "Serum Ferritin 45 ug/L 30 - 400").labCatalog.find((r) => r.elementKey === "ferritin")?.unit === "ug/L", "ferritin in ug/L is not read as g/L");
+}
+
+console.log("\n12) a test printed twice: the order never decides (Phase 5b review)");
+{
+  const A = "HbA1c 5.4 % 4.0 - 5.6";
+  const B = "HbA1c 7.2 % 4.0 - 5.6";
+  const one = analyzeReportText(M + A + "\n" + B);
+  const two = analyzeReportText(M + B + "\n" + A);
+  const view = (x: typeof one) => JSON.stringify({ d: x.detectedDiseases.map((h) => h.slug), map: x.organReport.organs.flatMap((o) => o.elements).find((e) => e.key === "hba1c")?.measuredValue, n: x.notes.filter((n) => /printed/.test(n)) });
+  check(view(one) === view(two), "both printed in full: the same findings, Body Map value and note in either order", [view(one), view(two)]);
+  check(!one.detectedDiseases.some((h) => h.slug === "diabetes"), "neither printing triggers diabetes on its own");
+  check(one.labCatalog.find((r) => r.elementKey === "hba1c")?.duplicateConflict === true && one.labCatalog.some((r) => r.duplicateOf === "hba1c"), "both values are kept, the conflict marked");
+  check(one.notes.some((n) => /cannot be told/.test(n) && /7\.2/.test(n) && /5\.4/.test(n)), "the note names both values and says neither decides", one.notes);
+  const withFpg = analyzeReportText(M + A + "\n" + B + "\nFasting Glucose 140 mg/dL 70 - 100");
+  check(withFpg.detectedDiseases.some((h) => h.slug === "diabetes"), "another marker still raises the finding (fasting glucose 140)");
+}
+{
+  const serial = Array.from({ length: 30 }, (_, i) => `Hemoglobin ${(8.2 + i * 0.1).toFixed(1)} g/dL 13.0 - 17.0`).join("\n");
+  const notes = analyzeReportText(M + serial).notes.filter((n) => /Hemoglobin is printed/.test(n));
+  check(notes.length === 1 && /printed 30 times/.test(notes[0]!) && /27 more, from 8\.2 to 11\.1/.test(notes[0]!) && notes[0]!.length < 400, "30 printings give one short note: 3 values, '27 more' and the span", notes);
+  check(!/ and 8\.\d and 8\.\d and /.test(notes[0] ?? ""), "not every value joined by 'and'");
+}
+
+console.log("\n13) experiencer and negation cues (Phase 5b review, decision 4)");
+for (const t of [
+  "Antenatal profile. Maternal gestational diabetes mellitus on diet control",
+  "Impression: parents counselled regarding type 1 diabetes mellitus",
+  "Impression: Mother of two with type 2 diabetes mellitus on metformin.",
+  "Type 2 diabetes mellitus GAD antibody negative",
+  "Mother: 28 Y. Child diagnosed with type 1 diabetes mellitus"
+]) {
+  check(kw(t).includes("diabetes"), `the patient's own diabetes counts: "${t}"`, kw(t));
+}
+check(kw("Diagnosis: maternal hypothyroidism, on levothyroxine").includes("thyroid"), "maternal hypothyroidism on an antenatal report is the patient's");
+check(kw("Hypothyroidism TPO antibody negative").includes("thyroid"), "a negative TPO antibody does not cancel hypothyroidism");
+check(kw("Pulmonary tuberculosis sputum AFB negative on treatment").includes("tuberculosis"), "a negative sputum AFB does not cancel tuberculosis");
+check(kw("Iron deficiency anaemia Coombs negative").includes("anemia"), "a negative Coombs test does not cancel anaemia");
+for (const t of ["Mother has type 2 diabetes mellitus.", "Sister with type 2 diabetes mellitus.", "Father had type 2 diabetes mellitus.", "Mother's diabetes mellitus is on insulin."]) {
+  check(!kw(t).includes("diabetes"), `a relative as the subject is not the patient: "${t}"`, kw(t));
+}
+
+console.log("\n14) printed limits are inclusive (decision 1)");
+{
+  const t = M + "ALT (SGPT) 56 U/L 7 - 56\nAST (SGOT) 48 U/L 8 - 48\nTotal Bilirubin 1.2 mg/dL 0.1 - 1.2";
+  check(["alt", "ast", "bilirubin"].every((k) => labStatus(t, k) === "normal" && organStatus(t, k) === "normal") && hitOf(t, "liver-disease") === undefined, "ALT 56, AST 48 and bilirubin 1.2 on their printed upper limits are normal, no liver finding");
+  check(labStatus(M + "ALT (SGPT) 57 U/L 7 - 56", "alt") === "high", "ALT 57 just above 7 - 56 is high");
+  check(labStatus(M + "ALT (SGPT) 52 U/L 7 - 56", "alt") === "normal", "an enzyme's printed interval is the lab's own method's: ALT 52 in 7 - 56 is normal");
+  const bili = referenceForKey("bilirubin")!;
+  check(classifyValue(1.2, resolveBands(bili).bands)?.status === "normal" && classifyValue(1.21, resolveBands(bili).bands)?.status === "high", "a reference interval's upper limit is in range (1.2 in 0.3 - 1.2); just above is high");
+  const a1c = referenceForKey("hba1c")!;
+  check(classifyValue(5.7, resolveBands(a1c).bands)?.status !== "normal", "a guideline decision limit stays as written: HbA1c 5.7 % is prediabetes, not normal");
+}
+
+console.log("\n15) a value with no unit and no printed range is not graded anywhere (decision 2)");
+{
+  const i = interpretRow({ value: 9.1 }, els.get("hemoglobin"), { sex: "M", age: 45 });
+  check(i.status === "unknown" && i.range.text === NO_UNIT_NOR_RANGE_TEXT, "interpretRow: no verdict, and says why", i);
+  const t = M + "Hemoglobin 9.1 xyz";
+  check(organStatus(t, "hemoglobin") === "not-found" && hitOf(t, "anemia") === undefined, "the Body Map does not grade it and no anaemia is called", organStatus(t, "hemoglobin"));
+  const note = analyzeReportText(t).organReport.organs.flatMap((o) => o.elements).find((e) => e.key === "hemoglobin")?.statusNote ?? "";
+  check(/not marked high or low/.test(note) && /No unit or range printed/.test(note), "the Body Map says why", note);
+  check(organStatus(M + "PT-INR: 1.2", "pt-inr") === "normal", "a marker with no unit by nature (INR) is still graded");
+}
+
+console.log("\n16) Lab Results advice follows the direction of the value (Phase 5b review)");
+for (const t of ["Age/Sex: 6 Y / M\nFasting Blood Glucose 38 mg/dL 60 - 100", M + "Fasting Blood Glucose 52 mg/dL 70 - 100"]) {
+  const a = analyzeReportText(t);
+  const g = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient).find((m) => m.elementKey === "fasting-glucose");
+  check(g?.status === "low", "glucose is low", g?.status);
+  check(g !== undefined && !g.howToFix.some((l) => /walk|sugary drinks|strength|refined carbs/i.test(l)), "no 'walk after meals' or 'reduce sugary drinks' for a low glucose", g?.howToFix);
+  check(g !== undefined && /low blood sugar needs prompt medical advice/i.test(g.howToFix[0] ?? ""), "the first line, which the Overview shows as a top action, is the low-sugar line", g?.howToFix);
+  const organ = a.organReport.organs.flatMap((o) => o.elements).find((e) => e.key === "fasting-glucose");
+  check(organ !== undefined && !organ.fixes.some((l) => /sugary drinks|walk/i.test(l)), "and the Body Map agrees", organ?.fixes);
+}
+{
+  const a = analyzeReportText(M + "TSH 0.02 mIU/L 0.4 - 4.2\nFree T4 3.1 ng/dL 0.8 - 1.8");
+  const tsh = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient).find((m) => m.elementKey === "tsh");
+  check(tsh !== undefined && !tsh.howToFix.some((l) => /iodine/i.test(l)), "a low TSH (hyperthyroid) gets no iodine line", tsh?.howToFix);
+  const k = analyzeReportText(M + "Potassium 6.1 mEq/L 3.5 - 5.1");
+  const pot = analyzeElementsDeterministic(k.labCatalog, k.organReport.patient).find((m) => m.elementKey === "potassium");
+  check(pot !== undefined && !pot.howToFix.some((l) => /banana/i.test(l)), "a high potassium gets no banana line", pot?.howToFix);
+}
 
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);

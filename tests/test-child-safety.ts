@@ -13,12 +13,14 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { analyzeReportText, analyzeReportTextAsync } from "../src/report/analyzeReport.js";
+import { analyzeReportText, analyzeReportTextAsync, parsePatient } from "../src/report/analyzeReport.js";
 import { inferDiseasesFromLabs } from "../src/report/inferDiseasesFromLabs.js";
 import { NO_CHILD_RANGE_TEXT, type Patient } from "../src/report/interpretLab.js";
-import { analyzeElementsDeterministic } from "../src/medical/recommend.js";
+import { analyzeElementsDeterministic, CONJUGATED_JAUNDICE_TIMING } from "../src/medical/recommend.js";
 import { buildCarePlan } from "../src/care/carePlan.js";
+import { childActivityExport } from "../src/care/childActivity.js";
 import { getInstantYogaRecommendation } from "../src/ayurveda/recommend.js";
+import { PRACTICES } from "../src/lifestyle/practiceRegistry.js";
 
 let failed = 0;
 function check(cond: boolean, msg: string, got?: unknown) {
@@ -181,6 +183,138 @@ console.log("\n9) pregnancy: WHO pregnancy cut-offs for anaemia");
   check(a.notes.some((n) => /states a pregnancy \(second trimester\)/.test(n)), "the pregnancy note is shown", a.notes);
   const b = analyzeReportText(F + "Hemoglobin 10.2 g/dL\nPlatelet Count 250000 /uL");
   check(b.detectedDiseases.find((h) => h.slug === "anemia")?.evidence.some((e) => /pregnancy, second trimester/.test(e)) === true, "Hb 10.2 in the second trimester is anaemia, by the pregnancy cut-off");
+}
+
+console.log("\n10) a newborn's age in hours, days or '0 Y' still gets a child's rules (Phase 5b review)");
+for (const ageLine of ["Age/Sex: 0 Y / M", "Age: 36 Hours  Sex: M", "Age/Sex: 5 D / M"]) {
+  const text = fixture("newborn-jaundice.txt").replace("Age/Sex: 5 Days / Male", ageLine);
+  const a = await analyzeReportTextAsync(text);
+  const p = a.organReport.patient;
+  check(p?.ageBand === "newborn" || p?.ageBand === "infant", `${ageLine}: read as a baby`, p);
+  check(!a.detectedDiseases.some((h) => h.slug === "liver-disease"), `${ageLine}: day-5 jaundice is not liver disease`, a.detectedDiseases);
+  check(!ADULT_ONLY.test(adviceJson(a)) && !/\btea\b|coffee/i.test(adviceJson(a.organReport)), `${ageLine}: no adult medicine, practice, tea or alcohol in the advice`);
+  const plan = await buildCarePlan("liver-disease", { patient: parsePatient(text) });
+  check(plan.audience === "child" && !/kapal|pranayama/i.test(JSON.stringify(plan.exercises)), `${ageLine}: a care plan would be a child's, with no Kapalbhati`, plan.exercises.map((e) => e.name));
+}
+{
+  const a = analyzeReportText("NEONATAL LABORATORY REPORT (synthetic)\nAge/Sex: 0 Y / M\nHemoglobin 9.0 g/dL\nPlatelet Count 250000 /uL 150000 - 450000");
+  check(a.notes.some((n) => /prints the age as 0 Y/.test(n) && /under 1 year/.test(n)), "0 Y: a note says the exact age is not known and the baby's rules are used", a.notes);
+  check(!a.detectedDiseases.some((h) => h.slug === "anemia"), "0 Y: no anaemia call (WHO sets no cut-off under 6 months, the safer side)");
+}
+
+console.log("\n11) an adult with a duration in the history keeps the adult's verdicts");
+{
+  const a = await analyzeReportTextAsync(
+    "Clinical history: Known diabetic for 10 years 6 months\nAge/Sex: 55 Years / Male\nLDL Cholesterol 190 mg/dL < 100\nSerum Creatinine 2.1 mg/dL 0.7 - 1.3\nSGPT (ALT) 120 U/L 7 - 56\nHbA1c 8.1 % 4.0 - 5.6"
+  );
+  check(a.organReport.patient?.age === 55, "the age is 55, not 10.5", a.organReport.patient);
+  const slugs = a.detectedDiseases.map((h) => h.slug);
+  check(["heart-disease", "kidney-disease", "liver-disease", "diabetes"].every((s) => slugs.includes(s)), "LDL 190, creatinine 2.1, ALT 120 and HbA1c 8.1 are judged as an adult's", slugs);
+  check(a.carePlan?.audience === "adult", "and the care plan is an adult's", a.carePlan?.audience);
+}
+
+console.log("\n12) a sick child with no printed ranges is never an all-clear (decision 6)");
+{
+  const t = "Age/Sex: 8 Y / M\nSGPT (ALT) 450 U/L\nSGOT (AST) 380 U/L\nSerum Creatinine 4.5 mg/dL\nBlood Urea 180 mg/dL\nTSH 80 uIU/mL\nHemoglobin 9.0 g/dL";
+  const a = analyzeReportText(t);
+  const med = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  const hb = med.find((m) => m.elementKey === "hemoglobin");
+  check(hb?.status === "low" && /WHO 2024/.test(hb.referenceText ?? ""), "haemoglobin 9.0 at 8 years is graded by the WHO cut-off (11.5) and low", hb?.referenceText);
+  const notJudged = med.filter((m) => m.notJudged).map((m) => m.elementKey).sort();
+  check(JSON.stringify(notJudged) === JSON.stringify(["alt", "ast", "creatinine", "tsh", "urea"]), "ALT, AST, creatinine, urea and TSH are marked as not judged", notJudged);
+  check(med.filter((m) => m.notJudged).every((m) => /could not be judged for a child without the lab's own range/.test(m.whatItMeans)), "and each explanation says so plainly");
+  check(a.notes.some((n) => /^5 values could not be judged for a child without the lab's own range/.test(n)), "a note counts and names them", a.notes);
+  const map = a.organReport.organs.flatMap((o) => o.elements).find((e) => e.key === "alt");
+  check(map?.status === "not-found" && /could not be judged for a child/.test(map.statusNote), "the Body Map says the same", map?.statusNote);
+  const healthy = analyzeElementsDeterministic(analyzeReportText("Age/Sex: 8 Y / M\nHemoglobin 12.5 g/dL").labCatalog, { age: 8, ageBand: "child", sex: "M" });
+  check(healthy[0]?.status === "normal" && !healthy[0].notJudged, "a healthy child's Hb 12.5 is normal by the WHO cut-off");
+  const veryHigh = analyzeElementsDeterministic(analyzeReportText("Age/Sex: 8 Y / M\nHemoglobin 19.5 g/dL").labCatalog, { age: 8, ageBand: "child", sex: "M" });
+  check(veryHigh[0]?.status === "informational" && veryHigh[0].notJudged !== undefined, "Hb 19.5 at 8 years (above any child's normal, WHO sets no upper cut-off) is not called normal", veryHigh[0]?.status);
+  const infant = analyzeElementsDeterministic(analyzeReportText("Age/Sex: 3 Months / F\nHemoglobin 9.2 g/dL").labCatalog, { ageDays: 91, ageBand: "infant", sex: "F" });
+  check(infant[0]?.status === "informational" && infant[0].notJudged !== undefined, "under 6 months (no WHO cut-off) Hb with no printed range is not judged", infant[0]);
+}
+
+console.log("\n13) a baby's conjugated jaundice gets 'see the paediatrician soon' (decision 7, AAP 2022)");
+{
+  const t = "Age/Sex: 6 Weeks / F\nDirect Bilirubin 6.5 mg/dL 0.0 - 0.3\nGGT 400 U/L 10 - 160\nTotal Bilirubin 9 mg/dL 0.3 - 12";
+  const a = analyzeReportText(t);
+  const direct = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient).find((m) => m.elementKey === "direct-bilirubin");
+  check(direct?.urgency === "soon" && direct.howToFix.some((l) => l.includes(CONJUGATED_JAUNDICE_TIMING)), "direct bilirubin 6.5 at 6 weeks: soon, with the prompt-review wording", direct?.howToFix);
+  check(a.notes.some((n) => /^See the paediatrician soon/.test(n) && /above 1\.0 mg\/dL/.test(n)), "and a note at the top of the analysis", a.notes);
+  const noRange = analyzeReportText("Age/Sex: 3 Weeks / M\nDirect Bilirubin 1.4 mg/dL\nTotal Bilirubin 6.0 mg/dL");
+  check(noRange.notes.some((n) => /^See the paediatrician soon/.test(n)), "direct 1.4 mg/dL with no printed range still raises it (above 1.0 at any age)", noRange.notes);
+  const umol = analyzeReportText("Age/Sex: 3 Weeks / M\nDirect Bilirubin 30 umol/L 0 - 5");
+  check(umol.notes.some((n) => /^See the paediatrician soon/.test(n)), "direct bilirubin 30 umol/L (1.75 mg/dL) is converted and raises it", umol.notes);
+  const fine = analyzeReportText("Age/Sex: 3 Weeks / M\nDirect Bilirubin 0.6 mg/dL 0.0 - 0.6\nTotal Bilirubin 8.0 mg/dL 1.0 - 12.0");
+  check(!fine.notes.some((n) => /paediatrician soon/.test(n)), "direct 0.6 of total 8.0 (8 percent) does not");
+  const older = analyzeReportText("Age/Sex: 3 Y / M\nDirect Bilirubin 1.5 mg/dL 0.0 - 0.3");
+  check(!older.notes.some((n) => /paediatrician soon/.test(n)), "the baby rule is for newborns and infants only");
+}
+
+console.log("\n14) adult advice lines never reach a child (Phase 5b review)");
+{
+  const panel = [
+    "LDL Cholesterol 190 mg/dL < 110",
+    "HDL Cholesterol 25 mg/dL > 40",
+    "Triglycerides 260 mg/dL < 100",
+    "SGPT (ALT) 90 U/L 5 - 45",
+    "SGOT (AST) 95 U/L 10 - 60",
+    "GGT 120 U/L 5 - 40",
+    "Fasting Insulin 40 uIU/mL 2 - 20",
+    "Total Leucocyte Count 21000 /uL 5000 - 15000",
+    "Serum Creatinine 1.9 mg/dL 0.2 - 0.6",
+    "Hemoglobin 8.0 g/dL 11.0 - 14.0",
+    "Direct Bilirubin 2.5 mg/dL 0.0 - 0.3"
+  ].join("\n");
+  const bands: Array<[string, number]> = [
+    ["Age/Sex: 5 Days / M", 5],
+    ["Age/Sex: 6 Weeks / F", 42],
+    ["Age/Sex: 2 Y / M", 730],
+    ["Age/Sex: 9 Y / F", 3287]
+  ];
+  for (const [head, days] of bands) {
+    const a = analyzeReportText(head + "\n" + panel);
+    const lines = [
+      ...a.organReport.organs.flatMap((o) => o.elements).flatMap((e) => e.fixes),
+      ...analyzeElementsDeterministic(a.labCatalog, a.organReport.patient).flatMap((m) => m.howToFix)
+    ];
+    const bad = lines.filter(
+      (l) =>
+        /brisk|x\/week|days\/week|min\/week|\d+\s*min\b|sleep \d|\d\s*hrs?\b|aerobic|strength training/i.test(l) ||
+        (days < 5 * 365 && /\b(?:nuts?|walnuts?|almonds?)\b/i.test(l)) ||
+        (days < 183 && /\bhydrat|water|\bdrinks?\b|\bfoods?\b|\beat\b|\bdiet\b|carbohydrate|\biron\b|vitamin/i.test(l))
+    );
+    check(bad.length === 0, `${head}: no nuts under 5, no adult exercise prescription or sleep hours, nothing to eat or drink under 6 months`, [...new Set(bad)]);
+  }
+}
+
+console.log("\n15) one WHO child activity source for the backend and the frontend");
+{
+  const json = JSON.parse(readFileSync(join(ROOT, "frontend", "lib", "child-activity.json"), "utf8"));
+  check(
+    JSON.stringify(json) === JSON.stringify(childActivityExport()),
+    "frontend/lib/child-activity.json matches src/care/childActivity.ts (run: npx tsx scripts/export-child-activity.ts)"
+  );
+  const raw = (await import("../frontend/components/report/journal/child-activity.js")) as Record<string, unknown>;
+  const ca = (raw.childActivityGuide ? raw : (raw.default as Record<string, unknown>)) as typeof import("../frontend/components/report/journal/child-activity.js");
+  const toddler = ca.childActivityGuide({ age: 2, ageBand: "toddler" });
+  const plan = await buildCarePlan("diabetes", { patient: { age: 2, ageBand: "toddler" } });
+  check(
+    toddler !== null && toddler.items.map((i) => i.name).join("|") === plan.exercises.map((e) => e.name).join("|"),
+    "a 2-year-old sees the same activities in the journal as in the care plan",
+    [toddler?.items.map((i) => i.name), plan.exercises.map((e) => e.name)]
+  );
+
+  console.log("\n16) the Lifestyle library for a child lists only practices safe for the age (decision 9)");
+  const named = (id: string) => PRACTICES.find((x) => x.id === id)!;
+  const eight = { age: 8, ageBand: "child" as const };
+  check(!ca.practiceSafeForChild(named("kapalabhati"), eight) && !ca.practiceSafeForChild(named("bhastrika"), eight), "Kapalabhati and Bhastrika (forceful breathing) are left out for a child");
+  check(!ca.practiceSafeForChild(named("nadi-shodhana"), eight), "breath holding is left out");
+  check(!ca.practiceSafeForChild(named("sarvangasana"), eight), "an intermediate pose (shoulder stand) is left out");
+  check(ca.practiceSafeForChild(named("tadasana"), eight) && ca.practiceSafeForChild(named("bhramari"), eight), "gentle poses and humming breath stay for an 8-year-old");
+  check(PRACTICES.every((x) => !ca.practiceSafeForChild(x, { ageDays: 42, ageBand: "infant" })), "a baby gets no library practice (play for the age instead)");
+  check(PRACTICES.every((x) => ca.practiceSafeForChild(x, { age: 30, ageBand: "adult" })) && PRACTICES.every((x) => ca.practiceSafeForChild(x, null)), "an adult or an unknown age keeps the whole library");
+  check(/Kapalabhati, Bhastrika/.test(ca.CHILD_LIBRARY_NOTE) && /written for adults/.test(ca.CHILD_LIBRARY_NOTE), "the library note says why they are left out");
 }
 
 if (failed) {

@@ -8,7 +8,17 @@
 
 import { ORGAN_PANELS, fixesForValue, type OrganBodyRegion } from "./organPanels.js";
 import { extractMeasurements } from "./extractMeasurements.js";
-import { ageBandOf, interpretRow, isChildBand, unitMayBeAssumed, type LabRowLike, type Patient } from "./interpretLab.js";
+import {
+  ageBandOf,
+  ageInDays,
+  CHILD_NOT_JUDGED,
+  interpretRow,
+  isChildBand,
+  NO_CHILD_RANGE_TEXT,
+  unitMayBeAssumed,
+  type LabRowLike,
+  type Patient
+} from "./interpretLab.js";
 import type { LabCatalogRow } from "./buildLabCatalog.js";
 
 export type ElementStatus = "low" | "normal" | "high" | "not-found";
@@ -172,6 +182,7 @@ export function buildOrganReport(text: string, patient?: Patient, labCatalog?: L
     }
   }
   const child = isChildBand(ageBandOf(patient));
+  const ageDays = ageInDays(patient);
 
   let organsWithData = 0;
   let totalMeasured = 0;
@@ -201,7 +212,12 @@ export function buildOrganReport(text: string, patient?: Patient, labCatalog?: L
         unit: el.unit,
         normalText: el.normalText,
         whyNormalMatters: el.whyNormalMatters,
-        fixes: fixesForValue(el.fixes, graded.status === "low" || graded.status === "high" ? graded.status : measured ? "none" : undefined, child),
+        fixes: fixesForValue(
+          el.fixes,
+          graded.status === "low" || graded.status === "high" ? graded.status : measured ? "none" : undefined,
+          child,
+          { fixesFor: el.fixesFor, ageDays }
+        ),
         measuredValue: measured?.value,
         measuredUnit: measured?.unit ?? (measured && unitMayBeAssumed(el.key) ? el.unit : undefined),
         status: graded.status,
@@ -210,7 +226,9 @@ export function buildOrganReport(text: string, patient?: Patient, labCatalog?: L
         rangeText: graded.rangeText,
         statusNote:
           measured && graded.status === "not-found"
-            ? `Your ${el.name} is on the report but is not marked high or low: ${graded.rangeText ?? el.normalText}.`
+            ? graded.rangeText === NO_CHILD_RANGE_TEXT
+              ? `Your ${el.name} ${CHILD_NOT_JUDGED} (none is printed on the report). Ask the paediatrician what it means at the child's age.`
+              : `Your ${el.name} is on the report but is not marked high or low: ${graded.rangeText ?? el.normalText}.`
             : statusNoteFor(el.name, graded.status, graded.rangeText ?? el.normalText, graded.severity)
       };
     });

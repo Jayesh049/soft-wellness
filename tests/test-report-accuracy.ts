@@ -68,8 +68,9 @@ const els = indexElementsByKey();
   check(i.status === "normal", `Bilirubin 0.9 NORMAL (got ${i.status})`);
 }
 {
-  // Sex-specific built-in range when no printed range: female Hb 11.2 → still low (<12).
-  const i = interpretRow({ value: 11.2, refLow: undefined, refHigh: undefined }, els.get("hemoglobin"), { sex: "F" });
+  // Sex-specific built-in range when no printed range: female Hb 11.2 g/dL → still low (<12).
+  // (A value with neither a unit nor a printed range is not graded at all: see test-report-units.)
+  const i = interpretRow({ value: 11.2, unit: "g/dL", refLow: undefined, refHigh: undefined }, els.get("hemoglobin"), { sex: "F" });
   check(i.status === "low", `Female Hb 11.2 LOW via built-in variant (got ${i.status})`);
 }
 

@@ -389,7 +389,7 @@ export const AGE_RULES: readonly AgeRule[] = [
   { label: "alcohol or tobacco", pattern: /\b(alcohol|beer|wine|tobacco)\b/i, hiddenUnderMonths: ADULT_MONTHS, side: "both" },
   { label: "herbal preparation", pattern: HERBAL_PREPARATION, hiddenUnderMonths: ADULT_MONTHS, side: "both" },
   { label: "added salt or jaggery", pattern: /\b(salt|jaggery)\b/i, hiddenUnderMonths: 12, side: "eat" },
-  { label: "liver", pattern: /\bliver\b/i, hiddenUnderMonths: 60, side: "eat" },
+  // Liver is not gated: well cooked and mashed, it is an iron-rich first food from 6 months (WHO 2023).
   // Cow's milk is not a main drink before 1 year (curd and milk in cooking are fine).
   { label: "milk drink", pattern: /\b(turmeric|warm|fortified)\s+milk\b/i, hiddenUnderMonths: 12, side: "eat" },
   // No herbal drinks for a baby: only breast milk or formula, and water from 6 months.
@@ -531,6 +531,47 @@ export function entryForAge(entry: NutritionEntry, months: number | null): Nutri
   };
 }
 
+/* ── which results each organ plan is written for ────────────────────────────
+ * The organ plans above are written for one direction of their markers: the
+ * pancreas plan lowers a high sugar, the thyroid plan supports an underactive
+ * thyroid (high TSH, low T4/T3), the blood plan builds iron for anaemia. Given
+ * a result in the other direction (low glucose, a low TSH with a high FT4, a
+ * high haemoglobin) the plan would advise the opposite of what the value
+ * needs, so the neutral entry below is shown instead. Markers not listed are
+ * not judged by direction here; the per-marker answers (nutrition-elements.ts)
+ * always follow the value's own direction.                                    */
+const ORGAN_WRITTEN_FOR: Record<string, { high?: string[]; low?: string[] }> = {
+  liver: { high: ["alt", "ast", "alp", "ggt", "bilirubin", "direct-bilirubin", "indirect-bilirubin"] },
+  kidney: { high: ["creatinine", "urea", "bun", "uric-acid", "potassium", "sodium"], low: ["egfr"] },
+  heart: { high: ["ldl", "triglycerides", "total-cholesterol", "lipoprotein-a", "homocysteine"], low: ["hdl"] },
+  pancreas: { high: ["fasting-glucose", "hba1c", "post-prandial-glucose", "fasting-insulin", "c-peptide"] },
+  thyroid: { high: ["tsh"], low: ["t4", "t3", "free-t4", "free-t3"] },
+  blood: { low: ["hemoglobin", "rbc", "hematocrit", "mcv", "mch"] },
+  bone: { low: ["calcium", "vitamin-d", "phosphorus"] }
+};
+
+/** Shown in place of an organ plan written for the opposite result. */
+export const NO_ORGAN_PLAN_NOTE =
+  "This app's food plan for this organ is written for the opposite result, so it is not shown. Ask your doctor what to eat for this result; the food answer under each marker follows that marker's own direction.";
+
+const NO_ORGAN_PLAN: NutritionEntry = {
+  eat: [
+    { emoji: "🥗", name: "Balanced plate, regular meals", group: "vegetable", why: "half vegetables and fruit, whole grains and protein, while the doctor reviews the result", sourceRefs: [HARV] },
+    { emoji: "🥬", name: "Vegetables and fruit", group: "vegetable", why: "vitamins, minerals and fibre", sourceRefs: [NIN] }
+  ],
+  goEasy: [],
+  note: NO_ORGAN_PLAN_NOTE
+};
+
+/** True when an out-of-range marker of the organ is in the direction its plan was not written for. */
+function organPlanContradicted(organ: Pick<OrganReportEntry, "organSlug" | "elements">): boolean {
+  const written = ORGAN_WRITTEN_FOR[organ.organSlug];
+  if (!written) return false;
+  return organ.elements.some(
+    (e) => (e.status === "low" && written.high?.includes(e.key)) || (e.status === "high" && written.low?.includes(e.key))
+  );
+}
+
 /* ── lookups ──────────────────────────────────────────────────────────────── */
 /** The organ's foods; with a patient, made fit for the patient's age. */
 export function nutritionForOrganSlug(slug?: string | null, patient?: ReportPatient | null): NutritionEntry | null {
@@ -542,13 +583,18 @@ export function nutritionForOrganSlug(slug?: string | null, patient?: ReportPati
 /**
  * The foods for one organ of a report. The reproductive panel holds both a
  * semen analysis and female hormones, so the male plan is chosen only for a
- * man or a semen analysis; anyone else gets the general fertility plan.
+ * man or a semen analysis; anyone else gets the general fertility plan. An
+ * organ plan written for the opposite result (low glucose, hyperthyroidism) is
+ * replaced by a neutral entry. Every surface that shows an organ's foods
+ * (/care/foods, the consult share, Body Health Lab, the organ steps) reads
+ * this, so they all follow the direction of the abnormal value.
  */
 export function nutritionForOrgan(
   organ: Pick<OrganReportEntry, "organSlug" | "elements">,
   patient?: ReportPatient | null
 ): NutritionEntry | null {
   let entry = ORGAN[organ.organSlug] ?? null;
+  if (entry && organPlanContradicted(organ)) entry = NO_ORGAN_PLAN;
   if (organ.organSlug === "reproductive") {
     const semen = organ.elements.some((e) => SEMEN_KEY.test(e.key) && e.status !== "not-found");
     entry = patient?.sex === "M" || (semen && patient?.sex !== "F") ? MALE_FERTILITY : REPRODUCTIVE_HEALTH;

@@ -20,12 +20,20 @@ export type RefStatus = "low" | "normal" | "borderline" | "high" | "critical";
 
 /**
  * One band of a reference scale. A value belongs to a band when
- * (min === undefined || value >= min) && (max === undefined || value < max).
- * Bands are listed low→high and must tile the number line without gaps.
+ * (min === undefined || value >= min) && (max === undefined || value < max),
+ * or value <= max for a band marked `maxInclusive`. Bands are listed low→high
+ * and must tile the number line without gaps.
  */
 export type RefBand = {
   min?: number;
   max?: number;
+  /**
+   * The upper limit belongs to this band. Set on the normal band of a printed
+   * reference interval (between, atMost): a reference interval includes its
+   * limits (CLSI EP28), so bilirubin 1.2 in 0.3 - 1.2 is normal. Guideline
+   * decision bands (ADA HbA1c 5.7, NCEP LDL 100) stay half-open.
+   */
+  maxInclusive?: boolean;
   label: string;
   status: RefStatus;
 };
@@ -69,18 +77,18 @@ export type ReferenceRange = {
  * Keep entries terse and consistent. Every element ends up with an ordered set
  * of bands that tile (-∞, +∞), so any value classifies into exactly one.       */
 
-/** Normal within [low, high]; below = Low, above = High. */
+/** Normal within [low, high], both limits included; below = Low, above = High. */
 function between(low: number, high: number): RefBand[] {
   return [
     { max: low, label: "Low", status: "low" },
-    { min: low, max: high, label: "Normal", status: "normal" },
+    { min: low, max: high, maxInclusive: true, label: "Normal", status: "normal" },
     { min: high, label: "High", status: "high" }
   ];
 }
-/** Upper-bound only: Normal ≤ max, else High (e.g. LDL, GGT, CRP). */
+/** Upper-bound only: Normal ≤ max (the limit included), else High (e.g. LDL, GGT, CRP). */
 function atMost(max: number): RefBand[] {
   return [
-    { max, label: "Normal", status: "normal" },
+    { max, maxInclusive: true, label: "Normal", status: "normal" },
     { min: max, label: "High", status: "high" }
   ];
 }
@@ -591,7 +599,13 @@ function unionOfSexBands(
   const highN = normalOf(highLast.bands)!;
   const below = lowFirst.bands.slice(0, lowFirst.bands.indexOf(lowN));
   const above = highLast.bands.slice(highLast.bands.indexOf(highN) + 1);
-  const normal: RefBand = { min: lowN.min, max: highN.max, label: lowN.label, status: "normal" };
+  const normal: RefBand = {
+    min: lowN.min,
+    max: highN.max,
+    ...(highN.maxInclusive ? { maxInclusive: true } : {}),
+    label: lowN.label,
+    status: "normal"
+  };
   const org = male.source.org === female.source.org ? male.source.org : `${male.source.org}; ${female.source.org}`;
   return {
     bands: [...below, normal, ...above],
@@ -603,7 +617,7 @@ function unionOfSexBands(
 export function classifyValue(value: number, bands: RefBand[]): RefBand | undefined {
   for (const b of bands) {
     if (b.min !== undefined && value < b.min) continue;
-    if (b.max !== undefined && value >= b.max) continue;
+    if (b.max !== undefined && (b.maxInclusive ? value > b.max : value >= b.max)) continue;
     return b;
   }
   return bands[bands.length - 1];

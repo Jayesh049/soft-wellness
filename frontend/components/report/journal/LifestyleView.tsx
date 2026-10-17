@@ -15,7 +15,7 @@ import { type ClassicalPassage, type NavId, DownloadReportButton, LeafMark } fro
 import { PassagePageViewer } from "./PassagePageViewer";
 import { useHealthJournal } from "../../../lib/use-health-journal-session";
 import { HjModuleLoader } from "./HjModuleLoader";
-import { CHILD_BREATHING_CAUTION, childActivityGuide, type ChildActivity } from "./child-activity";
+import { CHILD_LIBRARY_NOTE, childActivityGuide, practiceSafeForChild, type ChildActivity } from "./child-activity";
 
 function formatUpdated(ts: number): string {
   try {
@@ -56,6 +56,9 @@ type RegistryPractice = {
   minutes?: number;
   sources?: string[];
   cautions?: string[];
+  /** From the registry: a child's library leaves out intermediate practices, forceful breathing and breath holding. */
+  level?: string;
+  breath?: { holdIn?: number; holdOut?: number; style?: string };
 };
 
 type ImageEntry = {
@@ -501,14 +504,17 @@ export function LifestyleView({
 
   const yogaPicks = practicesForFlagged.filter((p) => p.kind === "asana").slice(0, 3);
 
+  // A child's library keeps its tabs but lists only practices safe for the age.
+  const forChild = childGuide !== null;
   const libraryPractices = useMemo(() => {
     if (!registry) return [];
     return registry.practices.filter((p) => {
       if (p.kind !== kind) return false;
       if (kind === "asana" && !matchesPoseFilter(p.id, poseFilter)) return false;
+      if (forChild && !practiceSafeForChild(p, patient)) return false;
       return true;
     });
-  }, [registry, kind, poseFilter]);
+  }, [registry, kind, poseFilter, forChild, patient]);
 
   const evidencePassages = useMemo(() => {
     const out: Passage[] = [];
@@ -516,7 +522,8 @@ export function LifestyleView({
     for (const o of flaggedOrgans) {
       const pack = packs[o];
       if (!pack?.practices) continue;
-      for (const k of ["asana", "pranayama", "exercise"] as PracticeKind[]) {
+      // Breathing passages from the classical texts are not shown for a child.
+      for (const k of (forChild ? ["asana", "exercise"] : ["asana", "pranayama", "exercise"]) as PracticeKind[]) {
         for (const p of pack.practices[k] ?? []) {
           const key = `${p.sourceTitle}:${p.lineStart}:${(p.english ?? p.quote).slice(0, 40)}`;
           if (seen.has(key)) continue;
@@ -526,7 +533,7 @@ export function LifestyleView({
       }
     }
     return out;
-  }, [packs, flaggedOrgans]);
+  }, [packs, flaggedOrgans, forChild]);
 
   type GridItem =
     | { type: "practice"; practice: RegistryPractice }
@@ -717,7 +724,7 @@ export function LifestyleView({
           </header>
           {childGuide ? (
             <p className="hj-lv2-child-note" role="note">
-              These practices are written for adults. {CHILD_BREATHING_CAUTION}
+              {CHILD_LIBRARY_NOTE}
             </p>
           ) : null}
 
@@ -761,7 +768,9 @@ export function LifestyleView({
           {!registry ? (
             <HjModuleLoader label="Opening the practice library…" />
           ) : gridItems.length === 0 ? (
-            <p className="hj-empty">No practices in this filter yet.</p>
+            <p className="hj-empty">
+              {childGuide ? "No practice in this tab is listed for a child of this age." : "No practices in this filter yet."}
+            </p>
           ) : (
             <div className="hj-lv2-grid">
               {gridItems.map((item) =>

@@ -263,8 +263,9 @@ const SAMPLE_LAB_RESULTS: Record<string, "low" | "normal" | "high"> = {
   ast: "high",
   bilirubin: "normal",
   hba1c: "high",
-  "fasting-glucose": "high"
-  // wbc (7500 cells/cu.mm in 4000 - 11000) is normal too: see the open defects.
+  "fasting-glucose": "high",
+  // 7500 cells/cu.mm in 4000 - 11000: "cells/cu.mm" is per microlitre (fixed in Phase 5b).
+  wbc: "normal"
 };
 
 let passed = 0;
@@ -619,6 +620,7 @@ const allNormal = (text: string, key: string) =>
 const OPEN: OpenDefect[] = [
   {
     expect: "a normal hs-troponin (10 pg/mL under 26.2; 9 ng/L in 3 - 14) is normal on Lab Results, the Body Map and what-it-means (valueInKbUnit has no pg/mL or ng/L step)",
+    fixedIn: "Phase 5b",
     fixed: () => allNormal(TROP_PG, "troponin") && allNormal(TROP_NG, "troponin"),
     now: () => `pg/mL: ${statuses(TROP_PG, "troponin")}; ng/L: ${statuses(TROP_NG, "troponin")}`,
     source: "listed for Phase 5b"
@@ -646,6 +648,7 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "the same HbA1c printed twice (5.4 and 7.2) gives the same result in either order",
+    fixedIn: "Phase 5b",
     fixed: () => listOf(M + A1C_ORDER.join("\n")) === listOf(M + [...A1C_ORDER].reverse().join("\n")),
     now: () => `5.4 then 7.2: ${listOf(M + A1C_ORDER.join("\n"))}; 7.2 then 5.4: ${listOf(M + [...A1C_ORDER].reverse().join("\n"))}`,
     source: "listed for Phase 5b"
@@ -687,6 +690,7 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "the sample's WBC 7500 cells/cu.mm in 4000 - 11000 is normal (the unit 'cells/cu.mm' is not recognised as per microlitre)",
+    fixedIn: "Phase 5b",
     fixed: () => labStatus(SAMPLE_TEXT, "wbc") === "normal" && bodyMapStatus(SAMPLE_TEXT, "wbc") === "normal",
     now: () => statuses(SAMPLE_TEXT, "wbc"),
     source: "found by this test"
@@ -700,24 +704,28 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "HbA1c 36 mmol/mol (IFCC, 5.4 %) is normal on Lab Results and the Body Map",
+    fixedIn: "Phase 5b",
     fixed: () => labStatus(A1C_IFCC, "hba1c") === "normal" && bodyMapStatus(A1C_IFCC, "hba1c") === "normal",
     now: () => statuses(A1C_IFCC, "hba1c"),
     source: "found by this test"
   },
   {
     expect: "Hb 6.0 mmol/L (9.7 g/dL) is WHO moderate anaemia, low and not critical on Lab Results",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(HB_MMOL, "anemia") !== undefined && labStatus(HB_MMOL, "hemoglobin") === "low" && interpretRow(analyzeReportText(HB_MMOL).labCatalog[0]!, ELEMENTS.get("hemoglobin"), parsePatient(HB_MMOL)).status === "low",
     now: () => `${listOf(HB_MMOL)}; Lab Results ${analyzeReportText(HB_MMOL).labCatalog[0] ? interpretRow(analyzeReportText(HB_MMOL).labCatalog[0]!, ELEMENTS.get("hemoglobin"), parsePatient(HB_MMOL)).status : "not read"}`,
     source: "found by this test"
   },
   {
     expect: "Hb 9.1 with an unknown unit is not graded on the Body Map (Lab Results already drops it)",
+    fixedIn: "Phase 5b",
     fixed: () => bodyMapStatus(HB_XYZ, "hemoglobin") === "not read",
     now: () => `Body Map ${bodyMapStatus(HB_XYZ, "hemoglobin")}`,
     source: "found by this test"
   },
   {
     expect: "ALT 56 (7 - 56), AST 48 (8 - 48) and bilirubin 1.2 (0.1 - 1.2), each on the lab's printed upper limit, are normal and raise no liver finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitsOf(AT_LIMIT_LFT).length === 0 && ["alt", "ast", "bilirubin"].every((k) => labStatus(AT_LIMIT_LFT, k) === "normal" && bodyMapStatus(AT_LIMIT_LFT, k) === "normal"),
     now: () => `${listOf(AT_LIMIT_LFT)}; ${["alt", "ast", "bilirubin"].map((k) => `${k}: Lab Results ${labStatus(AT_LIMIT_LFT, k)}, Body Map ${bodyMapStatus(AT_LIMIT_LFT, k)}`).join("; ")}`,
     source: "found in Phase 5"

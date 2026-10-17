@@ -4,7 +4,7 @@
  */
 
 import { indexElementsByAlias } from "./organPanels.js";
-import { parseLabTableRows } from "./parseLabTableRows.js";
+import { LAB_UNITS, parseLabTableRows } from "./parseLabTableRows.js";
 import { belongsToAnotherTest, normalizeToken, repairOcrTestNames, scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
 
@@ -17,8 +17,11 @@ export type ExtractedMeasurement = {
   raw: string;
 };
 
+// A value is graded only with a unit (or a printed range), so the free-text scan
+// reads every unit the row parser knows, not just a short list: a value whose
+// unit it cannot read is shown but not marked high or low (interpretLab.ts).
 const UNITS =
-  "g/dl|mg/dl|g/dL|mg/dL|u/l|U/L|mEq/L|meq/l|mmol/l|%|mg/L|ng/ml|ng/mL|pg/ml|μg/dL|ug/dL|10\\^3|/μL|/µL|mm/hr|ratio|iu/l|mIU/L";
+  "g/dl|mg/dl|g/dL|mg/dL|u/l|U/L|mEq/L|meq/l|mmol/l|%|mg/L|ng/ml|ng/mL|pg/ml|μg/dL|ug/dL|10\\^3|/μL|/µL|mm/hr|ratio|iu/l|mIU/L|" + LAB_UNITS;
 
 function normalize(s: string): string {
   return repairOcrTestNames(s.toLowerCase().replace(/\s+/g, " ").trim());
