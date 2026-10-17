@@ -75,6 +75,19 @@ export function inferReproductiveFindings(
       detail: "Combined low count, motility and morphology — the most significant male-factor pattern.",
       evidence: ["Oligo + Astheno + Teratozoospermia together"] });
   }
+  // A sperm morphology line whose number the scan lost is reported as unread,
+  // never filled in: the value decides teratozoospermia, so a guess would be a
+  // finding. Such a line names normal forms or a percentage; "RBC morphology"
+  // on a blood count in the same upload does not.
+  const semenValuesRead = [conc, total, totalMot, progMot].some((v) => v !== undefined);
+  const morphologyLinePrinted = text
+    .split(/\r?\n/)
+    .some((l) => /\bmorpholog/i.test(l) && /%|normal\s*forms|sperm|kruger|strict/i.test(l));
+  if (morph === undefined && semenValuesRead && morphologyLinePrinted) {
+    add({ key: "morphology-unread", label: "Morphology not read", severity: "info",
+      detail: "Morphology was printed but could not be read on this scan. Check the value on your paper report.",
+      evidence: ["A morphology line with no readable number"] });
+  }
   if (round !== undefined && round > 1) {
     add({ key: "leukocytospermia", label: "Leukocytospermia / Pyospermia", severity: "medium",
       detail: "Excess round (white) cells suggest genital-tract infection or inflammation.",
@@ -116,16 +129,29 @@ export function inferReproductiveFindings(
   }
 
   // ── Report's own comment keywords (fill in what the values didn't) ──
+  // The short forms andrologists write ("Severe oligo, Astheno, Terato...") are
+  // read only on a semen report and only as whole words, so "oligomenorrhoea",
+  // "oligo-ovulation" or "teratoma" on another report is not a semen finding.
   const t = text.toLowerCase();
+  const semenReport = semenValuesRead || /semen|sperm|androlog|ejaculat/.test(t);
+  const stated = (full: string, short: string) =>
+    new RegExp(semenReport ? `${full}|\\b${short}\\b(?!-)` : full);
   const kw: Array<[RegExp, ReproductiveFinding]> = [
     [/azoospermia/, { key: "azoospermia", label: "Azoospermia", severity: "high", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
-    [/oligo/, { key: "oligozoospermia", label: "Oligozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
-    [/astheno/, { key: "asthenozoospermia", label: "Asthenozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
-    [/terato/, { key: "teratozoospermia", label: "Teratozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
+    [stated("oligo(?:zoo)?spermi", "oligo"), { key: "oligozoospermia", label: "Oligozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
+    [stated("astheno(?:zoo)?spermi", "astheno"), { key: "asthenozoospermia", label: "Asthenozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
+    [stated("terato(?:zoo)?spermi", "terato"), { key: "teratozoospermia", label: "Teratozoospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
     [/pyospermia|leukocytospermia/, { key: "leukocytospermia", label: "Leukocytospermia / Pyospermia", severity: "medium", detail: "Stated in the report.", evidence: ["Noted in report comments"] }],
     [/normozoospermia/, { key: "normozoospermia", label: "Normozoospermia (normal)", severity: "info", detail: "Semen parameters within normal limits.", evidence: ["Noted in report comments"] }]
   ];
   for (const [re, f] of kw) if (re.test(t)) add(f);
+  // The combined pattern, when its three parts are measured or stated. On a scan
+  // that lost the morphology number, the report's own comment carries it.
+  if (!found.has("oat") && ["oligozoospermia", "asthenozoospermia", "teratozoospermia"].every((k) => found.has(k))) {
+    add({ key: "oat", label: "Oligoasthenoteratozoospermia (OAT)", severity: "high",
+      detail: "Combined low count, motility and morphology, the most significant male-factor pattern.",
+      evidence: ["Oligo, astheno and teratozoospermia, measured or stated in the report"] });
+  }
 
   const order = { high: 0, medium: 1, low: 2, info: 3 } as const;
   return [...found.values()].sort((a, b) => order[a.severity] - order[b.severity]);

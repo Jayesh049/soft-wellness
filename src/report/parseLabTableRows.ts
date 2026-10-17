@@ -206,12 +206,120 @@ function unglueExponentUnits(line: string): string {
     .replace(/(\d)(x\s*10\^?\d+)/gi, "$1 $2");
 }
 
+/**
+ * Semen macroscopy prints a row of labels with the values on a line below, so
+ * each value has to be paired with its label. On the scanned report
+ * (data/report-gold/semen-ocr-scanned.txt):
+ *   "Liquefaction Time: ~~ pH: Abstinence (Day):"  then  "30 min 7.5 3 Days"
+ *   "... Volume:"  then  "Reference values: 1.4ml to 5.5ml"  then  "30 min 3.8ml"
+ * Read line by line, the volume became a row named "30 min" and pH was lost.
+ * Values are paired by unit, which survives OCR noise between the columns:
+ * minutes for liquefaction, days for abstinence, mL for volume, and for pH the
+ * one bare number on the pH scale. pH is read only beside liquefaction or
+ * abstinence, which only a semen report prints, because urine reports print
+ * pH too. A value that cannot be paired is left out, never guessed.
+ */
+const LIQUEFACTION_LABEL_RE = /\bliquefaction(?:\s+time)?\b[^:]*:/i;
+const ABSTINENCE_LABEL_RE = /\babstinence\b[^:]*:/i;
+const PH_LABEL_RE = /\bph\s*:/i;
+const VOLUME_LABEL_RE = /\bvolume\s*:\s*$/i;
+const REFERENCE_LINE_RE = /^reference\s+(?:values?|ranges?|intervals?)\b\s*:?\s*/i;
+const CLOCK_TIME_RE = /\b\d{1,2}[:.]\d{2}\s*(?:am|pm)\b/gi;
+const VALUE_CELL_RE = /([0-9]+(?:\.[0-9]+)?)\s*(min(?:ute)?s?|days?|ml)?(?!\w|\.\d)/gi;
+
+type ValueCell = { value: number; raw: string; unit?: string };
+
+function valueCells(line: string): ValueCell[] {
+  const cells: ValueCell[] = [];
+  for (const m of line.replace(CLOCK_TIME_RE, " ").matchAll(VALUE_CELL_RE)) {
+    const value = Number(m[1]);
+    if (Number.isFinite(value)) cells.push({ value, raw: m[1]!, unit: m[2]?.toLowerCase() });
+  }
+  return cells;
+}
+
+/** Index of the next non-blank line after `from`, within `maxAhead` lines. */
+function nextFilledLine(lines: string[], from: number, maxAhead: number): number {
+  for (let j = from + 1; j <= from + maxAhead && j < lines.length; j++) {
+    if (lines[j]!.length > 0) return j;
+  }
+  return -1;
+}
+
+function pairSemenLabelRow(lines: string[], i: number): { rows: LabTableRow[]; consumed: number[] } | null {
+  const line = lines[i]!;
+  if (/[0-9]/.test(line)) return null; // a label row carries no values
+  const rows: LabTableRow[] = [];
+  const consumed: number[] = [];
+
+  const hasLiquefaction = LIQUEFACTION_LABEL_RE.test(line);
+  const hasAbstinence = ABSTINENCE_LABEL_RE.test(line);
+  if (hasLiquefaction || hasAbstinence) {
+    const j = nextFilledLine(lines, i, 2);
+    const cells = j >= 0 ? valueCells(lines[j]!) : [];
+    const rawLine = j >= 0 ? lines[j]!.slice(0, 140) : "";
+    const liquefaction = hasLiquefaction ? cells.find((c) => c.unit?.startsWith("min")) : undefined;
+    if (liquefaction) {
+      rows.push({ testName: "Liquefaction Time", value: liquefaction.value, valueRaw: liquefaction.raw, unit: "min", rawLine });
+    }
+    const bare = PH_LABEL_RE.test(line) ? cells.filter((c) => !c.unit && c.value >= 5 && c.value <= 10) : [];
+    if (bare.length === 1) {
+      rows.push({ testName: "pH", value: bare[0]!.value, valueRaw: bare[0]!.raw, rawLine });
+    }
+    const abstinence = hasAbstinence ? cells.find((c) => c.unit?.startsWith("day")) : undefined;
+    if (abstinence) {
+      rows.push({ testName: "Abstinence", value: abstinence.value, valueRaw: abstinence.raw, unit: "days", rawLine });
+    }
+    if (rows.length) consumed.push(j);
+  }
+
+  if (VOLUME_LABEL_RE.test(line)) {
+    let ref: ReturnType<typeof parseReferenceRange> = null;
+    let j = nextFilledLine(lines, i, 2);
+    if (j >= 0 && REFERENCE_LINE_RE.test(lines[j]!)) {
+      // The lab's own volume range sits between the label and the value.
+      const refLine = lines[j]!.replace(REFERENCE_LINE_RE, "");
+      if (/ml\b/i.test(refLine)) ref = parseReferenceRange(refLine);
+      consumed.push(j);
+      j = nextFilledLine(lines, j, 2);
+    }
+    const volume = j >= 0 ? valueCells(lines[j]!).filter((c) => c.unit === "ml").pop() : undefined;
+    if (volume) {
+      rows.push({
+        testName: "Volume",
+        value: volume.value,
+        valueRaw: volume.raw,
+        unit: "ml",
+        refLow: ref?.low,
+        refHigh: ref?.high,
+        refText: ref?.text,
+        rawLine: lines[j]!.slice(0, 140)
+      });
+      consumed.push(j);
+    }
+  }
+
+  return rows.length ? { rows, consumed } : null;
+}
+
 export function parseLabTableRows(text: string): LabTableRow[] {
   const lines = text.split(/\r?\n/).map((l) => unglueExponentUnits(l.trim()));
   const seen = new Map<string, LabTableRow>();
+  // Value lines already paired with a label row above them.
+  const consumedLines = new Set<number>();
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
+    if (consumedLines.has(i)) continue;
+    const paired = pairSemenLabelRow(lines, i);
+    if (paired) {
+      for (const row of paired.rows) {
+        const key = `${row.testName.toLowerCase()}|${row.valueRaw}|${(row.unit ?? "").toLowerCase()}`;
+        if (!seen.has(key)) seen.set(key, row);
+      }
+      for (const j of paired.consumed) consumedLines.add(j);
+      continue;
+    }
     if (line.length < 4) continue;
     if (JUNK_LINE_RE.test(line)) continue;
     // Many lab tests have names that start with digits (e.g. "25-Hydroxy Vitamin D"),

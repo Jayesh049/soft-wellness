@@ -28,6 +28,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseLabTableRows } from "../src/report/parseLabTableRows.js";
 import { buildLabCatalog } from "../src/report/buildLabCatalog.js";
+import { inferReproductiveFindings } from "../src/report/inferReproductiveFindings.js";
 import { analyzeElementsDeterministic } from "../src/medical/recommend.js";
 
 const text = readFileSync(join(process.cwd(), "data", "report-gold", "semen-ocr-scanned.txt"), "utf-8");
@@ -112,6 +113,87 @@ check(
   issues.every((a) => /who/i.test(a.rangeSource?.org ?? "")),
   issues.map((a) => `${a.elementKey}=${a.rangeSource?.org ?? "none"}`).join(", ")
 );
+
+process.stdout.write("\nMacroscopy values are paired with their labels\n");
+// The scan prints "Liquefaction Time: ~~ pH: Abstinence (Day):" over "30 min 7.5 3 Days",
+// and "Volume:" over a "Reference values" line and "30 min 3.8ml".
+const volume = byKey.get("semen-volume");
+check("semen volume 3.8 mL captured", volume?.measuredValue === 3.8 && /^ml$/i.test(volume?.measuredUnit ?? ""), `got ${volume?.measuredValue} ${volume?.measuredUnit}`);
+check("semen volume is within the printed 1.4 to 5.5 mL", volume?.status === "normal", `got ${volume?.status}`);
+const ph = byKey.get("semen-ph");
+check("semen pH 7.5 captured", ph?.measuredValue === 7.5, `got ${ph?.measuredValue}`);
+check("semen pH 7.5 is normal", ph?.status === "normal", `got ${ph?.status}`);
+check("no row is named after the '30 min' time column", !rows.some((r) => /^\d+\s*min/i.test(r.testName)), rows.map((r) => r.testName).join(", "));
+const liquefaction = rows.find((r) => r.testName === "Liquefaction Time");
+check("liquefaction time 30 min read", liquefaction?.value === 30 && liquefaction?.unit === "min", `got ${liquefaction?.value} ${liquefaction?.unit}`);
+const abstinence = rows.find((r) => r.testName === "Abstinence");
+check("abstinence 3 days read", abstinence?.value === 3 && abstinence?.unit === "days", `got ${abstinence?.value} ${abstinence?.unit}`);
+
+process.stdout.write("\nMorphology is never invented\n");
+// The scan lost the morphology number ("Morphology (% Normal) | Hd ] >4% (Normal forms)");
+// the printed limit 4 must not become the result.
+check("no morphology value is reported", !byKey.has("sperm-morphology"), `got ${byKey.get("sperm-morphology")?.measuredValue}`);
+const findings = inferReproductiveFindings(buildLabCatalog(text), text);
+const fkeys = new Set(findings.map((f) => f.key));
+const unread = findings.find((f) => f.key === "morphology-unread");
+check("an info item says morphology could not be read", unread?.severity === "info" && /could not be read/i.test(unread.detail), JSON.stringify(unread));
+
+process.stdout.write("\nNamed findings match the andrologist's comment\n");
+const oligo = findings.find((f) => f.key === "oligozoospermia");
+check("Severe Oligozoospermia (concentration 4 million/mL)", oligo?.label === "Severe Oligozoospermia", `got ${oligo?.label}`);
+check("Asthenozoospermia", fkeys.has("asthenozoospermia"));
+const terato = findings.find((f) => f.key === "teratozoospermia");
+check("Teratozoospermia, as stated in the report", terato?.detail === "Stated in the report.", `got ${terato?.detail}`);
+check("Pyospermia", findings.some((f) => /pyospermia/i.test(f.label)));
+check("OAT from two measured parts and one stated part", fkeys.has("oat"));
+check("no hypospermia at 3.8 mL", !fkeys.has("hypospermia"));
+
+process.stdout.write("\nThe fixture is de-identified\n");
+const dates = text.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) ?? [];
+check("the only date is the placeholder 01/01/2026", dates.length > 0 && dates.every((d) => d === "01/01/2026"), dates.join(", "));
+check("patient, partner and physician names are placeholders", /\[PATIENT NAME\]/.test(text) && /\[PARTNER NAME\]/.test(text) && /\[PHYSICIAN\]/.test(text));
+
+process.stdout.write("\nEdge cases\n");
+const pairRows = (t: string) => parseLabTableRows(t);
+// Urine reports print pH too: without liquefaction or abstinence on the label row, no semen pH.
+const urine = "Urine Routine\nColour: Appearance: pH:\nPale yellow Clear 6.0\nSpecific Gravity 1.015 1.005 - 1.030";
+check("a urine pH label row gives no semen pH", !buildLabCatalog(urine).some((r) => r.elementKey === "semen-ph"));
+check("a urine pH label row gives no pH row", !pairRows(urine).some((r) => r.testName === "pH"));
+const misread = "Liquefaction Time: pH: Abstinence (Day):\n30 min 75 3 Days";
+check("an off-scale pH (75, OCR lost the point) is not reported", !pairRows(misread).some((r) => r.testName === "pH"));
+check("liquefaction and abstinence still read beside a misread pH", pairRows(misread).filter((r) => r.testName !== "pH").length === 2);
+const twoBare = "Liquefaction Time: pH: Abstinence (Day):\n30 min 7.5 6";
+check("two possible pH numbers: neither is chosen", !pairRows(twoBare).some((r) => r.testName === "pH"));
+const clock = "Collection Time: Liquefaction Time: pH:\n10:30am 30 min 7.4";
+const clockRows = pairRows(clock);
+check("a clock time is not read as a value", clockRows.find((r) => r.testName === "pH")?.value === 7.4 && clockRows.find((r) => r.testName === "Liquefaction Time")?.value === 30, JSON.stringify(clockRows.map((r) => [r.testName, r.value])));
+const noVolume = "Volume:\nReference values: 1.4ml to 5.5ml\n30 min";
+check("a volume label without an mL number gives no volume", !pairRows(noVolume).some((r) => r.testName === "Volume"));
+const spaced = "Volume:\n3.8 mL.";
+check("a volume printed '3.8 mL.' is read", pairRows(spaced).find((r) => r.testName === "Volume")?.value === 3.8);
+const readable = text.replace("Morphology (% Normal) | Hd ] >4% (Normal forms)", "Morphology (% Normal) 3 % >4% (Normal forms)");
+const readableFindings = inferReproductiveFindings(buildLabCatalog(readable), readable);
+check("a readable morphology of 3% is used and not marked unread", buildLabCatalog(readable).some((r) => r.elementKey === "sperm-morphology" && r.value === 3) && !readableFindings.some((f) => f.key === "morphology-unread"));
+const female = "AMH 2.1 ng/mL 1.0 - 4.0\nHistory: oligomenorrhoea. Past teratoma excised.";
+const femaleFindings = inferReproductiveFindings(buildLabCatalog(female), female);
+check("'oligomenorrhoea' and 'teratoma' are not semen findings", !femaleFindings.some((f) => /zoospermia|oat/i.test(f.key)), femaleFindings.map((f) => f.key).join(", "));
+const pcos = "LH 14.2 mIU/mL 2.4 - 12.6\nImpression: PCOS with oligo/anovulation; oligo-ovulation noted.";
+const pcosFindings = inferReproductiveFindings(buildLabCatalog(pcos), pcos);
+check("'oligo' on a non-semen report is not oligozoospermia", !pcosFindings.some((f) => f.key === "oligozoospermia"), pcosFindings.map((f) => f.key).join(", "));
+const fullWord = "Impression: Oligozoospermia.";
+check("the full word is read on any report", inferReproductiveFindings([], fullWord).some((f) => f.key === "oligozoospermia"));
+const cbc = `${text}\nRBC Morphology: Normocytic normochromic`;
+check("an RBC morphology line alone does not make morphology readable", inferReproductiveFindings(buildLabCatalog(cbc), cbc).some((f) => f.key === "morphology-unread"));
+const bloodOnly = "Haemoglobin 13.5 g/dL 13.0 - 17.0\nRBC Morphology: Normocytic normochromic";
+check("a blood count with RBC morphology gets no semen morphology note", !inferReproductiveFindings(buildLabCatalog(bloodOnly), bloodOnly).some((f) => f.key === "morphology-unread"));
+
+process.stdout.write("\nOCR misreads of HbA1c\n");
+for (const name of ["HbAlc", "HbA lc", "HbA1c"]) {
+  const t = `${name} 6.1 % 4.0 - 5.6`;
+  const hit = buildLabCatalog(t).find((r) => r.elementKey === "hba1c");
+  check(`"${name}" is read as HbA1c`, hit?.value === 6.1, JSON.stringify(buildLabCatalog(t).map((r) => [r.testName, r.elementKey, r.value])));
+  check(`"${name}" is not read as haemoglobin`, !buildLabCatalog(t).some((r) => r.elementKey === "hemoglobin"));
+}
 
 process.stdout.write(`\n${fail === 0 ? "ALL PASS" : "FAILURES"} — ${pass} passed, ${fail} failed\n`);
 process.exit(fail === 0 ? 0 : 1);

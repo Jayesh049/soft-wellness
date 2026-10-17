@@ -5,7 +5,7 @@
 
 import { indexElementsByAlias } from "./organPanels.js";
 import { parseLabTableRows } from "./parseLabTableRows.js";
-import { belongsToAnotherTest, normalizeToken, scoreRowAgainstIndex } from "./matchLabRowToElement.js";
+import { belongsToAnotherTest, normalizeToken, repairOcrTestNames, scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
 
 export type ExtractedMeasurement = {
@@ -21,7 +21,7 @@ const UNITS =
   "g/dl|mg/dl|g/dL|mg/dL|u/l|U/L|mEq/L|meq/l|mmol/l|%|mg/L|ng/ml|ng/mL|pg/ml|μg/dL|ug/dL|10\\^3|/μL|/µL|mm/hr|ratio|iu/l|mIU/L";
 
 function normalize(s: string): string {
-  return s.toLowerCase().replace(/\s+/g, " ").trim();
+  return repairOcrTestNames(s.toLowerCase().replace(/\s+/g, " ").trim());
 }
 
 function aliasPattern(alias: string): string {

@@ -11,7 +11,16 @@ function normalizeName(s: string): string {
  * the alias index (organPanels.ts) so both sides agree.
  */
 export function normalizeToken(s: string): string {
-  return s.toLowerCase().replace(/[/\-]+/g, " ").replace(/\s+/g, " ").trim();
+  return repairOcrTestNames(s.toLowerCase().replace(/[/-]+/g, " ").replace(/\s+/g, " ").trim());
+}
+
+/**
+ * Test names that OCR reliably misreads, put back to the printed spelling.
+ * Scans read the "1" of HbA1c as a lower-case "l", sometimes split off:
+ * "HbAlc", "HbA lc". Takes lower-case text.
+ */
+export function repairOcrTestNames(s: string): string {
+  return s.replace(/\bhba\s?l\s?c\b/g, "hba1c");
 }
 
 /**

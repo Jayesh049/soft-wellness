@@ -1,13 +1,19 @@
 import type { DynamicWebRagResult } from "../rag/dynamicWebRag.js";
 
+/**
+ * Word-for-word swaps that keep the meaning wherever the word appears. Words
+ * whose plain form changes the meaning in common phrases are left as written:
+ * "malignant" and "malignancy" ("malignant hypertension" is not cancer),
+ * "benign" ("benign prostatic hyperplasia" would read "not cancer prostatic
+ * hyperplasia"), "neoplasm" (not every neoplasm is a tumour a reader would
+ * picture), "infarction" ("cerebral infarction" is a stroke, not a heart
+ * attack) and "tomography" (PET and OCT are not CT scans).
+ */
 const JARGON: Record<string, string> = {
   hypertension: "high blood pressure",
   hyperglycemia: "high blood sugar",
   hypoglycemia: "low blood sugar",
   myocardial: "heart",
-  infarction: "heart attack",
-  neoplasm: "growth or tumor",
-  malignancy: "cancer",
   edema: "swelling",
   dyspnea: "shortness of breath",
   pruritus: "itching",
@@ -16,12 +22,9 @@ const JARGON: Record<string, string> = {
   idiopathic: "unknown cause",
   acute: "sudden",
   chronic: "long-lasting",
-  benign: "not cancer",
-  malignant: "cancer",
   lesion: "spot or area",
   modality: "type of test",
-  radiograph: "X-ray",
-  tomography: "CT scan"
+  radiograph: "X-ray"
 };
 
 function applySimpleWords(text: string): string {
