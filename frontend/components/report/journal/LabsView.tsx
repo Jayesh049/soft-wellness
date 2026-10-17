@@ -1,13 +1,25 @@
 "use client";
 
 /**
- * Lab Results — summary cards + centered detail modal (first reference image).
+ * Lab results: one card per test, and a dialog with the details of the
+ * selected test (focus moves into it and returns to the card on close).
  */
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutrition-elements";
 import { isChildPatient, isVegFood, patientAgeText } from "../../../lib/nutrition-kb";
 import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
-import { formatValue, isAbnormal, statusPhrase } from "./shared";
+import { useModalA11y } from "../../../lib/use-modal-a11y";
+import { noDashes, plainRange } from "./plain-copy";
+import {
+  JournalBadge,
+  JournalEmptyState,
+  SegmentedControl,
+  formatValue,
+  isAbnormal,
+  isInformational,
+  statusPhrase,
+  statusTone
+} from "./shared";
 
 type TabId = "needs" | "normal" | "all";
 
@@ -43,20 +55,32 @@ function rangeText(a: ElementOrganAnalysis, child = false): string | undefined {
   return correct || printed;
 }
 
+/**
+ * Names the range shown next to a value with the journal's words: the range
+ * printed on the report is "Your lab's range"; any other is the "Standard range".
+ */
+function rangeLine(a: ElementOrganAnalysis, child: boolean): string {
+  const shown = rangeText(a, child);
+  if (!shown || shown === "\u2014") return "No range on the report";
+  const printed = a.printedRange && a.printedRange !== "\u2014" ? a.printedRange : undefined;
+  return `${shown === printed ? "Your lab's range" : "Standard range"}: ${plainRange(shown)}`;
+}
+
 function formatNum(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 }
 
+/** A line icon (Tabler, like the nav) for the kind of test. */
 function markerIcon(a: ElementOrganAnalysis): string {
   const k = `${a.elementKey} ${a.elementName}`.toLowerCase();
-  if (/hemoglobin|haemoglobin|hematocrit|rbc|blood|ferritin|iron|rdw|mch|mcv/.test(k)) return "💧";
-  if (/ldl|hdl|cholesterol|trigly|lipid|apo/.test(k)) return "❤️";
-  if (/glucose|hba1c|sugar|insulin/.test(k)) return "🩸";
-  if (/vitamin|b12|folate|d\b/.test(k)) return "☀️";
-  if (/tsh|t3|t4|thyroid/.test(k)) return "🦋";
-  if (/liver|alt|ast|bilirubin|ggt/.test(k)) return "🌿";
-  if (/kidney|creatinine|urea|egfr/.test(k)) return "💧";
-  return "🔬";
+  if (/hemoglobin|haemoglobin|hematocrit|rbc|blood|ferritin|iron|rdw|mch|mcv/.test(k)) return "ti-droplet";
+  if (/ldl|hdl|cholesterol|trigly|lipid|apo/.test(k)) return "ti-heart";
+  if (/glucose|hba1c|sugar|insulin/.test(k)) return "ti-droplet-half-2";
+  if (/vitamin|b12|folate|d\b/.test(k)) return "ti-sun";
+  if (/tsh|t3|t4|thyroid/.test(k)) return "ti-butterfly";
+  if (/liver|alt|ast|bilirubin|ggt/.test(k)) return "ti-leaf";
+  if (/kidney|creatinine|urea|egfr/.test(k)) return "ti-droplet";
+  return "ti-microscope";
 }
 
 function CompareGauge({ a, child }: { a: ElementOrganAnalysis; child: boolean }) {
@@ -114,7 +138,7 @@ function CompareGauge({ a, child }: { a: ElementOrganAnalysis; child: boolean })
 
   return (
     <div className={`hj-lab-compare s-${a.status}`} style={style}>
-      <span className="hj-lab-compare-title">Compared to Reference Range</span>
+      <span className="hj-lab-compare-title">Where your result sits in the range</span>
       <div className="hj-lab-compare-track" aria-hidden>
         <span className="zone lo" />
         <span className="zone ok" />
@@ -137,19 +161,32 @@ function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: b
   const value =
     a.measuredValue === undefined ? "—" : Number.isInteger(a.measuredValue) ? String(a.measuredValue) : String(a.measuredValue);
 
+  const tone = statusTone(a);
+
   return (
-    <button type="button" className={`hj-lab-card${isAbnormal(a) ? " needs" : ""}`} onClick={onSelect}>
+    <button
+      type="button"
+      className={`hj-lab-card hj-lift hj-reveal tone-${tone}${isAbnormal(a) ? " needs" : ""}`}
+      onClick={onSelect}
+    >
       <span className="hj-lab-card-icon" aria-hidden>
-        {markerIcon(a)}
+        <i className={`ti ${markerIcon(a)}`} />
       </span>
-      <strong className="hj-lab-card-name">{a.elementName}</strong>
-      <span className={`hj-lab-card-badge s-${a.status}`}>{phrase}</span>
-      <p className={`hj-lab-card-value s-${a.status}`}>
+      <strong className="hj-lab-card-name">{noDashes(a.elementName)}</strong>
+      <JournalBadge tone={tone} className={`hj-lab-card-badge s-${a.status}`}>
+        {phrase}
+      </JournalBadge>
+      <span className={`hj-lab-card-value s-${a.status}`}>
         {value}
-        {unit ? <small>{unit}</small> : null}
-      </p>
-      <em>Ref. Range: {rangeText(a, child) ?? "\u2014"}</em>
-      <i className="ti ti-chevron-right" aria-hidden />
+        {unit ? (
+          <>
+            {" "}
+            <small>{unit}</small>
+          </>
+        ) : null}
+      </span>
+      <em>{rangeLine(a, child)}</em>
+      <i className="ti ti-chevron-right hj-lab-card-chev" aria-hidden />
     </button>
   );
 }
@@ -170,61 +207,58 @@ function DetailModal({
   patient?: ReportPatient | null;
 }) {
   const phrase = statusPhrase(a);
+  const tone = statusTone(a);
   const child = isChildPatient(patient);
   const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient);
   const actions = (a.howToFix?.length
     ? a.howToFix
     : fix?.note
       ? [fix.note]
-      : ["Eat foods that support this marker", "Stay hydrated", "Follow up with your clinician"]
+      : ["Eat foods that support this result", "Stay hydrated", "Talk to your doctor about this result"]
   ).slice(0, 4);
   const helpFoods = (fix?.eat ?? []).filter((f) => (vegOnly ? isVegFood(f) : true)).slice(0, 6);
   const why =
     a.whatItMeans ||
     fix?.why ||
-    "This marker was read from your report. Review it with a clinician for personal advice.";
+    "This test was read from your report. Ask your doctor what it means for you.";
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
+  // Focus moves into the dialog, Tab stays inside it, Escape closes it, the
+  // page behind does not scroll, and focus returns to the card on close.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalA11y(true, onClose, boxRef);
 
   return (
     <div className="hj-lab-modal-root" role="presentation" onClick={onClose}>
       <div
+        ref={boxRef}
         className="hj-lab-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={`${a.elementName} details`}
+        aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >
         <button type="button" className="hj-lab-modal-close" onClick={onClose} aria-label="Close">
-          ×
+          <i className="ti ti-x" aria-hidden />
         </button>
 
         <header className="hj-lab-modal-head">
-          <span className="hj-lab-modal-icon" aria-hidden>
-            {markerIcon(a)}
+          <span className={`hj-lab-modal-icon tone-${tone}`} aria-hidden>
+            <i className={`ti ${markerIcon(a)}`} />
           </span>
           <div>
-            <h2>{a.elementName}</h2>
-            <b className={`s-${a.status}`}>{phrase}</b>
+            <h2 id={titleId}>{noDashes(a.elementName)}</h2>
+            <JournalBadge tone={tone} className={`s-${a.status}`}>
+              {phrase}
+            </JournalBadge>
           </div>
         </header>
 
         <div className="hj-lab-modal-result">
           <div className="hj-lab-your">
-            <span>Your Result</span>
+            <span>Your result</span>
             <strong className={`s-${a.status}`}>{formatValue(a)}</strong>
-            <small>Reference Range: {rangeText(a, child) ?? "Not provided"}</small>
+            <small>{rangeLine(a, child)}</small>
             {child ? (
               <small className="hj-lab-child-range">
                 For a child, the lab&apos;s printed range for the child&apos;s age is used, not an adult range.
@@ -236,14 +270,14 @@ function DetailModal({
 
         <section className="hj-lab-modal-block">
           <h3>
-            <span aria-hidden>?</span> Why it matters
+            <i className="ti ti-info-circle" aria-hidden /> Why it matters
           </h3>
-          <p>{why}</p>
+          <p>{noDashes(why)}</p>
         </section>
 
         <section className="hj-lab-modal-block">
           <h3>
-            <span aria-hidden>📋</span> What you can do
+            <i className="ti ti-list-check" aria-hidden /> What you can do
           </h3>
           <ul>
             {actions.map((step, i) => {
@@ -252,8 +286,8 @@ function DetailModal({
               return (
                 <li key={key}>
                   <button type="button" className={on ? "on" : ""} onClick={() => onToggle(key)} aria-pressed={on}>
-                    <i aria-hidden>{on ? "✓" : "•"}</i>
-                    {step}
+                    <i className={`ti ${on ? "ti-circle-check" : "ti-circle"}`} aria-hidden />
+                    <span>{noDashes(step)}</span>
                   </button>
                 </li>
               );
@@ -264,22 +298,20 @@ function DetailModal({
         {helpFoods.length ? (
           <section className="hj-lab-modal-block foods">
             <h3>
-              <span aria-hidden>🌿</span> Foods that help
+              <i className="ti ti-leaf" aria-hidden /> Foods that may help
             </h3>
             <div className="hj-lab-modal-foods">
               {helpFoods.map((food) => (
                 <figure key={food.name}>
                   <span aria-hidden>{food.emoji || "🥗"}</span>
-                  <figcaption>{food.name}</figcaption>
+                  <figcaption>{noDashes(food.name)}</figcaption>
                 </figure>
               ))}
             </div>
           </section>
         ) : null}
 
-        <footer className="hj-lab-modal-foot">
-          This information is for educational purposes only and not a substitute for professional medical advice.
-        </footer>
+        <footer className="hj-lab-modal-foot">Educational support only, not a diagnosis.</footer>
       </div>
     </div>
   );
@@ -305,7 +337,9 @@ export function LabsView({
   const ageText = patientAgeText(patient);
   const [tab, setTab] = useState<TabId>("needs");
   const needs = useMemo(() => analyses.filter(isAbnormal), [analyses]);
-  const normals = useMemo(() => analyses.filter((a) => !isAbnormal(a)), [analyses]);
+  // "In range" holds only results judged in range; a test with no range to
+  // judge it by ("Reference only", "Not judged") shows under "All results".
+  const normals = useMemo(() => analyses.filter((a) => !isAbnormal(a) && !isInformational(a)), [analyses]);
   const visible = tab === "needs" ? needs : tab === "normal" ? normals : analyses;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
@@ -316,35 +350,17 @@ export function LabsView({
   return (
     <section className="hj-labs-v2 hj-labs-modal-ui">
       <div className="hj-labs-toolbar">
-        <div className="hj-tabs" role="tablist" aria-label="Result filters">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "all"}
-            className={tab === "all" ? "active" : ""}
-            onClick={() => setTab("all")}
-          >
-            All Results
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "needs"}
-            className={tab === "needs" ? "active" : ""}
-            onClick={() => setTab("needs")}
-          >
-            Needs Attention ({needs.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "normal"}
-            className={tab === "normal" ? "active" : ""}
-            onClick={() => setTab("normal")}
-          >
-            Normal
-          </button>
-        </div>
+        <SegmentedControl<TabId>
+          label="Show results"
+          className="hj-labs-filter"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "all", label: "All results", count: analyses.length },
+            { value: "needs", label: "Needs attention", count: needs.length },
+            { value: "normal", label: "In range", count: normals.length }
+          ]}
+        />
       </div>
 
       {child ? (
@@ -357,13 +373,20 @@ export function LabsView({
 
       <div className="hj-lab-card-grid">
         {visible.length === 0 ? (
-          <div className="hj-empty">
-            {tab === "needs"
-              ? "Nothing flagged for extra care in this report."
-              : tab === "normal"
-                ? "No in-range markers to show."
-                : "No marker details were available for this report."}
-          </div>
+          <JournalEmptyState
+            className="hj-lab-empty"
+            icon={analyses.length === 0 ? "ti-file-unknown" : "ti-leaf"}
+            title={
+              // With nothing read or judged, no tab may sound like an all-clear.
+              analyses.length === 0
+                ? "No test results were read from this report."
+                : tab === "needs" && normals.length > 0
+                  ? "No results need attention in this report."
+                  : tab === "needs"
+                    ? "None of these results could be judged against a range."
+                    : "No results in range to show."
+            }
+          />
         ) : (
           visible.map((a) => (
             <SummaryCard
