@@ -24,7 +24,8 @@
  *
  * Part 3. Open defects: the clinically right answer for behaviour that is wrong
  *   today. Each prints OPEN with what happens now, or NOW PASSES once it is
- *   fixed (then move it into Part 2). They do not fail the run unless
+ *   fixed (then set its fixedIn: it is checked like an edge case and fails the
+ *   run if it comes back). Open ones do not fail the run unless
  *   REPORT_OPEN_STRICT=1, so they stay visible without blocking unrelated work.
  *
  * Every report here prints an adult's age and sex, so the children's rules (age
@@ -594,6 +595,8 @@ type OpenDefect = {
   now: () => string;
   /** Where the item comes from. */
   source: "listed for Phase 5b" | "found by this test" | "found in Phase 5";
+  /** Set once fixed: the item is then checked like an edge case and fails the run if it comes back. */
+  fixedIn?: "Phase 5b";
 };
 
 const statuses = (text: string, key: string) => `Lab Results ${labStatus(text, key)}, Body Map ${bodyMapStatus(text, key)}, what-it-means ${explainedStatus(text, key)}`;
@@ -622,18 +625,21 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "creatinine 88 umol/L (1.0 mg/dL) raises no kidney finding and is normal on the Body Map",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(CREAT_UMOL, "kidney-disease") === undefined && bodyMapStatus(CREAT_UMOL, "creatinine") === "normal",
     now: () => `${listOf(CREAT_UMOL)}; ${statuses(CREAT_UMOL, "creatinine")}`,
     source: "listed for Phase 5b"
   },
   {
     expect: "fasting glucose 5.2 mmol/L (94 mg/dL) is normal everywhere",
+    fixedIn: "Phase 5b",
     fixed: () => allNormal(GLU_MMOL, "fasting-glucose"),
     now: () => statuses(GLU_MMOL, "fasting-glucose"),
     source: "listed for Phase 5b"
   },
   {
     expect: "fasting glucose 8.1 mmol/L (146 mg/dL) is in the ADA diabetes range and high on Lab Results",
+    fixedIn: "Phase 5b",
     fixed: () => sameFinding(hitOf(GLU_MMOL_HIGH, "diabetes"), { slug: "diabetes" }) && labStatus(GLU_MMOL_HIGH, "fasting-glucose") === "high",
     now: () => `${listOf(GLU_MMOL_HIGH)}; ${statuses(GLU_MMOL_HIGH, "fasting-glucose")}`,
     source: "found by this test"
@@ -646,30 +652,35 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "'Family history of kidney failure' is a relative's disease, not the patient's: no kidney finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(M + "Hemoglobin 14.6 g/dL 13.0 - 17.0\nFamily history of kidney failure (father on haemodialysis).", "kidney-disease") === undefined,
     now: () => listOf(M + "Hemoglobin 14.6 g/dL 13.0 - 17.0\nFamily history of kidney failure (father on haemodialysis)."),
     source: "listed for Phase 5b"
   },
   {
     expect: "'Father had kidney failure on haemodialysis' is a relative's disease: no kidney finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(M + "Father had kidney failure on haemodialysis.", "kidney-disease") === undefined,
     now: () => listOf(M + "Father had kidney failure on haemodialysis."),
     source: "found in Phase 5"
   },
   {
     expect: "'to rule out hypothyroidism' with a normal TSH is a question, not a diagnosis: no thyroid finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(F + "TSH 2.1 mIU/L 0.4 - 4.0\nClinical details: to rule out hypothyroidism.", "thyroid") === undefined,
     now: () => listOf(F + "TSH 2.1 mIU/L 0.4 - 4.0\nClinical details: to rule out hypothyroidism."),
     source: "listed for Phase 5b"
   },
   {
     expect: "'r/o hypothyroidism' with a normal TSH: no thyroid finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(F + "TSH 2.1 mIU/L 0.4 - 4.0\nClinical details: r/o hypothyroidism.", "thyroid") === undefined,
     now: () => listOf(F + "TSH 2.1 mIU/L 0.4 - 4.0\nClinical details: r/o hypothyroidism."),
     source: "listed for Phase 5b"
   },
   {
     expect: "hepatitis serology 'HBsAg: Non Reactive', 'Anti HCV: Non Reactive' is a negative test: no liver finding",
+    fixedIn: "Phase 5b",
     fixed: () => hitOf(M + "HBsAg (Hepatitis B surface antigen): Non Reactive\nAnti HCV: Non Reactive", "liver-disease") === undefined,
     now: () => listOf(M + "HBsAg (Hepatitis B surface antigen): Non Reactive\nAnti HCV: Non Reactive"),
     source: "listed for Phase 5b"
@@ -682,6 +693,7 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "Hb 92 g/L (9.2 g/dL) is low on the Body Map, as on Lab Results",
+    fixedIn: "Phase 5b",
     fixed: () => bodyMapStatus(HB_GL, "hemoglobin") === "low",
     now: () => statuses(HB_GL, "hemoglobin"),
     source: "found by this test"
@@ -712,6 +724,7 @@ const OPEN: OpenDefect[] = [
   },
   {
     expect: "creatinine 1.3 on its printed upper limit (0.7 - 1.3) is normal on the Body Map, as on Lab Results",
+    fixedIn: "Phase 5b",
     fixed: () => bodyMapStatus(AT_LIMIT_CREAT, "creatinine") === "normal",
     now: () => statuses(AT_LIMIT_CREAT, "creatinine"),
     source: "found in Phase 5"
@@ -732,9 +745,13 @@ for (const d of OPEN) {
   } catch {
     ok = false;
   }
+  if (d.fixedIn) {
+    edge(ok, `fixed in ${d.fixedIn}: ${d.expect}`, ok ? "" : `now: ${d.now()}`);
+    continue;
+  }
   if (ok) {
     nowPass++;
-    console.log(`  NOW PASSES  ${d.expect}\n              (move it into the edge cases)`);
+    console.log(`  NOW PASSES  ${d.expect}\n              (set fixedIn on it, so it is checked from then on)`);
   } else {
     stillOpen++;
     console.log(`  OPEN        ${d.expect}\n              now: ${d.now()}\n              ${d.source}`);

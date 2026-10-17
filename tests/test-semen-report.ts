@@ -30,6 +30,7 @@ import { parseLabTableRows } from "../src/report/parseLabTableRows.js";
 import { buildLabCatalog } from "../src/report/buildLabCatalog.js";
 import { inferReproductiveFindings } from "../src/report/inferReproductiveFindings.js";
 import { analyzeElementsDeterministic } from "../src/medical/recommend.js";
+import { analyzeReportText } from "../src/report/analyzeReport.js";
 
 const text = readFileSync(join(process.cwd(), "data", "report-gold", "semen-ocr-scanned.txt"), "utf-8");
 
@@ -147,6 +148,10 @@ check("Teratozoospermia, as stated in the report", terato?.detail === "Stated in
 check("Pyospermia", findings.some((f) => /pyospermia/i.test(f.label)));
 check("OAT from two measured parts and one stated part", fkeys.has("oat"));
 check("no hypospermia at 3.8 mL", !fkeys.has("hypospermia"));
+
+process.stdout.write("\nA semen analysis is recognised as a medical report\n");
+const notes = analyzeReportText(text).notes;
+check("no 'may not be a medical report' warning", !notes.some((n) => /may not be a medical report/i.test(n)), notes.join(" | "));
 
 process.stdout.write("\nThe fixture is de-identified\n");
 const dates = text.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) ?? [];

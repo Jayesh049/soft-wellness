@@ -9,7 +9,7 @@
  * scripts/generate-test-report-fixtures.mjs from the 15 synthetic reports.
  *  - clean/<id>.pdf: each report printed in Courier 9 pt and scanned at 150 dpi
  *    in black and white. Each must be read by OCR (input.ocr present, every
- *    page read) and give the same primary finding (slug, tier and kind) as its
+ *    page with print read) and give the same primary finding (slug, tier and kind) as its
  *    text. Values OCR read differently from the text are printed, not failed.
  *  - low-quality/<id>.<style>.pdf: each must be refused with a 422
  *    (UnprocessableInputError) that asks for a better scan.
@@ -137,8 +137,14 @@ for (const scan of [...clean, ...poor]) {
       fail(label, [...problems, `clean scan refused: ${refusal?.message ?? "no result"}`]);
       continue;
     }
+    // Since Phase 5b (W2) OCR lists a page that gives no text (blank, or one that
+    // cannot be rendered, which ocr.ts logs) in skippedPages instead of counting
+    // it read: a source text ending in an empty line can leave a blank last page
+    // (severe-liver-cirrhosis, page 2). Every other page must be read, and none
+    // may be left unread by a page or character cap.
+    const blankPages = extracted.ocr?.skippedPages ?? [];
     if (!extracted.ocr) problems.push("not read by OCR");
-    else if (extracted.ocr.pagesRead !== extracted.pages || extracted.ocr.pagesSkipped !== 0) {
+    else if (extracted.ocr.pagesRead + blankPages.length !== extracted.pages || extracted.ocr.pagesSkipped !== blankPages.length) {
       problems.push(`OCR read ${extracted.ocr.pagesRead} of ${extracted.pages} pages`);
     }
 
@@ -149,7 +155,9 @@ for (const scan of [...clean, ...poor]) {
     const same = [...textRows].filter(([k, v]) => scanRows.get(k) === v).length;
     const misread = [...textRows].filter(([k, v]) => scanRows.has(k) && scanRows.get(k) !== v).map(([k, v]) => `${k} ${v} read as ${scanRows.get(k)}`);
     const values = `values ${same}/${textRows.size} as printed${misread.length ? `; misread: ${misread.join(", ")}` : ""}`;
-    const confidence = extracted.ocr ? `confidence ${extracted.ocr.meanConfidence}` : "";
+    const confidence = extracted.ocr
+      ? `confidence ${extracted.ocr.meanConfidence}${blankPages.length ? `, blank page ${blankPages.join(", ")} skipped` : ""}`
+      : "";
 
     const wantPrimary = describe(fromText.primaryDisease);
     const gotPrimary = describe(fromScan.primaryDisease);
