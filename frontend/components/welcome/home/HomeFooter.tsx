@@ -36,7 +36,10 @@ export function HomeFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="sw-home-footer sw-on-dark">
-      <div className="sw-container">
+      {/* Revealed on scroll like the sections above: the links, then the notice, then the bar. One reveal for the
+          whole block, keyed to its top edge: the bar sits in the last tenth of the screen even when the page is
+          scrolled to the end, below the reveal line (lib/use-reveal.ts), so it could never trigger on its own. */}
+      <div className="sw-container" data-sw-reveal="stagger">
         <div className="sw-home-footer__grid">
           <div className="sw-home-footer__about">
             <HomeBrand sub="by Agents Assemble" />

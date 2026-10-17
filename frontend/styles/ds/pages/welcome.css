@@ -14,10 +14,11 @@
    the theme mapping below; each text pair is at least 4.5:1 where it is used
    and each control border at least 3:1.
 
-   Motion: only opacity, transform and translate are animated. Content never
-   depends on JavaScript to become visible: scroll reveal hides an element only
-   after lib/use-reveal.ts has armed it, and prefers-reduced-motion turns every
-   animation here off.
+   Motion: only opacity, transform, translate and scale are animated (plus
+   stroke-dashoffset for the check marks that draw on the home page). Content
+   never depends on JavaScript to become visible: scroll reveal hides an
+   element only after lib/use-reveal.ts has armed it, and
+   prefers-reduced-motion turns every animation here off.
    ========================================================================== */
 
 /* ---- Tokens ---------------------------------------------------------------- */
@@ -1474,6 +1475,8 @@ html:has(.sw-home) {
   min-width: 0;
   width: 100%;
   overflow: hidden;
+  /* clip, not a scroll container, so its circles can follow the page scroll (view() timeline). */
+  overflow: clip;
   padding: clamp(24px, 3vw, 36px);
   border-radius: var(--pt-r-card);
   background: var(--sw-deep-ground);
@@ -1612,8 +1615,14 @@ html:has(.sw-home) {
   color: var(--sw-on-deep);
 }
 
-.sw-home-h2__line {
-  display: block;
+/* Each heading line sits in its own mask (<span class="sw-line"><span>...</span></span>),
+   one line per block, as in the hero; it rises when its block is revealed
+   ("Lively motion" below). Room inside each mask for descenders, the Fraunces
+   italic overhang and the accent underline; the negative margin keeps the
+   layout exactly where it was. */
+.sw-home .sw-home-h2 .sw-line {
+  padding: 0.08em 0.08em 0.16em;
+  margin: -0.08em -0.08em -0.16em;
 }
 
 .sw-home-lead {
@@ -1709,12 +1718,13 @@ html:has(.sw-home) {
   border-radius: 50%;
   border: 1px solid var(--pt-line-2);
   background: var(--pt-surface);
-  /* The theme's numerals: light on Nordic Morning and Deep Harbor, medium on Sage Journal. */
+  /* The theme's numerals: light on Nordic Morning and Deep Harbor, medium on Sage Journal.
+     In the accent, over the accent-tint fill drawn by ::before (4.6:1 or more). */
   font-size: var(--sw-text-sm);
   font-weight: var(--pt-num-weight);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  color: var(--pt-muted);
+  color: var(--pt-accent);
   transition:
     border-color var(--pt-dur) var(--pt-ease),
     color var(--pt-dur) var(--pt-ease);
@@ -2001,6 +2011,7 @@ html:has(.sw-home) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  overflow: clip;
   padding: clamp(40px, 6vw, 80px) clamp(24px, 5vw, 72px);
   border-radius: var(--pt-r-card);
   background: var(--pt-accent-tint);
@@ -2157,6 +2168,445 @@ html:has(.sw-home) {
   }
 }
 
+/* ---- Lively motion -----------------------------------------------------------------------------------------
+   The page keeps moving after its entrance, in the theme's own colours:
+     - a slow gradient wash drifts behind the hero;
+     - preview cards (aria-hidden, a few words, no figures) float around the panel;
+     - the two hero buttons and the browse link arrive one by one;
+     - accent words get an underline that draws in (sw-grow-x);
+     - every section heading rises line by line out of its mask when revealed;
+     - step numbers pop and fill, icon tiles pop, Honest AI check marks draw;
+     - lifting cards glow under the pointer (CardGlow.tsx sets --sw-mx, --sw-my);
+     - the circles drift with the page scroll where view() timelines exist;
+     - the closing panel's title, sentence and buttons arrive in turn;
+     - the footer reveals like the sections (data-sw-reveal in HomeFooter.tsx).
+   Entrances and reveals use the translate and scale properties; the drifts
+   and hovers use transform, so the two never fight. Every animation here is
+   switched off in "Home: reduced motion and print" below. */
+
+/* Hero wash: theme tints (accent, the decorative mark, info), drifting slowly
+   on its own layer under the circles and the copy. */
+.sw-home-hero {
+  isolation: isolate;
+}
+
+.sw-home-hero::before {
+  content: "";
+  position: absolute;
+  inset: -18% -12%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 46% at 18% 26%, var(--pt-accent-tint), transparent 70%),
+    radial-gradient(34% 42% at 84% 18%, color-mix(in srgb, var(--sw-mark) 16%, transparent), transparent 72%),
+    radial-gradient(46% 50% at 64% 86%, var(--pt-info-tint), transparent 70%);
+  pointer-events: none;
+  will-change: transform;
+  animation: sw-hero-wash 24s var(--sw-ease-in-out) infinite alternate;
+}
+
+@keyframes sw-hero-wash {
+  from { transform: translate3d(-4%, -2%, 0) scale(1); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.08); }
+}
+
+/* The stage holds the panel (the grid item before) and the floating cards. */
+.sw-home-stage {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1023.98px) {
+  .sw-home-stage {
+    max-width: 560px;
+  }
+}
+
+.sw-home-chips {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* A preview card: the theme's surface, hairline and raised shadow, an accent icon. */
+.sw-home-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  border-radius: var(--pt-r-chip);
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-line);
+  box-shadow: var(--pt-shadow-pop);
+  color: var(--pt-ink);
+  font-size: var(--sw-text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  /* Pops in after the panel, then drifts for good. */
+  animation:
+    sw-chip-in 760ms var(--sw-ease-out) both,
+    sw-chip-drift-a 8s var(--sw-ease-in-out) infinite alternate;
+  animation-delay: calc(1150ms + var(--sw-chip, 0) * 170ms), calc(var(--sw-chip, 0) * -2.5s);
+}
+
+.sw-home-chip[data-chip="message"] {
+  animation-name: sw-chip-in, sw-chip-drift-b;
+  animation-duration: 760ms, 10s;
+}
+
+.sw-home-chip[data-chip="reminder"] {
+  animation-name: sw-chip-in, sw-chip-drift-c;
+  animation-duration: 760ms, 12s;
+}
+
+.sw-home-chip__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pt-accent-tint);
+  color: var(--pt-accent);
+}
+
+/* Phones and tablets: two cards on the panel's corners, inside the screen,
+   each drifting away from the panel text; the third joins from 640px. */
+.sw-home-chip[data-chip="visit"] {
+  top: -24px;
+  right: 12px;
+}
+
+.sw-home-chip[data-chip="message"] {
+  bottom: -24px;
+  left: 12px;
+}
+
+.sw-home-chip[data-chip="reminder"] {
+  display: none;
+  top: 44%;
+  right: -36px;
+}
+
+@media (min-width: 640px) {
+  .sw-home-chip[data-chip="reminder"] {
+    display: inline-flex;
+  }
+}
+
+/* Two columns: around the panel, clear of the hero copy. */
+@media (min-width: 1024px) {
+  .sw-home-chip[data-chip="visit"] {
+    top: -26px;
+    right: auto;
+    left: -32px;
+  }
+
+  .sw-home-chip[data-chip="message"] {
+    top: 44%;
+    bottom: auto;
+    left: auto;
+    right: -22px;
+  }
+
+  .sw-home-chip[data-chip="reminder"] {
+    top: auto;
+    right: auto;
+    bottom: -26px;
+    left: 16%;
+  }
+}
+
+/* 1024 to 1279: the panel is narrow and its row text runs to the right edge,
+   so the message card moves up to the top edge, clear of the rows. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .sw-home-chip[data-chip="message"] {
+    top: -24px;
+    right: 28px;
+  }
+}
+
+@keyframes sw-chip-in {
+  from { opacity: 0; scale: 0.7; translate: 0 14px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+
+@keyframes sw-chip-drift-a {
+  from { transform: translate3d(0, 0, 0) rotate(-1.5deg); }
+  to { transform: translate3d(6px, -10px, 0) rotate(1deg); }
+}
+
+@keyframes sw-chip-drift-b {
+  from { transform: translate3d(0, 0, 0) rotate(1.5deg); }
+  to { transform: translate3d(-8px, 9px, 0) rotate(-1deg); }
+}
+
+@keyframes sw-chip-drift-c {
+  from { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  to { transform: translate3d(7px, 8px, 0) rotate(1.5deg); }
+}
+
+/* Hero actions: the wrapper stays still (its .sw-home-actions block keeps the
+   session fade); the buttons and then the browse link arrive one by one, in
+   the slot the wrapper had, and the safety note follows them. */
+.sw-home .sw-enter-group > .sw-home-hero__cta {
+  animation: none;
+}
+
+.sw-home .sw-home-hero__cta .sw-home-btn-row > *,
+.sw-home .sw-home-hero__browse {
+  animation: sw-pop-rise 760ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-hero-delay) + 3 * var(--sw-stagger) + var(--sw-k, 0) * 120ms);
+}
+
+.sw-home .sw-home-hero__cta .sw-home-btn-row > :nth-child(2) {
+  --sw-k: 1;
+}
+
+.sw-home .sw-home-hero__browse {
+  --sw-k: 2;
+}
+
+.sw-home .sw-enter-group > .sw-home-hero__note {
+  --sw-i: 5;
+}
+
+@keyframes sw-pop-rise {
+  from { opacity: 0; translate: 0 18px; scale: 0.94; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+/* Accent underline: drawn under the accent words once their line has risen.
+   It sits inside the line's mask (the mask's bottom padding). */
+.sw-home .sw-line--accent > span {
+  position: relative;
+}
+
+.sw-home .sw-line--accent > span::after {
+  content: "";
+  position: absolute;
+  left: 0.04em;
+  right: 0.04em;
+  bottom: -0.1em;
+  height: max(2px, 0.06em);
+  border-radius: 999px;
+  background: var(--sw-mark);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.sw-home .sw-on-dark .sw-line--accent > span::after {
+  background: var(--sw-deep-accent);
+}
+
+.sw-home .sw-home-hero__title .sw-line--accent > span::after {
+  animation: sw-grow-x 820ms var(--sw-ease-out) both;
+  animation-delay: 1250ms;
+}
+
+/* Section headings: still unless their block waits for a reveal (so nothing
+   is held back without JavaScript); then each line rises out of its mask and
+   the accent line draws its underline. */
+.sw-home .sw-home-h2 .sw-line > span {
+  animation: none;
+}
+
+.sw-home .sw-armed.is-visible .sw-home-h2 .sw-line > span {
+  animation: sw-line-up 900ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 140ms + var(--sw-line, 0) * 120ms);
+}
+
+.sw-home .sw-armed.is-visible .sw-line--accent > span::after {
+  animation: sw-grow-x 820ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 900ms);
+}
+
+/* Step numbers: an accent-tint fill and an accent ring (at rest they are
+   simply there); as each step is revealed its number pops and the fill grows. */
+.sw-home-step__num::before,
+.sw-home-step__num::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sw-home-step__num::before {
+  inset: 0;
+  z-index: -1;
+  background: var(--pt-accent-tint);
+}
+
+.sw-home-step__num::after {
+  inset: -1px;
+  border: 1px solid var(--pt-accent);
+}
+
+.sw-home-steps__list.sw-armed.is-visible .sw-home-step__num {
+  animation: sw-pop 700ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 140ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+.sw-home-steps__list.sw-armed.is-visible .sw-home-step__num::before {
+  animation: sw-fill 900ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 340ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+.sw-home-steps__list.sw-armed.is-visible .sw-home-step__num::after {
+  animation: sw-fade 700ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 340ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+/* Icon tiles pop as their card arrives (revealed groups), and as each panel row arrives in the hero. */
+.sw-home .sw-armed.is-visible[data-sw-reveal="stagger"] > * .sw-icon-tile {
+  animation: sw-pop 680ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 200ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+.sw-home .sw-home-panel__row .sw-icon-tile {
+  animation: sw-pop 680ms var(--sw-ease-out) both;
+  animation-delay: calc(820ms + var(--sw-row, 0) * 110ms);
+}
+
+@keyframes sw-pop {
+  0% { opacity: 0; scale: 0.4; }
+  55% { opacity: 1; scale: 1.14; }
+  100% { opacity: 1; scale: 1; }
+}
+
+@keyframes sw-fill {
+  from { scale: 0; }
+  to { scale: 1; }
+}
+
+/* Honest AI: a check mark on each card's tile that draws itself once the card
+   is revealed (pathLength 1, so the dash runs from 1 to 0). At rest it is drawn. */
+.sw-home .sw-home-check .sw-icon-tile {
+  position: relative;
+}
+
+.sw-home-tick {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.sw-home-tick circle {
+  fill: var(--sw-deep);
+  stroke: var(--sw-deep-accent);
+  stroke-width: 1.5;
+}
+
+.sw-home-tick path {
+  fill: none;
+  stroke: var(--sw-deep-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+}
+
+.sw-home .sw-armed.is-visible .sw-home-tick {
+  animation: sw-pop 520ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 560ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+.sw-home .sw-armed.is-visible .sw-home-tick path {
+  animation: sw-draw 640ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 760ms + var(--sw-i, 0) * var(--sw-stagger-card));
+}
+
+@keyframes sw-draw {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* Pointer glow: a soft accent light that follows the pointer across a
+   lifting card while it is hovered. The tint keeps every text on the card at
+   4.5:1 or more (the accent tint under muted text is 4.7:1 on Nordic Morning,
+   the lowest). Cards isolate, so the glow sits over their ground and under
+   their content. */
+.sw-home .sw-card--lift {
+  isolation: isolate;
+  --sw-glow: var(--pt-accent-tint);
+}
+
+.sw-home .sw-on-dark .sw-card--lift {
+  --sw-glow: color-mix(in srgb, var(--sw-deep-accent) 14%, transparent);
+}
+
+.sw-home .sw-card--lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--sw-mx, 50%) var(--sw-my, 0%), var(--sw-glow), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--sw-dur-base) var(--sw-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sw-home .sw-card--lift:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Scroll parallax for the circles, where scroll-driven animations exist: a
+   second animation on the translate property, so the transform drift goes on.
+   Elsewhere the circles keep their drift and stay where they are. */
+@supports (animation-timeline: view()) {
+  .sw-home .sw-orb {
+    animation:
+      sw-float-a var(--sw-float-a) var(--sw-ease-in-out) infinite alternate,
+      sw-orb-scroll linear both;
+    animation-timeline: auto, view();
+  }
+
+  .sw-home .sw-orb--b {
+    animation:
+      sw-float-b var(--sw-float-b) var(--sw-ease-in-out) -4s infinite alternate,
+      sw-orb-scroll-b linear both;
+    animation-timeline: auto, view();
+  }
+}
+
+@keyframes sw-orb-scroll {
+  from { translate: 0 64px; }
+  to { translate: 0 -64px; }
+}
+
+@keyframes sw-orb-scroll-b {
+  from { translate: 0 -40px; }
+  to { translate: 0 40px; }
+}
+
+/* Closing panel: after it scales in, the title line rises (section headings
+   above), then the sentence, then each button. The sentence's wrapper takes
+   the entrance; the sentence itself keeps its session fade. */
+.sw-home .sw-home-cta.sw-armed.is-visible .sw-home-cta__lead {
+  animation: sw-rise var(--sw-dur-reveal) var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 300ms);
+}
+
+.sw-home .sw-home-cta.sw-armed.is-visible .sw-home-cta__actions .sw-home-btn-row > * {
+  animation: sw-pop-rise 760ms var(--sw-ease-out) both;
+  animation-delay: calc(var(--sw-reveal-delay, 0ms) + 440ms + var(--sw-k, 0) * 120ms);
+}
+
+.sw-home .sw-home-cta__actions .sw-home-btn-row > :nth-child(2) {
+  --sw-k: 1;
+}
+
 /* ---- Home: reduced motion and print ----------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sw-home .sw-header__sheet,
@@ -2171,6 +2621,34 @@ html:has(.sw-home) {
 
   .sw-home .sw-home-footer__links a:hover {
     translate: none;
+  }
+
+  /* Lively motion: everything at rest, fully drawn and fully visible. The
+     floating cards and the panel's icon tiles carry data-sw-motion (above). */
+  .sw-home .sw-home-hero::before,
+  .sw-home .sw-home-hero__cta .sw-home-btn-row > *,
+  .sw-home .sw-home-hero__browse,
+  .sw-home .sw-line--accent > span::after,
+  .sw-home .sw-home-step__num,
+  .sw-home .sw-home-step__num::before,
+  .sw-home .sw-home-step__num::after,
+  .sw-home .sw-icon-tile,
+  .sw-home .sw-home-tick,
+  .sw-home .sw-home-tick path,
+  .sw-home .sw-home-cta__lead,
+  .sw-home .sw-home-cta__actions .sw-home-btn-row > * {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+  }
+
+  .sw-home .sw-home-tick path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .sw-home .sw-card--lift::before {
+    display: none;
   }
 }
 
@@ -2190,6 +2668,35 @@ html:has(.sw-home) {
   .sw-home .sw-home-panel__row {
     animation: none !important;
     opacity: 1 !important;
+  }
+
+  /* Lively motion: decoration off the page, everything else at rest and drawn. */
+  .sw-home .sw-home-chips,
+  .sw-home .sw-home-hero::before,
+  .sw-home .sw-card--lift::before {
+    display: none;
+  }
+
+  .sw-home :is(
+      .sw-home-hero__cta .sw-home-btn-row > *,
+      .sw-home-hero__browse,
+      .sw-home-step__num,
+      .sw-icon-tile,
+      .sw-home-tick,
+      .sw-home-tick path,
+      .sw-home-cta__lead,
+      .sw-home-cta__actions .sw-home-btn-row > *
+    ),
+  .sw-home :is(.sw-line--accent > span, .sw-home-step__num)::after,
+  .sw-home .sw-home-step__num::before {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+  }
+
+  .sw-home .sw-home-tick path {
+    stroke-dashoffset: 0 !important;
   }
 
   .sw-home .sw-header__end .pt-themeswatches,

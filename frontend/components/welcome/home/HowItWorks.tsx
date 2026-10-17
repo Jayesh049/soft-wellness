@@ -22,8 +22,16 @@ export function HowItWorks() {
       <div className="sw-container sw-home-steps__grid">
         <div className="sw-home-steps__intro" data-sw-reveal="rise">
           <p className="sw-eyebrow">For patients</p>
+          {/* Each line rises out of its mask as the block is revealed (welcome.css, "Section headings"). */}
           <h2 id="sw-steps-title" className="sw-home-h2">
-            From first visit <em className="sw-home-accent sw-home-h2__line">to follow-up care</em>
+            <span className="sw-line">
+              <span>From first visit</span>
+            </span>{" "}
+            <span className="sw-line sw-line--accent" style={cssVars({ "--sw-line": 1 })}>
+              <span>
+                <em className="sw-home-accent">to follow-up care</em>
+              </span>
+            </span>
           </h2>
           <p className="sw-home-steps__lead">Four simple steps from signing up to staying on track. Add details only when you are ready.</p>
           <AuthActions placement="steps" className="sw-home-steps__cta" />

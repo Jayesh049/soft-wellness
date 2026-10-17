@@ -318,6 +318,114 @@ test.describe("home page (/)", () => {
     await expect(page.locator(".ds-dcard").first()).toBeVisible();
   });
 
+  test("lively hero: floating preview cards, actions one by one, an underline that draws", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOME_TITLE);
+
+    const hero = await page.evaluate(() => {
+      const css = document.getAnimations().filter((a): a is CSSAnimation => "animationName" in a);
+      const on = (el: Element | null, pseudo: string | null = null) =>
+        css
+          .filter((a) => {
+            const effect = a.effect as KeyframeEffect | null;
+            return !!el && effect?.target === el && (effect.pseudoElement ?? null) === pseudo;
+          })
+          .map((a) => {
+            const timing = (a.effect as KeyframeEffect).getTiming();
+            return { name: a.animationName, delay: Number(timing.delay), iterations: String(timing.iterations) };
+          });
+      const chips = Array.from(document.querySelectorAll(".sw-home-chip"));
+      const actions = [
+        ...Array.from(document.querySelectorAll(".sw-home-hero__cta .sw-home-btn-row > *")),
+        document.querySelector(".sw-home-hero__browse"),
+      ];
+      return {
+        chipText: chips.map((chip) => (chip.textContent ?? "").trim()),
+        chipsHidden: chips.map((chip) => chip.closest('[aria-hidden="true"]') !== null),
+        chipAnimations: chips.map((chip) => on(chip).map((a) => `${a.name}:${a.iterations}`)),
+        wash: on(document.querySelector(".sw-home-hero"), "::before").map((a) => `${a.name}:${a.iterations}`),
+        wrapper: on(document.querySelector(".sw-home-hero__cta")).length,
+        actionDelays: actions.map((el) => on(el)[0]?.delay ?? null),
+        underline: on(document.querySelector(".sw-home-hero__title .sw-line--accent > span"), "::after").map((a) => a.name),
+      };
+    });
+
+    // Three decorative cards around the panel: hidden from assistive tech, a few words each, never a figure.
+    expect(hero.chipText).toHaveLength(3);
+    expect(hero.chipsHidden, "preview cards are aria-hidden").toEqual([true, true, true]);
+    for (const text of hero.chipText) expect(text, "preview card text").toMatch(/^[A-Za-z]+(?: [A-Za-z]+){0,3}$/);
+    for (const animations of hero.chipAnimations) {
+      expect(animations, "each card pops in once").toContain("sw-chip-in:1");
+      expect(animations.some((a) => /^sw-chip-drift-[abc]:Infinity$/.test(a)), "and then keeps drifting").toBe(true);
+    }
+    expect(hero.wash, "the gradient wash drifts behind the hero").toEqual(["sw-hero-wash:Infinity"]);
+
+    // The buttons and the browse link arrive one after another; their wrapper (and its session fade) stays still.
+    expect(hero.wrapper, "the actions wrapper has no entrance of its own").toBe(0);
+    expect(hero.actionDelays).toHaveLength(3);
+    expect(hero.actionDelays.every((d) => typeof d === "number"), `delays ${hero.actionDelays}`).toBe(true);
+    const delays = hero.actionDelays as number[];
+    expect(delays[1]).toBeGreaterThan(delays[0]);
+    expect(delays[2]).toBeGreaterThan(delays[1]);
+    expect(hero.underline, "the accent words get an underline that draws in").toEqual(["sw-grow-x"]);
+
+    // Once the entrance is over, every card is fully shown.
+    await settleAnimations(page);
+    const opacities = await page.locator(".sw-home-chip").evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+    expect(opacities).toEqual(["1", "1", "1"]);
+  });
+
+  test("lifting cards glow under the pointer", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOME_TITLE);
+    const card = page.locator(".sw-home-trust__card").first();
+    await card.scrollIntoViewIfNeeded();
+    await settleAnimations(page);
+
+    const box = await card.boundingBox();
+    expect(box, "the card has a box").toBeTruthy();
+    await page.mouse.move(box!.x + 40, box!.y + 30, { steps: 2 });
+    // The card lifts 4px on hover, so only the horizontal position is exact.
+    const glowAt = () =>
+      card.evaluate((el) => [el.style.getPropertyValue("--sw-mx"), el.style.getPropertyValue("--sw-my")].map((v) => Number.parseFloat(v)));
+    await expect.poll(async () => Math.abs((await glowAt())[0] - 40), { message: "--sw-mx follows the pointer" }).toBeLessThanOrEqual(1);
+    const [, y] = await glowAt();
+    expect(y, "--sw-my follows the pointer").toBeGreaterThanOrEqual(28);
+    expect(y).toBeLessThanOrEqual(36);
+    await expect.poll(() => card.evaluate((el) => Number(getComputedStyle(el, "::before").opacity))).toBeGreaterThan(0.9);
+
+    await page.mouse.move(box!.x + box!.width - 24, box!.y + 40, { steps: 2 });
+    await expect.poll(async () => Math.abs((await glowAt())[0] - (box!.width - 24))).toBeLessThanOrEqual(1);
+  });
+
+  test("the circles drift with the page scroll where the browser has scroll-driven animations", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOME_TITLE);
+    const read = () =>
+      page.evaluate(() => {
+        const ViewTimelineType = (window as unknown as { ViewTimeline?: abstract new (...args: never[]) => object }).ViewTimeline;
+        const orbs = Array.from(document.querySelectorAll<HTMLElement>(".sw-home .sw-orb"));
+        const hero = document.querySelector<HTMLElement>('.sw-home-hero [data-orb="hero-a"]');
+        return {
+          supported: CSS.supports("animation-timeline: view()"),
+          orbs: orbs.length,
+          drifting: orbs.filter((o) => o.getAnimations().some((a) => "animationName" in a && /^sw-float-[ab]$/.test((a as CSSAnimation).animationName))).length,
+          scrollDriven: orbs.filter((o) => o.getAnimations().some((a) => !!ViewTimelineType && a.timeline instanceof ViewTimelineType)).length,
+          heroTranslate: hero ? getComputedStyle(hero).translate : "",
+        };
+      });
+
+    const top = await read();
+    expect(top.orbs).toBeGreaterThanOrEqual(8);
+    expect(top.drifting, "every circle keeps its slow drift").toBe(top.orbs);
+    // Progressive enhancement: with view() timelines every circle also follows the scroll; without, none does.
+    expect(top.scrollDriven).toBe(top.supported ? top.orbs : 0);
+    if (!top.supported) return;
+
+    await page.evaluate(() => window.scrollTo({ top: 320, behavior: "instant" as ScrollBehavior }));
+    await expect.poll(async () => (await read()).heroTranslate, { message: "the hero circle moved with the scroll" }).not.toBe(top.heroTranslate);
+  });
+
   test("no invented statistics or untrue security claims on /, /login or /signup", async ({ page }) => {
     test.slow();
     for (const path of ["/", "/login", "/signup"]) {
@@ -393,6 +501,48 @@ test.describe("home page (/)", () => {
     expect(report.armed, "nothing is held back for a scroll reveal").toBe(0);
     expect(report.hidden, "elements below full opacity").toEqual([]);
     expect(report.running, "CSS animations still running").toEqual([]);
+
+    // The lively layer too: no CSS animation in any state (pseudo-elements and scroll-driven ones included),
+    // the decorative cards fully shown, underlines, step fills and check marks drawn at rest.
+    const lively = await page.evaluate(() => {
+      const animations = document
+        .getAnimations()
+        .filter((a): a is CSSAnimation => "animationName" in a)
+        .filter((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          return target instanceof Element && target.closest(".sw-home");
+        })
+        .map((a) => `${a.animationName}${(a.effect as KeyframeEffect).pseudoElement ?? ""}`);
+      const shown = Array.from(document.querySelectorAll<HTMLElement>(".sw-home-chip")).filter((el) => el.checkVisibility());
+      return {
+        animations,
+        chips: shown.map((el) => {
+          const style = getComputedStyle(el);
+          return `${style.opacity} ${style.transform}`;
+        }),
+        underlines: Array.from(document.querySelectorAll(".sw-line--accent > span")).map((el) => getComputedStyle(el, "::after").scale),
+        fills: Array.from(document.querySelectorAll(".sw-home-step__num")).map((el) => getComputedStyle(el, "::before").scale),
+        ticks: Array.from(document.querySelectorAll(".sw-home-tick path")).map((el) => getComputedStyle(el).strokeDashoffset),
+      };
+    });
+    expect(lively.animations, "CSS animations of any kind").toEqual([]);
+    expect(lively.chips.length, "preview cards shown").toBeGreaterThanOrEqual(2);
+    for (const chip of lively.chips) expect(chip, "a preview card at rest").toBe("1 none");
+    expect(lively.underlines.length, "accent underlines").toBeGreaterThanOrEqual(4);
+    for (const scale of lively.underlines) expect(scale, "underline drawn").toBe("none");
+    expect(lively.fills).toHaveLength(4);
+    for (const scale of lively.fills) expect(scale, "step number filled").toBe("none");
+    expect(lively.ticks).toHaveLength(3);
+    for (const offset of lively.ticks) expect(offset, "check mark drawn").toMatch(/^0(px)?$/);
+
+    // No glow follows the pointer either.
+    const card = page.locator(".sw-home-trust__card").first();
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.boundingBox();
+    await page.mouse.move(box!.x + 40, box!.y + 30, { steps: 2 });
+    await page.waitForTimeout(300);
+    expect(await card.evaluate((el) => el.style.getPropertyValue("--sw-mx")), "no pointer glow").toBe("");
+    expect(await card.evaluate((el) => getComputedStyle(el, "::before").display)).toBe("none");
   });
 
   test("scroll reveal: every section ends up visible after scrolling down", async ({ page }) => {
@@ -418,6 +568,71 @@ test.describe("home page (/)", () => {
           .map((el) => `${el.tagName.toLowerCase()}.${el.className}`)
       );
     await expect.poll(stillHidden, { timeout: 10_000 }).toEqual([]);
+
+    // The footer is revealed too (as one block keyed to its top, so the bar at the very end is never stuck).
+    await expect(page.locator("footer [data-sw-reveal]")).not.toHaveCount(0);
+
+    // Inside the revealed blocks the motion played and ended at rest: heading lines risen out of their masks,
+    // accent underlines drawn, step numbers popped and filled, icon tiles popped, check marks drawn, and the
+    // closing panel's sentence and buttons in place.
+    await settleAnimations(page);
+    const motion = await page.evaluate(() => {
+      const css = document.getAnimations().filter((a): a is CSSAnimation => "animationName" in a);
+      const played = (selector: string, pseudo: string | null, name: string) => {
+        const els = Array.from(document.querySelectorAll(selector));
+        const missing = els.filter(
+          (el) =>
+            !css.some((a) => {
+              const effect = a.effect as KeyframeEffect | null;
+              return effect?.target === el && (effect.pseudoElement ?? null) === pseudo && a.animationName === name;
+            })
+        );
+        return { count: els.length, missing: missing.length };
+      };
+      const label = (el: Element, pseudo = "") => `${el.tagName.toLowerCase()}.${(el.getAttribute("class") ?? "").trim().split(/\s+/).join(".")}${pseudo}`;
+      const notAtRest: string[] = [];
+      // "none", or every component zero ("0px", "0px 0%" after a percentage keyframe).
+      const noShift = (value: string) => value === "none" || value.split(/\s+/).every((part) => Number.parseFloat(part) === 0);
+      const parts = ".sw-home .sw-line > span, .sw-home-cta__lead, .sw-home-btn-row > *, .sw-home .sw-icon-tile, .sw-home-step__num, .sw-home-tick";
+      for (const el of Array.from(document.querySelectorAll(parts))) {
+        const style = getComputedStyle(el);
+        if (Number(style.opacity) < 0.99) notAtRest.push(`${label(el)} opacity ${style.opacity}`);
+        if (!["none", "1"].includes(style.scale)) notAtRest.push(`${label(el)} scale ${style.scale}`);
+        if (!noShift(style.translate)) notAtRest.push(`${label(el)} translate ${style.translate}`);
+      }
+      for (const el of Array.from(document.querySelectorAll(".sw-line--accent > span"))) {
+        const scale = getComputedStyle(el, "::after").scale;
+        if (!["none", "1", "1 1"].includes(scale)) notAtRest.push(`${label(el, "::after")} scale ${scale}`);
+      }
+      for (const el of Array.from(document.querySelectorAll(".sw-home-step__num"))) {
+        const fill = getComputedStyle(el, "::before").scale;
+        const ring = getComputedStyle(el, "::after").opacity;
+        if (!["none", "1"].includes(fill)) notAtRest.push(`${label(el, "::before")} scale ${fill}`);
+        if (Number(ring) < 0.99) notAtRest.push(`${label(el, "::after")} opacity ${ring}`);
+      }
+      for (const el of Array.from(document.querySelectorAll(".sw-home-tick path"))) {
+        const offset = getComputedStyle(el).strokeDashoffset;
+        if (!/^0(px)?$/.test(offset)) notAtRest.push(`tick path stroke-dashoffset ${offset}`);
+      }
+      return {
+        notAtRest: notAtRest.slice(0, 10),
+        played: {
+          headings: played(".sw-home-h2 .sw-line > span", null, "sw-line-up"),
+          underlines: played(".sw-home-h2 .sw-line--accent > span", "::after", "sw-grow-x"),
+          numbers: played(".sw-home-step__num", null, "sw-pop"),
+          fills: played(".sw-home-step__num", "::before", "sw-fill"),
+          tiles: played("[data-sw-reveal='stagger'] .sw-icon-tile", null, "sw-pop"),
+          ticks: played(".sw-home-tick path", null, "sw-draw"),
+          closingText: played(".sw-home-cta__lead", null, "sw-rise"),
+          closingButtons: played(".sw-home-cta__actions .sw-home-btn-row > *", null, "sw-pop-rise"),
+        },
+      };
+    });
+    expect(motion.notAtRest, "animated parts not at rest").toEqual([]);
+    for (const [part, { count, missing }] of Object.entries(motion.played)) {
+      expect(count, `${part}: elements`).toBeGreaterThan(0);
+      expect(missing, `${part}: elements whose reveal motion did not play`).toBe(0);
+    }
   });
 });
 
@@ -659,6 +874,27 @@ test.describe("phone width (375 px)", () => {
       expect(report.scrollWidth, "page width").toBeLessThanOrEqual(report.viewport);
       expect(report.scrollX, "sideways scroll position after trying to scroll").toBe(0);
       expect(report.offenders, "elements crossing the screen edge").toEqual([]);
+
+      if (path === "/") {
+        // The floating preview cards are aria-hidden (so skipped above), yet they stay on screen while they
+        // drift: two of them on a phone, sampled over a few seconds of the drift.
+        for (let sample = 0; sample < 3; sample += 1) {
+          const chips = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>(".sw-home-chip"))
+              .filter((el) => el.checkVisibility())
+              .map((el) => {
+                const box = el.getBoundingClientRect();
+                return { left: box.left, right: box.right };
+              })
+          );
+          expect(chips, "preview cards shown on a phone").toHaveLength(2);
+          for (const chip of chips) {
+            expect(chip.left, "preview card inside the left edge").toBeGreaterThanOrEqual(0);
+            expect(chip.right, "preview card inside the right edge").toBeLessThanOrEqual(report.viewport);
+          }
+          await page.waitForTimeout(1_500);
+        }
+      }
 
       if (path !== "/") {
         // The brand panel becomes a short band above the form.

@@ -29,7 +29,14 @@ export function HonestAi() {
         <div className="sw-home-ai__copy" data-sw-reveal="rise">
           <p className="sw-eyebrow">Honest AI</p>
           <h2 id="sw-ai-title" className="sw-home-h2">
-            AI that says <em className="sw-home-accent sw-home-h2__line">what it does not know.</em>
+            <span className="sw-line">
+              <span>AI that says</span>
+            </span>{" "}
+            <span className="sw-line sw-line--accent" style={cssVars({ "--sw-line": 1 })}>
+              <span>
+                <em className="sw-home-accent">what it does not know.</em>
+              </span>
+            </span>
           </h2>
           <p className="sw-home-ai__lead">
             The Medical Hub shows each disease model with how it was tested. A model shows an accuracy figure only when it was
@@ -53,6 +60,11 @@ export function HonestAi() {
             <li key={item.title} className="sw-card sw-card--glass sw-card--lift sw-home-check">
               <span className="sw-icon-tile" aria-hidden>
                 <Icon name={item.icon} size={22} />
+                {/* A check mark that draws itself once the card is revealed (stroke-dashoffset, welcome.css). */}
+                <svg className="sw-home-tick" viewBox="0 0 20 20" width={20} height={20} focusable="false">
+                  <circle cx="10" cy="10" r="9" />
+                  <path d="M6 10.4 8.7 13.1 14.2 7.4" pathLength={1} />
+                </svg>
               </span>
               <div>
                 <h3 className="sw-home-check__title">{item.title}</h3>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "../../ds/icons";
+import { cssVars } from "./css-vars";
 
 /**
  * Every statement here is true for this build and covered by an e2e spec:
@@ -38,7 +39,14 @@ export function TrustSection() {
         <div className="sw-home-trust__head" data-sw-reveal="rise">
           <p className="sw-eyebrow">Trust and privacy</p>
           <h2 id="sw-trust-title" className="sw-home-h2">
-            Plain answers about <em className="sw-home-accent sw-home-h2__line">your data and safety</em>
+            <span className="sw-line">
+              <span>Plain answers about</span>
+            </span>{" "}
+            <span className="sw-line sw-line--accent" style={cssVars({ "--sw-line": 1 })}>
+              <span>
+                <em className="sw-home-accent">your data and safety</em>
+              </span>
+            </span>
           </h2>
         </div>
 

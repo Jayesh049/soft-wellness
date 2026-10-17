@@ -1,4 +1,5 @@
 import { MARKETPLACE_ENABLED } from "../../../lib/features";
+import { CardGlow } from "./CardGlow";
 import { ClosingCta } from "./ClosingCta";
 import { ForDoctors } from "./ForDoctors";
 import { HomeFooter } from "./HomeFooter";
@@ -24,8 +25,8 @@ const PT_FONTS =
  * redirects. It wears the Doctors & Patients theme the visitor chose for the
  * platform (Nordic Morning by default), and the header can switch it.
  * Sections are server components; only the header, the theme, the session
- * check and the scroll reveal run in the browser. Styles: the "Home page"
- * block in styles/ds/pages/welcome.css.
+ * check, the scroll reveal and the card glow (one pointer listener) run in
+ * the browser. Styles: the "Home page" block in styles/ds/pages/welcome.css.
  */
 export function HomePage() {
   return (
@@ -45,6 +46,7 @@ export function HomePage() {
           <ClosingCta />
         </main>
         <HomeFooter />
+        <CardGlow />
       </HomeThemeRoot>
     </HomeSessionProvider>
   );

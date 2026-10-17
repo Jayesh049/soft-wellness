@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "../../ds/icons";
 import { AuthActions } from "./AuthActions";
+import { cssVars } from "./css-vars";
 
 const CARDS: { icon: IconName; title: string; text: string }[] = [
   { icon: "calendar-check", title: "Appointments", text: "See requests and accept the visits that fit your day." },
@@ -16,7 +17,14 @@ export function ForDoctors() {
         <div className="sw-home-center-head" data-sw-reveal="rise">
           <p className="sw-eyebrow">For doctors</p>
           <h2 id="sw-doctors-title" className="sw-home-h2">
-            A quieter way <em className="sw-home-accent sw-home-h2__line">to run your practice</em>
+            <span className="sw-line">
+              <span>A quieter way</span>
+            </span>{" "}
+            <span className="sw-line sw-line--accent" style={cssVars({ "--sw-line": 1 })}>
+              <span>
+                <em className="sw-home-accent">to run your practice</em>
+              </span>
+            </span>
           </h2>
           <p className="sw-home-lead">
             Appointments, patients, messages and earnings side by side, so you spend less time switching screens and more time
