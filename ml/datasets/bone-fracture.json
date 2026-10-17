@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "slug": "bone-fracture",
+  "status": "ingested",
+  "ingestStatus": "ingested 2026-10-08 13:57 to 14:15 (ingest:bone-fracture), images_part1.zip only; re-run with --resume 2026-10-08 15:10 (fix:bone-fracture) to apply the wrist-study rule and keep the label source, then once more with --resume against this final config, which changed no image, manifest row or decision (source.json earlierRuns keeps both earlier runs):3,372 images (1,851 fracture, 1,521 none) from 1,360 patients; dropped 112 diagnosis_uncertain, 1,430 cast, 108 metal, then 6 cast and 3 diagnosis_uncertain found on another view of the same wrist (first reason); none of the dropped members was fetched by the first run except those 9, whose processed files were moved to dropped/ (out of the manifest, nothing deleted); 0 unreadable. The first run read 2,514,807,538 bytes from the zip in 489 Range requests (source.json earlierRuns); the re-run read only the article JSON, dataset.csv, the yolov5 label files and the zip's central directory. Every source image is I;16 (16-bit); 5 reach 65,534 instead of 65,535. manifest.csv sha256 dda18fb46b5953c7105fe3ae89fead915fe495cdf42a3030f02178b5672d0cf6; decisions.csv sha256 22ec3305d5c79ecc17ce469b08cd82372d800318d2805bbb839c27f3fcd9052a; source-metadata/dataset.csv md5 f2e996300443654faa62983b7ef1b4c1 (figshare's).",
+  "splitStatus": "made 2026-10-08 15:11 by split_grouped.py with this config (split.csv sha256 543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff): train 2,694 images (1,227 none, 1,467 fracture; 1,088 patients, 1,005 clusters), hold-out 678 (294 none, 384 fracture; 272 patients, 251 clusters); no patient or cluster on both sides. First exam vs follow-up in the hold-out: none 289 / 5, fracture 222 / 162. The 6-bit pHash merged 109 cross-patient pairs (50 cross-label) into 70 clusters, largest 26 images from 8 patients (0.77%); the closest pairs looked at are different wrists (look-alikes, not copies). 0 exact duplicates. It replaces the 14:16 split (sha256 7f7e876f..., 3,381 images), which nothing had used.",
+  "checksStatus": "2026-10-08 15:11 to 15:13 on that split: check_duplicate_leakage.py --layout split: ok (0 exact, 256-bit hash cross 0.3% against base 0.3%, pHash cross-split 0, manifest mismatches 0; same-frame check not configured). check_shortcut_leakage.py --layout split --limit 3000: ok on train (geometry 53.2%, majority 54.4%) and hold-out (53.5%, majority 56.6%). Metadata probe (ingest/bone-fracture.py --probe, checks/metadata-probe.json): file size, image size and mode do not predict the label (hold-out AUROC 0.49 to 0.54, accuracy at most +0.15 points over the 56.6% majority); scanner and projection neither (AUROC 0.50 to 0.51); age and sex do (AUROC 0.70, accuracy +9.1 points: fracture patients are younger, median 10.4 vs 12.3 years, and age shows in the growth plates); initialExam (AUROC 0.70) and osteopenia (0.63) are reported outside the offered baselines because they follow the diagnosis. Offline label check (ingest/bone-fracture.py --check-offline, checks/labels-offline.json): all 5,031 part-1 decisions re-derived from source-metadata/dataset.csv alone, 0 problems; manifest.csv and split.csv agree with them.",
+  "planSection": "docs/phase-4/dataset-plan.md section 3",
+  "decision": "2026-10-07: rebuild with GRAZPEDWRI-DX (figshare 14825193). The plan's open question 9 (one image zip or all four) has no recorded answer: ingest images_part1.zip only; parts 2 to 4 only after the orchestrator confirms disk room and the decision. The zips are cut by patient number (part 1 holds patients 0001 to 1499 and nobody else), so part 1 is a whole-patient subset.",
+  "task": "paediatric wrist fracture on a radiograph",
+  "taskWordingSource": "plan item 7, approved 2026-10-07 ('paediatric wrist fracture'); applied to the app in Phase 4c",
+  "taskNote": "One hospital in Graz (Division of Paediatric Radiology, Medical University of Graz), 2008 to 2018 (the plan's scope); Siemens (99.4%) and Agfa (0.6%) systems. The label means 'the annotators drew a fracture box on THIS image', not 'the wrist is fractured': the AO fracture code in dataset.csv belongs to the study (it differs between the views of only 116 of 10,699 studies) while the box belongs to the image, so a negative can carry an AO code (773 of the 6,777 negative rows of dataset.csv, 628 of them with a fracture box on another view of the same study; 120 kept in part 1, 110 of them with such a box).",
+  "modality": "wrist radiograph (16-bit PNG, I;16)",
+  "notIntendedNote": "wrists in a plaster cast or with metal implants (both were dropped from the data before the split: 1,430 cast and 108 metal images of part 1 by first reason, see labels.drop, so the model never saw one); adults (every patient is a child or adolescent of one paediatric hospital); ruling a fracture out on a follow-up radiograph (the hold-out has only 5 follow-up images without a fracture box, so specificity on follow-ups is not measured: 0.6, 95% interval 0.2307 to 0.8824, holdout-subsets.json byStratum initialExam 0); radiographs from other hospitals or systems (99.4% Siemens, one hospital)",
+  "servingNote": "an upload in the dataset's own format, a 16-bit greyscale PNG (mode I;16), is turned into the model's input by the sidecar with the Phase 4b steps (ml/scripts/imaging_process.py process_pixels): float32 Lanczos to 384 px on the longest side, then the fixed window 0..65535 to 0..255 of processing.window, clipped and rounded, before the 224 x 224 resize every image gets (ml/serve_imaging/app.py DEEP_INPUT_WINDOWS; a dataset file gives exactly the stored image, checked on 60 training images on 2026-10-15). An 8-bit PNG or JPEG export is used as it is, with no window; how well it matches depends on how it was exported. Until 2026-10-15 the sidecar clipped every 16-bit value above 255 to white (found by model-review:bone-fracture before this model was served)",
+  "trainingRunNote": {
+    "runId": "bone-fracture-run1-20261014T095634Z",
+    "note": "the commit-headroom guard of the training job (the 1 GB commit rule) stopped the run twice when other programs took the memory: at 2026-10-14T12:00:38Z in epoch 19 (batch 13 of 67; continued with --resume from the epoch-18 checkpoint at 15:22:59Z) and at 15:33:17Z at the start of epoch 20 (continued from the epoch-19 checkpoint at 15:41:03Z). The ledger keeps one started and one finished line, the run id never changed and the hold-out was not read. Epochs 1 to 18 ran in one process (with standby pauses, epoch 9 among them); epochs 19 and 20 were trained after a restart each, and the kept weights are epoch 20's (the best validation AUROC, 0.9679, so no early stop)",
+    "source": ".tools/phase4-log/train-bone-fracture.md (2026-10-14 17:30:38, 20:52:59, 21:03:17, 21:11:03 and 21:55:42 local, UTC+05:30)"
+  },
+  "knownLimitNotes": [
+    {
+      "note": "wrists in a plaster cast or with metal implants are out of scope: every image flagged cast or metal, and every other view of the same wrist study, was removed from the data before the split (part 1: 1,430 cast and 108 metal images by first reason, and 6 more views of a wrist study with a cast), so the model never saw one in training or in the hold-out and its answer on such an X-ray has never been measured. They were removed because a cast or an implant goes with a fracture (5,539 of the 5,776 cast images and 593 of the 708 metal images of the whole dataset show one)",
+      "source": "<data root>/imaging/bone-fracture/source.json dropped; ml/datasets/bone-fracture.json labels.drop"
+    },
+    {
+      "note": "follow-up X-rays (initialExam 0) had few normal cases in the hold-out: 167 of the 678 hold-out images are follow-ups and only 5 of them have no fracture box, so specificity on follow-ups rests on 5 images and is uncertain: 3 of the 5 were called negative (specificity 0.6, Wilson 95% [0.2307, 0.8824], patient-cluster bootstrap 95% [0.3333, 1.0] over 68 clusters). The hold-out cannot say how often the model calls a follow-up wrist without a fracture box fractured; the pooled specificity mostly describes first presentations (289 of the 294 negative hold-out images are initialExam 1)",
+      "source": "data/imaging-test/bone-fracture/holdout-subsets.json byStratum.0 (samples, negative, confusion, specificityCi95, clusterBootstrap) and byStratum.1 negative; data/imaging-test/bone-fracture/metrics.json samples and confusion"
+    }
+  ],
+  "baselineCaveats": [
+    {
+      "note": "the combined visible-statistics family is not counted toward the bar. compute_baselines.py fits each model-visible family on its own (brightness and contrast, sharpness or blur, border or framing, saved image facts), so the counted bar is the strongest single family, sharpness or blur at hold-out AUROC 0.6161 (baselines.json). The model review of 2026-10-15 fitted those four families together once (30 features, one logistic regression, the same split; outside compute_baselines.py, so not in baselines.json) and measured hold-out AUROC 0.6614 (95% [0.62, 0.7036], patient-cluster bootstrap [0.6117, 0.714]), above the single-family bar: together the visible image statistics give away more than the counted bar shows. The model's AUROC lower bound 0.9606 clears 0.6614 as well (margin 0.2992). Nothing served changes; a later phase may add a combined visible family to every slug's baselines",
+      "decidedOn": "2026-10-16",
+      "decidedBy": "user",
+      "source": ".tools/phase4-log/coordinator.md (2026-10-16T20:38:44, the user's decision); .tools/phase4-log/model-review-bone-fracture.md (2026-10-15 08:00:49, the combined family measured)"
+    }
+  ],
+  "sources": [
+    {
+      "id": "grazpedwri-dx",
+      "name": "GRAZPEDWRI-DX on figshare (article 14825193, version 2)",
+      "role": "train-and-holdout",
+      "kind": "figshare",
+      "landingUrl": "https://figshare.com/articles/dataset/14825193",
+      "fileListUrl": "https://api.figshare.com/v2/articles/14825193",
+      "datasetVersion": "figshare version 2, modified 2022-05-06T12:26:19Z, doi 10.6084/m9.figshare.14825193.v2; the ingest stops if a file id, size or computed_md5 below changes",
+      "files": [
+        {"name": "dataset.csv", "figshareFileId": 35026432, "url": "https://ndownloader.figshare.com/files/35026432", "bytes": 1850724, "md5": "f2e996300443654faa62983b7ef1b4c1", "access": "whole", "needed": true},
+        {"name": "folder_structure.zip", "figshareFileId": 34268819, "url": "https://ndownloader.figshare.com/files/34268819", "bytes": 26304897, "md5": "e484b434286428750e9c838a7ed6ada7", "access": "range-zip", "needed": true, "members": 60995, "note": "verified 2026-10-08: pascalvoc/ (20,327 xml), supervisely/ (meta.json, wrist/ann 20,327 json), yolov5/ (meta.yaml, labels 20,327 txt), notebooks/ (3 ipynb). Only yolov5/meta.yaml and yolov5/labels/*.txt are read (10.9 MB by Range)."},
+        {"name": "images_part1.zip", "figshareFileId": 34268828, "url": "https://ndownloader.figshare.com/files/34268828", "bytes": 4046496654, "md5": "964fae38f2f2b6657463922838ddec0e", "access": "range-zip", "needed": true, "members": 5031, "patients": "0001 to 1499 (1,499 patients)"},
+        {"name": "images_part2.zip", "figshareFileId": 34268849, "url": "https://ndownloader.figshare.com/files/34268849", "bytes": 4122307169, "md5": "4c0e859f24166584bbb34800040d9b71", "access": "range-zip", "needed": false, "members": 5143, "patients": "1500 to 2999 (1,499 patients)"},
+        {"name": "images_part3.zip", "figshareFileId": 34268864, "url": "https://ndownloader.figshare.com/files/34268864", "bytes": 3851047067, "md5": "9c61c1acc2930d414d1e8141e265b01e", "access": "range-zip", "needed": false, "members": 4842, "patients": "3000 to 4499 (1,500 patients)"},
+        {"name": "images_part4.zip", "figshareFileId": 34268891, "url": "https://ndownloader.figshare.com/files/34268891", "bytes": 4207646096, "md5": "d35abc668fcec0b5805048760fe448de", "access": "range-zip", "needed": false, "members": 5311, "patients": "4500 to 6093 (1,593 patients)"}
+      ],
+      "filesNote": "Sizes and computed_md5 read from fileListUrl on 2026-10-08. The zips are read member by member with HTTP Range requests (figshare redirects to S3, which answers Range); their md5 cannot be checked that way, so every member is checked against its CRC-32 and size from the central directory instead. dataset.csv is downloaded whole with its md5 checked. Central directories of all four image zips were read on 2026-10-08: 20,327 PNGs in all, one per dataset.csv row, every patient in exactly one zip.",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://api.figshare.com/v2/articles/14825193",
+      "licenceNote": "figshare license field: CC BY 4.0. Honour also the paper's ban on attempts to re-identify patients (read only on Europe PMC, see paperFactsPending; honoured regardless, as it only restricts).",
+      "citation": "Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S (2022). GRAZPEDWRI-DX. figshare. Dataset. doi:10.6084/m9.figshare.14825193.v2. Paper: Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S. A pediatric wrist trauma X-ray dataset (GRAZPEDWRI-DX) for machine learning. Sci Data 9, 222 (2022). doi:10.1038/s41597-022-01328-z (PMID 35595759, PMCID PMC9122976).",
+      "citationVerified": true,
+      "citationCheck": "the paper part of this citation (Sci Data 9, 222 (2022), doi:10.1038/s41597-022-01328-z, PMID 35595759) is confirmed from Europe PMC (PMC9122976) under the coordinator's default of 2026-10-14 that the GRAZPEDWRI-DX paper is cited from Europe PMC (.tools/phase4-log/coordinator.md, 2026-10-14T05:57:58); promote:bone-fracture re-checked its title, authors, journal, volume, article number, year, doi and PMID against the Europe PMC record on 2026-10-15 and found them all equal (sources[0].paperFactsPending.status). The NCBI page at pmc.ncbi.nlm.nih.gov answered with a reCAPTCHA, which was not bypassed, so it was not read",
+      "citationSource": "figshare article JSON https://api.figshare.com/v2/articles/14825193 (authors, title, version 2, doi; read 2026-10-08 by ingest:bone-fracture and again by fix:bone-fracture), a plan-named source; 'Nagy et al., Sci Data 2022' is the plan's own citation (docs/phase-4/dataset-plan.md section 3, from its read of https://pmc.ncbi.nlm.nih.gov/articles/PMC9122976/). The article's volume, number, title and journal DOI were read only on Europe PMC: see paperFactsPending (confirmed under the coordinator's default; the paper part of citation copies its articleReference since 2026-10-15).",
+      "paperFactsPending": {
+        "status": "confirmed under the coordinator's default of 2026-10-14 (.tools/phase4-log/coordinator.md, 2026-10-14T05:57:58: the GRAZPEDWRI-DX paper is cited from Europe PMC, PMC9122976); articleReference re-checked 2026-10-15 by promote:bone-fracture against the Europe PMC record https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=PMCID:PMC9122976&format=json&resultType=core (title, authors Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S, Scientific data 9(1):222, 2022, doi 10.1038/s41597-022-01328-z, PMID 35595759, licence cc by): all equal. First read 2026-10-08 by ingest:bone-fracture at https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9122976/fullTextXML (Europe PMC's copy of PMC9122976), a host the plan does not name, because https://pmc.ncbi.nlm.nih.gov/articles/PMC9122976/ answered with a reCAPTCHA (again on 2026-10-08 15:01 for fix:bone-fracture; not bypassed). Nothing in the labels, groups, drops or window depends on these facts: each rests on dataset.csv, the yolov5 label files or measured pixels.",
+        "articleReference": "A pediatric wrist trauma X-ray dataset (GRAZPEDWRI-DX) for machine learning. Sci Data 9, 222 (2022). doi:10.1038/s41597-022-01328-z",
+        "tagDefinitionsTable2": "cast 'Cast/plaster present'; diagnosis_uncertain 'Fracture labels / tags uncertain'; initial_exam 'Initial trauma presentation'; metal 'Presence of metal implants'; osteopenia 'Signs of osteopenia'",
+        "aoCodeWithoutBox": "an AO code can exist without a fracture box when the fracture is not clearly visualised in that projection (the data agree: see taskNote)",
+        "sixteenBitStretch": "the authors stretched each image to the full 16-bit range (the data agree: every kept image spans 0..65535 or 0..65534, source.json valueRange)",
+        "reIdentification": "users are prohibited from attempting re-identification of patients"
+      },
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "folder_structure.zip yolov5/labels/<filestem>.txt (class names from yolov5/meta.yaml: 0 boneanomaly, 1 bonelesion, 2 foreignbody, 3 fracture, 4 metal, 5 periostealreaction, 6 pronatorsign, 7 softtissue, 8 text), cross-checked with dataset.csv column fracture_visible",
+    "positive": {"values": ["at least one yolov5 class-3 'fracture' box"], "meaning": "a fracture is visible on this radiograph (annotated)", "expectedImages": 13550, "expectedImagesPart1Kept": 1851},
+    "negative": {"values": ["no 'fracture' box"], "meaning": "no fracture box on this radiograph; the wrist may still be fractured, with the box on another view of the study (dataset.csv ao_classification non-empty: 773 of the 6,777 negative rows, 120 kept in part 1)", "expectedImages": 6777, "expectedImagesPart1Kept": 1521},
+    "drop": [
+      {"values": ["diagnosis_uncertain = 1"], "reason": "the dataset's own flag for an uncertain diagnosis (column name; the plan: 'Drop diagnosis_uncertain (537)')", "expectedImages": 537, "expectedImagesPart1": 112},
+      {"values": ["cast = 1"], "reason": "plaster cast is a shortcut: 5,539 of the 5,776 cast images (95.9%) show a fracture", "expectedImages": 5776, "expectedImagesPart1FirstReason": 1430},
+      {"values": ["metal = 1 in dataset.csv, or a yolov5 class-4 'metal' box"], "reason": "metal implants (593 of 708 show a fracture); the CSV flags 708 images, the boxes 707 (all within the 708)", "expectedImages": 708, "expectedImagesPart1FirstReason": 108},
+      {"values": ["diagnosis_uncertain, cast or metal on another view of the same wrist (patient, study number, laterality)"], "reason": "the flags are wrist-study facts recorded per image: they cover every view of 276 of 285 uncertain, 3,103 of 3,121 cast and 374 of 378 metal wrist studies. Where a view lacks the flag it can still show it: 5 of the 7 such kept cast views of part 1 show the cast (looked at 2026-10-08 by fix:bone-fracture: 0057 R2, 0603 L2, 0972 R2, 1393 R1, 1472 L1), and 0640_06 L2 was kept as a confident negative while its other view, flagged uncertain, has a fracture box. Another wrist of the same study is not affected (0798 R, 0706 L stay).", "expectedImages": 30, "expectedImagesPart1FirstReason": 9, "expectedImagesPart1ByLabel": {"0": 4, "1": 5}}
+    ],
+    "dropOrder": "first matching reason: the image's own diagnosis_uncertain, cast, metal, then the same three on another view of its wrist study; counts per reason and overlaps are in source.json",
+    "verifiedNote": "2026-10-08 (ingest:bone-fracture): dataset.csv has 20,327 rows and 17 columns (filestem, patient_id, study_number, timehash, gender, age, laterality, projection, initial_exam, ao_classification, cast, diagnosis_uncertain, osteopenia, fracture_visible, metal, pixel_spacing, device_manufacturer); the flag columns hold only '' or '1'. The images with a fracture box are exactly the 13,550 rows with fracture_visible = 1 (same set; the 13,550 the plan quotes); 6,777 have none (the plan's subtraction). diagnosis_uncertain 537, cast 5,776, metal 708: all as the plan says. The tag meanings used here are the column names; the paper's own wording (Table 2) was read only on Europe PMC and is under sources[0].paperFactsPending. 2026-10-08 (fix:bone-fracture): the manifest was re-derived from dataset.csv alone with 0 disagreements (labels, groups, no kept image with its own flag), and the wrist-study rule was added. Offline review: source-metadata/dataset.csv (md5 checked) and decisions.csv sit next to source.json; ingest/bone-fracture.py --check-offline re-derives every decision (checks/labels-offline.json)."
+  },
+  "group": {
+    "key": "patient: the 4-digit number at the start of the file name (for example 4229 in 4229_0020600143_02_WRI-L1_F010.png), as graz-NNNN",
+    "level": "patient",
+    "verifiedFromData": true,
+    "note": "Do not reuse the authors' 15,327/4,000 split: it was random by image. 2026-10-08: dataset.csv patient_id equals the file-name prefix on all 20,327 rows (6,091 patients, numbers up to 6093), and the study number, laterality, projection and sex in the file name equal their columns. A patient's studies (up to 8) and projections stay together. extra.study (patient_study) supports one-image-per-study or study-level metrics (plan cleaning item 3)."
+  },
+  "manifestExtraFields": {
+    "note": "Fields the ingest writes to manifest.csv extra, with the classification proposed for compute_baselines.py (Phase 4c decides; that script stops on unclassified fields).",
+    "fileBytes": "the source PNG's size in bytes (generic field, used)",
+    "device": "Siemens or Agfa (proposed: metadata baseline)",
+    "pixelSpacing": "0.144 (Siemens) or 0.143 (Agfa) (proposed: metadata baseline)",
+    "projection": "ap, lateral or oblique (proposed: metadata baseline)",
+    "laterality": "L or R (proposed: metadata baseline)",
+    "sex": "M, F or O (proposed: metadata baseline)",
+    "age": "years (proposed: metadata baseline; it shows in the growth plates)",
+    "study": "patient_study, for one-image-per-study or study-level metrics (proposed: left out, a row identifier)",
+    "aoClassification": "the AO fracture code of the study, empty when none (proposed: left out, it is the diagnosis the label comes from)",
+    "initialExam": "1 first trauma presentation, 0 follow-up (open: follow-ups exist because a fracture was diagnosed; counting it would set the bar at its hold-out AUROC 0.70)",
+    "osteopenia": "radiologist tag 'signs of osteopenia' (open: it follows cast immobilisation after a fracture; hold-out AUROC 0.63)"
+  },
+  "shortcutBaselines": {
+    "status": "the counted bar computed on 2026-10-14 by baselines-all (.tools/phase4-log/baselines-all.md) with python ml/scripts/compute_baselines.py --slug bone-fracture, on the binding split of 2026-10-08 (split.csv 543f2ea93480, manifest.csv dda18fb46b59)",
+    "file": "<root>/imaging/bone-fracture/checks/baselines.json (schema 4, sha256 6ab82fa12738; 2,694 train images, 678 hold-out images in 251 clusters, majority rate 0.5664)",
+    "fieldClassification": "compute_baselines.py classifies every manifest extra field (manifestExtraFields above): device, pixelSpacing, projection, laterality, age and sex go into the metadata baseline as features the model never sees (recorded, not counted; age and sex by the coordinator default of 2026-10-14); fileBytes and the generic source fields likewise; study is left out (a row identifier), aoClassification (the diagnosis), initialExam and osteopenia (both follow the diagnosis: 767 of the 801 follow-up images and 499 of the 510 osteopenia-tagged images show a fracture; the 4b probe reports them outside its baselines at hold-out AUROC 0.7024 and 0.6328).",
+    "countedBar": "Only features the model can see count (the user's decision B of 2026-10-08). The counted bar is the sharpness set: hold-out AUROC 0.6161 (95% interval 0.5731 to 0.6574; cluster interval 0.5661 to 0.6662), logistic regression, accuracy 0.5855, balanced accuracy 0.5534. A bone-fracture model is served only if the lower bound of its hold-out AUROC interval (the lower of the image and the cluster interval) is above 0.6161. Counted too: brightness and contrast 0.5874, the saved image's own facts 0.5652, the 4b saved-image family (savedWidthHeight) 0.5203, border or framing 0.5096. The colour set does not apply (greyscale images).",
+    "recordedNotCounted": "The 4b metadata probe's age and sex family reaches hold-out AUROC 0.6956 and the metadata set 0.692, both above the counted bar: features the model never receives as fields, recorded beside the bar as a known data quirk. Age also shows in the growth plates of a child's wrist, so part of that signal is in the pixels the model sees. File size 0.5697 and image size and mode 0.5223 are recorded too."
+  },
+  "processing": {
+    "longestSide": 384,
+    "resample": "lanczos",
+    "channels": "L",
+    "format": "PNG",
+    "jpegQuality": 95,
+    "window": {"mode": "fixed", "low": 0, "high": 65535},
+    "windowNote": "One fixed window for every image of both classes, as the plan asks: 0..65535 -> 0..255. Measured 2026-10-08 on a seeded sample of 120 part-1 images (60 per class): every one is I;16 with minimum 0 and maximum 65535 exactly, with 2,080 to 4,003 distinct values; the ingest then measured every kept image (source.json valueRange: all span 0..65535 except 5 that reach 65,534). So the images already come stretched to the full 16-bit range, and the fixed window keeps that stretch and adds no per-image rule (the paper's account of the stretch is under sources[0].paperFactsPending)."
+  },
+  "split": {
+    "holdoutFraction": 0.2,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 6,
+    "stratifyByExtra": ["initialExam"],
+    "stratifyNote": "initialExam is 1 for the first trauma presentation, 0 for follow-ups. In part 1 after cleaning, 767 of the 801 follow-up images show a fracture (95.8%) against 1,084 of 2,571 initial images (42.2%), so the follow-up mix moves the measured accuracy; stratifying by it keeps the hold-out's mix like training's. It does not change the grouping (whole patients).",
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.05
+  },
+  "cleaning": [
+    "Drop diagnosis_uncertain, cast and metal images (first matching reason), then every other view of the same wrist in the same study as such an image (the wrist-study rule, added 2026-10-08 by fix:bone-fracture); none of their members is read from the zip.",
+    "Keep the label source for offline review: source-metadata/dataset.csv (md5 checked, metadata only) and decisions.csv (one row per images_part1.zip member: flags, box counts, wrist-study flags, decision) next to source.json; --check-offline re-derives every decision from dataset.csv alone.",
+    "Keep initial and follow-up exams, with extra.initialExam, and report both: the plan makes 'keep only initial_exam images' optional, and follow-ups are 95.8% fracture in part 1 (a decision for Phase 4c, see notes in source.json).",
+    "Convert 16-bit PNG to 8 bits with one fixed window (0..65535) and one resize (384 px longest side, Lanczos) for all images.",
+    "Record study (patient_study) per image so Phase 4c can report one image per study or study-level metrics.",
+    "Run the near-duplicate merge, the duplicate and shortcut checks on the new split, and the metadata-only probe (ingest/bone-fracture.py --probe -> checks/metadata-probe.json)."
+  ],
+  "expected": {
+    "csvRows": 20327,
+    "patients": 6091,
+    "fractureImages": 13550,
+    "noFractureImages": 6777,
+    "diagnosisUncertain": 537,
+    "cast": 5776,
+    "metalCsv": 708,
+    "metalBoxes": 707,
+    "part1Members": 5031,
+    "part1Patients": 1499,
+    "part1Kept": 3372,
+    "part1KeptPositive": 1851,
+    "part1KeptNegative": 1521,
+    "part1KeptPatients": 1360,
+    "part1DroppedWristRule": 9,
+    "note": "counted from dataset.csv, the yolov5 label files and the zip central directories on 2026-10-08 (part-1 kept counts after the wrist-study rule: before it 3,381 = 1,856 + 1,525 from 1,364 patients); the ingest stops if any differs"
+  },
+  "neverShow": false,
+  "configHistory": [
+    {
+      "at": "2026-10-15T09:10:00+05:30",
+      "by": "promote:bone-fracture (Phase 4c label)",
+      "change": "after the one training run bone-fracture-run1-20261014T095634Z and its evaluation, wording only, for the model review's fix-first findings: sources[0].paperFactsPending.status marked confirmed under the coordinator's default (re-checked against Europe PMC), sources[0].citation completed with the paper's full reference, sources[0].citationSource notes it; new notIntendedNote, servingNote and trainingRunNote. No label, task, source file, group, split, processing, cleaning or expected field changed",
+      "sha256Before": "a5cd549a5cdde0203ae5afc42c5a4f1b56f5f80b05305b1678510eb09d958386",
+      "sha256After": "0ef91fadb6b10843b6284eab3efce7d81d363a44d07c76f494aafe08aedf6192",
+      "evidence": "sha256Before is torch-meta.json dataset.configSha256 of the run (the file when the run finished) and the hash the evaluation and the review checked on 2026-10-14 and 2026-10-15. sha256After is the file with these changes and without this configHistory block (its last two keys removed, neverShow false closing the object as before). The trainer, the evaluation and the gate read no field this change touched (the gate reads status, group, split, the content check and holdoutMinimumException); promote_staged_model.py copies sources[0].citation into the rebuilt record of ml/scripts/imaging_disease_config.json, so the app shows the completed citation."
+    }
+  ]
+}

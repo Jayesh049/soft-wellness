@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "slug": "alzheimers",
+  "status": "waiting-for-access",
+  "planSection": "docs/phase-4/dataset-plan.md section 1",
+  "decision": "2026-10-07: waits for the user's own OASIS access request. Do NOT download OASIS or any OASIS mirror (minhy112/trifuse-ad-oasis1, pzarzycki/mri-oasis-1-ixi-pre or any other). The model stays not served until then.",
+  "task": "dementia (clinical dementia rating above 0, diagnosed as probable Alzheimer's disease) vs nondemented, aged 60 or over, on an axial T1-weighted brain MRI slice",
+  "taskWordingSource": "derived from the plan's label definition; not in the plan's approved wording list",
+  "modality": "T1-weighted brain MRI (3-D Analyze volume, sliced to 2-D)",
+  "sources": [
+    {
+      "id": "oasis-1",
+      "name": "OASIS-1 cross-sectional (12 disc archives and oasis_cross-sectional.csv)",
+      "role": "train-and-holdout",
+      "kind": "wustl",
+      "landingUrl": "https://sites.wustl.edu/oasisbrains/home/oasis-1/",
+      "files": [
+        {"name": "oasis_cross-sectional.csv", "url": null, "bytes": null, "access": "manual-after-access-request", "needed": true},
+        {"name": "12 disc archives (all are needed: the 198 usable subjects are spread across them)", "url": null, "bytes": 15800000000, "access": "manual-after-access-request", "needed": true}
+      ],
+      "filesNote": "About 15.8 GB compressed. Links only after the user's access request; whether download.nrg.wustl.edu is gated is not stated. The fetch must stream (range reads or one disc at a time) because the drive has a few GB free.",
+      "doNotUse": ["minhy112/trifuse-ad-oasis1", "pzarzycki/mri-oasis-1-ixi-pre", "Falah/Alzheimer_MRI", "kanaadlimaye/Alzheimers-Classification-Dataset"],
+      "licence": "OASIS data use agreement: non-commercial, academic research purposes only; no sharing of the data, in whole or in part, with any third party",
+      "licenceUrl": "https://sites.wustl.edu/oasisbrains/home/access",
+      "citation": "Marcus DS, Wang TH, Parker J, Csernansky JG, Morris JC, Buckner RL. Open Access Series of Imaging Studies (OASIS): cross-sectional MRI data in young, middle aged, nondemented, and demented older adults. J Cogn Neurosci 2007;19(9):1498-1507. doi 10.1162/jocn.2007.19.9.1498. The app must also show the OASIS acknowledgement.",
+      "citationVerified": false,
+      "neverShow": true
+    }
+  ],
+  "labels": {
+    "verifiedFromData": false,
+    "source": "CDR column of oasis_cross-sectional.csv",
+    "positive": {"values": ["0.5", "1", "2"], "meaning": "very mild, mild or moderate dementia (CDR above 0); all diagnosed with probable AD", "expectedSubjects": 100},
+    "negative": {"values": ["0"], "meaning": "nondemented (CDR 0)", "expectedSubjects": 98},
+    "drop": [{"values": ["(empty CDR)"], "reason": "no clinical rating"}, {"values": ["Age < 60"], "reason": "age shortcut; plan keeps Age >= 60"}]
+  },
+  "group": {"key": "OAS1_xxxx subject ID", "level": "subject", "verifiedFromData": false},
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "L", "format": "PNG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}, "windowNote": "one window per volume (imaging_process.volume_window over non-zero voxels), passed to every slice of that subject"},
+  "split": {"holdoutFraction": 0.3, "seed": 20261007, "nearDuplicateMaxDistance": 6, "stratifyByExtra": [], "fixedHoldoutGroups": [], "fixedTrainGroups": [], "externalSources": [], "maxMergedClusterShare": 0.05},
+  "cleaning": [
+    "Drop the 20 MR2 reliability rescans, keeping one session per OAS1 ID (session totals disagree between official pages: 434 vs 436).",
+    "Keep Age >= 60 and drop rows with no CDR.",
+    "Slice the T88_111 masked gain-field-corrected volume (176x208x176, 16-bit Analyze) over the same fixed axial band for every subject; write every slice in the same 8-bit format and size.",
+    "Report subject-level metrics (mean slice probability per subject) and slice-level metrics with a subject-cluster bootstrap CI."
+  ],
+  "expected": {"subjects": 198, "holdoutSubjects": 60, "holdoutSlicesAt20PerSubject": 1200, "note": "plan estimates; subject-level 95% CI about +-12 points"},
+  "neverShow": true,
+  "neverShowNote": "No OASIS image or derived slice may appear in the app, in Validation Lab samples, or in Git LFS in a public repository. Confirm with the user that model weights are not 'the OASIS data' before publishing a model."
+}

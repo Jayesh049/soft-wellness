@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
+import { GoogleLogin, GoogleOAuthProvider, type CredentialResponse } from "@react-oauth/google";
 
 type Props = {
   label: string;
@@ -58,8 +58,10 @@ export function GoogleAuthButton({ label, onSuccess, onError, disabled, mode = "
     );
   }
 
+  // The provider lives here, not around the whole app, so Google's script loads
+  // only on the screens that show this button (sign in and sign up).
   return (
-    <>
+    <GoogleOAuthProvider clientId={clientId}>
       <button type="button" className="auth-btn-google" disabled={disabled} onClick={triggerGoogle}>
         <GoogleIcon />
         {label}
@@ -78,6 +80,6 @@ export function GoogleAuthButton({ label, onSuccess, onError, disabled, mode = "
           width="360"
         />
       </div>
-    </>
+    </GoogleOAuthProvider>
   );
 }

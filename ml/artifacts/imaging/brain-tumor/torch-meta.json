@@ -1,0 +1,309 @@
+{
+  "slug": "brain-tumor",
+  "backbone": "resnet18",
+  "imageSize": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.10509,
+  "thresholdRule": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used.",
+  "positiveLabel": "glioma_likely",
+  "negativeLabel": "no_glioma_on_slice",
+  "task": "glioma (GBM or lower-grade) abnormality visible on this axial FLAIR slice",
+  "dataset": {
+    "config": "ml/datasets/brain-tumor.json",
+    "configSha256": "556393c850789371ca4a2efb866205a46bd71e71ed3401ce842d7e418770c5b6",
+    "ids": [
+      "brats-tcga"
+    ],
+    "names": [
+      "MedOtter/BraTS-TCGA on Hugging Face"
+    ],
+    "licences": [
+      "CC BY 3.0"
+    ],
+    "groupLevel": "patient"
+  },
+  "validation": {
+    "auc": 0.966,
+    "atThreshold": {
+      "samples": 723,
+      "threshold": 0.10509,
+      "accuracy": 0.9308,
+      "accuracyCi95": [
+        0.91,
+        0.9472
+      ],
+      "sensitivity": 0.9139,
+      "sensitivityCi95": [
+        0.8852,
+        0.9359
+      ],
+      "specificity": 0.9636,
+      "specificityCi95": [
+        0.9322,
+        0.9807
+      ],
+      "precision": 0.9797,
+      "recall": 0.9139,
+      "auroc": 0.966,
+      "brier": 0.074,
+      "ece": 0.075,
+      "confusion": {
+        "tn": 238,
+        "fp": 9,
+        "fn": 41,
+        "tp": 435
+      },
+      "youdenJ": 0.877428
+    },
+    "samples": {
+      "train": 2778,
+      "val": 723,
+      "valClusters": 24
+    },
+    "note": "validation part: whole split.csv clusters carved from the train rows (never the hold-out), used for early stopping and the threshold; not a held-out score"
+  },
+  "sourceFingerprintRisk": "ok",
+  "metadataOnlyAccuracy": 0.6904,
+  "sourceGeometryOnlyAccuracy": 0.6337,
+  "sourceGeometrySignal": false,
+  "trainedAt": "2026-10-08T14:59:37.858713+00:00",
+  "history": [
+    {
+      "epoch": 1,
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.3619,
+      "valLoss": 0.376,
+      "valAuc": 0.8185,
+      "seconds": 362.9
+    },
+    {
+      "epoch": 2,
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.3048,
+      "valLoss": 0.3294,
+      "valAuc": 0.8502,
+      "seconds": 342.3
+    },
+    {
+      "epoch": 3,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1877,
+      "valLoss": 0.1693,
+      "valAuc": 0.9589,
+      "seconds": 708.5
+    },
+    {
+      "epoch": 4,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1173,
+      "valLoss": 0.161,
+      "valAuc": 0.966,
+      "seconds": 980.4
+    },
+    {
+      "epoch": 5,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.097,
+      "valLoss": 0.2329,
+      "valAuc": 0.9502,
+      "seconds": 825.9
+    },
+    {
+      "epoch": 6,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0844,
+      "valLoss": 0.1905,
+      "valAuc": 0.9624,
+      "seconds": 3878.7
+    },
+    {
+      "epoch": 7,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0752,
+      "valLoss": 0.2361,
+      "valAuc": 0.9592,
+      "seconds": 912.2
+    },
+    {
+      "epoch": 8,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0653,
+      "valLoss": 0.1541,
+      "valAuc": 0.9611,
+      "seconds": 9285.0
+    }
+  ],
+  "epochsRun": 8,
+  "stoppedEarly": true,
+  "pretrained": true,
+  "weights": {
+    "file": "resnet18-f37072fd.pth",
+    "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  },
+  "seeds": {
+    "python": 20261007,
+    "numpy": 20261007,
+    "torch": 20261007,
+    "valSplitGrouped": 20261007,
+    "trainShuffle": 20261009
+  },
+  "hyperparameters": {
+    "posWeight": 0.486356,
+    "batchSize": 32,
+    "maxEpochs": 20,
+    "patience": 4
+  },
+  "trainingSettings": {
+    "backbone": "resnet18",
+    "weights": {
+      "name": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "file": "resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "bytes": 46830571,
+      "where": "the torch hub cache (C:\\Users\\user\\.cache\\torch\\hub\\checkpoints on this laptop); no download during training"
+    },
+    "pretrained": true,
+    "inputSize": 224,
+    "resize": "the 384 px processed image (longest side) is resized to 224 x 224, bilinear, aspect ratio not kept, exactly as eval_imaging.py and the sidecar resize every image",
+    "channels": "RGB; single-channel images are repeated to three channels",
+    "normalisation": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "batchSize": 32,
+    "optimiser": {
+      "name": "AdamW",
+      "weightDecay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ]
+    },
+    "schedule": {
+      "frozenWarmupEpochs": 2,
+      "warmupLr": 0.001,
+      "fineTuneLr": 0.0001,
+      "lrSchedule": "constant within each phase: the new head alone for frozenWarmupEpochs at warmupLr, then the whole network at fineTuneLr",
+      "batchNorm": "running statistics update in both phases (model.train())"
+    },
+    "maxEpochs": 20,
+    "earlyStopping": {
+      "metric": "validation AUROC",
+      "patience": 4,
+      "minDelta": 0.0001,
+      "restoreBest": true
+    },
+    "loss": "BCEWithLogitsLoss",
+    "classWeighting": {
+      "rule": "pos_weight = negative / positive images of the training part (after the validation part is carved out)"
+    },
+    "validation": {
+      "from": "train rows of split.csv only",
+      "fraction": 0.2,
+      "grouping": "whole split.csv clusters (the merged patient, case, lesion or subject groups), stratified by cluster composition (negative, positive, mixed), as split_grouped.py groups the split itself",
+      "seed": 20261007
+    },
+    "seed": 20261007,
+    "seedUse": "python random, numpy and torch are seeded with seed; the DataLoader shuffle uses a torch.Generator seeded with seed + 2; bitwise reproducibility on a multi-threaded CPU is not guaranteed",
+    "dataLoader": {
+      "workers": 0,
+      "shuffle": true
+    },
+    "threshold": {
+      "rule": "youden-j-on-validation",
+      "detail": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used."
+    },
+    "augmentation": {
+      "horizontalFlip": 0.5,
+      "verticalFlip": 0,
+      "rot90": false,
+      "affine": {
+        "degrees": 7,
+        "translate": [
+          0.05,
+          0.05
+        ],
+        "scale": [
+          0.95,
+          1.05
+        ]
+      },
+      "colorJitter": {
+        "brightness": 0.1,
+        "contrast": 0.1,
+        "saturation": 0,
+        "hue": 0
+      }
+    },
+    "augmentationOrder": "resize to 224 x 224, then flips, 90-degree turns, affine (black fill), colour jitter; training part only",
+    "exportFormat": "TorchScript (torch.jit.script), CPU",
+    "forbidden": [
+      "verticalFlip",
+      "rot90"
+    ],
+    "slug": "brain-tumor",
+    "modality": "brain-mri-slice",
+    "train": true
+  },
+  "trainingSettingsSha256": "a70f918f4d650b3ffafaade999bb37b617cf2781d120363f0f2e9b7e3a62ae9a",
+  "trainingSettingsFile": {
+    "path": "ml/datasets/training-settings.json",
+    "sha256": "9810d157f083212cb93d211d88c981620ec8423b3785b36b26a218a01072ca0c",
+    "fixedAt": "2026-10-08T01:25:00+05:30"
+  },
+  "run": {
+    "id": "brain-tumor-run1-20261008T101024Z",
+    "ledger": "ml/datasets/training-runs.jsonl",
+    "rerunReason": null,
+    "startedAt": "2026-10-08T10:10:24+00:00",
+    "finishedAt": "2026-10-08T14:59:37+00:00",
+    "durationSeconds": 17354,
+    "device": "cpu",
+    "threads": 10
+  },
+  "trainingManifestSha256": "41d95408d2acef51682b975c8f4dc803e47ecefea855c8611f059d91d5396271",
+  "trainingImages": {
+    "total": 3501,
+    "positive": 2345,
+    "negative": 1156
+  },
+  "dataLayout": "split",
+  "split": {
+    "file": "imaging/brain-tumor/split.csv",
+    "sha256": "205d947d3a2ec2f69ab6ac5399d2c50bb67f5a64d4169249e565cbe92b3a0c75",
+    "trainRows": 3501
+  },
+  "versions": {
+    "python": "3.14.5",
+    "torch": "2.13.0+cpu",
+    "torchvision": "0.28.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "11.3.0"
+  }
+}

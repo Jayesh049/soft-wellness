@@ -9,6 +9,8 @@ import { marketplaceOn, sharedPatientToken, signIn } from "./platform-session";
  */
 
 const PUBLIC_PAGES = [
+  // The public home page. Signed out it must not ask /auth/me (that would log a 401).
+  "/",
   "/login",
   "/signup",
   "/dashboard",

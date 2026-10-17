@@ -1,20 +1,18 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthForm } from "../../components/auth/AuthForm";
-import { LeafLoader } from "../../components/ui/LeafLoader";
+import { AuthForm, AuthFormFallback } from "../../components/auth/AuthForm";
 
-function SignupPageInner() {
-  const params = useSearchParams();
-  const googleFinish = params.get("google") === "1";
-  return <AuthForm initialMode="signup" googleFinish={googleFinish} />;
-}
+// A server page so the tab gets its own title. AuthForm reads ?google=1 itself
+// (the Google sign-up finish step), so nothing here needs the search params.
+export const metadata: Metadata = {
+  title: { absolute: "Create account · Soft Wellness" },
+};
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={<LeafLoader overlay label="Loading…" />}>
-      <SignupPageInner />
+    // The fallback is the Willow loader in the stored Doctors & Patients theme.
+    <Suspense fallback={<AuthFormFallback />}>
+      <AuthForm initialMode="signup" />
     </Suspense>
   );
 }

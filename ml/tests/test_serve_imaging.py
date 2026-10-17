@@ -120,6 +120,31 @@ def test_cache_reloads_when_either_file_changes(sidecar):
     assert len(sidecar.loads) == 3
 
 
+def test_a_promoted_model_is_loaded_on_the_next_request_without_a_restart(sidecar):
+    # The served model, loaded and cached by its hashes.
+    first = app_mod._load_torch(SLUG, app_mod._expected_hashes(SLUG))
+    assert first is not None and len(sidecar.loads) == 1
+    # promote_staged_model.py copies the new files first: until the summary is rebuilt
+    # they are not the evaluated ones, so the slug is refused (never the old numbers
+    # with the new file, nor the new file without its evaluation).
+    sidecar.model.write_bytes(b"model v2, trained on the rebuilt dataset")
+    sidecar.meta.write_text(json.dumps({"threshold": 0.4123, "imageSize": 8}), encoding="utf-8")
+    assert "not the file that was evaluated" in app_mod._why_not_served(SLUG)
+    # Then it rebuilds the summary with the new hashes: the next request loads the new model.
+    sidecar.write_summary()
+    assert app_mod._why_not_served(SLUG) is None
+    second = app_mod._load_torch(SLUG, app_mod._expected_hashes(SLUG))
+    assert second is not first and second.model_sha == file_sha256(sidecar.model) and second.meta["threshold"] == 0.4123
+    assert sidecar.loads == [b"model v1", b"model v2, trained on the rebuilt dataset"]
+    assert app_mod._load_torch(SLUG, app_mod._expected_hashes(SLUG)) is second  # cached again
+
+
+def test_a_git_lfs_pointer_is_refused_with_its_reason(sidecar):
+    sidecar.model.write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"a" * 64 + b"\nsize 44830877\n")
+    sidecar.write_summary()  # even when the summary was (wrongly) built from the pointer
+    assert "Git LFS pointer" in app_mod._why_not_served(SLUG)
+
+
 def test_load_refuses_bytes_that_are_not_the_evaluated_ones(sidecar):
     expected = (file_sha256(sidecar.model), meta_sha256(sidecar.meta))
     assert app_mod._load_torch(SLUG, expected) is not None
@@ -173,6 +198,101 @@ def test_models_listing_quotes_the_numbers_of_a_servable_row(sidecar):
     (entry,) = app_mod.app.test_client().get("/v1/imaging/models").get_json()["models"]
     assert entry["served"] is True
     assert entry["evaluation"]["accuracy"] == 0.85 and entry["evaluation"]["samples"] == 60
+
+
+def _png(array) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.fromarray(array).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _sixteen_bit_radiograph(width: int = 517, height: int = 301):
+    import numpy as np
+
+    rng = np.random.default_rng(20261015)
+    ramp = np.linspace(0, 65535, width, dtype=np.float64)[None, :] * np.linspace(0.2, 1.0, height)[:, None]
+    noisy = ramp + rng.normal(0, 900, size=(height, width))
+    return np.clip(np.rint(noisy), 0, 65535).astype(np.uint16)
+
+
+def test_deep_input_windows_are_the_dataset_configs_own():
+    import imaging_process
+    from imaging_common import load_dataset_config
+
+    assert app_mod.DEEP_INPUT_LONGEST_SIDE == imaging_process.LONGEST_SIDE
+    assert app_mod.DEEP_INPUT_WINDOWS, "bone-fracture's 16-bit source format needs its window"
+    for slug, (low, high) in app_mod.DEEP_INPUT_WINDOWS.items():
+        processing = load_dataset_config(slug)["processing"]
+        assert processing["window"]["mode"] == "fixed"
+        assert (float(processing["window"]["low"]), float(processing["window"]["high"])) == (low, high)
+        assert processing["channels"] == "L" and int(processing["longestSide"]) == imaging_process.LONGEST_SIDE
+
+
+def test_a_16_bit_upload_becomes_exactly_the_image_phase_4b_stored():
+    import io
+
+    import imaging_process
+    import numpy as np
+    from PIL import Image
+
+    raw = _png(_sixteen_bit_radiograph())
+    with Image.open(io.BytesIO(raw)) as im:
+        assert im.mode.startswith("I;16")
+    stored = imaging_process.process_pixels(imaging_process.load_pil(raw), imaging_process.spec_for_slug("bone-fracture"))
+    with Image.open(io.BytesIO(stored.data)) as saved:
+        expected = np.asarray(saved.convert("RGB"))
+    got = np.asarray(app_mod._model_image(raw, "bone-fracture"))
+    assert got.shape == expected.shape == (stored.height, stored.width, 3)
+    assert np.array_equal(got, expected)
+    # Not the clipped picture Pillow's convert("RGB") alone gives (almost every pixel at 255).
+    with Image.open(io.BytesIO(raw)) as im:
+        assert (np.asarray(im.convert("L")) == 255).mean() > 0.9
+
+
+def test_an_8_bit_dataset_image_as_16_bit_png_gives_back_the_same_pixels():
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    eight = np.rint(_sixteen_bit_radiograph(384, 250) / 257.0).astype(np.uint8)  # a stored image: longest side 384
+    as_sixteen = _png(eight.astype(np.uint16) * 257)  # the inverse of the fixed 0..65535 window
+    with Image.open(io.BytesIO(_png(eight))) as im:
+        expected = np.asarray(im.convert("RGB"))
+    assert np.array_equal(np.asarray(app_mod._model_image(as_sixteen, "bone-fracture")), expected)
+
+
+def test_an_8_bit_upload_is_read_as_before():
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    eight = (np.arange(64 * 48) % 251).astype(np.uint8).reshape(48, 64)
+    raw = _png(eight)
+    with Image.open(io.BytesIO(raw)) as im:
+        expected = np.asarray(im.convert("RGB"))
+    for slug in ("bone-fracture", SLUG, None):
+        assert np.array_equal(np.asarray(app_mod._model_image(raw, slug)), expected)
+
+
+def test_a_16_bit_upload_is_refused_for_a_slug_without_a_window(sidecar):
+    raw = _png(_sixteen_bit_radiograph())
+    assert SLUG not in app_mod.DEEP_INPUT_WINDOWS
+    with pytest.raises(app_mod.UnsupportedUpload, match="8-bit PNG or JPEG"):
+        app_mod._model_image(raw, SLUG)
+    pytest.importorskip("torch")
+    import base64
+
+    res = app_mod.app.test_client().post(f"/v1/imaging/{SLUG}/predict", json={"imageBase64": base64.b64encode(raw).decode()})
+    assert res.status_code == 415
+    body = res.get_json()
+    assert body["ok"] is False and body["code"] == "unsupported_image"
+    assert "positiveProbability" not in body
 
 
 def test_predict_route_answers_503_for_a_withdrawn_model(sidecar):

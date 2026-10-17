@@ -1,52 +1,152 @@
 {
+  "bone-fracture": [
+    {
+      "url": "/disease-samples/bone-fracture/positive-1.png",
+      "label": "positive",
+      "sourceFile": "imaging/bone-fracture/images/0006_0290481819_01_WRI-R2_M011.png",
+      "sha256": "d75d5dd7ba807adceeb03b1e5ec489281bc0bdeb9621b1eacb08c6fac7f869f7"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/positive-2.png",
+      "label": "positive",
+      "sourceFile": "imaging/bone-fracture/images/0033_1098977646_01_WRI-L1_F006.png",
+      "sha256": "2f97cdcd8662e74f0edb3fdc38dfb0c8d110fd22e303f17de1384164e210af3c"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/positive-3.png",
+      "label": "positive",
+      "sourceFile": "imaging/bone-fracture/images/0050_0619640860_01_WRI-R2_M011.png",
+      "sha256": "4b45f5f4c7441a52c7e17f0c9283a5b426d0e1581271c1ee2631229aed31c11a"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/positive-4.png",
+      "label": "positive",
+      "sourceFile": "imaging/bone-fracture/images/0059_0828267972_01_WRI-R1_M010.png",
+      "sha256": "cbb68c46d762e2c4a4e43a6ac9a6d9b5902fe8790aed5744034e48596887f9cf"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/negative-1.png",
+      "label": "negative",
+      "sourceFile": "imaging/bone-fracture/images/0007_0812696320_01_WRI-R1_M015.png",
+      "sha256": "4dd6d78ed76404c259402cd24d123b68bc542203960f76c9236dc488f7971374"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/negative-2.png",
+      "label": "negative",
+      "sourceFile": "imaging/bone-fracture/images/0037_0894273489_01_WRI-R1_M015.png",
+      "sha256": "782c03cd294c3d49ece735e45c71fff1807f7a9abc495df9f96f6b5985470080"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/negative-3.png",
+      "label": "negative",
+      "sourceFile": "imaging/bone-fracture/images/0049_0920148982_01_WRI-L1_M012.png",
+      "sha256": "4e982f81f15045ec7708955a16d4a38e509157aa1bb4f5333f738b66eea9dad5"
+    },
+    {
+      "url": "/disease-samples/bone-fracture/negative-4.png",
+      "label": "negative",
+      "sourceFile": "imaging/bone-fracture/images/0052_1061971499_01_WRI-R1_F011.png",
+      "sha256": "be864c4873ba2c5d07219ce0da3624a5256a6f74a9a175976822be9f2f54b5a2"
+    }
+  ],
+  "brain-tumor": [
+    {
+      "url": "/disease-samples/brain-tumor/positive-1.png",
+      "label": "positive",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-02-0006/TCGA-02-0006_z052.png",
+      "sha256": "e2ae313992bc439b3bfe4b4b5de0cab64204f0ddb7f1301eb78a5f3b8322f5c6"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/positive-2.png",
+      "label": "positive",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-02-0011/TCGA-02-0011_z055.png",
+      "sha256": "35312a80e460915a367a09e7ccd4ba13c064a4541b3907c65f48a9409fbcdfa4"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/positive-3.png",
+      "label": "positive",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-02-0033/TCGA-02-0033_z055.png",
+      "sha256": "ff655ffd0f547ff89167ff2c19ab927833da65e543ee2373aeac22db830c53f0"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/positive-4.png",
+      "label": "positive",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-02-0047/TCGA-02-0047_z052.png",
+      "sha256": "d2cdc81a68f548cb852556dfe1ffd04a95048250a7f5cb02331f21ee6fcfa44c"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/negative-1.png",
+      "label": "negative",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-02-0070/TCGA-02-0070_z049.png",
+      "sha256": "094fa1edaebd649262544f34e8e5446c5a4b5656f6db09f7b428d4ff537f7c84"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/negative-2.png",
+      "label": "negative",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-06-0145/TCGA-06-0145_z061.png",
+      "sha256": "c891fdedacfadd570a37a9fd1536aa801406cb993821d1abaea38dfdcf3d6aeb"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/negative-3.png",
+      "label": "negative",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-06-0187/TCGA-06-0187_z040.png",
+      "sha256": "2739361d4ad34e1ed2cbff19086ed02b8bc5f3a441fcf76d5812e2b8bf3e0c7c"
+    },
+    {
+      "url": "/disease-samples/brain-tumor/negative-4.png",
+      "label": "negative",
+      "sourceFile": "imaging/brain-tumor/images/TCGA-14-1794/TCGA-14-1794_z031.png",
+      "sha256": "ff09210aa283b49b206de598c5b6e9896e1e512d3974358255ad64430ed1e9f8"
+    }
+  ],
   "breast-cancer": [
     {
       "url": "/disease-samples/breast-cancer/positive-1.png",
       "label": "positive",
-      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_c9b70c19b69c0a.png",
-      "sha256": "91c94dfd63d3f244200c10805b2c339eb66fded2c15bec8255d5bf539ed68485"
+      "sourceFile": "imaging/breast-cancer/images/bus_0001-l.png",
+      "sha256": "6ca309e7112976fca004e43788b1af4a303df2684fa2799d39b48231df8c3ad6"
     },
     {
       "url": "/disease-samples/breast-cancer/positive-2.png",
       "label": "positive",
-      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_cbd8c3e2fdad0c.png",
-      "sha256": "93ad8b7c48f8d9c27ecdd840784ede932585872d94bafc550007bf5f27e12a07"
+      "sourceFile": "imaging/breast-cancer/images/bus_0015-s.png",
+      "sha256": "6f4b8a61e88a85a7d411f1616140877e1a3d21729bf80170be0c1b88b851d147"
     },
     {
       "url": "/disease-samples/breast-cancer/positive-3.png",
       "label": "positive",
-      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_ccce8207ca455a.png",
-      "sha256": "204f8b384bc126c0fa55ad739a668b8bcb69cf934c95fced3af66722d7e19716"
+      "sourceFile": "imaging/breast-cancer/images/bus_0041-l.png",
+      "sha256": "6bf96c3fd992b57b1dab4b44b1f3a27680356c3fa060ab13c4898017de66bbc0"
     },
     {
       "url": "/disease-samples/breast-cancer/positive-4.png",
       "label": "positive",
-      "sourceFile": "data/imaging-test/breast-cancer/positive/hf_ce655ccdd8a1b2.png",
-      "sha256": "fe85d9e46bc70431ea4336f6d38920367442cd4ffdba4ba2373278d3f7bccfea"
+      "sourceFile": "imaging/breast-cancer/images/bus_0046-l.png",
+      "sha256": "b73b75d4e79e0dcb08e3a9f7c4fb6cc38212372dfa00764291857a04423fda20"
     },
     {
       "url": "/disease-samples/breast-cancer/negative-1.png",
       "label": "negative",
-      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_c8564a16463630.png",
-      "sha256": "bf86a2910756add7da53a9a3980a5f6da9cd8d874758a029f70310d0c71da065"
+      "sourceFile": "imaging/breast-cancer/images/bus_0008-l.png",
+      "sha256": "901e24cc2fc72735552ef23b79f6b0f6275b4e04ac27a7ab5dc9e01d4a70c94d"
     },
     {
       "url": "/disease-samples/breast-cancer/negative-2.png",
       "label": "negative",
-      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_c86ce21ed446f0.png",
-      "sha256": "e0aa3329b8b034e32f51b19329c6a1958795f5ac28407766707348c07123861d"
+      "sourceFile": "imaging/breast-cancer/images/bus_0026-s.png",
+      "sha256": "0c2789c2db89e2cfb212ba11be5e25aefb7e4f337b0bed81b8eb1eb3241240a2"
     },
     {
       "url": "/disease-samples/breast-cancer/negative-3.png",
       "label": "negative",
-      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_ca86ef74262301.png",
-      "sha256": "86bbcafb71f7656e09f17bf740b932f59e0c141e3ab5573b8aa3610af166758c"
+      "sourceFile": "imaging/breast-cancer/images/bus_0036-l.png",
+      "sha256": "0f52c1ee778c88fc0fe6c7efd911c8a7f3a44fb13a0d8f7db8b29804fb77a18c"
     },
     {
       "url": "/disease-samples/breast-cancer/negative-4.png",
       "label": "negative",
-      "sourceFile": "data/imaging-test/breast-cancer/negative/hf_caeb4a178ffb12.png",
-      "sha256": "a0477d10f33f5063197affcc83054f3a7af309c2c7d5bc5050037f28a97070af"
+      "sourceFile": "imaging/breast-cancer/images/bus_0038-s.png",
+      "sha256": "962fc41383a15659bde24f5dde70b01752316b3aa0b31da96279334e34808ee6"
     }
   ],
   "cataract": [
@@ -153,50 +253,38 @@
     {
       "url": "/disease-samples/lung-cancer/positive-1.jpg",
       "label": "positive",
-      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_783.jpg",
-      "sha256": "4ad7579adc57e8e1533e62658f741ed59ccd798fd410ae39ef9be84be11e3395"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p05/20x_40430113f8c1.jpg",
+      "sha256": "d44017ae4f0698a3bb76fa1af4fa7b63be417967913435b9c888d5ec73de8621"
     },
     {
       "url": "/disease-samples/lung-cancer/positive-2.jpg",
       "label": "positive",
-      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_784.jpg",
-      "sha256": "55902fff704b2f8123a4d5d5030fa8b9893dd0714cd529b49ecc9277e0de520f"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p06/20x_001afb9ba68a.jpg",
+      "sha256": "b13107856be845d763611845a649ff68685e6717127a228acf73ffe6ce4e2b3a"
     },
     {
       "url": "/disease-samples/lung-cancer/positive-3.jpg",
       "label": "positive",
-      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_785.jpg",
-      "sha256": "7c9e6b040c928575e27826776b33806fa3540d7088c1452a5a0c0b96cb105049"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p11/40x_2f963aa30e82.jpg",
+      "sha256": "c15fe3fed5bbc2a6ee0ed1be2b177ff826f4a1f55e45210ac8e29075bf0f39b2"
     },
     {
       "url": "/disease-samples/lung-cancer/positive-4.jpg",
       "label": "positive",
-      "sourceFile": "data/imaging-test/lung-cancer/positive/hf_data_train-00002-of-00005.parquet_786.jpg",
-      "sha256": "f980dc9d849598929447f3f610fa4153954735fc28fb84031e57a601e0b0766a"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p18/20x_221ac1d44a95.jpg",
+      "sha256": "ea96f7c2642c7401bafb46cbacb6a70f39650e471917222256c4d5809d55a0cc"
     },
     {
       "url": "/disease-samples/lung-cancer/negative-1.jpg",
       "label": "negative",
-      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_784.jpg",
-      "sha256": "dbb43989b84a2cc5848e469d0fde33c49c487b18821aa1f65133121843f2390e"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p43/40x_2baf079abf30.jpg",
+      "sha256": "91efef0d5cf4b61ddf41574cc570c91704ab37cc031bca6937d7bd0872bddd1f"
     },
     {
       "url": "/disease-samples/lung-cancer/negative-2.jpg",
       "label": "negative",
-      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_785.jpg",
-      "sha256": "6418b5e10f10a720aba08728b3e5210a2fb1d12fa1daac9bdaaf97080a6659f4"
-    },
-    {
-      "url": "/disease-samples/lung-cancer/negative-3.jpg",
-      "label": "negative",
-      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_786.jpg",
-      "sha256": "52314467d9a1343313ff3bafb55d0888a972f4651d085a5bbe655e5e5d0db6f3"
-    },
-    {
-      "url": "/disease-samples/lung-cancer/negative-4.jpg",
-      "label": "negative",
-      "sourceFile": "data/imaging-test/lung-cancer/negative/hf_data_train-00004-of-00005.parquet_787.jpg",
-      "sha256": "38a4bb2ae71ed9a5d22529bd830bbd90ae9bcf021e14394322f174a5e990ab32"
+      "sourceFile": "imaging/lung-cancer/images/lh700-p45/20x_306bb6148866.jpg",
+      "sha256": "7b7f7fd308c7e6b11f975071337c255bffa293cac22f9578107dd534ec05dc74"
     }
   ],
   "pneumonia": [

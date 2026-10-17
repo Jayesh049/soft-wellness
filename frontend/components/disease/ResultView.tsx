@@ -7,6 +7,7 @@ import { ProgressRing } from "../ds/Metric";
 import { humanize } from "../ds/format";
 import { modelKindLabel } from "../../lib/ds/disease-visuals";
 import { evaluationOf } from "../../lib/evaluation";
+import { formatScore, heldOutMissSentence, scoreNote } from "../../lib/score";
 
 export const RISK: Record<RiskLevel, { label: string; tone: "success" | "warning" | "danger"; icon: IconName; ring: string }> = {
   low: { label: "Low risk", tone: "success", icon: "circle-check", ring: "var(--ds-success)" },
@@ -39,6 +40,12 @@ export function ResultView({
   const conf = Math.max(0, Math.min(1, det.confidence));
   const mode = det.signals?.find((s) => s.label.toLowerCase() === "mode")?.value;
   const otherSignals = (det.signals ?? []).filter((s) => s.label.toLowerCase() !== "mode");
+  // An imaging score is not a calibrated probability (lib/score.ts): the ring shows the
+  // raw score from 0 to 1 with the risk band, never a percentage, and the held-out
+  // sensitivity sits next to the answer.
+  const imaging = disease.category === "imaging";
+  const score = imaging ? (det.score ?? null) : null;
+  const missSentence = imaging ? heldOutMissSentence(disease.evaluation) : null;
 
   return (
     <div className="ds-result" aria-live="polite">
@@ -62,18 +69,41 @@ export function ResultView({
               {modelKindLabel(disease.modelKind)}
             </Badge>
           </div>
+          {missSentence ? (
+            <p className="ds-tiny" style={{ marginTop: 10, maxWidth: "52ch" }}>
+              {missSentence}
+            </p>
+          ) : null}
         </div>
         <div className="ds-result__conf">
-          <ProgressRing value={conf} size={104} stroke={9} color={risk.ring} label={`Model confidence ${(conf * 100).toFixed(1)} percent`}>
-            {(conf * 100).toFixed(1)}%
-          </ProgressRing>
-          <span className="ds-result__conf-k">Model confidence</span>
+          {imaging ? (
+            <>
+              <ProgressRing
+                value={score ? score.value : 0}
+                size={104}
+                stroke={9}
+                color={risk.ring}
+                label={score ? `Model score ${formatScore(score.value)} of 1, not a calibrated probability. ${risk.label}.` : `${risk.label}. No model score recorded.`}
+              >
+                {score ? formatScore(score.value) : "n/a"}
+              </ProgressRing>
+              <span className="ds-result__conf-k">Model score, not a probability</span>
+            </>
+          ) : (
+            <>
+              <ProgressRing value={conf} size={104} stroke={9} color={risk.ring} label={`Model confidence ${(conf * 100).toFixed(1)} percent`}>
+                {(conf * 100).toFixed(1)}%
+              </ProgressRing>
+              <span className="ds-result__conf-k">Model confidence</span>
+            </>
+          )}
         </div>
       </div>
 
       <p className="ds-result__note">
-        Confidence is the probability the model assigns to its own prediction for this input. It is not the chance that
-        the condition is present.
+        {imaging
+          ? scoreNote(score ? score.threshold : null, disease.evaluation)
+          : "Confidence is the probability the model assigns to its own prediction for this input. It is not the chance that the condition is present."}
       </p>
 
       <dl className="ds-result__meta">

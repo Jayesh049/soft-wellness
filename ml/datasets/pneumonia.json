@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "slug": "pneumonia",
+  "status": "ingested",
+  "ingestStatus": "ingested 2026-10-08 14:43 to 16:00 (ingest:pneumonia), one run, no resume: 16,896 images (7,106 Lung Opacity, 9,790 Normal) from 9,188 NIH patients; manifest.csv sha256 96cf9c7b9a9053c4efda9dfe24818d23b85621df53ee8a8b9831ccde43721a4c; 12,788 Not Normal and 316 unlabelled images dropped before fetching; 0 unreadable. Every source image is a 1024x1024 8-bit MONOCHROME2 JPEG Baseline DICOM in both classes; every saved image is 384x384 L PNG. DICOM ViewPosition equals the NIH CSV View Position for all 16,896.",
+  "splitStatus": "split on 2026-10-08 17:40 (fix:pneumonia) by python ml/scripts/split_grouped.py --slug pneumonia with nearDuplicateMaxDistance 2 (split.nearDuplicateNote; the ingest's 6 bits put 66.1% of the images in one pHash cluster and was refused, 4 bits 11.1%). split.csv sha256 c41be0dd45408a65392158f56172d4e6fb3f40fa41be56dc8632415eba2c4ebb on manifest.csv 96cf9c7b9a90. Train 13,477 images from 7,353 patients (7,846 Normal from 5,874 patients, 5,631 Lung Opacity from 2,107); hold-out 3,419 images from 1,835 patients (1,944 Normal from 1,467, 1,475 Lung Opacity from 524); hold-out share 20.2%, hold-out majority rate 0.569. Views: hold-out Normal 354 AP / 1,590 PA, Lung Opacity 1,136 AP / 339 PA; the AP share is 0.18 (Normal) and 0.77 (Lung Opacity) in both parts. 46 merged clusters, the largest 30 images from 2 patients. 0 patients and 0 clusters on both sides (checked again by fix:pneumonia from split.csv and manifest.csv). Checks on this split: check_duplicate_leakage.py --layout split ok (exact 0, 256-bit hash cross rate 0.09% against a base rate of 0.0%, pHash cross-split 0 at 2 bits, 0 manifest mismatches; no same-frame check is configured); check_shortcut_leakage.py --layout split bytes-signal in train (0.638) and hold-out (0.653), geometry and source geometry 0.5; the probes are in shortcutBaselines. This is the same split as the ingest's in-memory preview (same settings and seed), so checks/preview-2-bits/ is superseded.",
+  "planSection": "docs/phase-4/dataset-plan.md section 9",
+  "decision": "2026-10-07: rebuild with the RSNA Pneumonia Challenge 2018 files on RSNA's public S3 plus the NIH Data_Entry CSV; non-commercial terms accepted. If the adjudicated JSON has only boxes and no Normal / Not Normal class, stop and report. 2026-10-08 (ingest:pneumonia): the adjudicated JSON has a final 'Calculated' label group with Normal, No Lung Opacity / Not Normal and Lung Opacity, one class per image, so the ingest goes ahead.",
+  "task": "lung opacity suggestive of pneumonia vs normal on a chest X-ray (not confirmed pneumonia)",
+  "taskWordingSource": "plan item 7, approved 2026-10-07 ('opacity suggestive of pneumonia'); applied to the app in Phase 4c",
+  "modality": "chest radiograph, frontal (AP or PA); DICOM, 8-bit MONOCHROME2, JPEG Baseline, 1024x1024",
+  "sources": [
+    {
+      "id": "rsna-2018",
+      "name": "RSNA Pneumonia Detection Challenge 2018 (public S3 bucket east1.public.rsna.org)",
+      "role": "train-and-holdout",
+      "kind": "s3",
+      "landingUrl": "https://www.rsna.org/rsnai/ai-image-challenge/rsna-pneumonia-detection-challenge-2018",
+      "files": [
+        {"name": "pneumonia-challenge-dataset-adjudicated-kaggle_2018.zip", "url": "https://s3.amazonaws.com/east1.public.rsna.org/AI/2018/pneumonia-challenge-dataset-adjudicated-kaggle_2018.zip", "bytes": 3978753654, "members": 30000, "etag": "\"c7d488b2781c73a21c486e8d64f98635-380\"", "access": "range-zip", "needed": true, "note": "read by HTTP Range requests, never stored; only the members of kept images are read; each member is checked against its CRC-32 and size"},
+        {"name": "pneumonia-challenge-annotations-adjudicated-kaggle_2018.json", "url": "https://s3.amazonaws.com/east1.public.rsna.org/AI/2018/pneumonia-challenge-annotations-adjudicated-kaggle_2018.json", "bytes": 52003071, "etag": "\"bddc983b2ca910ba25e83ae4b7481474-5\"", "access": "whole", "needed": true},
+        {"name": "pneumonia-challenge-dataset-mappings_2018.json", "url": "https://s3.amazonaws.com/east1.public.rsna.org/AI/2018/pneumonia-challenge-dataset-mappings_2018.json", "bytes": 17587143, "etag": "\"71bc3fed169b5df5669bb730425a3b46-2\"", "access": "whole", "needed": true}
+      ],
+      "filesNote": "Links confirmed on the landing page on 2026-10-08; sizes from Range probes on 2026-10-08 (Last-Modified 2019-01-29). RSNA publishes no checksum, and the S3 ETags are multipart ETags (a '-N' suffix), not MD5 digests, so the ingest checks sizes, the zip's member count and every member's CRC-32 instead. The original (pre-Kaggle) zip and annotations on the same page are not used.",
+      "licence": "RSNA terms of use: academic research and education, and other commercial or non-commercial purposes; no attempt to identify subjects; attribution to RSNA (Shih et al. 2019) and NIH (Wang et al. 2017) when the data is shared. The description PDF lists 'Non-commercial purpose'; the user accepted non-commercial use on 2026-10-07.",
+      "licenceUrl": "https://www.rsna.org/-/media/files/rsna/education/ai-resources-and-training/ai-image-challenge/pneumonia-detection-challenge-terms-of-use-and-attribution.pdf",
+      "citation": "George Shih, Carol C. Wu, Safwan S. Halabi, Marc D. Kohli, Luciano M. Prevedello, Tessa S. Cook, Arjun Sharma, Judith K. Amorosa, Veronica Arteaga, Maya Galperin-Aizenberg, Ritu R. Gill, Myrna C.B. Godoy, Stephen Hobbs, Jean Jeudy, Archana Laroia, Palmi N. Shah, Dharshan Vummidi, Kavitha Yaddanapudi, Anouk Stein. Augmenting the National Institutes of Health Chest Radiograph Dataset with Expert Annotations of Possible Pneumonia. Radiology: Artificial Intelligence, January 30, 2019. https://doi.org/10.1148/ryai.2019180041. Link: https://www.rsna.org/education/ai-resources-and-training/ai-image-challenge/RSNA-Pneumonia-Detection-Challenge-2018",
+      "citationVerified": true,
+      "citationSource": "RSNA 'Pneumonia Detection Challenge Terms of Use and Attribution' PDF (licenceUrl), read 2026-10-08",
+      "neverShow": false
+    },
+    {
+      "id": "nih-data-entry",
+      "name": "NIH ChestX-ray14 Data_Entry_2017_v2020.csv (alkzar90/NIH-Chest-X-ray-dataset on Hugging Face)",
+      "role": "metadata-only",
+      "kind": "huggingface",
+      "repo": "alkzar90/NIH-Chest-X-ray-dataset",
+      "revision": "36778e3b0e4f4b4fad31d1728d6190f3eda5b543",
+      "landingUrl": "https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset",
+      "files": [
+        {"name": "data/Data_Entry_2017_v2020.csv", "url": "https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset/resolve/36778e3b0e4f4b4fad31d1728d6190f3eda5b543/data/Data_Entry_2017_v2020.csv", "bytes": 9003499, "access": "hf-file", "needed": true, "note": "a plain git file (no LFS SHA-256 published); size checked"}
+      ],
+      "filesNote": "Only for the NIH Patient ID (and View Position, original size and pixel spacing, used as checks). No images from this repository. Columns read 2026-10-08: Image Index, Finding Labels, Follow-up #, Patient ID, Patient Age, Patient Gender, View Position, OriginalImage[Width, Height], OriginalImagePixelSpacing[x, y].",
+      "licence": "NIH Clinical Center ChestX-ray dataset: unrestricted use with attribution (link to https://nihcc.app.box.com/v/ChestXray-NIHCC, cite Wang et al. CVPR 2017, acknowledge the NIH Clinical Center as the data provider)",
+      "licenceUrl": "https://www.rsna.org/-/media/files/rsna/education/ai-resources-and-training/ai-image-challenge/pneumonia-detection-challenge-terms-of-use-and-attribution.pdf",
+      "citation": "Xiaosong Wang, Yifan Peng, Le Lu, Zhiyong Lu, Mohammadhadi Bagheri, Ronald Summers. ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases. IEEE CVPR, pp. 3462-3471, 2017. Data provider: NIH Clinical Center, https://nihcc.app.box.com/v/ChestXray-NIHCC",
+      "citationVerified": true,
+      "citationSource": "the same RSNA terms-of-use PDF, which states the NIH attribution requirement, read 2026-10-08",
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "the adjudicated annotations JSON (MD.ai export, project x9N20BZa): label group 'Calculated' (G_qwj), the final per-image class; one class per image. The mapping JSON joins each image (SOPInstanceUID) to its NIH file name.",
+    "labelGroup": "Calculated",
+    "positive": {"values": ["Lung Opacity"], "labelId": "L_v8n", "meaning": "lung opacity suggestive of pneumonia (bounding boxes); the plan's 'Lung Opacity (Target 1)'. Training images were read by a single expert; the Kaggle test images by several radiologists (extra.readers).", "expectedImages": 7106},
+    "negative": {"values": ["Normal"], "labelId": "L_o8w", "meaning": "no pathology found ('data of healthy patients without any pathologies found', arXiv 2005.13899)", "expectedImages": 9790},
+    "drop": [
+      {"values": ["No Lung Opacity / Not Normal"], "labelId": "L_yd0", "reason": "abnormal but not opacity; neither class (plan)", "expectedImages": 12788}
+    ],
+    "dropUnlabelled": {"reason": "the mapping lists the image but the adjudicated JSON gives it no Calculated class (Exclude, Question or unresolved reads)", "expectedImages": 316},
+    "verifiedNote": "2026-10-08: the label group 'Calculated' has exactly three labels (Lung Opacity L_v8n, local bbox; No Lung Opacity / Not Normal L_yd0, global; Normal L_o8w, global). 29,684 images carry exactly one Calculated class (no image has two): Lung Opacity 7,106 (11,390 box rows, 1 to 4 boxes each), Not Normal 12,788, Normal 9,790. The plan's 6,012 / 8,851 / 11,821 are the Kaggle training set only; this JSON also holds the 3,000 Kaggle test images. 316 of the 30,000 mapped images have no Calculated class. Every Lung Opacity row has box data; no Normal or Not Normal row has."
+  },
+  "group": {
+    "key": "NIH Patient ID: RSNA SOPInstanceUID -> mapping JSON img_id (NIH 'Image Index') -> Data_Entry_2017_v2020.csv 'Patient ID'; written as nih-<8 digits>",
+    "level": "patient",
+    "verifiedFromData": true,
+    "note": "RSNA patientId (the Kaggle id, the DICOM PatientID) identifies an image, not a patient. 2026-10-08: all 30,000 mapped images join to the Data_Entry CSV; 'Patient ID' equals the 8-digit prefix of the NIH file name for all 30,000; 12,274 patients in all. Kept images: 16,896 from 9,188 patients (1 to 55 images each; 6,478 patients with one); 784 patients have images of both classes, so the split must be by patient."
+  },
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "L", "format": "PNG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}, "windowNote": "Every RSNA DICOM seen is 8 bits stored (MONOCHROME2), so the 8-bit values are kept (0..255) and the percentile rule is not used; the ingest records the bits per class and would use the rule only for deeper data."},
+  "split": {
+    "holdoutFraction": 0.2,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 2,
+    "nearDuplicateNote": "2 bits, set by fix:pneumonia on 2026-10-08 on the evidence below, following the fix agents' precedent (diabetic-retinopathy, glaucoma and cataract were split at 0 bits on similar evidence). 2 is the widest distance the 5% merged-cluster cap allows (pHash distances here are always even, so 3 equals 2; 4 bits puts 11.1% of the images in one cluster, 6 bits 66.1%), and it is the more cautious of the two passing settings: it keeps all 47 cross-patient pairs within 2 bits (11 with different labels) on one side, where 0 bits keeps only 1. Dry runs on 2026-10-08: 2 bits gives 46 merged clusters, the largest 30 images from 2 patients (0.18%); 0 bits gives 1 merged cluster of 5 images. The review (review:pneumonia) checked the closest cross-patient pairs independently (32x32 thumbnail correlation at most 0.980, the same as the 99.9th percentile within one patient; the near pairs it looked at are different people). The ingest left the default 6 and refused the split. Evidence (checks/split-refused-evidence.json): pHash distances are always even; cross-patient pairs: 1 at 0 bits, 47 within 2 (11 with different labels), 1,199 within 4, 15,936 within 6 (0.011% of all cross-patient pairs), against 91 within-patient pairs within 6 (0.25%). Largest merged cluster: 55 images (one patient, nothing merged) at 0 and 2 bits in the evidence count, 1,871 (11.1%) at 4, 11,169 (66.1%) at 6. High-pass texture correlation (64x64): cross-patient pairs within 6 bits median 0.19, max 0.77, none at 0.8 or above; within-patient pairs median 0.44, max 0.84; random cross-patient pairs median 0.04. The fundus slugs (glaucoma, cataract, diabetic-retinopathy) were split at 0 bits on similar evidence.",
+    "stratifyByExtra": ["view"],
+    "stratifyNote": "view is the DICOM ViewPosition (AP or PA), checked against the NIH CSV. It is a strong acquisition confound: Lung Opacity is 77% AP, Normal 18% AP, so the view alone gives hold-out AUROC 0.794. Stratifying keeps the hold-out's view mix equal to training's but cannot remove the confound, and the view is not the only one: label-free pixel statistics outside the lungs predict the class within each view too (review:pneumonia finding 1, measured in shortcutBaselines). Results must be reported pooled and separately for AP and PA, each against the matching baselines in shortcutBaselines, not against the view-only rate (plan cleaning 2).",
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.05
+  },
+  "cleaning": [
+    "Count unique images, not box rows: one row per SOPInstanceUID with its single Calculated class.",
+    "Drop No Lung Opacity / Not Normal (12,788) and the 316 images without a Calculated class before fetching: those members are never read.",
+    "Record the view (DICOM ViewPosition, checked against the NIH CSV View Position) in extra and report results separately for AP and PA (54% PA overall).",
+    "Measure pixel size, bit depth and format per class (source.json sourceGeometryByLabel); every DICOM seen is 1024x1024, 8-bit, JPEG Baseline.",
+    "Resize every image the same way (imaging_process: Lanczos to 384x384, PNG).",
+    "Run the metadata-only probe (python ml/scripts/ingest/pneumonia.py --probe): file size, image size and mode, and separately the view and the NIH acquisition metadata (a floor, not the bar).",
+    "Audit the labels against the source metadata (python ml/scripts/ingest/pneumonia.py --audit): SHA-256 of the three metadata files, every drop in checks/drops.csv, every manifest row re-derived and compared (review:pneumonia finding 2).",
+    "Run the label-free pixel probe (python ml/scripts/ingest/pneumonia.py --pixel-probe): border bands, corners and the grey-level histogram, pooled, with the view and within AP and PA (review:pneumonia finding 1); shortcutBaselines records the numbers."
+  ],
+  "probeNote": "On the binding split (2026-10-08, fix:pneumonia; checks/metadata-probe.json, bound to split.csv c41be0dd4540 and manifest.csv 96cf9c7b9a90; 13,477 train and 3,419 hold-out images, hold-out majority rate 0.569): image size and mode are constant (every image 1024x1024 8-bit, saved 384x384 L), so they cannot predict the label. File size alone does: hold-out accuracy 0.690 (AUROC 0.730), beyond the 10-point gate margin. Within one view it does not (AP 0.760 against a majority rate of 0.762, AUROC 0.509; PA 0.823 against 0.824, AUROC 0.573), so the file-size signal is the view: AP films compress smaller. The view alone gives accuracy 0.797 (AUROC 0.794); the view with the NIH acquisition metadata (original size and pixel spacing, which the saved image does not carry) AUROC 0.805. check_shortcut_leakage.py on this split: bytes-signal in train (0.638) and hold-out (0.653), geometry 0.5, source geometry 0.5. These equal the ingest's in-memory preview numbers (the same split). Corrected after review:pneumonia finding 1: the view-only rate is a floor, not the bar. Label-free pixel statistics reach more, pooled and within each view (shortcutBaselines, checks/pixel-probe.json).",
+  "shortcutBaselines": {
+    "status": "measured on the binding split of 2026-10-08 (split.csv sha256 c41be0dd4540, manifest.csv 96cf9c7b9a90) by fix:pneumonia; review:pneumonia finding 1 (medium), confirmed; the counted bar computed on 2026-10-14 by baselines-all (countedBar20261014)",
+    "command": "python ml/scripts/ingest/pneumonia.py --pixel-probe; python ml/scripts/ingest/pneumonia.py --probe",
+    "probeFile": "checks/pixel-probe.json",
+    "files": [
+      "<root>/imaging/pneumonia/checks/pixel-probe.json",
+      "<root>/imaging/pneumonia/checks/metadata-probe.json",
+      "<root>/imaging/pneumonia/checks/shortcut.json"
+    ],
+    "viewOnlyIsNotTheBar": true,
+    "method": "No image model. Label-free statistics of each saved 384 x 384 PNG: border = mean grey of the outer 8-pixel bands (top, bottom, left, right) and the four 32 x 32 corners, which lie outside the lungs; histogram = grey mean, standard deviation, percentiles 1 to 99, black (<= 10) and white (>= 245) shares and the number of grey levels of the whole image, lungs included. Standardised logistic regression and depth-3 gradient boosting, fitted on the train rows of split.csv with 5-fold StratifiedGroupKFold over the split.csv clusters (the out-of-fold scores choose the accuracy cut), refitted on all train rows, scored once on the hold-out; each family's number is the better learner's hold-out AUROC, which can only raise the bar (the train CV AUROCs agree within 0.02 pooled, so it is not a hold-out selection effect). '+view' adds the view (AP = 1) as a feature; withinView fits and scores AP and PA separately.",
+    "holdout": {
+      "images": {"normal": 1944, "lungOpacity": 1475},
+      "majorityRate": 0.5686,
+      "viewOnly": {"auroc": 0.794, "accuracy": 0.7973, "balancedAccuracy": 0.794},
+      "border": {"auroc": 0.8188, "accuracy": 0.7564, "balancedAccuracy": 0.7455},
+      "borderPlusView": {"auroc": 0.8524, "accuracy": 0.802, "balancedAccuracy": 0.7945},
+      "histogram": {"auroc": 0.8563, "accuracy": 0.7956, "balancedAccuracy": 0.7855},
+      "histogramPlusView": {"auroc": 0.869, "accuracy": 0.816, "balancedAccuracy": 0.8057},
+      "borderAndHistogramPlusView": {"auroc": 0.874, "accuracy": 0.8181, "balancedAccuracy": 0.8081}
+    },
+    "withinView": {
+      "AP": {
+        "trainImages": 5797, "holdoutImages": 1490, "holdoutLungOpacity": 1136, "majorityRate": 0.7624,
+        "border": {"auroc": 0.7189, "accuracy": 0.7631, "balancedAccuracy": 0.5938},
+        "histogram": {"auroc": 0.8034, "accuracy": 0.806, "balancedAccuracy": 0.6472},
+        "borderAndHistogram": {"auroc": 0.8136, "accuracy": 0.8101, "balancedAccuracy": 0.6858}
+      },
+      "PA": {
+        "trainImages": 7680, "holdoutImages": 1929, "holdoutLungOpacity": 339, "majorityRate": 0.8243,
+        "border": {"auroc": 0.6508, "accuracy": 0.8274, "balancedAccuracy": 0.5123},
+        "histogram": {"auroc": 0.7017, "accuracy": 0.8253, "balancedAccuracy": 0.5041},
+        "borderAndHistogram": {"auroc": 0.7095, "accuracy": 0.8258, "balancedAccuracy": 0.5439}
+      }
+    },
+    "strongestNonDiseaseBaseline": {"probe": "borderPlusView (outside the lungs, plus the view)", "auroc": 0.8524, "accuracy": 0.802, "withinAP": 0.7189, "withinPA": 0.6508},
+    "strongestIncludingLungPixels": {"probe": "borderAndHistogramPlusView (the histogram includes the lungs, so part of it is the opacity)", "auroc": 0.874, "accuracy": 0.8181, "withinAP": 0.8136, "withinPA": 0.7095},
+    "borderSignal": "Not a white collimation frame: a side band with a mean grey of 200 or more occurs in 1.23% of Normal AP against 0.95% of Lung Opacity AP images, and 2.00% against 1.73% in PA (pixel-probe.json brightSideBand). Within AP the darker left and right bands go with Lung Opacity (single-feature AUROC 0.631 and 0.619 when inverted; PA 0.594 and 0.584), which looks like soft tissue, arm position and patient build (review:pneumonia), not a burned-in mark.",
+    "unmeasured": "review:pneumonia saw prominent ICU lines, tubes and ECG leads in the sampled Lung Opacity AP images. No probe measures devices (no device annotation exists in these files), so a device detector is a further possible shortcut beyond these numbers.",
+    "readThis": "Without finding an opacity, global grey levels and the view reach about 0.85 hold-out AUROC from pixels outside the lungs (0.87 with the whole-image histogram), and within one view about 0.72 (AP) and 0.65 (PA) from the border bands alone (0.81 and 0.71 with the histogram). A hold-out score is evidence of opacity detection only where it clearly exceeds these numbers pooled AND within AP AND within PA. Phase 4c must report the model's pooled, AP and PA hold-out metrics, each beside the matching baseline here, and must not use the view-only 0.794 as the bar.",
+    "phase4cOpen": "compute_baselines.py does not yet cover this: it reads only checks/image-probe.json and metadata-probe.json in a probes, holdout.auroc or strongestHoldoutBaseline shape (pneumonia's metadata-probe.json has none, like diabetic-retinopathy's; pixel-probe.json is not read), its border-framing set measures only black and white shares and the foreground box (not band intensity), it computes nothing per view, and it refuses pneumonia until the manifest extras (view, view_csv, rsna_class, readers, kaggle_id, nih_image, nih_original_width, nih_original_height, nih_pixel_spacing, source_bytes and the DICOM fields) are classified. Phase 4c needs a pneumonia SLUG_PROBES entry for border-band and corner intensity and per-view baselines (review:pneumonia fix). Do not delete the probe files to get past a refusal. Partly resolved on 2026-10-14 by baselines-all: every manifest extra field is classified (view, view_csv, the DICOM fields, the NIH size and spacing and source_bytes are features the model never sees; rsna_class, readers, kaggle_id and nih_image are left out with the reason), and compute_baselines.py PROBE_READERS reads both 4b files as they are (metadata-probe.json's fitted families, pixel-probe.json's pooled families; never withinView or holdoutSubsets, which are parts of the hold-out), bound by the sha256 they record. Still not in compute_baselines.py: a refitted border-band and corner set (the recorded pixel probe carries that family, pooled, with a stronger learner) and any per-view baseline, so the AP and PA comparison of readThis stays a Phase 4c reporting step against pixel-probe.json withinView.",
+    "decisionOpen": "Whether the histogram family, which includes the lungs and so measures part of the opacity, counts toward the bar (as the user decided for brain-tumor's FLAIR-bright share) or is recorded beside it. The border family lies outside the lungs and is not the disease. Settled on 2026-10-14 by the coordinator default for open decisions: the whole-image histogram is of the pixels the model receives, so it counts (only features the model can see count, the user's decision B of 2026-10-08).",
+    "countedBar20261014": "python ml/scripts/compute_baselines.py --slug pneumonia (baselines-all, 2026-10-14; .tools/phase4-log/baselines-all.md) wrote <root>/imaging/pneumonia/checks/baselines.json (schema 4, sha256 f90fd0a53290, bound to split.csv c41be0dd4540 and manifest.csv 96cf9c7b9a90; 13,477 train images, 3,419 hold-out images in 1,827 clusters, majority rate 0.5686). Written while pneumonia run 1 was training; it reads no model output and chose nothing for the run. The counted bar is the 4b pixel probe's borderAndHistogram family (border bands and corners plus the whole-image histogram, gradient boosting, read from checks/pixel-probe.json): hold-out AUROC 0.8644, accuracy 0.8055 (a recorded probe, so no interval). A pneumonia model is served only if the lower bound of its hold-out AUROC interval (the lower of the image and the cluster interval) is above 0.8644. Counted too: the histogram family alone 0.8563, the border family 0.8188, and the refitted sets sharpness 0.7795, brightness and contrast 0.7578, the saved image's own facts 0.6972, border or framing 0.6308; the colour set does not apply (greyscale images). Recorded, not counted (the view field and the source facts are never sent to the model): borderAndHistogram with the view 0.874, the metadata set 0.8047, the 4b acquisition metadata (view, pixel spacing, NIH size) 0.8045, file size with the DICOM member's bytes 0.7199, image size and mode 0.5."
+  },
+  "provenance": {
+    "ingestRun": "2026-10-08",
+    "metadataSha256": {
+      "pneumonia-challenge-annotations-adjudicated-kaggle_2018.json": "f8f5c54bae158fc0e2f019af979471803151a5922463ff3a378d7734e01b18fb",
+      "pneumonia-challenge-dataset-mappings_2018.json": "803ce79e3bc9c66d3631738e91e62e1175730e98ad1415e8dc4d6292ba10bf27",
+      "data/Data_Entry_2017_v2020.csv": "dc1d2df67fdc1c5a7601d48699cda2b13dc2c4841488b4183dcf04884dbaca11"
+    },
+    "metadataSha256Note": "Taken by the audit of 2026-10-08 21:17 to 21:24 (fix:pneumonia, python ml/scripts/ingest/pneumonia.py --audit), not by the ingest run. The two S3 objects have the same size and ETag as recorded in sources (the ingest's probes; Last-Modified 2019-01-29) and the CSV is at the same pinned revision with the same size, so these are the files the ingest parsed.",
+    "dropListComplete": true,
+    "audit": "checks/metadata-audit.json (verdict ok) and checks/drops.csv (13,104 rows: 12,788 No Lung Opacity / Not Normal, 316 without a Calculated class; sha256 65883bbeb8c5b4dbc67a538ae413008a784c22f2c9016f0e27a459daa1c61a14), written 2026-10-08 21:23:56. The labels, groups and drops were re-derived from the downloaded metadata with the ingest's own functions, and all 16,896 manifest.csv rows agree with them: the same SOPInstanceUID set (16,896 kept), label, group, file name (Kaggle id) and extra rsna_class, readers, kaggle_id, nih_image, view_csv, nih_original_width, nih_original_height and nih_pixel_spacing; 0 mismatches. manifest.csv, split.csv and source.json were not touched (their SHA-256 are unchanged). The metadata files were deleted after hashing; anyone can re-download them from the URLs in sources and check them against metadataSha256.",
+    "note": "review:pneumonia finding 2 (2026-10-08), confirmed by fix:pneumonia: the run of 2026-10-08 downloaded the annotations JSON (52,003,071 B), the mapping JSON (17,587,143 B) and the Data_Entry CSV (9,003,499 B) whole, checked their sizes, parsed them and deleted them without recording a SHA-256 (source.json 'fetched' has url, bytes, how and why only), and source.json keeps only 3 Kaggle IDs per drop reason. So the class of each image (manifest extra.rsna_class, written by the same code that set the label) and the 12,788 Not Normal and 316 unlabelled drops could not be re-derived or audited from what that run kept. Checked independently by the review: label equals rsna_class on all 16,896 rows; only Normal and Lung Opacity occur; the counts 7,106 / 9,790 / 12,788 equal the public Kaggle training counts (6,012 / 8,851 / 11,821) plus the 3,000-image test set; DICOM ViewPosition equals the NIH CSV view on every row, which supports the SOP-to-NIH mapping; group equals nih-<NIH file prefix> on every row. fix:pneumonia could not re-download at first because C: was below the 1.5 GiB reserve (418,652,160 B free at 17:33, 667,484,160 B at 20:26). At 21:17, 3,690,496,000 B were free, and the audit (see audit) closed the gap without re-ingesting.",
+    "fixed": "Since fix:pneumonia (2026-10-08) the adapter records the SHA-256 of each metadata file it downloads whole on its source.json 'fetched' entry (record_sha256) and writes every dropped image with its reason, SOPInstanceUID, Kaggle ID, NIH file name and RSNA class to checks/drops.csv (drop_rows, write_drops), before any image is read.",
+    "nextFetch": "A future fresh ingest records the SHA-256 of the metadata files on source.json 'fetched' itself and rewrites checks/drops.csv. python ml/scripts/ingest/pneumonia.py --audit can be re-run at any time: it downloads the three metadata files (78,593,713 B, sizes checked, ETags recorded), re-derives everything, checks manifest.csv and rewrites checks/metadata-audit.json and drops.csv; it reads no image and stops if the counts differ from 'expected'. Run it only with 1.5 GiB free on C: plus the downloads. Do not use --resume for this: it would overwrite source.json and its record of the first run's fetch."
+  },
+  "expected": {
+    "mappingRows": 30000,
+    "zipMembers": 30000,
+    "calculatedImages": 29684,
+    "noCalculatedLabel": 316,
+    "positiveImages": 7106,
+    "negativeImages": 9790,
+    "droppedNotNormal": 12788,
+    "patients": 12274,
+    "keptPatients": 9188,
+    "holdoutImages": 3380,
+    "note": "counted from the JSON files and the CSV on 2026-10-08; the hold-out estimate is 20% of the kept images (the binding split of 2026-10-08 holds 3,419: 20% of the patients, stratified by label and view)"
+  },
+  "neverShow": false
+}

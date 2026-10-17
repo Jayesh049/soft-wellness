@@ -1,0 +1,201 @@
+{
+  "slug": "brain-tumor",
+  "checkedAt": "2026-10-08T04:34:25+00:00",
+  "method": "each windowed FLAIR (0..1) reduced to 20 x 20 x 16 block means on the shared template grid; Pearson r of every pair of patients, raw and after subtracting the mean fingerprint of all patients (templateRemoved). Distinct patients on one template correlate through the shared brain shape (raw); with the template removed they fall near 0, while one scan under two barcodes would stay near 1. Pairs at or above r 0.9 (templateRemoved) are listed as suspects to be looked at.",
+  "patients": 167,
+  "pairs": 13861,
+  "raw": {
+    "top": [
+      {
+        "a": "TCGA-06-0139",
+        "b": "TCGA-DU-7301",
+        "r": 0.9826
+      },
+      {
+        "a": "TCGA-DU-7309",
+        "b": "TCGA-DU-8167",
+        "r": 0.9797
+      },
+      {
+        "a": "TCGA-DU-7019",
+        "b": "TCGA-DU-7306",
+        "r": 0.9781
+      },
+      {
+        "a": "TCGA-06-0238",
+        "b": "TCGA-DU-7299",
+        "r": 0.978
+      },
+      {
+        "a": "TCGA-06-2570",
+        "b": "TCGA-DU-7309",
+        "r": 0.978
+      },
+      {
+        "a": "TCGA-06-0238",
+        "b": "TCGA-DU-A5TR",
+        "r": 0.9776
+      },
+      {
+        "a": "TCGA-DU-7300",
+        "b": "TCGA-DU-8164",
+        "r": 0.9775
+      },
+      {
+        "a": "TCGA-06-0238",
+        "b": "TCGA-DU-8164",
+        "r": 0.9773
+      },
+      {
+        "a": "TCGA-DU-7300",
+        "b": "TCGA-DU-8167",
+        "r": 0.9772
+      },
+      {
+        "a": "TCGA-76-6191",
+        "b": "TCGA-76-6193",
+        "r": 0.9764
+      }
+    ],
+    "quantiles": {
+      "p50": 0.9018,
+      "p90": 0.9449,
+      "p99": 0.9664,
+      "p100": 0.9826
+    }
+  },
+  "templateRemoved": {
+    "top": [
+      {
+        "a": "TCGA-08-0520",
+        "b": "TCGA-19-0963",
+        "r": 0.9247
+      },
+      {
+        "a": "TCGA-02-0116",
+        "b": "TCGA-19-5960",
+        "r": 0.8987
+      },
+      {
+        "a": "TCGA-02-0116",
+        "b": "TCGA-08-0356",
+        "r": 0.8865
+      },
+      {
+        "a": "TCGA-08-0520",
+        "b": "TCGA-19-5960",
+        "r": 0.8777
+      },
+      {
+        "a": "TCGA-06-0182",
+        "b": "TCGA-08-0520",
+        "r": 0.8736
+      },
+      {
+        "a": "TCGA-19-0963",
+        "b": "TCGA-19-5960",
+        "r": 0.8354
+      },
+      {
+        "a": "TCGA-06-0182",
+        "b": "TCGA-19-0963",
+        "r": 0.8339
+      },
+      {
+        "a": "TCGA-08-0356",
+        "b": "TCGA-19-5960",
+        "r": 0.8339
+      },
+      {
+        "a": "TCGA-02-0116",
+        "b": "TCGA-08-0520",
+        "r": 0.8307
+      },
+      {
+        "a": "TCGA-02-0034",
+        "b": "TCGA-DU-7010",
+        "r": 0.8279
+      }
+    ],
+    "quantiles": {
+      "p50": -0.0165,
+      "p90": 0.4165,
+      "p99": 0.6858,
+      "p100": 0.9247
+    }
+  },
+  "duplicateSuspects": [
+    {
+      "a": "TCGA-08-0520",
+      "b": "TCGA-19-0963",
+      "r": 0.9247
+    }
+  ],
+  "reviewed": [
+    {
+      "a": "TCGA-08-0520",
+      "b": "TCGA-19-0963",
+      "verdict": "different patients",
+      "evidence": "template-removed fingerprint r 0.925; on the saved slices at the 30 common levels the median pixel r is 0.65 (max 0.87) against 0.22 (max of medians 0.48) for 60 random patient pairs, where one scan would give about 1.0; silhouette Dice 0.94 equals the random-pair median; viewed side by side (scratch contact sheet): two different brains with a large tumour in a similar place, one heterogeneous with a necrotic core, one a homogeneous bright mass; different TCGA sites (08, 19) and different scan dates. Reviewed 2026-10-08 by ingest:brain-tumor."
+    }
+  ],
+  "verdict": "no duplicate volume (1 suspect pair(s) reviewed as different patients)",
+  "top": [
+    {
+      "a": "TCGA-06-0139",
+      "b": "TCGA-DU-7301",
+      "r": 0.9826
+    },
+    {
+      "a": "TCGA-DU-7309",
+      "b": "TCGA-DU-8167",
+      "r": 0.9797
+    },
+    {
+      "a": "TCGA-DU-7019",
+      "b": "TCGA-DU-7306",
+      "r": 0.9781
+    },
+    {
+      "a": "TCGA-06-0238",
+      "b": "TCGA-DU-7299",
+      "r": 0.978
+    },
+    {
+      "a": "TCGA-06-2570",
+      "b": "TCGA-DU-7309",
+      "r": 0.978
+    },
+    {
+      "a": "TCGA-06-0238",
+      "b": "TCGA-DU-A5TR",
+      "r": 0.9776
+    },
+    {
+      "a": "TCGA-DU-7300",
+      "b": "TCGA-DU-8164",
+      "r": 0.9775
+    },
+    {
+      "a": "TCGA-06-0238",
+      "b": "TCGA-DU-8164",
+      "r": 0.9773
+    },
+    {
+      "a": "TCGA-DU-7300",
+      "b": "TCGA-DU-8167",
+      "r": 0.9772
+    },
+    {
+      "a": "TCGA-76-6191",
+      "b": "TCGA-76-6193",
+      "r": 0.9764
+    }
+  ],
+  "quantiles": {
+    "p50": 0.9018,
+    "p90": 0.9449,
+    "p99": 0.9664,
+    "p100": 0.9826
+  }
+}

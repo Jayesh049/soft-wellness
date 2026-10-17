@@ -297,3 +297,84 @@ def bootstrap_auroc_ci(
         aucs[i] = (below.sum() + 0.5 * (not_above - below).sum()) / (n_pos * n_neg)
     lo, hi = np.percentile(aucs, [2.5, 97.5])
     return [round(float(lo), METRIC_DECIMALS), round(float(hi), METRIC_DECIMALS)]
+
+
+CLUSTER_BOOTSTRAP_METHOD = (
+    "whole clusters (split.csv cluster: one patient, case, lesion or subject after duplicate merging) drawn with "
+    "replacement within their stratum (negative, positive or mixed clusters), numpy default_rng(seed); percentile "
+    "2.5-97.5; a resample without a class is left out of the metrics that need that class"
+)
+
+
+def cluster_bootstrap_ci(
+    labels: Sequence[int],
+    probs: Sequence[float],
+    clusters: Sequence[str],
+    threshold: float,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict | None:
+    """95% intervals of accuracy, sensitivity, specificity and AUROC that resample whole clusters.
+
+    Images of one patient (or case, lesion, subject) are not independent, so the
+    image-level intervals (Wilson, the stratified image bootstrap) are too narrow when
+    a cluster holds several images. Here every resample draws clusters, not images.
+    None when there are fewer than two clusters.
+    """
+    import numpy as np  # noqa: PLC0415
+
+    y_all = np.asarray(labels, dtype=np.int64)
+    p_all = np.asarray(probs, dtype=np.float64)
+    members: dict[str, list[int]] = {}
+    for i, c in enumerate(clusters):
+        members.setdefault(str(c), []).append(i)
+    if len(members) < 2:
+        return None
+    strata: dict[str, list[np.ndarray]] = {}
+    for c in sorted(members):
+        idx = np.asarray(members[c], dtype=np.int64)
+        kinds = set(y_all[idx].tolist())
+        name = "mixed" if len(kinds) > 1 else ("positive" if 1 in kinds else "negative")
+        strata.setdefault(name, []).append(idx)
+    rng = np.random.default_rng(seed)
+    acc, sens, spec, aucs = [], [], [], []
+    for _ in range(resamples):
+        parts = []
+        for name in sorted(strata):
+            group = strata[name]
+            for k in rng.integers(0, len(group), len(group)):
+                parts.append(group[k])
+        idx = np.concatenate(parts)
+        y, p = y_all[idx], p_all[idx]
+        pred = p >= threshold
+        acc.append(float((pred == (y == 1)).mean()))
+        pos, neg = p[y == 1], p[y == 0]
+        if len(pos):
+            sens.append(float((pos >= threshold).mean()))
+        if len(neg):
+            spec.append(float((neg < threshold).mean()))
+        if len(pos) and len(neg):
+            q = np.sort(neg)
+            below = np.searchsorted(q, pos, side="left")
+            not_above = np.searchsorted(q, pos, side="right")
+            aucs.append(float((below.sum() + 0.5 * (not_above - below).sum()) / (len(pos) * len(neg))))
+
+    def ci(values: list[float]) -> list[float] | None:
+        if not values:
+            return None
+        lo, hi = np.percentile(values, [2.5, 97.5])
+        return [round(float(lo), METRIC_DECIMALS), round(float(hi), METRIC_DECIMALS)]
+
+    return {
+        "clusters": len(members),
+        "clustersByStratum": {name: len(group) for name, group in sorted(strata.items())},
+        "resamples": resamples,
+        "seed": seed,
+        "threshold": threshold,
+        "method": CLUSTER_BOOTSTRAP_METHOD,
+        "accuracyCi95": ci(acc),
+        "sensitivityCi95": ci(sens),
+        "specificityCi95": ci(spec),
+        "aurocCi95": ci(aucs),
+        "resamplesUsed": {"accuracy": len(acc), "sensitivity": len(sens), "specificity": len(spec), "auroc": len(aucs)},
+    }

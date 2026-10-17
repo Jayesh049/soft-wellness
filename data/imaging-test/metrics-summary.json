@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-07T09:14:09+00:00",
+  "generatedAt": "2026-10-15T03:47:33+00:00",
   "generator": "ml/scripts/build_metrics_summary.py",
   "readThisFirst": "Every number comes from eval_imaging.py on data/imaging-test (held-out images never used for training). accuracy, the Wilson intervals, sensitivity, specificity, precision, recall, auroc, brier, ece and the confusion counts are recomputed here from that run's predictions.csv at the threshold of the evaluated torch-meta.json (the one the sidecar decides with), and aurocCi95 too when numpy is installed. metadataOnlyAccuracy and the held-out leakage verdict need the hold-out images, which are not in git, so they are taken from the evaluation run as written. A row is servable only when it was measured on its hold-out, the model.torchscript and torch-meta.json on disk are the ones evaluated (artifactSha256, metaSha256), it is not withdrawn, the leakage verdict is ok or bytes-signal, and the duplicate check, run against the training images the model was trained on, is ok with zero byte-identical images across train and test. notServedReason says which condition failed. ci95, sensitivityCi95 and specificityCi95 are Wilson intervals from exact counts; aurocCi95 is a stratified bootstrap (2000 resamples, seed 20261007); ece uses 10 equal-width bins. metadataOnlyAccuracy is what a decision tree reaches from file size and dimensions alone; 'leakage' is the worse of the training-set and held-out verdicts. Rows that are not servable keep their numbers for audit only; the app shows none of them.",
   "diseases": {
@@ -65,150 +65,256 @@
       "note": "Withdrawn on 2026-10-07: Its training labels were wrong: label 0 in the source data means Mild Demented, but it was used as the healthy class, so non-demented scans were trained as disease. The duplicate check could not rule out copies of training images in the hold-out (inconclusive), so the evaluation is incomplete."
     },
     "bone-fracture": {
-      "status": "withdrawn",
+      "status": "measured",
       "model": "torchscript:resnet18",
-      "artifactSha256": "ec473d1b697309f30810856749d1ca9a3109d95f41b485c90af5a94a0086a74f",
-      "metaSha256": "2d8f3d67be8d09ef6ee8dcac09b7e82b08b287f60f14befe633d36f048747a82",
-      "testManifestSha256": "0a3ce9865ee82fd66b58b0415c704f60fdad8fa8cf614cf99676d7ed3709c3e8",
-      "trainedAt": "2026-09-04T14:18:50.864395+00:00",
-      "dataset": "JishnuSatwik/BoneFractureDataset, Hemg/bone-fracture-detection",
+      "artifactSha256": "bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf",
+      "metaSha256": "97a31e2bf3e7c13ebe03167deaf32cbf7f72ac00140b4c2438da6e531607d0ca",
+      "testManifestSha256": "5bd535dd20fc7415c928992eeee7ffc4fcfc22f9c7d91c302ff5ca1150da0907",
+      "trainedAt": "2026-10-14T16:25:17.809343+00:00",
+      "dataset": "GRAZPEDWRI-DX on figshare (article 14825193, version 2)",
       "duplicates": {
-        "verdict": "inconclusive",
+        "verdict": "ok",
         "exactCrossSplit": 0,
-        "crossRate": 0.0327,
-        "baseRate": 0.6964
+        "crossRate": 0.0029,
+        "baseRate": 0.0029
       },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-07T08:59:24+00:00",
-      "samples": 2138,
-      "accuracy": 0.7058,
+      "evaluatedAt": "2026-10-14T17:11:59+00:00",
+      "samples": 678,
+      "accuracy": 0.9204,
       "ci95": [
-        0.6861,
-        0.7247
+        0.8975,
+        0.9384
       ],
-      "precision": 0.7562,
-      "recall": 0.5823,
+      "precision": 0.9769,
+      "recall": 0.8802,
       "confusion": {
-        "tn": 904,
-        "fp": 195,
-        "fn": 434,
-        "tp": 605
+        "tn": 286,
+        "fp": 8,
+        "fn": 46,
+        "tp": 338
       },
-      "auroc": 0.81,
+      "auroc": 0.9737,
       "aurocCi95": [
-        0.7918,
-        0.8287
+        0.9631,
+        0.983
       ],
-      "sensitivity": 0.5823,
+      "sensitivity": 0.8802,
       "sensitivityCi95": [
-        0.5521,
-        0.6119
+        0.8439,
+        0.909
       ],
-      "specificity": 0.8226,
+      "specificity": 0.9728,
       "specificityCi95": [
-        0.7989,
-        0.844
+        0.9472,
+        0.9861
       ],
-      "brier": 0.2251,
-      "ece": 0.1975,
-      "threshold": 0.47,
-      "metadataOnlyAccuracy": 0.5308,
+      "brier": 0.0648,
+      "ece": 0.0522,
+      "threshold": 0.518057,
+      "metadataOnlyAccuracy": 0.5487,
       "leakageHeldOut": "ok",
-      "trainingMetadataOnlyAccuracy": 0.569,
+      "trainingMetadataOnlyAccuracy": 0.5453,
       "leakage": "ok",
       "leakageTraining": "ok",
-      "withdrawn": {
-        "reason": "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.",
-        "since": "2026-10-07"
+      "baselineRule": {
+        "passed": true,
+        "strongest": {
+          "id": "sharpness",
+          "name": "sharpness or blur",
+          "holdoutAuroc": 0.6161,
+          "learner": "logistic regression"
+        },
+        "modelLowerBound": 0.9606,
+        "lowerBoundFrom": "metrics.json clusterBootstrap.aurocCi95 (whole clusters)",
+        "margin": 0.3445,
+        "problems": []
       },
-      "servable": false,
-      "notServedReason": "withdrawn",
-      "note": "Withdrawn on 2026-10-07: Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture. The duplicate check could not rule out copies of training images in the hold-out (inconclusive), so the evaluation is incomplete."
+      "servable": true,
+      "notServedReason": null,
+      "note": null,
+      "task": {
+        "name": "Children's wrist fracture (X-ray)",
+        "task": "paediatric wrist fracture on a radiograph",
+        "dataset": "GRAZPEDWRI-DX on figshare (article 14825193, version 2)",
+        "datasetUrl": "https://figshare.com/articles/dataset/14825193",
+        "licence": "CC BY 4.0",
+        "splitLevel": "patient",
+        "splitNote": null,
+        "modelCard": "docs/model-cards/bone-fracture.md",
+        "positiveLabel": "fracture_likely",
+        "negativeLabel": "no_fracture_found"
+      }
     },
     "brain-tumor": {
-      "status": "no-model",
-      "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
-      "metaSha256": null,
-      "testManifestSha256": null,
-      "duplicates": {
-        "verdict": "not-run",
-        "exactCrossSplit": null,
-        "crossRate": null,
-        "baseRate": null
-      },
-      "auroc": null,
-      "aurocCi95": null,
-      "sensitivity": null,
-      "sensitivityCi95": null,
-      "specificity": null,
-      "specificityCi95": null,
-      "brier": null,
-      "ece": null,
-      "threshold": null,
-      "servable": false,
-      "notServedReason": "no-model",
-      "note": "No transfer-learned model artifact exists."
-    },
-    "breast-cancer": {
-      "status": "withdrawn",
+      "status": "measured",
       "model": "torchscript:resnet18",
-      "artifactSha256": "fdc45809174f127544c484e45cf11b0edf6476ed23e9a9bea8c4cf7460670eb7",
-      "metaSha256": "4d3c4199e5f81c55b6fb4d0e115df1d3262d5f6b2b754ec6cc3b02f89187329e",
-      "testManifestSha256": "370a8fe1e20f0909dd2f3c74473f6498a3f62486f40a5a798ab9e90635526647",
-      "trainedAt": "2026-09-01T10:53:36.675535+00:00",
-      "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
+      "artifactSha256": "83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71",
+      "metaSha256": "c2e9d2574fe1f8cbaa8330a54d9674571c1be406cf7b07d70498f6179fedbb08",
+      "testManifestSha256": "3a0e79cb3fd13e01dd261144d40be77911f80749ae5b5ac06e01ceac2f623901",
+      "trainedAt": "2026-10-08T14:59:37.858713+00:00",
+      "dataset": "MedOtter/BraTS-TCGA on Hugging Face",
       "duplicates": {
-        "verdict": "leaking",
+        "verdict": "ok",
         "exactCrossSplit": 0,
-        "crossRate": 0.3092,
-        "baseRate": 0.1353
+        "crossRate": 0.9906,
+        "baseRate": 0.9919,
+        "hashVerdict": "inconclusive",
+        "contentCheck": {
+          "file": "volume-duplicates.json",
+          "verdict": "ok",
+          "how": "volume check: 1 suspect pair(s), every one reviewed as different patients"
+        }
       },
       "evaluatedModel": "torchscript:resnet18",
-      "evaluatedAt": "2026-10-07T08:59:55+00:00",
-      "samples": 207,
-      "accuracy": 0.9227,
+      "evaluatedAt": "2026-10-08T15:39:16+00:00",
+      "samples": 1489,
+      "accuracy": 0.9483,
       "ci95": [
-        0.8781,
-        0.9519
+        0.9358,
+        0.9584
       ],
-      "precision": 0.9359,
-      "recall": 0.869,
+      "precision": 0.9791,
+      "recall": 0.9428,
       "confusion": {
-        "tn": 118,
-        "fp": 5,
-        "fn": 11,
-        "tp": 73
+        "tn": 473,
+        "fp": 20,
+        "fn": 57,
+        "tp": 939
       },
-      "auroc": 0.9778,
+      "auroc": 0.9837,
       "aurocCi95": [
-        0.9613,
-        0.9909
+        0.9773,
+        0.9892
       ],
-      "sensitivity": 0.869,
+      "sensitivity": 0.9428,
       "sensitivityCi95": [
-        0.7805,
-        0.9253
+        0.9266,
+        0.9556
       ],
-      "specificity": 0.9593,
+      "specificity": 0.9594,
       "specificityCi95": [
-        0.9084,
-        0.9825
+        0.9382,
+        0.9736
       ],
-      "brier": 0.0604,
-      "ece": 0.0484,
-      "threshold": 0.39,
-      "metadataOnlyAccuracy": 0.5988,
+      "brier": 0.0594,
+      "ece": 0.0688,
+      "threshold": 0.10509,
+      "metadataOnlyAccuracy": 0.6998,
       "leakageHeldOut": "ok",
-      "trainingMetadataOnlyAccuracy": 0.7064,
-      "leakage": "bytes-signal",
-      "leakageTraining": "bytes-signal",
-      "withdrawn": {
-        "reason": "391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets.",
-        "since": "2026-10-07"
+      "trainingMetadataOnlyAccuracy": 0.6904,
+      "leakage": "ok",
+      "leakageTraining": "ok",
+      "baselineRule": {
+        "passed": true,
+        "strongest": {
+          "id": "probe:bright-share",
+          "name": "FLAIR-bright pixel share (the 4b intensity finding)",
+          "holdoutAuroc": 0.9384,
+          "learner": "logistic regression"
+        },
+        "modelLowerBound": 0.9764,
+        "lowerBoundFrom": "metrics.json clusterBootstrap.aurocCi95 (whole clusters)",
+        "margin": 0.038,
+        "problems": []
       },
-      "servable": false,
-      "notServedReason": "withdrawn",
-      "note": "Withdrawn on 2026-10-07: 391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets. Hold-out images are near-duplicates of training images above the hash's base rate."
+      "servable": true,
+      "notServedReason": null,
+      "note": null,
+      "task": {
+        "name": "Glioma on a FLAIR MRI slice (brain MRI)",
+        "task": "glioma (GBM or lower-grade) abnormality visible on this axial FLAIR slice",
+        "dataset": "MedOtter/BraTS-TCGA on Hugging Face",
+        "datasetUrl": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA",
+        "licence": "CC BY 3.0",
+        "splitLevel": "patient",
+        "splitNote": "Only for skull-stripped axial FLAIR slices registered to one 1 mm brain template, as in the dataset; an ordinary brain MRI image (another sequence or view, or one that still shows the skull) is outside what the model has seen. Every negative slice comes from a glioma patient (a slice of the same scans without annotated tumour), none from a healthy person, so this is not a general brain-tumour detector. Small tumour cross-sections are often missed (the model card gives the sensitivity by tumour size).",
+        "modelCard": "docs/model-cards/brain-tumor.md",
+        "positiveLabel": "glioma_likely",
+        "negativeLabel": "no_glioma_on_slice"
+      }
+    },
+    "breast-cancer": {
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "7166d6ed6cd00fa81012dd6aaf3f072709fa2db1b25b35ea48bb14cec047f8c0",
+      "metaSha256": "227eeeb7d733a69565fc23aa2462b15d1ce68d3cc458824b3c1eaa990df35d45",
+      "testManifestSha256": "833722a6b3e90274108ba4d5627c14270873f514f95a1299a2bc4acc823e200c",
+      "trainedAt": "2026-10-08T05:01:58.976084+00:00",
+      "dataset": "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)",
+      "duplicates": {
+        "verdict": "ok",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0,
+        "baseRate": 0.0
+      },
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-08T05:06:06+00:00",
+      "samples": 373,
+      "accuracy": 0.7855,
+      "ci95": [
+        0.7411,
+        0.8242
+      ],
+      "precision": 0.6364,
+      "recall": 0.8033,
+      "confusion": {
+        "tn": 195,
+        "fp": 56,
+        "fn": 24,
+        "tp": 98
+      },
+      "auroc": 0.8846,
+      "aurocCi95": [
+        0.8473,
+        0.9185
+      ],
+      "sensitivity": 0.8033,
+      "sensitivityCi95": [
+        0.724,
+        0.8641
+      ],
+      "specificity": 0.7769,
+      "specificityCi95": [
+        0.7214,
+        0.824
+      ],
+      "brier": 0.1497,
+      "ece": 0.1314,
+      "threshold": 0.20415,
+      "metadataOnlyAccuracy": 0.6083,
+      "leakageHeldOut": "ok",
+      "trainingMetadataOnlyAccuracy": 0.6531,
+      "leakage": "ok",
+      "leakageTraining": "ok",
+      "baselineRule": {
+        "passed": true,
+        "strongest": {
+          "id": "sharpness",
+          "name": "sharpness or blur",
+          "holdoutAuroc": 0.6629,
+          "learner": "logistic regression"
+        },
+        "modelLowerBound": 0.8412,
+        "lowerBoundFrom": "metrics.json clusterBootstrap.aurocCi95 (whole clusters)",
+        "margin": 0.1783,
+        "problems": []
+      },
+      "servable": true,
+      "notServedReason": null,
+      "note": null,
+      "task": {
+        "name": "Benign vs malignant breast lesion (ultrasound)",
+        "task": "biopsy-proven malignant vs benign breast lesion on an ultrasound image",
+        "dataset": "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)",
+        "datasetUrl": "https://doi.org/10.5281/zenodo.8231412",
+        "licence": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",
+        "splitLevel": "case",
+        "splitNote": null,
+        "modelCard": "docs/model-cards/breast-cancer.md",
+        "positiveLabel": "malignant_lesion_likely",
+        "negativeLabel": "benign_lesion_likely"
+      }
     },
     "cataract": {
       "status": "measured",
@@ -373,65 +479,86 @@
       "note": "Image geometry alone separates the classes, so the score reflects the source archive, not the disease."
     },
     "lung-cancer": {
-      "status": "withdrawn",
-      "model": "torchscript:mobilenet_v3_small",
-      "artifactSha256": "f0f6cd79352a0a4c19a0cd29ebba1e9df7b16c288970fee3cc62e0f1ddcb0a7d",
-      "metaSha256": "f756e73df5ca01689805f0c785c592c8692ef26481062ddf63385456bd74e168",
-      "testManifestSha256": "7244c4f700cc10f46d05a7d22c14f90c4fbc6a574cc07cc56177cb320ada357e",
-      "trainedAt": "2026-08-30T18:19:14.169670+00:00",
-      "dataset": "Alwaly/Lung_and_Colon_Cancer",
+      "status": "measured",
+      "model": "torchscript:resnet18",
+      "artifactSha256": "be7777f4715fe7f3cae580d5eebcd30f0eacec40c6de1b0ac0233e47b3900c73",
+      "metaSha256": "0ac0e9fb7e243ff7628941a196e6ff09dd99923c579ea39219a2177192e4be63",
+      "testManifestSha256": "7a27f2fa12fece36bdba95803327149bf047d9aa9a156eea564e75c1d0c9bed9",
+      "trainedAt": "2026-10-08T15:34:03.174034+00:00",
+      "dataset": "LungHist700 (marlygotti/lunghist700 on Hugging Face)",
       "duplicates": {
-        "verdict": "leaking",
-        "exactCrossSplit": 11,
-        "crossRate": 0.0729,
-        "baseRate": 0.0083
+        "verdict": "ok",
+        "exactCrossSplit": 0,
+        "crossRate": 0.0,
+        "baseRate": 0.0
       },
-      "evaluatedModel": "torchscript:mobilenet_v3_small",
-      "evaluatedAt": "2026-10-07T09:01:08+00:00",
-      "samples": 480,
-      "accuracy": 0.9646,
+      "evaluatedModel": "torchscript:resnet18",
+      "evaluatedAt": "2026-10-08T15:47:14+00:00",
+      "samples": 155,
+      "accuracy": 0.8839,
       "ci95": [
-        0.944,
-        0.9778
+        0.8239,
+        0.9253
       ],
-      "precision": 1.0,
-      "recall": 0.9292,
+      "precision": 0.9434,
+      "recall": 0.8929,
       "confusion": {
-        "tn": 240,
-        "fp": 0,
-        "fn": 17,
-        "tp": 223
+        "tn": 37,
+        "fp": 6,
+        "fn": 12,
+        "tp": 100
       },
-      "auroc": 1.0,
+      "auroc": 0.9236,
       "aurocCi95": [
-        0.9998,
-        1.0
+        0.8644,
+        0.9745
       ],
-      "sensitivity": 0.9292,
+      "sensitivity": 0.8929,
       "sensitivityCi95": [
-        0.8895,
-        0.9553
+        0.822,
+        0.9376
       ],
-      "specificity": 1.0,
+      "specificity": 0.8605,
       "specificityCi95": [
-        0.9842,
-        1.0
+        0.7274,
+        0.9344
       ],
-      "brier": 0.031,
-      "ece": 0.0765,
-      "threshold": 0.5,
-      "metadataOnlyAccuracy": 0.6271,
-      "leakageHeldOut": "bytes-signal",
-      "trainingMetadataOnlyAccuracy": 0.6557,
-      "leakage": "bytes-signal",
-      "leakageTraining": "bytes-signal",
-      "withdrawn": {
-        "reason": "Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split.",
-        "since": "2026-10-07"
+      "brier": 0.0938,
+      "ece": 0.0924,
+      "threshold": 0.523437,
+      "metadataOnlyAccuracy": 0.7419,
+      "leakageHeldOut": "ok",
+      "trainingMetadataOnlyAccuracy": 0.7781,
+      "leakage": "ok",
+      "leakageTraining": "ok",
+      "baselineRule": {
+        "passed": true,
+        "strongest": {
+          "id": "brightness-contrast",
+          "name": "brightness and contrast",
+          "holdoutAuroc": 0.7238,
+          "learner": "decision tree (depth 3)"
+        },
+        "modelLowerBound": 0.8644,
+        "lowerBoundFrom": "metrics.json aurocCi95 (stratified image bootstrap)",
+        "margin": 0.1406,
+        "problems": []
       },
-      "servable": false,
-      "notServedReason": "withdrawn",
-      "note": "Withdrawn on 2026-10-07: Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split. 11 hold-out image(s) are byte-identical to training images."
+      "servable": true,
+      "notServedReason": null,
+      "note": null,
+      "task": {
+        "name": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides",
+        "task": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides (one hospital)",
+        "dataset": "LungHist700 (marlygotti/lunghist700 on Hugging Face)",
+        "datasetUrl": "https://huggingface.co/datasets/marlygotti/lunghist700",
+        "licence": "CC BY 4.0 (upstream figshare record)",
+        "splitLevel": "patient",
+        "splitNote": "One hospital, one microscope: specificity rests on 4 held-out normal-tissue patients and 43 normal images (lh700-p06 20, p45 10, p11 8, p43 5; p06 alone gives 20 of the 43); the normal images are tumour-free areas from lung cancer patients, not healthy lungs.",
+        "modelCard": "docs/model-cards/lung-cancer.md",
+        "positiveLabel": "carcinoma_likely",
+        "negativeLabel": "non_tumour_tissue"
+      }
     },
     "pneumonia": {
       "status": "measured",

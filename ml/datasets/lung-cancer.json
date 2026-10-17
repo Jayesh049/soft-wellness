@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "slug": "lung-cancer",
+  "status": "ingested",
+  "statusNote": "Set to ingested by lung-fix on 2026-10-08, after the user's decisions of that day were applied (group.groupMerges, the task wording). The 4b ingest and fix steps had left it at planned, which the gate's slug condition refuses.",
+  "planSection": "docs/phase-4/dataset-plan.md section 8",
+  "decision": "2026-10-07: the user accepted LungHist700 with a thin normal-tissue hold-out (specificity rests on about 4 normal-tissue patients). 2026-10-08 (in chat): (1) merge patients lh700-p14 and lh700-p16 into one group instead of dropping aca_md/aca_md_20x_9.jpg; (2) the page wording is exactly the task sentence below; (3) because the split changes, the model is retrained once, with --rerun-reason 'split changed: patients p14 and p16 merged by user decision 2026-10-08' in ml/datasets/training-runs.jsonl. A data fix, not a score chase: the new hold-out is evaluated once.",
+  "task": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides (one hospital)",
+  "taskWordingSource": "The user's decision of 2026-10-08 (in chat): the page wording is exactly this sentence; it replaces plan item 7's 'carcinoma vs non-tumour H&E' of 2026-10-07. Written into ml/datasets/task-wording.json the same day. The page title (ml/datasets/task-wording.json name) carries the wording without its trailing '(one hospital)': the app shows a trailing parenthetical of a title as the input label and strips it from the title (frontend/lib/ds/disease-visuals.ts inputLabel and diseaseTitle), so with it the page would have read 'One hospital' as the input. '(one hospital)' stays in the page description through this task sentence (copied exactly) and in the split note (the user's decision of 2026-10-08, applied by promote-lung-cancer on 2026-10-13; task-wording.json titleNote).",
+  "taskNote": "One hospital (Hospital Clinico de Valladolid, 2023), one microscope (Leica DM 2000 with a Leica ICC50 W camera), H&E, 20x and 40x. Normal tissue comes from surgical patients with lung cancer ('areas where the tumor has not spread'), so the negatives are non-tumour tissue from cancer patients, not healthy lungs.",
+  "splitNote": "Specificity rests on 4 held-out normal-tissue patients and 43 normal images: lh700-p06 20 (10 at 20x, 10 at 40x), lh700-p45 10 (5 and 5), lh700-p11 8 (40x only), lh700-p43 5 (40x only). p06 alone gives 20 of the 43, and its patient key is known to be unclean (one field shared with p05). The normal images are tumour-free areas from lung cancer patients, not healthy lungs, all from one hospital and one microscope, so the specificity interval is wide and says little about other laboratories. Specificity is to be reported per held-out normal patient next to the patient-cluster bootstrap interval.",
+  "modality": "H&E histology photograph (RGB), 20x and 40x",
+  "sources": [
+    {
+      "id": "lunghist700",
+      "name": "LungHist700 (marlygotti/lunghist700 on Hugging Face)",
+      "role": "train-and-holdout",
+      "kind": "huggingface",
+      "repo": "marlygotti/lunghist700",
+      "revision": "6c07def17159ca50eb5f8590097428a3fb33b280",
+      "landingUrl": "https://huggingface.co/datasets/marlygotti/lunghist700",
+      "fileListUrl": "https://huggingface.co/api/datasets/marlygotti/lunghist700/tree/6c07def17159ca50eb5f8590097428a3fb33b280",
+      "files": [
+        {
+          "name": "metadata.csv",
+          "url": "https://huggingface.co/datasets/marlygotti/lunghist700/resolve/6c07def17159ca50eb5f8590097428a3fb33b280/metadata.csv",
+          "bytes": 12208,
+          "access": "hf-file",
+          "needed": true
+        },
+        {
+          "name": "691 JPEGs in 7 class folders (aca_bd 103, aca_md 90, aca_pd 87, nor 151, scc_bd 99, scc_md 66, scc_pd 95)",
+          "url": null,
+          "bytes": 691479156,
+          "access": "hf-file",
+          "needed": true
+        },
+        {
+          "name": "README.md (the mirror's apache-2.0 tag only) and .gitattributes",
+          "url": null,
+          "bytes": 2492,
+          "access": "hf-file",
+          "needed": false
+        }
+      ],
+      "filesNote": "Fetched file by file at the pinned revision (fetch_remote.hf_download with the listing's size and LFS SHA-256), each deleted from _tmp once processed; never the whole snapshot at once. The figshare original (https://ndownloader.figshare.com/files/45206104, LungHist700.rar, 670,356,405 bytes, md5 82cb8790152631eba41da228522ad0ef) is a .rar file, which this pipeline cannot read, so the mirror's fidelity to it is checked only by counts: 691 images, 7 classes, 45 patients, 359 at 20x and 332 at 40x, as in the paper's Table 1 and the figshare description.",
+      "licence": "CC BY 4.0 (upstream figshare record)",
+      "licenceUrl": "https://api.figshare.com/v2/articles/25459174",
+      "licenceNote": "The figshare API returns license 'CC BY 4.0' (read 2026-10-08), and the paper states the data are under the Creative Commons Attribution 4.0 International License. The mirror's apache-2.0 tag is the mirror's own claim; the University of Barcelona record's CC BY 3.0 ES covers only the article.",
+      "citation": "Diosdado J, Gilabert P, Segui S, Borrego H. LungHist700: A dataset of histological images for deep learning in pulmonary pathology. Sci Data 2024. doi 10.1038/s41597-024-03944-3 (PMID 39368979, PMCID PMC11455975). Data: figshare doi 10.6084/m9.figshare.25459174.v1.",
+      "citationVerified": true,
+      "citationSource": "Europe PMC search DOI:10.1038/s41597-024-03944-3 (title, authors, PMID, PMCID) and https://api.figshare.com/v2/articles/25459174 (data DOI), 2026-10-08",
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "metadata.csv columns superclass and subclass, joined to each file on (superclass, subclass, resolution, image_id) together (image_id alone is not unique; 691 rows, 691 files, every file joins exactly one row); the class folder and the file name must agree with the row",
+    "positive": {
+      "values": [
+        "aca_bd",
+        "aca_md",
+        "aca_pd",
+        "scc_bd",
+        "scc_md",
+        "scc_pd"
+      ],
+      "meaning": "adenocarcinoma (aca, 280 images) or squamous cell carcinoma (scc, 260), well (bd), moderately (md) or poorly (pd) differentiated",
+      "expectedImages": 540
+    },
+    "negative": {
+      "values": [
+        "nor"
+      ],
+      "meaning": "normal lung: 'areas where the tumor has not spread' (paper, PMC11455975), subclass empty",
+      "expectedImages": 151
+    },
+    "drop": [],
+    "verifiedNote": "Read 2026-10-08 from metadata.csv at the pinned revision: superclass aca 280, scc 260, nor 151; subclass bd 202, md 156, pd 182, empty 151 (exactly the nor rows); resolution 20x 359, 40x 332. These equal the paper's Table 1."
+  },
+  "group": {
+    "key": "patient_id (metadata.csv), written as lh700-pNN",
+    "level": "patient",
+    "verifiedFromData": true,
+    "note": "45 patients. Normal tissue comes from 13 patients (6, 7, 11, 12, 14, 17, 21, 31, 41 to 45): 8 of them also have carcinoma images (6, 7, 11, 12, 14, 17, 21, 31) and 5 have only normal tissue (41 to 45); 32 patients have only carcinoma. Patients 18 and 21 have both adenocarcinoma and squamous images. The paper splits patient-wise. image_id is a per-class, per-magnification number, not a field-of-view key: 183 (class, image_id) keys occur at both magnifications, but 27 of them belong to two different patients (pairs 2/3, 8/14, 20/21, 22/23, 28/29, 31/38, 34/39, 14/41). Aligning the 40x image of every such key onto its 20x image (SIFT, RANSAC) finds a 2x zoom of the same field in only 4 of the 156 same-patient keys and in none of the 27 two-patient keys, so a shared image_id says nothing about the field.",
+    "levelNote": "patient_id is the dataset's patient key, but it is not clean. Four fields of view are filed under two patient_id values (each pair looked at after alignment): lh700-p05 + lh700-p06 (aca_bd 20x, overlapping fields), lh700-p07 + lh700-p31 (nor 20x, overlapping fields) and lh700-p36 + lh700-p40 (a 40x image that is a 2x zoom into a 20x field; graded scc_md under p36 and scc_pd under p40), found by check_same_frame.py; and lh700-p20 + lh700-p21 (aca_pd, a 40x image whose edge is a 2x zoom into a 20x field, 9.5% overlap), found by review:lung-cancer and confirmed by the adapter's --field-search. One glass slide cannot belong to two patients, so at least these patient_id values are wrong or shared. split.mergeGroups joins each pair, so the split's unit is the merged cluster (40 clusters of 45 patients after these four merges and the user's p14 + p16 merge below; the earlier note said 41 after four). One more image, aca_md/aca_md_20x_9.jpg, is filed under p16 but by its stain and image_id run belongs with p14; it has no overlapping field with any image. fix:lung-cancer dropped it on 2026-10-08 as the smallest strict fix; the user decided the same day to merge p14 and p16 into one group instead (groupMerges below, applied through split.mergeGroups), so the image is back in the manifest and the whole merged cluster (87 images) sits on one side: training, where p14 is pinned by the normal hold-out rule. Images of one slide filed under another patient_id that neither overlap another image nor stand out by stain cannot be found from the pixels and remain possible. Checked by fix:lung-cancer on 2026-10-08 and kept, because their pixels do not contradict their patient_id: nor 40x 80 and 88 (p17, train; 88 sits inside p11's 40x id run, hold-out) match p17 by stain (their nearest six images are p17, every p11 image is at least 17.5 away) and are one field inside p17; scc_bd 20x 74, p18's only squamous image, follows p27's 20x block 62 to 72 and is unlike p18's adenocarcinoma slides, but it is not enclosed by p27's run, its colour singles out no patient (nearest five images from five patients, p27 at least 7.7) and it has no overlapping field: not a finding; on the split of 2026-10-08 after the p14 + p16 merge (ee513c467c93) p18 and p27 are both hold-out patients, so whichever of the two the image belongs to, it crosses no side (checked on split.csv by promote-lung-cancer on 2026-10-13; on the earlier split p18 trained and the image was a residual risk for the hold-out); scc_md 40x 71, p35's only image (train), is nearest p33 (train) by stain, so it cannot reach the hold-out either way.",
+    "groupMerges": [
+      {
+        "groups": [
+          "lh700-p14",
+          "lh700-p16"
+        ],
+        "decidedOn": "2026-10-08",
+        "decidedBy": "the user, in chat",
+        "reason": "The user's decision of 2026-10-08: merge patients lh700-p14 and lh700-p16 into one group, so that aca_md/aca_md_20x_9.jpg (filed under p16; by stain and image_id run an image of p14, see evidence) and every image of both patients sit on the same side of the split. This replaces the drop of that image by fix:lung-cancer (dropImages, now empty; the image was ingested again with --resume). It is a data-safety choice, not a finding that p14 and p16 are one patient: p16's 35 other images look like a different slide from p14's, and no field is shared between the two. p14 is pinned to training by the normal hold-out rule, so the merged cluster (87 images, 12.6% of 691) trains and the carcinoma-only stratum is drawn again by split_grouped.py's seeded rule. Because the split changed, the model is retrained once, with --rerun-reason 'split changed: patients p14 and p16 merged by user decision 2026-10-08' in ml/datasets/training-runs.jsonl.",
+        "appliedBy": "split.mergeGroups (split_grouped.py joins the two groups into one cluster); ml/scripts/ingest/lung-cancer.py stops (MetadataError) when a groupMerges entry is not covered by one split.mergeGroups entry, names a patient the metadata does not hold, or joins a pinned hold-out patient with a pinned training patient",
+        "evidence": "aca_md/aca_md_20x_9.jpg (metadata row aca, md, 20x, image_id 9, patient_id 16). Found by review:lung-cancer, checked by fix:lung-cancer on 2026-10-08. (1) image_id run: in aca_md 20x the ids run p14 0 to 8, p16 9, p14 10 and 20, while p16's own aca_md 20x ids are 70 to 83. (2) Stain: its median RGB (189,134,183) lies within 1.4, 2.0 and 3.2 of three p14 images, and at least 20.0 from every one of the 35 other p16 images (p16 red 158 to 173, p14 red 176 to 197). (3) By eye, next to p14 aca_md 20x 7, 8, 10 and 20 and p16 aca_md 20x 70 to 73: p14's pink stain and loose clusters of atypical cells, unlike p16's lavender-grey solid sheets. (4) No overlapping field with any of the 690 other images (review: 3000 SIFT features on the 2x-upsampled images against all of them; fix: --field-search), so neither a merge on the pixels nor a re-filing could be justified; the merge is the user's decision. Colour as the median RGB of the processed 384 px image; id runs from manifest extra (imageId, patientId)."
+      }
+    ],
+    "dropImages": [],
+    "dropImagesNote": "Empty since 2026-10-08: the one entry (aca_md/aca_md_20x_9.jpg, dropped by fix:lung-cancer) was reversed by the user's decision to merge p14 and p16 (groupMerges). The resumed ingest downloaded and processed the image again as images/lh700-p16/20x_7dbd1c600399.jpg; the copy the drop had moved to dropped/images/lh700-p16/20x_7dbd1c600399.jpg was left where it is (same bytes, checked by SHA-256; nothing reads that folder)."
+  },
+  "processing": {
+    "longestSide": 384,
+    "resample": "lanczos",
+    "channels": "RGB",
+    "format": "JPEG",
+    "jpegQuality": 95,
+    "window": {
+      "mode": "percentile",
+      "low": 0.5,
+      "high": 99.5
+    }
+  },
+  "processingNote": "8-bit RGB sources, so the window is not used (8-bit input stays 0..255). Both classes go through the same steps: EXIF orientation, Lanczos to a 384 px longest side, JPEG q95 4:2:0.",
+  "sameFrameCheck": {
+    "required": true,
+    "candidatesPerImage": 150,
+    "minCorrelation": 0.6,
+    "minOverlap": 0.25,
+    "note": "Required because a 40x image may be a zoom into a 20x field, possibly under another patient. Three settings are more sensitive than the foundation defaults (30 candidates, r 0.7, overlap 0.3), each for a pair the defaults missed: p05~p06 overlaps 0.26 of the smaller image (r 0.899, 75 of 78 inliers, scale 0.9985), and p36~p40 crosses magnifications, where the 2x-upsampled 20x texture correlates less with native 40x texture (r 0.659, 29 of 32 inliers at scale 2.0001, overlap 0.63). 150 candidates per image covers every image with any descriptor vote (3,550 pairs). A more sensitive check can only merge more groups, never fewer. With these settings three pairs pass and every other cross-group pair with 12 or more RANSAC inliers has a degenerate transform (scale 0); see checks/same-frame.json. Those three are not all the fields filed under two patients (corrected 2026-10-08 after review:lung-cancer): p20 aca_pd_20x_304 ~ p21 aca_pd_40x_306 is a 2x zoom that overlaps only 9.5% of the 40x image, below minOverlap, and its few true matches (15 inliers with 3000 features, none that win the RANSAC with 400 or 1500) fall below minInliers. Lowering minOverlap and minInliers that far would let degenerate transforms through, so the shared check is left as it is and the adapter adds a search for that kind of pair: python ml/scripts/ingest/lung-cancer.py --field-search (checks/field-search.json) votes for the shift at the microscope's own scales (1 and 2, no rotation) over global SIFT neighbours and scores each candidate by its aligned high-pass texture against a shifted null. Result (lung-fix, 2026-10-08, on manifest b359ac4f0f28 and split ee513c467c93, all 691 images; the fix:lung-cancer run on the 690-image manifest 837c8f13 and split 1712000f found the same four pairs): of 230,519 cross-patient pairs, 25,904 had 3 or more votes in one shift bin and 25,870 were scored; exactly the four same-field merged pairs pass: p05~p06 r 0.906, p07~p31 r 0.988, p20~p21 r 0.693 (overlap 0.078 after the search's 3 px edge margin), p36~p40 r 0.656, with shifted nulls from -0.019 to 0.012 and free RANSAC fits at scale 0.999, 1.000, 2.001 and 2.002; the highest r of every other scored pair is 0.151 (p26~p29, 715 px overlap; 99th percentile 0.021); 0 pairs outside mergeGroups, 0 across the split, verdict ok (checks/field-search.json). p14 and p16, merged by the user's decision, share no field: neither search finds one, and check_same_frame.py's closest pair below its rule, p14 nor 20x ~ p16 aca_md 40x, has r 0.0014 with 8 inliers at scale 1.41 (not a microscope scale), a degenerate match. Known gaps of the search: a rotated or mirrored re-capture, and a pair with fewer than 3 agreeing correspondences among the global neighbours (p20~p21 had 5)."
+  },
+  "split": {
+    "holdoutFraction": 0.3,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 6,
+    "stratifyByExtra": [],
+    "fixedHoldoutGroups": [
+      "lh700-p06",
+      "lh700-p11",
+      "lh700-p43",
+      "lh700-p45"
+    ],
+    "fixedTrainGroups": [
+      "lh700-p07",
+      "lh700-p12",
+      "lh700-p14",
+      "lh700-p17",
+      "lh700-p21",
+      "lh700-p31",
+      "lh700-p41",
+      "lh700-p42",
+      "lh700-p44"
+    ],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.13,
+    "maxMergedClusterShareNote": "Raised from the 5% default to 10% on 2026-10-08 for the four same-field merges, and to 13% the same day for the user's p14 + p16 merge (87 of 691 images, 12.6%, now the largest cluster); each time only as far as the largest configured merge needs. The guard stops a split when the pHash joins look-alikes into one big cluster; on these H&E images the pHash joins nothing across patients (0 pairs within 6 bits, 0 within 10 bits; the only 2 near pairs are inside one patient each). With 45 patients (about 15 images each) any merge of two patients can exceed 5%: of the 691 images, p14+p16 is 87 (12.6%), p07+p31 61 (8.8%), p05+p06 54 (7.8%), p20+p21 25 (3.6%), p36+p40 19 (2.8%). Leaving them unmerged would put one field, or the user's merged patients, on two sides or in two validation clusters. 13% (about 90 images) still stops a runaway pHash merging of six or more average patients.",
+    "mergeGroups": [
+      {
+        "groups": [
+          "lh700-p05",
+          "lh700-p06"
+        ],
+        "reason": "One field. p05 aca_bd/aca_bd_20x_0.jpg and p06 aca_bd/aca_bd_20x_17.jpg are overlapping fields of one slide: check_same_frame.py r 0.899, 75 of 78 SIFT matches are RANSAC inliers at scale 0.9985, overlap 0.26; the aligned crops show the same glands. Both aca_bd, carcinoma. p06 is a pinned hold-out patient, so p05 (11 carcinoma images, carcinoma only) joins the hold-out with it."
+      },
+      {
+        "groups": [
+          "lh700-p07",
+          "lh700-p31"
+        ],
+        "reason": "One field. p07 nor/nor_20x_52.jpg and p31 nor/nor_20x_50.jpg are overlapping fields of one slide: r 0.984, 190 of 190 inliers at scale 0.9998, overlap 0.36; the aligned crops are the same tissue. Both nor, normal. Both patients are pinned to training by the normal hold-out rule, so the merge keeps them together inside the trainer's validation split too."
+      },
+      {
+        "groups": [
+          "lh700-p36",
+          "lh700-p40"
+        ],
+        "reason": "One field at two magnifications. p40 scc_pd/scc_pd_40x_304.jpg is a 2x zoom into p36 scc_md/scc_md_20x_305.jpg: 29 of 32 matches are RANSAC inliers at scale 2.0001 (the 20x to 40x ratio), overlap 0.63, r 0.659 (cross-magnification texture); the aligned crops show the same cells and stroma band. Graded moderately differentiated under p36 and poorly differentiated under p40; both carcinoma. Both patients are carcinoma only and are drawn together by the split's seeded rule."
+      },
+      {
+        "groups": [
+          "lh700-p20",
+          "lh700-p21"
+        ],
+        "reason": "One field at two magnifications, added 2026-10-08 after review:lung-cancer. p21 aca_pd/aca_pd_40x_306.jpg is a 2x zoom into the edge of p20 aca_pd/aca_pd_20x_304.jpg: 15 of 47 ratio-test matches are RANSAC inliers at scale 2.0008 and rotation -0.18 degrees (3000 SIFT features on the 2x-upsampled images), the overlap is 9.5% of the 40x image, and the high-pass texture r is 0.619 against -0.06 to 0.01 for the same warp shifted by 40 px; in the aligned strip the lymphocyte nuclei and the cell outlines line up. A control pair (p20 aca_pd_20x_303 against the same 40x image) gives 4 inliers at scale 0.82 and rotation 85 degrees, r 0.00. check_same_frame.py cannot see this pair (overlap 0.095 is below minOverlap 0.25, and its 400 features give fewer than minInliers 20); the adapter's --field-search finds it (checks/field-search.json). Both aca_pd, carcinoma; p21's only aca_pd images (40x 305 and 306) follow p20's 301 to 304. p21 is pinned to training by the normal hold-out rule and p20 has carcinoma only, so the merged cluster is a mixed training cluster and the carcinoma-only stratum is drawn again by split_grouped.py's seeded rule."
+      },
+      {
+        "groups": [
+          "lh700-p14",
+          "lh700-p16"
+        ],
+        "reason": "The user's decision of 2026-10-08 (group.groupMerges, applied here): one image, aca_md/aca_md_20x_9.jpg, is filed under p16 but belongs with p14 by stain and image_id run and has no overlapping field, so the two patients are joined rather than the image dropped. Not a same-field finding: check_same_frame.py and --field-search find no field shared by p14 and p16. p14 (51 images: 30 normal, 21 adenocarcinoma) is pinned to training by the normal hold-out rule; p16 (36 adenocarcinoma images) joins it there and leaves the hold-out, and the carcinoma-only stratum is drawn again (28 clusters, 8 held out)."
+      }
+    ],
+    "note": "About 14 of 45 patients. The normal-tissue patients are pinned by normal_holdout_choice() in ml/scripts/ingest/lung-cancer.py, from metadata.csv alone (no pixels, no model), chosen 2026-10-08: hold out round-half-up(0.3 x n) of the 8 mixed patients (2) and of the 5 normal-only patients (2), the numbers split_grouped.py draws per stratum; keep the combinations whose held-out normal images are within 5 of round-half-up(0.3 x 151) = 45 and in which 20x and 40x each hold at least a third of them (58 of 280 combinations); sort them and pick one with random.Random('20261007:lung-cancer:normal-holdout'). Result: lh700-p06 and lh700-p11 (mixed), lh700-p43 and lh700-p45 (normal only): 43 held-out normal images (20x 15, 40x 28) from 4 patients, plus 30 carcinoma images of p06 and p11. The other 9 normal-tissue patients are pinned to training. The ingest stops if these pins and the rule disagree. The rule works on patients; the same-field merges (mergeGroups) were found afterwards and agree with it: p05 has no normal images and joins pinned hold-out p06; p07 and p31 are both pinned to training; p20 has no normal images and joins pinned training p21. The 32 carcinoma-only patients form 28 carcinoma-only clusters after the merges (p05 joins p06, p20 joins p21, p16 joins p14 by the user's decision, p36 and p40 are one cluster), drawn by split_grouped.py's own seeded stratified rule: 8 of 28. Result (split.csv sha256 ee513c467c93 on manifest b359ac4f0f28, 2026-10-08, after the user's p14 + p16 merge, all 691 images; the earlier split 1712000fe14b, with four merges and the dropped image, held out 225 images of 14 patients and was used by the one training run lung-cancer-run1-20261008T085609Z, which this merge makes stale; the first split, with three merges, was never trained on): 13 hold-out patients in 12 clusters (p05, p06, p11, p18, p22, p26, p27, p30, p32, p37, p39, p43, p45; p16, p19, p25 and p29 left the hold-out, p18, p22 and p32 joined it) with 112 carcinoma and 43 normal images, 155 in all, which is below the fixed gate minimum of 160 hold-out images in ml/datasets/training-settings.json (accepted by the user on 2026-10-08 as a one-off exception for this split, recorded in holdoutMinimumException and checked by check_staged_gate.py; the minimum itself is unchanged); 32 training patients in 28 clusters with 428 carcinoma and 108 normal images (536). The hold-out holds no aca_md image (p16 left it and p14 trains): aca_bd 35, aca_pd 15, scc_bd 38, scc_md 20, scc_pd 4, nor 43. Held-out normal images by patient (unchanged, the pins did not move): p06 20 (10 at 20x, 10 at 40x), p45 10 (5 and 5), p11 8 (40x only), p43 5 (40x only), so two of the four are 40x-only and p06 alone gives 20 of the 43 (47%); p06 is also a patient whose key is known to be unclean (one field shared with p05). Training normals are 65% 20x (70 of 108) and hold-out normals 65% 40x (28 of 43): a magnification shift that can make the hold-out specificity pessimistic, not inflated. Report specificity per held-out normal patient next to the patient-cluster bootstrap CI.",
+    "normalHoldoutRule": {
+      "tolerance": 5,
+      "minMagnificationShare": 0.3333,
+      "seedString": "20261007:lung-cancer:normal-holdout",
+      "acceptableCombinations": 58,
+      "combinations": 280,
+      "heldOutNormalImages": 43,
+      "heldOutNormalByMagnification": {
+        "20x": 15,
+        "40x": 28
+      }
+    }
+  },
+  "cleaning": [
+    "Check that every image joins to exactly one metadata row, and every row to one image (the ingest stops otherwise).",
+    "Check the 20x/40x mix on each side; record magnification in extra.",
+    "Run the same-frame check (a 40x image may zoom into a 20x field of another patient key) and the adapter's --field-search (small overlaps at the microscope's own scales), look at each pair, list it in split.mergeGroups, then split; run the perceptual-hash check and the metadata-only probe.",
+    "An image whose patient_id its own pixels contradict, with no overlapping field to tie it to the right patient, is never re-filed: either drop it (group.dropImages, with the evidence) or, by the user's decision, merge the two patients (group.groupMerges, applied through split.mergeGroups). On 2026-10-08 the user chose the merge for aca_md/aca_md_20x_9.jpg (p14 + p16).",
+    "Use a patient-cluster bootstrap CI, and report specificity per held-out normal patient."
+  ],
+  "expected": {
+    "images": 691,
+    "positiveImages": 540,
+    "negativeImages": 151,
+    "patients": 45,
+    "normalTissuePatients": 13,
+    "normalAndCarcinomaPatients": 8,
+    "keptImages": 691,
+    "droppedImages": 0,
+    "holdoutPatients": 13,
+    "holdoutNormalImages": 43,
+    "holdoutCarcinomaImages": 112,
+    "trainImages": 536,
+    "note": "Counted from metadata.csv on 2026-10-08; the ingest stops if the first six change. keptImages and droppedImages follow group.dropImages (empty since the user's p14 + p16 merge of 2026-10-08). The last four are the split's result after the five mergeGroups (the earlier split with four merges and one dropped image had 14 hold-out patients, 182 hold-out carcinoma and 465 training images; the first, with three merges and 691 images, 208 and 440). The plan estimated about 13 hold-out patients, about 200 images and about 45 normal images; the fixed gate minimum of 160 hold-out images (training-settings.json) is not reached by this split's 155; the user accepted that on 2026-10-08 as a one-off exception (holdoutMinimumException)."
+  },
+  "holdoutMinimumException": {
+    "key": "minImages",
+    "fixedMinimum": 160,
+    "actual": 155,
+    "shortfall": 5,
+    "splitSha256": "ee513c467c934cc342f119406d9cc76f76529b0e7d2127c6db5e6a9e032b84e5",
+    "decidedOn": "2026-10-08",
+    "decidedBy": "the user, in chat",
+    "reason": "The hold-out of split ee513c467c93 holds 155 images against the fixed minimum of 160 in ml/datasets/training-settings.json gate.slugs.lung-cancer because the user's own decision of 2026-10-08 to merge patients lh700-p14 and lh700-p16 (group.groupMerges) moved p16 and its 36 carcinoma images to the training side, where p14 is pinned by the normal hold-out rule, and the carcinoma-only stratum was then drawn again by the seeded rule (8 of 28 clusters instead of 9 of 29). The user accepts n = 155 for this slug and this split as a one-off exception, logged here. The fixed minimum is not changed, the hold-out was scored once and is not redrawn, and the other minimums are met (13 groups of at least 10, 112 positive of at least 30, 43 negative of at least 36).",
+    "causedBy": {
+      "merge": [
+        "lh700-p14",
+        "lh700-p16"
+      ],
+      "imagesMovedToTraining": 36,
+      "note": "p16's 36 images: the images of the merge's group that is not pinned to training (split.fixedTrainGroups) and sits on the training side, counted from split.csv. check_staged_gate.py recounts them and honours the exception only while the shortfall (160 - 155 = 5) is at most that count, the merge is on record (group.groupMerges, split.mergeGroups, split-report.json settings.merge_groups) with every group on the training side, and the numbers above are the live ones."
+    },
+    "scope": "One-off: this slug and this split.csv (splitSha256 above). Another split, another count or another minimum needs a new decision; the gate refuses the exception otherwise.",
+    "loggedBy": "promote-lung-cancer (Phase 4c) on 2026-10-13, from the user's decision of 2026-10-08 relayed by the coordinator; see .tools/phase4-log/promote-lung-cancer.md"
+  },
+  "configHistory": [
+    {
+      "at": "2026-10-13",
+      "by": "promote-lung-cancer (Phase 4c), applying the user's decisions of 2026-10-08",
+      "change": "Added holdoutMinimumException (the user's one-off acceptance of the 155-image hold-out against the fixed minimum of 160, caused by the p14 + p16 merge; check_staged_gate.py honours it only while the shortfall is at most the images that merge moved to training). Corrected group.levelNote where it had gone stale on the split of 2026-10-08: p18 is a hold-out patient, so scc_bd 20x 74 crosses no side, and there are 40 clusters after five merges, not 41 after four. Noted the exception in split.note and expected.note, and in taskWordingSource that the page title carries the task wording without its trailing '(one hospital)' (task-wording.json titleNote). No split, label, processing or training setting changed; the model was not retrained and the hold-out was not scored again.",
+      "sha256Before": "ed1236fa2a3c5596d8bb01de2a1a12a40f1d3aac3d0cde364da944c62b9c102f",
+      "sha256After": "557dd71e73c602985d7fba160a1f56ff0dc038f747edd78bb37ff05dbd969c37",
+      "evidence": "sha256Before is the file as torch-meta.json dataset.configSha256 recorded it when run lung-cancer-run2-20261008T150057Z finished and as the gate and card of 2026-10-08 cited it (unchanged between the run and this edit). sha256After is the edited file without this configHistory block, which cannot name its own hash; the file with the block hashes to the value in the card's Sources table. Checked on split.csv ee513c467c93 by .tools/phase4-log/promote-lung-cancer.md (pl_facts.py, 2026-10-13)."
+    }
+  ],
+  "neverShow": false,
+  "userDecisions": [
+    "2026-10-15 (the user, in chat): keep lung-cancer served and state the colour tie on the card. The re-check with the general colour baseline (compute_baselines.py, colour statistics of the processed H&E image) reaches hold-out AUROC lower bound 0.8663, and the model's own lower bound is 0.8644, so the model misses the colour bar by 0.0019: a statistical tie, not a clear failure. A colour-only baseline matches the model's score, so colour may explain much of it; this is recorded here and on the card. The model stays served by the user's decision."
+  ],
+  "colourBarTie": {
+    "modelLowerBound": 0.8644,
+    "colourBar": 0.8663,
+    "margin": -0.0019,
+    "decision": "kept served, tie stated on the card",
+    "decidedOn": "2026-10-15",
+    "decidedBy": "user"
+  }
+}

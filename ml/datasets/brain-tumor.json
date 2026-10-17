@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "slug": "brain-tumor",
+  "status": "ingested",
+  "splitStatus": "split on 2026-10-08 (fix:brain-tumor) with nearDuplicateMaxDistance -1 (see split.nearDuplicateNote and volumeDuplicateCheck): split.csv sha256 205d947d3a2ec2f69ab6ac5399d2c50bb67f5a64d4169249e565cbe92b3a0c75 over manifest.csv sha256 9ccbf766c04110f323d870e765ffc5ba1abeaf7eebc60aab04118a5e18a92d50. The first attempt at 6 bits was refused on 2026-10-08 by ingest:brain-tumor: the pHash refuses at every distance on this template-registered MRI (evidence: <root>/imaging/brain-tumor/checks/split-refused-evidence.json). Checks on this split: 0 patients and 0 byte-identical images on both sides; volume duplicates 'no duplicate volume' (1 suspect pair reviewed as different patients); check_duplicate_leakage.py inconclusive (exact copies 0, manifest mismatches 0; its 4a 256-bit average hash matches 99.2% of distinct hold-out slices to each other, base rate above the 25% usefulness limit, the Phase 4c open item; the pHash binding ran at -1 bits and so checks nothing); check_shortcut_leakage.py train bytes-signal, hold-out ok, no source-geometry signal; slice position predicts the class (shortcutBaselines), so a model's AUROC must be read next to its z-matched AUROC.",
+  "planSection": "docs/phase-4/dataset-plan.md section 2",
+  "decision": "2026-10-07: rebuild with MedOtter/BraTS-TCGA (FLAIR scans and tumour masks only). The fallback MedOtter/TCGA-LGG-Mask needs the user's approval and must never be combined with BraTS-TCGA (the same TCGA-LGG patients appear in both).",
+  "task": "glioma (GBM or lower-grade) abnormality visible on this axial FLAIR slice",
+  "taskWordingSource": "plan item 7, approved 2026-10-07 ('glioma on a FLAIR slice'); applied to the app in Phase 4c",
+  "taskNote": "Not a general brain-tumour detector. Inputs are skull-stripped and co-registered to one template, so ordinary uploads are out of distribution. Negative slices come from the same glioma patients (slices without annotated tumour, labelQualityCaveats), not from healthy people.",
+  "modality": "brain MRI, FLAIR (skull-stripped NIfTI volumes on a 1 mm template grid, sliced to 2-D)",
+  "sources": [
+    {
+      "id": "brats-tcga",
+      "name": "MedOtter/BraTS-TCGA on Hugging Face",
+      "role": "train-and-holdout",
+      "kind": "huggingface",
+      "repo": "MedOtter/BraTS-TCGA",
+      "revision": "adbd2a9ec15b665e2bb0105fcc08d25aa9069aae",
+      "revisionReadAt": "2026-10-08T00:34:31+05:30",
+      "landingUrl": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA",
+      "fileListUrl": "https://huggingface.co/api/datasets/MedOtter/BraTS-TCGA/tree/adbd2a9ec15b665e2bb0105fcc08d25aa9069aae",
+      "files": [
+        {"name": "dataset/{gbm|lgg}/TCGA-XX-XXXX/TCGA-XX-XXXX_<date>_flair.nii.gz (167 files)", "url": null, "bytes": 333049810, "access": "hf-file", "needed": true},
+        {"name": "the train.jsonl 'mask' file per patient: TCGA-XX-XXXX_<date>_GlistrBoost_ManuallyCorrected.nii.gz (159 patients: 97 gbm, 62 lgg), else TCGA-XX-XXXX_<date>_GlistrBoost.nii.gz (8 patients: 5 gbm, 3 lgg)", "url": null, "bytes": 4828877, "access": "hf-file", "needed": true},
+        {"name": "train.jsonl", "url": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA/resolve/adbd2a9ec15b665e2bb0105fcc08d25aa9069aae/train.jsonl", "bytes": 117579, "access": "hf-file", "needed": true},
+        {"name": "README.md", "url": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA/resolve/adbd2a9ec15b665e2bb0105fcc08d25aa9069aae/README.md", "bytes": 3729, "access": "hf-file", "needed": true},
+        {"name": "t1, t1Gd, t2 volumes, the other GlistrBoost mask, TCGA_*_radiomicFeatures.csv, data/train-00000-of-00001.parquet", "url": null, "bytes": null, "access": "hf-file", "needed": false}
+      ],
+      "filesNote": "Per-file downloads pinned to the revision above (fetch_remote.hf_list and hf_download: size and LFS SHA-256 checked); every FLAIR and mask is deleted from _tmp as soon as it is sliced. The whole repository is 1,394,898,419 bytes; this ingest needs 337,878,687 bytes plus the two metadata files.",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA/raw/main/README.md",
+      "licenceNote": "README front matter 'license: cc-by-3.0' and 'License & citation: CC BY 3.0' (read at the pinned revision). The plan adds that TCIA's BraTS-TCGA-LGG and BraTS-TCGA-GBM analysis-result pages put the processed images and segmentations under CC BY 3.0; those pages were not re-read here.",
+      "citation": "Bakas S, et al. Advancing The Cancer Genome Atlas glioma MRI collections with expert segmentation labels and radiomic features. Sci Data 4, 170117 (2017), doi 10.1038/sdata.2017.117. Data: BraTS-TCGA-GBM doi 10.7937/K9/TCIA.2017.KLXWJJ1Q, BraTS-TCGA-LGG doi 10.7937/K9/TCIA.2017.GJQ7R0EF; https://www.cancerimagingarchive.net/analysis-result/brats-tcga-lgg/ and https://www.cancerimagingarchive.net/analysis-result/brats-tcga-gbm/. TCIA: Clark K, et al. J Digit Imaging 26(6):1045-1057 (2013).",
+      "citationVerified": true,
+      "citationVerifiedNote": "Checked against the dataset card (README.md at the pinned revision): title, journal, volume, article number, DOI and the two data DOIs as written there. The journal page and the TCIA pages were not re-read.",
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "verifiedAt": "2026-10-08",
+    "source": "derived per axial slice from the train.jsonl 'mask' file (README: values 1 necrotic/non-enhancing core, 2 peritumoral edema, 4 GD-enhancing tumour; 'Recommended GT = ManuallyCorrected when present'). There is no label column; the ingest checks that every mask holds only 0, 1, 2, 4 and lies on its FLAIR.",
+    "positive": {"values": ["50 or more non-zero mask voxels on the slice"], "meaning": "glioma (tumour core or edema) visible on the slice"},
+    "negative": {"values": ["no non-zero mask voxel on the slice"], "meaning": "no annotated tumour or edema on the slice (same patients); this is 'no annotation here', not 'no lesion visible': see labelQualityCaveats"},
+    "drop": [
+      {"values": ["slices with 1 to 49 tumour voxels"], "reason": "too few tumour pixels to call either way; dropped from training and evaluation, and said so"},
+      {"values": ["slices without any brain voxel"], "reason": "nothing to classify"},
+      {"values": ["patients whose mask does not line up with the FLAIR: more than 2% of mask voxels outside the brain, or mean FLAIR inside the mask not above that of the mask mirrored along z"], "reason": "a mask misplaced along z would mislabel slices (a first rule, a fixed contrast floor of 1.05, wrongly dropped TCGA-DU-5872, a large cystic tumour with a dark core; checked by eye on a mask overlay and replaced on 2026-10-08)"}
+    ]
+  },
+  "labelQualityCaveats": {
+    "note": "Edge negatives (review:brain-tumor finding 3, checked by fix:brain-tumor on 2026-10-08). A negative slice has an empty mask, but the annotation of a lesion can stop a few millimetres before the lesion does (the TCGA FLAIR series were acquired with thick slices and resampled to the 1 mm template). Of the 1,649 negatives, 220 lie 1 to 3 slices (mm) past their patient's mask z-range (80 at 1, 64 at 2, 76 at 3; 164 patients) and 20 lie inside it, in a gap of the mask (4 patients: TCGA-02-0106, TCGA-08-0360, TCGA-08-0520, TCGA-DU-6404, whose mask has stray voxels or a second component further along z). By eye on 45 seeded edge negatives next to the nearest positive slice, about 1 or 2 in 15 at each distance show a faint continuation of the lesion (TCGA-02-0046 z118, also found by the review with TCGA-14-3477 z106 and 2 of its own 18; TCGA-DU-6404 z79 shows the frontal lesion that its mask starts at z82), with no clear gradient from 1 to 3 mm; the rest show none, and within one level their bright-pixel share does not separate them from negatives 10 or more slices away (review: AUROC 0.47). So roughly 25 of 1,649 negatives (about 1.5%) are probably lesion-bearing. They are kept, not dropped: dropping every negative next to the tumour (240 slices, 15% of the negatives) would mostly remove correct and hard negatives and flatter the hold-out score, while keeping them can only cost a correct model a few false positives. checks/metadata-probe.json edgeNegatives lists every one with its split side (hold-out: 18 inside the range, 20 / 14 / 27 at 1 / 2 / 3 mm), so a hold-out score can be repeated without them as a sensitivity check.",
+    "rule": "negative = empty mask on the slice, whatever its distance to the annotated tumour; 1 to 49 tumour pixels dropped; 50 or more positive",
+    "listedIn": "<root>/imaging/brain-tumor/checks/metadata-probe.json edgeNegatives (python ml/scripts/ingest/brain-tumor.py --probe)"
+  },
+  "group": {
+    "key": "TCGA patient barcode (train.jsonl patient_id = folder name TCGA-XX-XXXX)",
+    "level": "patient",
+    "verifiedFromData": true,
+    "verifiedAt": "2026-10-08",
+    "note": "167 distinct patient_id values in train.jsonl, each equal to its folder, one scan date per patient, 167 distinct FLAIR SHA-256 values. extra.cohort = gbm or lgg (102 / 65) for stratification; TCGA tissue-source sites never mix cohorts (gbm: 02, 06, 08, 12, 14, 19, 76; lgg: CS, DU, FG, HT), so stratifying by cohort also spreads sites."
+  },
+  "processing": {
+    "longestSide": 384,
+    "resample": "lanczos",
+    "channels": "L",
+    "format": "PNG",
+    "jpegQuality": 95,
+    "window": {"mode": "percentile", "low": 0.5, "high": 99.5},
+    "windowNote": "One window per FLAIR volume: the 0.5th to 99.5th percentile of its non-zero (brain) voxels (imaging_process.volume_window), passed to every slice of that volume, positive and negative alike. FLAIR is in arbitrary scanner units that differ between the 11 TCGA sites, so one numeric window for every volume would put brain tissue at different grey levels per site; the per-volume rule is the one fixed rule. Each volume's window is recorded in source.json. Consequence (review:brain-tumor finding 4, measured by fix:brain-tumor on 2026-10-08 over all 4,990 PNGs): the top 0.5% of a volume's brain voxels are mostly its FLAIR-bright lesion, so pixels at 255 sit almost only on positive slices (mean share of brain pixels at 255: 0.0077 positive, 0.0007 negative; AUROC 0.84 over all slices, 0.79 z-matched). That is the FLAIR hyperintensity itself, the finding the task asks about, not a product of this window: the share of brain pixels brighter than 1.5 x the volume's FLAIR median, a threshold the tumour does not set (exact for the 84.5% of slices where it lies below the window top), separates the classes more (AUROC 0.92, z-matched 0.89; at 2 x: 0.89 / 0.85), so the brain-median window the review offered would keep the cue. Within the window the classes share one mapping per volume and the brain median grey level does not predict the class (review: z-matched AUROC 0.48). What the window does mean: a slice windowed on its own (for example an upload exported from a viewer) maps grey levels differently from these training slices, one more reason ordinary uploads are out of distribution (taskNote). Not changed: a new window would need all 167 FLAIR volumes downloaded again for no gain in honesty."
+  },
+  "slicing": {"axis": "axial (axis 2 after the FLAIR's io_orientation)", "band": [0.2, 0.8], "step": 3, "minTumourPixels": 50, "geometryFrom": "FLAIR (README: corrected masks can carry other headers)"},
+  "split": {
+    "holdoutFraction": 0.3,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": -1,
+    "nearDuplicateNote": "-1, not the default 6 (fix:brain-tumor, 2026-10-08, on evidence; review:brain-tumor recommended the same; the user or the coordinator may overrule it). -1 turns off only the pHash merge: byte-identical images are still merged by SHA-256 (none here), and every slice of a patient stays on one side through the group key. Every FLAIR is registered to one 1 mm template, so the 64-bit DCT pHash sees the shared brain outline, not the patient: at 6 and 4 bits it joins all 167 patients into one cluster, at 2 bits 98.9% of the images, and even at 0 bits (identical hashes) its largest cluster holds 9 patients (273 images, 5.5%, above the 5% rule). The 92 identical-hash pairs between patients are look-alikes, not copies: 44 join a GBM and an LGG patient of different TCGA sites (sites never mix cohorts), 71 lie at different slice levels (3 to 42 mm apart), 11 carry different labels; slices of one patient 3 mm apart differ by a median of 4 bits (checks/split-refused-evidence.json). The alternative, 0 bits with maxMergedClusterShare 0.06, was rejected: it relaxes the 5% rule only to merge different brains (23 clusters holding 77 patients, 16 of them mixing GBM and LGG), pins those clusters to one side as units and blurs the cohort strata, and catches no copy (its hold-out would be 1,006 positive + 465 negative slices from 49 patients). The content check between patients runs on whole volumes instead: checks/volume-duplicates.json (template-removed fingerprint r: median -0.017, max 0.925, one suspect pair reviewed as different patients, volumeDuplicateCheck.reviewed) and the reviewer's per-level check (template-removed slice r per patient pair: p99 0.561, max 0.859, against 0.887 for one patient's slices 3 mm apart; the highest single-slice pairs have full-resolution pixel r 0.22 and 0.33). ingest/brain-tumor.py --probe refuses unless that volume check covers every patient with 'no duplicate volume'. Consequence: check_duplicate_leakage.py binds the split at -1 bits, so its phashCrossSplit 0 is true by construction and says nothing about content.",
+    "stratifyByExtra": ["cohort"],
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.05
+  },
+  "splitNote": "30% of patients held out, stratified by label mix and cohort (seed 20261007, nearDuplicateMaxDistance -1; every cluster is one patient). Binding split of 2026-10-08 (4,990 slices, 167 patients): train 2,345 positive + 1,156 negative slices from 117 patients (71 GBM, 46 LGG); hold-out 996 positive + 493 negative from 50 patients (31 GBM, 19 LGG; 920 and 569 slices), majority rate 0.669. Strata (clusters, hold-out / train): mixed GBM 30 / 70, mixed LGG 19 / 45, positive-only GBM 1 / 1, positive-only LGG 0 / 1. Verified after writing: every manifest row is in split.csv with its label and group, 0 patients and 0 SHA-256 values on both sides. Identical pHashes across the split (informational, not copies): 25 of 1,489 hold-out slices share their exact pHash with a training slice of another patient, against 22 that share it with another hold-out patient although the training side is 2.35 times larger. The plan's estimate was 50 patients and about 1,500 slices. The hold-out is never used for training, early stopping, threshold choice or model selection; the trainer's validation split comes from the training patients only.",
+  "volumeDuplicateCheck": {
+    "file": "<root>/imaging/brain-tumor/checks/volume-duplicates.json",
+    "suspectR": 0.9,
+    "result2026-10-08": "raw fingerprint r: median 0.902, max 0.983 (shared template); with the template removed: median -0.017, p99 0.686, max 0.925 (one suspect pair)",
+    "reviewed": [
+      {
+        "a": "TCGA-08-0520",
+        "b": "TCGA-19-0963",
+        "verdict": "different patients",
+        "evidence": "template-removed fingerprint r 0.925; on the saved slices at the 30 common levels the median pixel r is 0.65 (max 0.87) against 0.22 (max of medians 0.48) for 60 random patient pairs, where one scan would give about 1.0; silhouette Dice 0.94 equals the random-pair median; viewed side by side (scratch contact sheet): two different brains with a large tumour in a similar place, one heterogeneous with a necrotic core, one a homogeneous bright mass; different TCGA sites (08, 19) and different scan dates. Reviewed 2026-10-08 by ingest:brain-tumor."
+      }
+    ]
+  },
+  "duplicateContentCheck": {
+    "file": "checks/volume-duplicates.json",
+    "kind": "volume duplicates (template-registered MRI)",
+    "why": "Every FLAIR is registered to one template, so the 4a 256-bit average hash reports 'inconclusive' (its within-hold-out base rate is 99.2%). Under the user's rule 2 of 2026-10-08 the gate (check_staged_gate.py) and the summary (build_metrics_summary.py) accept that verdict only because this config names this content check and its verdict is ok: no duplicate volume, every suspect pair reviewed as different patients, covering every patient group of split.csv, no older than manifest.csv. Together with the patient key (group.level patient) and the SHA-256 check in duplicates.json (exactCrossSplit 0) it stands for the patient-key plus SHA-256 plus reviewed same-scan check the rule asks for. Written by python ml/scripts/ingest/brain-tumor.py --volumes (volumeDuplicateCheck above)."
+  },
+  "shortcutBaselines": {
+    "status": "measured on the binding split of 2026-10-08 (split.csv sha256 205d947d3a2e...)",
+    "command": "python ml/scripts/ingest/brain-tumor.py --probe",
+    "files": ["<root>/imaging/brain-tumor/checks/metadata-probe.json", "<root>/imaging/brain-tumor/checks/shortcut.json"],
+    "method": "Manifest features only (no pixels): depth-4 tree and logistic regression fitted on the train rows, scored on the 1,489 hold-out slices (majority rate 0.669). zMatchedAuroc = AUROC over positive / negative pairs on the same slice level only (z_matched_auroc in ml/scripts/ingest/brain-tumor.py), where the slice position alone scores 0.5.",
+    "fileMetadata": "Image size and mode are the same for every slice (384 x 384, L; source 240 x 240 int16) and cannot predict the label. The saved PNG's byte size predicts it a little above the majority rate (hold-out accuracy 0.700 to 0.702, AUROC 0.686 to 0.695) only through the slice level: z-matched AUROC 0.453 to 0.468. check_shortcut_leakage.py: train bytes-signal (geometry 0.50 = majority, +bytes 0.644 on a balanced sample of 1,200), hold-out ok (geometry 0.549 = majority, +bytes 0.628), sourceGeometrySignal false.",
+    "slicePosition": "The 0.2 to 0.8 band does not take the slice position away as a cue: positive share 0.19 at z 31, 0.52 at z 43, 0.92 at z 70, 0.78 at z 97, 0.40 at z 121 (metadata-probe.json positiveShareByZ). A depth-4 tree on the position alone: hold-out AUROC 0.705, accuracy 0.689 against 0.669; z-matched 0.5. Brain area (cross-section): AUROC 0.694 to 0.709, z-matched 0.490 to 0.496, so it too is position only.",
+    "intensity": "Pixels at 255 and a high share of FLAIR-bright pixels mark positive slices (z-matched AUROC 0.79 and 0.89): that is the lesion itself (processing.windowNote), not a shortcut.",
+    "barDecision20261008": {
+      "decisionA": "The user decided on 2026-10-08 that the FLAIR-bright pixel share (compute_baselines.py probe:bright-share, refitted from the saved slice: share of pixels at 255 and share of foreground pixels brighter than 1.5 x the slice's foreground median) COUNTS toward the rule-1 bar, with the reason 'a model must clearly beat a crude bright-blob detector'. A bright-pixel measure alone reaches hold-out AUROC 0.9384 [0.9264, 0.9493] (accuracy 0.8751 against a majority rate of 0.6689), so the bar a brain-tumor model must clear is 0.9384 (checks/baselines.json strongest, recomputed 2026-10-08 17:15 by gate-decisions); before the decision it was the brightness and contrast set at 0.861, with the bright share recorded beside the bar.",
+      "decisionB": "Only features the model can see count toward the bar (the user's decision of 2026-10-08): the metadata set (0.676), image size and mode (0.5), slice position (0.6763), the brain-area probe (manifest brainPixels, 0.7034) and the 4b metadata probe (0.709) are recorded as known data quirks with visibleToModel false; the pixel sets (brightness and contrast 0.861, sharpness 0.6852, border 0.691), the saved image's own facts (0.6948) and the bright share count.",
+      "file": "<root>/imaging/brain-tumor/checks/baselines.json (schema 3; the model card lists every baseline, whether the model can see it, and whether it counts)"
+    },
+    "readThis": "Report a model's hold-out AUROC together with its z-matched AUROC over the same predictions (z from manifest extra.slice_index) and the patient-cluster bootstrap CI (eval_imaging.py clusterBootstrap; every cluster is one patient). The position-only baselines are AUROC 0.705 and z-matched 0.5. As a sensitivity check, also report the score without the edge negatives listed in metadata-probe.json (labelQualityCaveats)."
+  },
+  "cleaning": [
+    "Keep slices with relative position 0.2 to 0.8 (imaging_process.slice_positions), as the plan says. The plan meant this to stop the slice position from giving the class away; the data shows it does not (positive share 0.19 at z 31, 0.92 at z 70, 0.40 at z 121; position-only hold-out AUROC 0.705, checks/metadata-probe.json classMixByZ and positiveShareByZ). Position is handled at evaluation instead: every hold-out AUROC is reported next to its z-matched AUROC (shortcutBaselines.readThis).",
+    "Drop slices with 1 to 49 tumour pixels from training and evaluation, and say so (source.json dropped). Slices with an empty mask stay negative even right next to the tumour; the few that still show the lesion are counted and listed (labelQualityCaveats).",
+    "Window FLAIR to 8 bits the same way for every slice of a volume (one percentile window per volume, processing.windowNote); take one slice in three to cut near-duplicates.",
+    "Hash-check for exact duplicates (split_grouped.py merges them by SHA-256; none found) and compare whole volumes with the shared template removed (checks/volume-duplicates.json), which stands in for the pHash merge (split.nearDuplicateNote)."
+  ],
+  "expected": {
+    "patients": 167,
+    "gbmPatients": 102,
+    "lggPatients": 65,
+    "manuallyCorrectedMasks": 159,
+    "automatedMasks": 8,
+    "holdoutPatients": 50,
+    "holdoutSlices": 1500,
+    "note": "patient and mask counts read from train.jsonl on 2026-10-08 (the ingest stops if they change); hold-out counts are plan estimates (the binding split of 2026-10-08 holds out 50 patients and 1,489 slices, splitNote); the CI must be a patient-cluster bootstrap"
+  },
+  "neverShow": false,
+  "configHistory": [
+    {
+      "at": "2026-10-08T17:39:14+05:30",
+      "by": "gate-decisions (Phase 4c label)",
+      "change": "added shortcutBaselines.barDecision20261008 (the user's bar decisions A and B of 2026-10-08) while the one training run brain-tumor-run1-20261008T101024Z was going (ledger: started 2026-10-08T10:10:24Z, finished 2026-10-08T14:59:37Z); no label, task, source, group, split, processing or slicing field changed",
+      "sha256Before": "bfb412ff49019a198a90b426559aa290a3a88a1da335ee26da25d981b71c4227",
+      "sha256After": "556393c850789371ca4a2efb866205a46bd71e71ed3401ce842d7e418770c5b6",
+      "evidence": "sha256Before is the hash the training step recorded just before the run started (4c-train-brain-tumor log, 2026-10-08T15:39:20+05:30). Removing exactly the barDecision20261008 block from the file as of sha256After reproduces sha256Before byte for byte (checked by 4c-promote on 2026-10-08). The trainer reads this config once at the start (labels come from split.csv, whose hash the ledger binds) but hashes the file when it writes torch-meta.json, so torch-meta.json dataset.configSha256 is sha256After. This configHistory block was added afterwards by 4c-promote and changes the file's hash again; removing it gives sha256After."
+    }
+  ]
+}

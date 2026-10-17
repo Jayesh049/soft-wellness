@@ -35,6 +35,15 @@ const SESSION_FILES: Record<Who, string> = {
 const REFRESH_AFTER_MS = 5 * 60 * 1000;
 
 export type TestSession = { token: string; refreshToken: string; userId: string };
+/** A test account a spec can also sign in to through the form. */
+export type TestAccount = TestSession & { email: string; password: string };
+
+/** Every test account uses this password (fake, local test data only). */
+const TEST_PASSWORD = "StrongPass!123";
+
+function newTestEmail(who: Who): string {
+  return `pw_${who === "doctor" ? "dr_" : ""}${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.com`;
+}
 type StoredSession = { token: string | null; refreshToken?: string | null; userId?: string | null; issuedAt?: number };
 
 /** Tests create accounts and rows, so they only ever talk to an API on this machine. */
@@ -52,15 +61,18 @@ export function assertLocalApi(): void {
  * that refuses (rate limit, validation, server error) throws, so the run fails
  * instead of quietly skipping every signed-in test.
  */
-async function registerSession(who: Who, fields: Record<string, unknown> & { name: string; role: "PATIENT" | "DOCTOR" }): Promise<TestSession | null> {
+async function registerSession(
+  who: Who,
+  fields: Record<string, unknown> & { name: string; role: "PATIENT" | "DOCTOR" },
+  email = newTestEmail(who)
+): Promise<TestSession | null> {
   assertLocalApi();
-  const email = `pw_${who === "doctor" ? "dr_" : ""}${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.com`;
   let res: Response;
   try {
     res = await fetch(`${API}/api/platform/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Auth-Mode": "bearer" },
-      body: JSON.stringify({ email, password: "StrongPass!123", ...fields }),
+      body: JSON.stringify({ email, password: TEST_PASSWORD, ...fields }),
     });
   } catch {
     return null;
@@ -84,6 +96,17 @@ export async function registerPatientSession(name = TEST_PATIENT_NAME): Promise<
  */
 export async function registerDoctorSession(name = TEST_DOCTOR_NAME): Promise<TestSession | null> {
   return registerSession("doctor", { name, role: "DOCTOR", specialty: "General Physician", regNo: "PW-E2E", experience: 0, hospital: "" });
+}
+
+/**
+ * Register a fresh patient and also return its email and password, for specs
+ * that sign in through the form. Costs one sign-up request from this address
+ * (see the budget in global-setup.ts); the form sign-ins cost one each.
+ */
+export async function registerPatientAccount(name = TEST_PATIENT_NAME): Promise<TestAccount | null> {
+  const email = newTestEmail("patient");
+  const session = await registerSession("patient", { name, role: "PATIENT" }, email);
+  return session ? { ...session, email, password: TEST_PASSWORD } : null;
 }
 
 /** Register a patient and return only its access token (for Bearer API calls). */

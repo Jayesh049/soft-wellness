@@ -11,7 +11,14 @@
  * "bytes-signal", and a duplicate check with verdict "ok" and no byte-identical
  * image across train and test. Anything else is "not-served", and a not-served
  * evaluation carries no measured number at all: only the status, the reason
- * code, the reason text and the dataset name.
+ * code, the reason text, the dataset name and, for a model promoted from its
+ * rebuilt dataset, the task wording.
+ *
+ * Task wording (Phase 4c): a slug whose served model was promoted from its rebuilt
+ * dataset (ml/scripts/promote_staged_model.py) has a "task" object in its summary
+ * row: the page title, the precise task, the dataset, licence and split level. The
+ * registry shows those words instead of its old ones; every other slug keeps its
+ * old wording. The object is text only, never a number.
  *
  * Rule-based diseases (formulas and questionnaires): the number of
  * implementation tests that pass, from `src/diseases/models/clinical-fidelity-meta.json`
@@ -44,6 +51,23 @@ export const NOT_SERVED_TEXT: Record<NotServedReason, string> = {
   stale: "Not served: the model changed after it was evaluated.",
   "not-evaluated": "Not served: this model has not been evaluated on held-out images.",
   "no-model": "No model yet."
+};
+
+/** What a model promoted from its rebuilt dataset is for, in words (summary row "task"). Never a number. */
+export type TaskWording = {
+  /** Page title, for example "Benign vs malignant breast lesion (ultrasound)". */
+  name: string;
+  /** The precise task, from ml/datasets/<slug>.json. */
+  task: string;
+  dataset: string;
+  datasetUrl: string | null;
+  licence: string | null;
+  /** What the test split keeps apart: "patient", "case", "lesion", "subject". */
+  splitLevel: string | null;
+  splitNote: string | null;
+  modelCard: string | null;
+  positiveLabel: string | null;
+  negativeLabel: string | null;
 };
 
 export type DuplicateVerdict = "ok" | "leaking" | "inconclusive" | "not-run";
@@ -97,6 +121,8 @@ export type HeldOutEvaluation = {
   evaluatedAt: string | null;
   dataset: string | null;
   note: string | null;
+  /** The promoted model's task, or null while the slug keeps its old wording. */
+  task: TaskWording | null;
 };
 
 /**
@@ -115,6 +141,8 @@ export type NotServedEvaluation = {
   /** False when no artifact exists at all. */
   hasModel: boolean;
   dataset: string | null;
+  /** The promoted model's task in words (no number), or null. */
+  task: TaskWording | null;
 };
 
 export type RuleTestsEvaluation = {
@@ -163,9 +191,10 @@ export type SummaryRow = {
   evaluatedAt?: string | null;
   dataset?: string | null;
   note?: string | null;
+  task?: Partial<Record<keyof TaskWording, unknown>> | null;
 };
 
-type Summary = { generatedAt?: string; diseases?: Record<string, SummaryRow> };
+type Summary ={ generatedAt?: string; diseases?: Record<string, SummaryRow> };
 
 const SUMMARY_PATH = path.join(REPO_ROOT, "data", "imaging-test", "metrics-summary.json");
 // tsc does not copy JSON that nothing imports, so the compiled build (dist/) reads
@@ -238,6 +267,41 @@ function duplicatesOf(raw: SummaryRow["duplicates"]): DuplicateCheck {
     crossRate: finite(raw?.crossRate),
     baseRate: finite(raw?.baseRate)
   };
+}
+
+/**
+ * The task wording of a promoted model, or null. Text fields only: anything that is
+ * not a non-empty string is dropped, and without a name, task and dataset the slug
+ * keeps its old wording.
+ */
+export function taskOf(row: SummaryRow | undefined): TaskWording | null {
+  const t = row?.task;
+  if (!t || typeof t !== "object") return null;
+  const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const name = text(t.name);
+  const task = text(t.task);
+  const dataset = text(t.dataset);
+  if (!name || !task || !dataset) return null;
+  return {
+    name,
+    task,
+    dataset,
+    datasetUrl: text(t.datasetUrl),
+    licence: text(t.licence),
+    splitLevel: text(t.splitLevel),
+    splitNote: text(t.splitNote),
+    modelCard: text(t.modelCard),
+    positiveLabel: text(t.positiveLabel),
+    negativeLabel: text(t.negativeLabel)
+  };
+}
+
+/** A task phrase as a sentence: capital first letter, full stop at the end. */
+export function taskSentence(text: string): string {
+  const t = text.trim();
+  if (!t) return t;
+  const s = t[0]!.toUpperCase() + t.slice(1);
+  return s.endsWith(".") ? s : `${s}.`;
 }
 
 function withdrawnOf(row: SummaryRow): { reason: string; since: string | null } | null {
@@ -314,7 +378,8 @@ export function evaluateSummaryRow(row: SummaryRow | undefined): HeldOutEvaluati
       reason: notServedText(code, withdrawn?.reason),
       withdrawn,
       hasModel: Boolean(row) && status !== "no-model",
-      dataset: typeof row?.dataset === "string" ? row.dataset : null
+      dataset: typeof row?.dataset === "string" ? row.dataset : null,
+      task: taskOf(row)
     };
   }
   const accuracy = row.accuracy as number;
@@ -347,13 +412,19 @@ export function evaluateSummaryRow(row: SummaryRow | undefined): HeldOutEvaluati
     testManifestSha256: row.testManifestSha256 ?? null,
     evaluatedAt: row.evaluatedAt ?? null,
     dataset: row.dataset ?? null,
-    note: row.note ?? null
+    note: row.note ?? null,
+    task: taskOf(row)
   };
 }
 
 /** The held-out evaluation of an imaging model, or why it does not answer. */
 export function imagingEvaluation(slug: string): HeldOutEvaluation | NotServedEvaluation {
   return evaluateSummaryRow(summaryRow(slug));
+}
+
+/** The task wording of a slug promoted from its rebuilt dataset, or null (old wording). */
+export function imagingTaskWording(slug: string): TaskWording | null {
+  return taskOf(summaryRow(slug));
 }
 
 /** Why an imaging model may not answer predictions, in one or two sentences. */

@@ -8,7 +8,7 @@ import { marketplaceExpected } from "./platform-session";
 test.describe("auth form", () => {
   test("empty sign-in keeps user on login (HTML required fields)", async ({ page }) => {
     await page.goto("/login");
-    await page.locator("form").getByRole("button", { name: /^sign in$/i }).click();
+    await page.locator("form").getByRole("button", { name: /^sign in to your dashboard$/i }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
   });

@@ -26,7 +26,10 @@ export default tseslint.config(
       "ml/**",
       "data/**",
       "docs/**",
-      "src/generated/**"
+      "src/generated/**",
+      // Local helper scripts. .gitignore ignores .tools/, so CI never lints them; its workflow
+      // scripts use globals (args, phase, agent, log) that the workflow harness injects.
+      ".tools/**"
     ]
   },
   js.configs.recommended,

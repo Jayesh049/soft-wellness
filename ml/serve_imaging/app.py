@@ -22,7 +22,15 @@ preprocessing. The loaded model is cached by those two hashes and is reloaded
 when either file changes; the hashes are taken from the very bytes that are
 loaded, so a file swapped between the check and the load is refused rather than
 served. Any doubt fails closed. IMAGING_ML_SECRET, when set, gates every route
-except /health.
+except /health. A model promoted by ml/scripts/promote_staged_model.py is therefore
+picked up on the next request without a restart: between the file copy and the new
+summary its hashes do not match and it is refused, then the new files load. A
+model.torchscript that is a Git LFS pointer is refused with that reason.
+
+An upload deeper than 8 bits per pixel (a 16-bit greyscale PNG opens as mode I;16
+or I) is never clipped: a slug whose rebuilt dataset was made from such files
+(DEEP_INPUT_WINDOWS) gets the same steps Phase 4b applied to them, and every other
+slug answers 415 with the reason instead of a score for an almost white picture.
 
 IMAGING_SERVE_UNVALIDATED=1 serves every artifact the summary would refuse,
 except a withdrawn one: a model withdrawn in the summary or in
@@ -65,6 +73,24 @@ NOT_SERVED_TEXT = {
     "no-model": "No model yet.",
 }
 
+# Uploads deeper than 8 bits per pixel. Pillow's convert("RGB") clips every value above
+# 255 to 255, so a 16-bit radiograph would reach the model as an almost white picture.
+# A slug listed here was rebuilt from such files (ml/datasets/<slug>.json processing):
+# its upload goes through the steps of ml/scripts/imaging_process.py process_pixels,
+# float32 Lanczos to DEEP_INPUT_LONGEST_SIDE px on the longest side, then this fixed
+# window to 0..255, clipped and rounded, which turns a file of the dataset into exactly
+# the stored image the model was trained and tested on. The window must equal the
+# config's processing.window (ml/tests/test_serve_imaging.py checks it). Any other slug
+# refuses a deeper upload (415, unsupported_image) rather than score a clipped picture.
+DEEP_INPUT_WINDOWS: dict[str, tuple[float, float]] = {
+    "bone-fracture": (0.0, 65535.0),  # GRAZPEDWRI-DX: every source PNG is I;16, stretched to 0..65535
+}
+DEEP_INPUT_LONGEST_SIDE = 384  # ml/scripts/imaging_process.py LONGEST_SIDE
+
+
+class UnsupportedUpload(ValueError):
+    """An upload this model cannot be given the way its dataset was prepared; answered 415, never scored."""
+
 
 def _decode_image(raw: str) -> bytes:
     raw = (raw or "").strip()
@@ -106,6 +132,16 @@ def _file_hash(path: Path, *, meta: bool = False) -> str:
 
 def _sha256(path: Path) -> str:
     return _file_hash(path)
+
+
+def _is_lfs_pointer(path: Path) -> bool:
+    """A Git LFS pointer file (a checkout without git lfs pull) instead of the model itself."""
+    try:
+        if path.stat().st_size > 1024:
+            return False
+        return path.read_bytes().startswith(b"version https://git-lfs.github.com/spec/v1")
+    except OSError:
+        return False
 
 
 def _config_withdrawal(slug: str) -> dict | None:
@@ -162,6 +198,8 @@ def _why_not_served(slug: str) -> str | None:
     expected_model, expected_meta = row.get("artifactSha256"), row.get("metaSha256")
     if not isinstance(expected_model, str) or not isinstance(expected_meta, str):
         return NOT_SERVED_TEXT["stale"]
+    if _is_lfs_pointer(model_path):
+        return "model.torchscript is a Git LFS pointer, not the model; run git lfs pull (or build the image from a checkout with LFS files)"
     if expected_model != _file_hash(model_path) or expected_meta != _file_hash(meta_path, meta=True):
         return "the model or its torch-meta.json on disk is not the file that was evaluated; re-run the evaluation and the summary"
     return None
@@ -241,7 +279,44 @@ def _expected_hashes(slug: str) -> tuple[str, str] | None:
     return (str(row.get("artifactSha256")), str(row.get("metaSha256")))
 
 
-def _predict(loaded: _Loaded, image: bytes) -> dict[str, Any]:
+def _model_image(image: bytes, slug: str | None):
+    """The upload as the RGB picture the model's own preprocessing starts from.
+
+    Up to 8 bits per pixel: Image.open(...).convert("RGB"), as eval_imaging.py and the
+    trainer read the stored images. Deeper (mode I;16, I or F): see DEEP_INPUT_WINDOWS.
+    """
+    import numpy as np  # noqa: PLC0415
+    from PIL import Image, ImageOps  # noqa: PLC0415
+
+    img = Image.open(io.BytesIO(image))
+    mode = img.mode
+    if not (mode.startswith("I;16") or mode in ("I", "F")):
+        return img.convert("RGB")
+    window = DEEP_INPUT_WINDOWS.get(slug or "")
+    if window is None or mode == "F":
+        raise UnsupportedUpload(
+            f"this model does not take {mode} images (more than 8 bits per pixel): their values would be clipped "
+            "to white; upload an 8-bit PNG or JPEG export of the image"
+        )
+    # As imaging_process.load_pil: EXIF orientation, then the pixels as float32.
+    img.load()
+    img = ImageOps.exif_transpose(img) or img
+    raw = np.asarray(img, dtype=np.uint16 if img.mode.startswith("I;16") else np.int64)
+    if raw.ndim != 2 or raw.min() < 0 or raw.max() > 0xFFFF:
+        raise UnsupportedUpload(f"a {mode} image outside 16-bit greyscale (0 to 65535) cannot be windowed for this model")
+    arr = raw.astype(np.float32)
+    height, width = arr.shape
+    # As imaging_process.target_size and _resize_float: longest side to 384 px, Lanczos in float32.
+    scale = DEEP_INPUT_LONGEST_SIDE / max(width, height)
+    target = (max(1, int(width * scale + 0.5)), max(1, int(height * scale + 0.5)))
+    if (width, height) != target:
+        arr = np.asarray(Image.fromarray(arr).resize(target, Image.Resampling.LANCZOS), dtype=np.float32)
+    low, high = window
+    arr8 = np.rint(np.clip((arr - low) * (255.0 / (high - low)), 0.0, 255.0)).astype(np.uint8)
+    return Image.fromarray(arr8).convert("RGB")
+
+
+def _predict(loaded: _Loaded, image: bytes, slug: str | None = None) -> dict[str, Any]:
     import numpy as np  # noqa: PLC0415
     import torch  # noqa: PLC0415
     from PIL import Image  # noqa: PLC0415
@@ -252,7 +327,7 @@ def _predict(loaded: _Loaded, image: bytes) -> dict[str, Any]:
     std = np.array(meta.get("std", [0.229, 0.224, 0.225]), dtype=np.float32)
     threshold = float(meta.get("threshold", 0.5))
 
-    img = Image.open(io.BytesIO(image)).convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
+    img = _model_image(image, slug).resize((size, size), Image.Resampling.BILINEAR)
     arr = (np.asarray(img, dtype=np.float32) / 255.0 - mean) / std
     tensor = torch.from_numpy(arr.transpose(2, 0, 1)).unsqueeze(0)
 
@@ -339,7 +414,9 @@ def predict(slug: str):
         ), 503
 
     try:
-        result = _predict(loaded, image)
+        result = _predict(loaded, image, slug)
+    except UnsupportedUpload as exc:
+        return jsonify({"ok": False, "code": "unsupported_image", "error": f"'{slug}': {exc}"}), 415
     except Exception as exc:  # noqa: BLE001 - surface the reason, never a substitute score
         return jsonify({"ok": False, "error": f"inference failed: {exc}"}), 500
 

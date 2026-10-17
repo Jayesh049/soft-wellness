@@ -15,3 +15,17 @@ huggingface_hub>=1.5,<2
 # source build needs cmake + MSVC. pandas+pyarrow still work if present
 # (requirements-imaging-parquet.txt) but are no longer required.
 polars>=1.20,<2
+
+# Phase 4b rebuilt datasets (imaging_process.py, split_grouped.py, ml/scripts/ingest/):
+# scipy for the DCT perceptual hash (already pulled in by scikit-learn), nibabel for
+# NIfTI/Analyze brain volumes, pydicom for DICOM radiographs, openpyxl for the
+# DeepDRiD xlsx label files. Exact versions installed and tested on 2026-10-07.
+scipy>=1.13,<2
+nibabel==5.4.2
+pydicom==3.0.2
+openpyxl==3.1.5
+
+# check_same_frame.py (opt-in per slug, breast-cancer today): SIFT, FLANN and RANSAC to
+# find one frame re-cropped or rescaled under two case numbers, which no hash catches.
+# The version already installed on 2026-10-07 (headless: no GUI libraries); abi3 wheel.
+opencv-python-headless==5.0.0.93

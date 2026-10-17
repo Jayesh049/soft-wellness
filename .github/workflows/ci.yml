@@ -25,7 +25,11 @@ jobs:
     name: Lint + typecheck
     runs-on: ubuntu-latest
     steps:
+      # Model files promoted in Phase 4c are stored through Git LFS; test-evaluation.ts and
+      # build_metrics_summary.py --check hash them, so this job needs the real files.
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -78,7 +82,10 @@ jobs:
     name: Imaging pipeline tests (Python)
     runs-on: ubuntu-latest
     steps:
+      # The summary check hashes every model.torchscript (Git LFS for the Phase 4c models).
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

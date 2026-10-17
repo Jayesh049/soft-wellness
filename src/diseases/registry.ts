@@ -8,7 +8,14 @@ import {
 } from "./helpers.js";
 import { clinicalRiskPredict } from "./riskBridge.js";
 import { imagingMlPredict } from "./predictors/predictImaging.js";
-import { imagingEvaluation, ruleTestsEvaluation, type Evaluation } from "./evaluation.js";
+import {
+  imagingEvaluation,
+  imagingTaskWording,
+  ruleTestsEvaluation,
+  taskSentence,
+  type Evaluation,
+  type TaskWording
+} from "./evaluation.js";
 import { UnsupportedMediaTypeError, ValidationError } from "./errors.js";
 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -313,12 +320,16 @@ export const diseases: DiseaseConfig[] = [
   },
 
   // ---------- 8. Cataract ----------
+  // Task wording decided by the user on 2026-10-08 (ml/datasets/cataract.json task,
+  // ml/datasets/task-wording.json name); a promoted model's own wording replaces it.
+  // The comment sits above the object: scripts/test-medical-hub.mjs reads slug, name and
+  // category as adjacent fields.
   {
     slug: "cataract",
-    name: "Cataract (eye image)",
+    name: "Hazy retina view consistent with cataract (fundus photo)",
     category: "imaging",
     modality: "imaging",
-    description: "Detect cataract findings from an external eye / fundus image.",
+    description: "A hazy view of the retina consistent with cataract; blurry photos can also score high.",
     modelKind: "self-trained",
     modelNotes: "TorchScript MobileNetV3 transfer model. Image metadata alone separates the training classes, so the score is partly a source artifact; not served until retrained on a single-source dataset.",
     inputSpec: { kind: "image", acceptedMimeTypes: IMAGE_MIMES },
@@ -435,23 +446,48 @@ export const diseases: DiseaseConfig[] = [
       negativeLabel: "no_fracture",
       rationaleBase: "Fracture detection on plain radiograph."
     }),
+    // The served model (run bone-fracture-run1-20261014T095634Z) answers only whether a
+    // fracture box is likely on this one children's wrist X-ray. Its held-out misses:
+    // 46 of 384 fractures (12%; data/imaging-test/bone-fracture/metrics.json confusion),
+    // 40 of 222 on a first visit after an injury (18%; holdout-subsets.json byStratum
+    // initialExam 1). A negative answer therefore never says "no fracture", and no step
+    // implies the model grades a fracture's type or severity, which it cannot.
     treatments: [
-      { forRiskLevel: "low", steps: ["No acute fracture; symptomatic care if pain present."] },
-      { forRiskLevel: "medium", steps: ["Splinting / orthopedic outpatient review."] },
+      {
+        forRiskLevel: "low",
+        steps: [
+          "No fracture was found on this X-ray, but that does not rule one out: in testing this model missed 12% of wrist fractures (18% on a first visit after an injury).",
+          "Pain, swelling, tenderness over a bone or trouble using the wrist after an injury still needs a clinician, whatever this answer says."
+        ]
+      },
+      {
+        forRiskLevel: "medium",
+        steps: ["The model leans towards a fracture on this X-ray, with a lower score: have a clinician look at the X-ray itself."]
+      },
       {
         forRiskLevel: "high",
         steps: [
-          "Immobilize and arrange urgent orthopedic care.",
-          "Consider CT for complex/articular fractures."
+          "The model found signs of a fracture on this X-ray: keep the wrist still and have a clinician review the X-ray promptly.",
+          "The model only says whether a fracture is likely on this image; it cannot tell the type, the position or how severe a fracture is."
         ]
       }
     ],
-    buildSolution: (p) =>
-      buildGenericSolution(p, [
+    buildSolution: (p) => {
+      const solution = buildGenericSolution(p, [
+        "This model reads children's wrist X-rays only; it was not tested on adults, on wrists in a cast or on wrists with metal implants.",
         "Rest, ice, compression, elevation as appropriate.",
         "Watch for compartment-syndrome signs (pain out of proportion, numbness).",
         ...PATIENT_ED_GENERIC
-      ])
+      ]);
+      if (p.riskLevel === "low") {
+        // Not "no urgent action": a negative answer misses some fractures (see the treatments above).
+        solution.immediateActions = [
+          "See a clinician if the wrist hurts, is swollen or cannot be used after an injury; a negative answer does not rule a fracture out."
+        ];
+        solution.followUp = ["If the pain or swelling does not settle, see a clinician again."];
+      }
+      return solution;
+    }
   },
 
   // ---------- 12. Alzheimer's ----------
@@ -911,17 +947,43 @@ function diseaseEvaluation(d: DiseaseConfig): Evaluation {
   return ruleTestsEvaluation(d.slug, RULE_NAMES[d.slug] ?? "Rule-based scoring");
 }
 
+/**
+ * The page wording of an imaging model promoted from its rebuilt dataset (Phase 4c):
+ * the approved title, the precise task, the dataset and how the test set was split.
+ * Every other slug keeps the name, description and notes written above.
+ */
+export function promotedWording(task: TaskWording): { name: string; description: string; modelNotes: string } {
+  const split = task.splitLevel
+    ? ` Tested on held-out images split by ${task.splitLevel}: no ${task.splitLevel} is in both the training and the test images.`
+    : "";
+  return {
+    name: task.name,
+    description: `${taskSentence(task.task)} Trained and tested on ${task.dataset}.${split}${task.splitNote ? ` ${task.splitNote}` : ""}`,
+    modelNotes:
+      `TorchScript ResNet18 transfer model trained on ${task.dataset}${task.licence ? ` (${task.licence})` : ""}.` +
+      (task.modelCard ? ` Model card: ${task.modelCard}.` : "")
+  };
+}
+
+/** The name a disease is shown under: the promoted task's title when there is one. */
+export function displayName(d: DiseaseConfig): string {
+  if (d.category !== "imaging") return d.name;
+  return imagingTaskWording(d.slug)?.name ?? d.name;
+}
+
 export function listDiseases(): DiseaseSummary[] {
   return diseases.map((d) => {
     const evaluation = diseaseEvaluation(d);
+    const task = evaluation.kind === "held-out" || evaluation.kind === "not-served" ? evaluation.task : null;
+    const wording = task ? promotedWording(task) : null;
     return {
       slug: d.slug,
-      name: d.name,
+      name: wording?.name ?? d.name,
       category: d.category,
       modality: d.modality,
-      description: d.description,
+      description: wording?.description ?? d.description,
       modelKind: d.modelKind,
-      modelNotes: d.modelNotes,
+      modelNotes: wording?.modelNotes ?? d.modelNotes,
       inputSpec: d.inputSpec,
       evaluation,
       // Only a served model has a held-out evaluation; a not-served one carries no number.
@@ -1008,7 +1070,7 @@ export async function runDiseasePipeline(
   const resolutionSteps = getTreatmentSteps(config.treatments, prediction.riskLevel);
   const solution = config.buildSolution(prediction);
   return {
-    disease: { slug: config.slug, name: config.name },
+    disease: { slug: config.slug, name: displayName(config) },
     detection: prediction,
     resolution: {
       forRiskLevel: prediction.riskLevel,

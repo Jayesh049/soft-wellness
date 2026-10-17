@@ -5,6 +5,20 @@ export type ModelKind = "open-source-pretrained" | "self-trained" | "rule-based"
 /** Why an imaging model does not answer (the metrics-summary contract). */
 export type NotServedReason = "withdrawn" | "leakage" | "duplicates" | "stale" | "not-evaluated" | "no-model";
 
+/** What a model promoted from its rebuilt dataset is for, in words (never a number). Mirrors the backend. */
+export type TaskWording = {
+  name: string;
+  task: string;
+  dataset: string;
+  datasetUrl: string | null;
+  licence: string | null;
+  splitLevel: string | null;
+  splitNote: string | null;
+  modelCard: string | null;
+  positiveLabel: string | null;
+  negativeLabel: string | null;
+};
+
 /** Mirrors src/diseases/evaluation.ts on the backend. */
 export type Evaluation =
   | {
@@ -37,6 +51,8 @@ export type Evaluation =
       evaluatedAt: string | null;
       dataset: string | null;
       note: string | null;
+      /** The promoted model's task (the page title and description already use it); null otherwise. */
+      task?: TaskWording | null;
     }
   | {
       /** An imaging model that does not answer: status, reason and dataset only, never a number. */
@@ -48,6 +64,7 @@ export type Evaluation =
       withdrawn: { reason: string; since: string | null } | null;
       hasModel: boolean;
       dataset: string | null;
+      task?: TaskWording | null;
     }
   | { kind: "rule-tests"; passed: number; total: number; note: string }
   | { kind: "not-evaluated"; reason: string; hasModel: boolean };
@@ -89,6 +106,12 @@ export type Prediction = {
   riskLevel: RiskLevel;
   signals: { label: string; value: string | number }[];
   rationale: string;
+  /**
+   * Imaging only: the raw model score for the positive answer and its threshold.
+   * Not a calibrated probability, so it is shown as a score from 0 to 1 with the
+   * risk band, never as a percentage confidence. Mirrors src/diseases/types.ts.
+   */
+  score?: { value: number; threshold: number; calibrated: false };
 };
 
 export type Resolution = {

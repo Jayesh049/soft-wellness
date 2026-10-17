@@ -1,6 +1,6 @@
 {
   "slug": "lung-cancer",
-  "backbone": "mobilenet_v3_small",
+  "backbone": "resnet18",
   "imageSize": 224,
   "mean": [
     0.485,
@@ -12,53 +12,286 @@
     0.224,
     0.225
   ],
-  "threshold": 0.5,
-  "positiveLabel": "lung_carcinoma",
-  "negativeLabel": "benign_lung_tissue",
-  "heldOut": {
-    "valAuc": 1.0,
-    "samples": {
-      "train": 1536,
-      "val": 384
-    },
-    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  "threshold": 0.523437,
+  "thresholdRule": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used.",
+  "positiveLabel": "carcinoma_likely",
+  "negativeLabel": "non_tumour_tissue",
+  "task": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides (one hospital)",
+  "dataset": {
+    "config": "ml/datasets/lung-cancer.json",
+    "configSha256": "ed1236fa2a3c5596d8bb01de2a1a12a40f1d3aac3d0cde364da944c62b9c102f",
+    "ids": [
+      "lunghist700"
+    ],
+    "names": [
+      "LungHist700 (marlygotti/lunghist700 on Hugging Face)"
+    ],
+    "licences": [
+      "CC BY 4.0 (upstream figshare record)"
+    ],
+    "groupLevel": "patient"
   },
-  "sourceFingerprintRisk": "bytes-signal",
-  "metadataOnlyAccuracy": 0.6557,
-  "trainedAt": "2026-08-30T18:19:14.169670+00:00",
+  "validation": {
+    "auc": 1.0,
+    "atThreshold": {
+      "samples": 69,
+      "threshold": 0.523437,
+      "accuracy": 1.0,
+      "accuracyCi95": [
+        0.9473,
+        1.0
+      ],
+      "sensitivity": 1.0,
+      "sensitivityCi95": [
+        0.9197,
+        1.0
+      ],
+      "specificity": 1.0,
+      "specificityCi95": [
+        0.8668,
+        1.0
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "auroc": 1.0,
+      "brier": 0.028,
+      "ece": 0.1068,
+      "confusion": {
+        "tn": 25,
+        "fp": 0,
+        "fn": 0,
+        "tp": 44
+      },
+      "youdenJ": 1.0
+    },
+    "samples": {
+      "train": 467,
+      "val": 69,
+      "valClusters": 6
+    },
+    "note": "validation part: whole split.csv clusters carved from the train rows (never the hold-out), used for early stopping and the threshold; not a held-out score"
+  },
+  "sourceFingerprintRisk": "ok",
+  "metadataOnlyAccuracy": 0.7781,
+  "sourceGeometryOnlyAccuracy": 0.7985,
+  "sourceGeometrySignal": false,
+  "trainedAt": "2026-10-08T15:34:03.174034+00:00",
   "history": [
     {
       "epoch": 1,
-      "trainLoss": 0.202,
-      "valLoss": 0.1163,
-      "valAuc": 1.0,
-      "valAcc": 0.9661,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.2341,
+      "valLoss": 0.3326,
+      "valAuc": 0.7564,
+      "seconds": 29.1
     },
     {
       "epoch": 2,
-      "trainLoss": 0.0817,
-      "valLoss": 0.0173,
-      "valAuc": 1.0,
-      "valAcc": 0.9974,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.2071,
+      "valLoss": 0.2721,
+      "valAuc": 0.8727,
+      "seconds": 38.4
     },
     {
       "epoch": 3,
-      "trainLoss": 0.0358,
-      "valLoss": 0.0052,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1362,
+      "valLoss": 0.0859,
       "valAuc": 1.0,
-      "valAcc": 1.0,
-      "frozen": false
+      "seconds": 107.6
     },
     {
       "epoch": 4,
-      "trainLoss": 0.0293,
-      "valLoss": 0.0015,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.081,
+      "valLoss": 0.0581,
+      "valAuc": 0.9991,
+      "seconds": 1462.2
+    },
+    {
+      "epoch": 5,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0546,
+      "valLoss": 0.034,
       "valAuc": 1.0,
-      "valAcc": 1.0,
-      "frozen": false
+      "seconds": 121.4
+    },
+    {
+      "epoch": 6,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0403,
+      "valLoss": 0.0337,
+      "valAuc": 0.9964,
+      "seconds": 105.0
+    },
+    {
+      "epoch": 7,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0304,
+      "valLoss": 0.0266,
+      "valAuc": 1.0,
+      "seconds": 99.7
     }
   ],
-  "pretrained": true
+  "epochsRun": 7,
+  "stoppedEarly": true,
+  "pretrained": true,
+  "weights": {
+    "file": "resnet18-f37072fd.pth",
+    "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  },
+  "seeds": {
+    "python": 20261007,
+    "numpy": 20261007,
+    "torch": 20261007,
+    "valSplitGrouped": 20261007,
+    "trainShuffle": 20261009
+  },
+  "hyperparameters": {
+    "posWeight": 0.216146,
+    "batchSize": 32,
+    "maxEpochs": 20,
+    "patience": 4
+  },
+  "trainingSettings": {
+    "backbone": "resnet18",
+    "weights": {
+      "name": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "file": "resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "bytes": 46830571,
+      "where": "the torch hub cache (C:\\Users\\user\\.cache\\torch\\hub\\checkpoints on this laptop); no download during training"
+    },
+    "pretrained": true,
+    "inputSize": 224,
+    "resize": "the 384 px processed image (longest side) is resized to 224 x 224, bilinear, aspect ratio not kept, exactly as eval_imaging.py and the sidecar resize every image",
+    "channels": "RGB; single-channel images are repeated to three channels",
+    "normalisation": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "batchSize": 32,
+    "optimiser": {
+      "name": "AdamW",
+      "weightDecay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ]
+    },
+    "schedule": {
+      "frozenWarmupEpochs": 2,
+      "warmupLr": 0.001,
+      "fineTuneLr": 0.0001,
+      "lrSchedule": "constant within each phase: the new head alone for frozenWarmupEpochs at warmupLr, then the whole network at fineTuneLr",
+      "batchNorm": "running statistics update in both phases (model.train())"
+    },
+    "maxEpochs": 20,
+    "earlyStopping": {
+      "metric": "validation AUROC",
+      "patience": 4,
+      "minDelta": 0.0001,
+      "restoreBest": true
+    },
+    "loss": "BCEWithLogitsLoss",
+    "classWeighting": {
+      "rule": "pos_weight = negative / positive images of the training part (after the validation part is carved out)"
+    },
+    "validation": {
+      "from": "train rows of split.csv only",
+      "fraction": 0.2,
+      "grouping": "whole split.csv clusters (the merged patient, case, lesion or subject groups), stratified by cluster composition (negative, positive, mixed), as split_grouped.py groups the split itself",
+      "seed": 20261007
+    },
+    "seed": 20261007,
+    "seedUse": "python random, numpy and torch are seeded with seed; the DataLoader shuffle uses a torch.Generator seeded with seed + 2; bitwise reproducibility on a multi-threaded CPU is not guaranteed",
+    "dataLoader": {
+      "workers": 0,
+      "shuffle": true
+    },
+    "threshold": {
+      "rule": "youden-j-on-validation",
+      "detail": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used."
+    },
+    "augmentation": {
+      "horizontalFlip": 0.5,
+      "verticalFlip": 0.5,
+      "rot90": true,
+      "affine": {
+        "degrees": 0,
+        "translate": [
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.95,
+          1.05
+        ]
+      },
+      "colorJitter": {
+        "brightness": 0.1,
+        "contrast": 0.1,
+        "saturation": 0.1,
+        "hue": 0.02
+      }
+    },
+    "augmentationOrder": "resize to 224 x 224, then flips, 90-degree turns, affine (black fill), colour jitter; training part only",
+    "exportFormat": "TorchScript (torch.jit.script), CPU",
+    "forbidden": [],
+    "slug": "lung-cancer",
+    "modality": "histology",
+    "train": true
+  },
+  "trainingSettingsSha256": "400cb9cc5f4a3d4232bfe89dda06286c76e77a017a939502f5cf4c9d2b9ad1e5",
+  "trainingSettingsFile": {
+    "path": "ml/datasets/training-settings.json",
+    "sha256": "9810d157f083212cb93d211d88c981620ec8423b3785b36b26a218a01072ca0c",
+    "fixedAt": "2026-10-08T01:25:00+05:30"
+  },
+  "run": {
+    "id": "lung-cancer-run2-20261008T150057Z",
+    "ledger": "ml/datasets/training-runs.jsonl",
+    "rerunReason": "split changed: patients p14 and p16 merged by user decision 2026-10-08",
+    "startedAt": "2026-10-08T15:00:57+00:00",
+    "finishedAt": "2026-10-08T15:34:03+00:00",
+    "durationSeconds": 1985,
+    "device": "cpu",
+    "threads": 10
+  },
+  "trainingManifestSha256": "7620cd2076fe874617d0b7438adb4f9ded2d5aec27d5d3ed13cf11fc8d91dfd8",
+  "trainingImages": {
+    "total": 536,
+    "positive": 428,
+    "negative": 108
+  },
+  "dataLayout": "split",
+  "split": {
+    "file": "imaging/lung-cancer/split.csv",
+    "sha256": "ee513c467c934cc342f119406d9cc76f76529b0e7d2127c6db5e6a9e032b84e5",
+    "trainRows": 536
+  },
+  "versions": {
+    "python": "3.14.5",
+    "torch": "2.13.0+cpu",
+    "torchvision": "0.28.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "11.3.0"
+  }
 }

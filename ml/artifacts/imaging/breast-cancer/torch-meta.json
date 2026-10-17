@@ -12,109 +12,406 @@
     0.224,
     0.225
   ],
-  "threshold": 0.39,
-  "positiveLabel": "mass_suspicious",
-  "negativeLabel": "benign_or_normal",
-  "heldOut": {
-    "valAuc": 0.9717,
-    "samples": {
-      "train": 665,
-      "val": 166
-    },
-    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+  "threshold": 0.20415,
+  "thresholdRule": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used.",
+  "positiveLabel": "malignant_lesion_likely",
+  "negativeLabel": "benign_lesion_likely",
+  "task": "biopsy-proven malignant vs benign breast lesion on an ultrasound image",
+  "dataset": {
+    "config": "ml/datasets/breast-cancer.json",
+    "configSha256": "b736951974385cc934ecbd7ff6df719975bf5dd3caa637398be1ba5a89e71afc",
+    "ids": [
+      "bus-bra"
+    ],
+    "names": [
+      "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)"
+    ],
+    "licences": [
+      "CC BY 4.0 (Creative Commons Attribution 4.0 International)"
+    ],
+    "groupLevel": "case"
   },
-  "sourceFingerprintRisk": "bytes-signal",
-  "metadataOnlyAccuracy": 0.7064,
-  "trainedAt": "2026-09-01T10:53:36.675535+00:00",
+  "validation": {
+    "auc": 0.9018,
+    "atThreshold": {
+      "samples": 306,
+      "threshold": 0.20415,
+      "accuracy": 0.8431,
+      "accuracyCi95": [
+        0.7982,
+        0.8796
+      ],
+      "sensitivity": 0.8454,
+      "sensitivityCi95": [
+        0.7604,
+        0.904
+      ],
+      "specificity": 0.8421,
+      "specificityCi95": [
+        0.7866,
+        0.8853
+      ],
+      "precision": 0.713,
+      "recall": 0.8454,
+      "auroc": 0.9018,
+      "brier": 0.127,
+      "ece": 0.1076,
+      "confusion": {
+        "tn": 176,
+        "fp": 33,
+        "fn": 15,
+        "tp": 82
+      },
+      "youdenJ": 0.687466
+    },
+    "samples": {
+      "train": 1196,
+      "val": 306,
+      "valClusters": 170
+    },
+    "note": "validation part: whole split.csv clusters carved from the train rows (never the hold-out), used for early stopping and the threshold; not a held-out score"
+  },
+  "sourceFingerprintRisk": "ok",
+  "metadataOnlyAccuracy": 0.6531,
+  "sourceGeometryOnlyAccuracy": 0.6104,
+  "sourceGeometrySignal": false,
+  "trainedAt": "2026-10-08T05:01:58.976084+00:00",
   "history": [
     {
       "epoch": 1,
-      "trainLoss": 0.776,
-      "valLoss": 0.7734,
-      "valAuc": 0.6897,
-      "valAcc": 0.5723,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.9407,
+      "valLoss": 0.9561,
+      "valAuc": 0.5593,
+      "seconds": 109.3
     },
     {
       "epoch": 2,
-      "trainLoss": 0.732,
-      "valLoss": 0.6947,
-      "valAuc": 0.7686,
-      "valAcc": 0.741,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.9223,
+      "valLoss": 0.9974,
+      "valAuc": 0.6641,
+      "seconds": 231.0
     },
     {
       "epoch": 3,
-      "trainLoss": 0.4706,
-      "valLoss": 0.377,
-      "valAuc": 0.9555,
-      "valAcc": 0.8735,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.7715,
+      "valLoss": 0.6876,
+      "valAuc": 0.8461,
+      "seconds": 515.0
     },
     {
       "epoch": 4,
-      "trainLoss": 0.3402,
-      "valLoss": 0.3842,
-      "valAuc": 0.9542,
-      "valAcc": 0.8735,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.5523,
+      "valLoss": 0.6985,
+      "valAuc": 0.8675,
+      "seconds": 392.9
     },
     {
       "epoch": 5,
-      "trainLoss": 0.2392,
-      "valLoss": 0.3457,
-      "valAuc": 0.9587,
-      "valAcc": 0.8434,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.4539,
+      "valLoss": 0.681,
+      "valAuc": 0.8712,
+      "seconds": 484.9
     },
     {
       "epoch": 6,
-      "trainLoss": 0.2452,
-      "valLoss": 0.2734,
-      "valAuc": 0.9717,
-      "valAcc": 0.9217,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.3546,
+      "valLoss": 0.7714,
+      "valAuc": 0.8638,
+      "seconds": 238.7
     },
     {
       "epoch": 7,
-      "trainLoss": 0.1976,
-      "valLoss": 0.2726,
-      "valAuc": 0.9717,
-      "valAcc": 0.8976,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.2561,
+      "valLoss": 0.8102,
+      "valAuc": 0.8728,
+      "seconds": 222.1
     },
     {
       "epoch": 8,
-      "trainLoss": 0.169,
-      "valLoss": 0.2802,
-      "valAuc": 0.9711,
-      "valAcc": 0.9277,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.2216,
+      "valLoss": 0.8504,
+      "valAuc": 0.8667,
+      "seconds": 164.8
     },
     {
       "epoch": 9,
-      "trainLoss": 0.1546,
-      "valLoss": 0.3839,
-      "valAuc": 0.967,
-      "valAcc": 0.8916,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1604,
+      "valLoss": 0.8,
+      "valAuc": 0.8712,
+      "seconds": 500.5
     },
     {
       "epoch": 10,
-      "trainLoss": 0.0794,
-      "valLoss": 0.311,
-      "valAuc": 0.9686,
-      "valAcc": 0.8916,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1478,
+      "valLoss": 0.9737,
+      "valAuc": 0.8669,
+      "seconds": 7318.2
     },
     {
       "epoch": 11,
-      "trainLoss": 0.1311,
-      "valLoss": 0.3052,
-      "valAuc": 0.9712,
-      "valAcc": 0.9036,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1072,
+      "valLoss": 1.0456,
+      "valAuc": 0.8794,
+      "seconds": 217.4
+    },
+    {
+      "epoch": 12,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1631,
+      "valLoss": 0.8883,
+      "valAuc": 0.8867,
+      "seconds": 282.2
+    },
+    {
+      "epoch": 13,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1453,
+      "valLoss": 1.1853,
+      "valAuc": 0.8693,
+      "seconds": 165.8
+    },
+    {
+      "epoch": 14,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1036,
+      "valLoss": 1.0312,
+      "valAuc": 0.883,
+      "seconds": 186.6
+    },
+    {
+      "epoch": 15,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0861,
+      "valLoss": 1.0347,
+      "valAuc": 0.8608,
+      "seconds": 161.8
+    },
+    {
+      "epoch": 16,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0969,
+      "valLoss": 1.1083,
+      "valAuc": 0.8894,
+      "seconds": 205.7
+    },
+    {
+      "epoch": 17,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0744,
+      "valLoss": 0.8738,
+      "valAuc": 0.9018,
+      "seconds": 248.8
+    },
+    {
+      "epoch": 18,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0825,
+      "valLoss": 1.2167,
+      "valAuc": 0.8718,
+      "seconds": 265.7
+    },
+    {
+      "epoch": 19,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0665,
+      "valLoss": 0.9039,
+      "valAuc": 0.9001,
+      "seconds": 287.7
+    },
+    {
+      "epoch": 20,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.0476,
+      "valLoss": 0.9372,
+      "valAuc": 0.8951,
+      "seconds": 285.3
     }
   ],
-  "pretrained": true
+  "epochsRun": 20,
+  "stoppedEarly": false,
+  "pretrained": true,
+  "weights": {
+    "file": "resnet18-f37072fd.pth",
+    "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  },
+  "seeds": {
+    "python": 20261007,
+    "numpy": 20261007,
+    "torch": 20261007,
+    "valSplitGrouped": 20261007,
+    "trainShuffle": 20261009
+  },
+  "hyperparameters": {
+    "posWeight": 2.082474,
+    "batchSize": 32,
+    "maxEpochs": 20,
+    "patience": 4
+  },
+  "trainingSettings": {
+    "backbone": "resnet18",
+    "weights": {
+      "name": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "file": "resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "bytes": 46830571,
+      "where": "the torch hub cache (C:\\Users\\user\\.cache\\torch\\hub\\checkpoints on this laptop); no download during training"
+    },
+    "pretrained": true,
+    "inputSize": 224,
+    "resize": "the 384 px processed image (longest side) is resized to 224 x 224, bilinear, aspect ratio not kept, exactly as eval_imaging.py and the sidecar resize every image",
+    "channels": "RGB; single-channel images are repeated to three channels",
+    "normalisation": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "batchSize": 32,
+    "optimiser": {
+      "name": "AdamW",
+      "weightDecay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ]
+    },
+    "schedule": {
+      "frozenWarmupEpochs": 2,
+      "warmupLr": 0.001,
+      "fineTuneLr": 0.0001,
+      "lrSchedule": "constant within each phase: the new head alone for frozenWarmupEpochs at warmupLr, then the whole network at fineTuneLr",
+      "batchNorm": "running statistics update in both phases (model.train())"
+    },
+    "maxEpochs": 20,
+    "earlyStopping": {
+      "metric": "validation AUROC",
+      "patience": 4,
+      "minDelta": 0.0001,
+      "restoreBest": true
+    },
+    "loss": "BCEWithLogitsLoss",
+    "classWeighting": {
+      "rule": "pos_weight = negative / positive images of the training part (after the validation part is carved out)"
+    },
+    "validation": {
+      "from": "train rows of split.csv only",
+      "fraction": 0.2,
+      "grouping": "whole split.csv clusters (the merged patient, case, lesion or subject groups), stratified by cluster composition (negative, positive, mixed), as split_grouped.py groups the split itself",
+      "seed": 20261007
+    },
+    "seed": 20261007,
+    "seedUse": "python random, numpy and torch are seeded with seed; the DataLoader shuffle uses a torch.Generator seeded with seed + 2; bitwise reproducibility on a multi-threaded CPU is not guaranteed",
+    "dataLoader": {
+      "workers": 0,
+      "shuffle": true
+    },
+    "threshold": {
+      "rule": "youden-j-on-validation",
+      "detail": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used."
+    },
+    "augmentation": {
+      "horizontalFlip": 0.5,
+      "verticalFlip": 0,
+      "rot90": false,
+      "affine": {
+        "degrees": 5,
+        "translate": [
+          0.05,
+          0.05
+        ],
+        "scale": [
+          0.95,
+          1.05
+        ]
+      },
+      "colorJitter": {
+        "brightness": 0.15,
+        "contrast": 0.15,
+        "saturation": 0,
+        "hue": 0
+      }
+    },
+    "augmentationOrder": "resize to 224 x 224, then flips, 90-degree turns, affine (black fill), colour jitter; training part only",
+    "exportFormat": "TorchScript (torch.jit.script), CPU",
+    "forbidden": [
+      "verticalFlip",
+      "rot90"
+    ],
+    "slug": "breast-cancer",
+    "modality": "breast-ultrasound",
+    "train": true
+  },
+  "trainingSettingsSha256": "49c447580ef5882b932d489873c176e6a4bb78710d33a1b7a3be4ba718c66d36",
+  "trainingSettingsFile": {
+    "path": "ml/datasets/training-settings.json",
+    "sha256": "3e8241752632b951795cceee9a6d10bea7b3448543230e1f1ba18b52cd8fbde4",
+    "fixedAt": "2026-10-08T01:25:00+05:30"
+  },
+  "run": {
+    "id": "breast-cancer-run1-20261008T013315Z",
+    "ledger": "ml/datasets/training-runs.jsonl",
+    "rerunReason": null,
+    "startedAt": "2026-10-08T01:33:15+00:00",
+    "finishedAt": "2026-10-08T05:01:58+00:00",
+    "durationSeconds": 12523,
+    "device": "cpu",
+    "threads": 10
+  },
+  "trainingManifestSha256": "dfd2a71e81d5dac206d081b1b4150e57f6335057e8830dc7649e4ecd6f01b217",
+  "trainingImages": {
+    "total": 1502,
+    "positive": 485,
+    "negative": 1017
+  },
+  "dataLayout": "split",
+  "split": {
+    "file": "imaging/breast-cancer/split.csv",
+    "sha256": "db357694d7392eeb906deb34d69785e03e49230ccdbc7acc77cdf43d99f63097",
+    "trainRows": 1502
+  },
+  "versions": {
+    "python": "3.14.5",
+    "torch": "2.13.0+cpu",
+    "torchvision": "0.28.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "11.3.0"
+  }
 }

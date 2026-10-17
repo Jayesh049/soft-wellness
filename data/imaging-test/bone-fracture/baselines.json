@@ -1,0 +1,950 @@
+{
+  "schemaVersion": 4,
+  "slug": "bone-fracture",
+  "createdAt": "2026-10-14T07:32:24+00:00",
+  "generator": "ml/scripts/compute_baselines.py",
+  "seed": 20261007,
+  "rule": "The user's decision of 2026-10-08: a model trained on rebuilt data is served only when the lower bound of its hold-out AUROC 95% interval is above strongest.holdoutAuroc (check_staged_gate.py 'non-disease baselines', build_metrics_summary.py for promoted rebuilt slugs). Only features the model can see count toward the bar (the user's decision of 2026-10-08): a baseline that holds a feature of the source file, of the photographer's framing, of the dataset's fields or of the processing record is computed and recorded as a known data quirk (visibleToModel false, notCountedReason) and stays out of strongest; the strongest such baseline is strongestUnseen.",
+  "method": "Train rows only; logistic regression (standardised, log1p for heavy-tailed sizes, balanced weights) and a depth-3 decision tree (min 20 per leaf, balanced weights) per feature set; 5-fold StratifiedGroupKFold over the split.csv clusters of the train rows (seed 20261007) for the out-of-fold scores that choose the accuracy cut and the Youden J cut; refit on all train rows; scored on the hold-out, which chooses nothing. A set's hold-out AUROC is the better of its two learners. AUROC 95% interval: imaging_metrics.bootstrap_auroc_ci (stratified, 2000 resamples, seed 20261007), as the model's; aurocClusterCi95 resamples split.csv clusters. The Phase 4b probe files (checks/image-probe.json, checks/metadata-probe.json) are recorded, each family's best whole-hold-out AUROC, when they were measured on this split.",
+  "fieldClassification": {
+    "used": [
+      "age",
+      "device",
+      "fileBytes",
+      "fileFormat",
+      "fileHeight",
+      "fileMode",
+      "fileWidth",
+      "laterality",
+      "pixelSpacing",
+      "projection",
+      "relZ",
+      "sex",
+      "slice_index",
+      "source",
+      "source_bits",
+      "source_height",
+      "source_mode",
+      "source_width",
+      "upscaled",
+      "window"
+    ],
+    "leftOut": {
+      "aoClassification": "derived from the diagnosis (the study's AO fracture code, empty when no fracture was coded)",
+      "initialExam": "follows the diagnosis: a follow-up exam exists because a fracture was diagnosed (767 of the 801 kept follow-up images show a fracture); the 4b probe reports it outside its baselines (checks/metadata-probe.json clinicalContextNotOffered, hold-out AUROC 0.7024)",
+      "osteopenia": "follows the diagnosis: a radiologist's tag that follows cast immobilisation after a fracture (499 of the 510 tagged images show a fracture); the 4b probe reports it outside its baselines (clinicalContextNotOffered, hold-out AUROC 0.6328)",
+      "phash8": "perceptual hashes of the saved pixels (a content fingerprint for the duplicate checks, not a file fact)",
+      "study": "a row identifier (patient_study: the study number within the patient, whose patient part is the split's group key)",
+      "window_rule": "the text of the intensity window rule (the window values themselves are used)"
+    }
+  },
+  "featureVisibility": {
+    "rule": "seen: a feature of the processed image the sidecar receives (its geometry, its bytes at the pipeline's fixed size and encoder settings, every statistic of its pixels); unseen: a fact of the source file, of the photographer's framing, of the dataset's fields or of the processing record, which the model never receives",
+    "seen": [
+      "aspect",
+      "bboxBottom",
+      "bboxHeight",
+      "bboxLeft",
+      "bboxRight",
+      "bboxTop",
+      "bboxWidth",
+      "channels",
+      "darkShare",
+      "foregroundCx",
+      "foregroundCy",
+      "foregroundMean",
+      "foregroundStd",
+      "greyMean",
+      "greyP05",
+      "greyP25",
+      "greyP50",
+      "greyP75",
+      "greyP95",
+      "greyStd",
+      "height",
+      "highPass128DiscStd",
+      "highPass128Std",
+      "laplacianVar",
+      "meanAbsGradient",
+      "ringDarkShare",
+      "ringWhiteShare",
+      "savedBytes",
+      "savedBytesPerPixel",
+      "width"
+    ],
+    "unseen": [
+      "age",
+      "device",
+      "laterality",
+      "pixelSpacing",
+      "projection",
+      "sex",
+      "source",
+      "sourceBits",
+      "sourceFileBytes",
+      "sourceHeight",
+      "sourceMode",
+      "sourceWidth",
+      "upscaled",
+      "windowHigh",
+      "windowLow"
+    ]
+  },
+  "data": {
+    "splitFile": "imaging/bone-fracture/split.csv",
+    "splitSha256": "543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff",
+    "manifestSha256": "dda18fb46b5953c7105fe3ae89fead915fe495cdf42a3030f02178b5672d0cf6",
+    "holdoutManifestSha256": "5bd535dd20fc7415c928992eeee7ffc4fcfc22f9c7d91c302ff5ca1150da0907",
+    "trainManifestSha256": "a29bc8a8d53782a69946b13a945edefaee474bc0ffa7364d4ad5c0a8a62730da",
+    "train": {
+      "images": 2694,
+      "positive": 1467,
+      "negative": 1227,
+      "clusters": 1005
+    },
+    "holdout": {
+      "images": 678,
+      "positive": 384,
+      "negative": 294,
+      "clusters": 251,
+      "majorityRate": 0.5664
+    }
+  },
+  "baselines": [
+    {
+      "id": "metadata",
+      "name": "metadata only",
+      "features": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode",
+        "upscaled",
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes",
+        "windowLow",
+        "windowHigh",
+        "source",
+        "device",
+        "pixelSpacing",
+        "projection",
+        "laterality",
+        "age",
+        "sex"
+      ],
+      "howComputed": "manifest.csv fields that are not the label: width, height, aspect, channels, sourceWidth, sourceHeight, sourceBits, sourceMode, upscaled, fileWidth, fileHeight, fileMode, fileFormat, savedBytes, savedBytesPerPixel, sourceFileBytes, relZ, sliceIndex, windowLow, windowHigh, source, device, pixelSpacing, projection, laterality, age, sex. Left out: phash8 (perceptual hashes of the saved pixels (a content fingerprint for the duplicate checks, not a file fact)); window_rule (the text of the intensity window rule (the window values themselves are used)); aoClassification (derived from the diagnosis (the study's AO fracture code, empty when no fracture was coded)); initialExam (follows the diagnosis: a follow-up exam exists because a fracture was diagnosed (767 of the 801 kept follow-up images show a fracture); the 4b probe reports it outside its baselines (checks/metadata-probe.json clinicalContextNotOffered, hold-out AUROC 0.7024)); osteopenia (follows the diagnosis: a radiologist's tag that follows cast immobilisation after a fracture (499 of the 510 tagged images show a fracture); the 4b probe reports it outside its baselines (clinicalContextNotOffered, hold-out AUROC 0.6328)); study (a row identifier (patient_study: the study number within the patient, whose patient part is the split's group key))",
+      "status": "computed",
+      "columns": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode=I;16",
+        "upscaled",
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes",
+        "windowLow",
+        "windowHigh",
+        "source=grazpedwri-dx",
+        "device=Agfa",
+        "device=Siemens",
+        "pixelSpacing",
+        "projection=ap",
+        "projection=lateral",
+        "projection=oblique",
+        "laterality=L",
+        "laterality=R",
+        "age",
+        "sex=F",
+        "sex=M",
+        "sex=O"
+      ],
+      "featureVisibility": {
+        "width": true,
+        "height": true,
+        "aspect": true,
+        "channels": true,
+        "sourceWidth": false,
+        "sourceHeight": false,
+        "sourceBits": false,
+        "sourceMode": false,
+        "upscaled": false,
+        "savedBytes": true,
+        "savedBytesPerPixel": true,
+        "sourceFileBytes": false,
+        "windowLow": false,
+        "windowHigh": false,
+        "source": false,
+        "device": false,
+        "pixelSpacing": false,
+        "projection": false,
+        "laterality": false,
+        "age": false,
+        "sex": false
+      },
+      "visibleToModel": false,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.692,
+        "aurocCi95": [
+          0.6523,
+          0.7317
+        ],
+        "aurocClusterCi95": [
+          0.6302,
+          0.748
+        ],
+        "accuracy": 0.6342,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.6374,
+        "sensitivityAtYoudenCut": 0.5911,
+        "specificityAtYoudenCut": 0.6837
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.6701,
+          "holdout": {
+            "auroc": 0.692,
+            "aurocCi95": [
+              0.6523,
+              0.7317
+            ],
+            "aurocClusterCi95": [
+              0.6302,
+              0.748
+            ],
+            "accuracy": 0.6342,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6374,
+            "sensitivityAtYoudenCut": 0.5911,
+            "specificityAtYoudenCut": 0.6837
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.6715,
+          "holdout": {
+            "auroc": 0.6871,
+            "aurocCi95": [
+              0.6499,
+              0.7268
+            ],
+            "aurocClusterCi95": [
+              0.6291,
+              0.7411
+            ],
+            "accuracy": 0.6578,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6345,
+            "sensitivityAtYoudenCut": 0.8099,
+            "specificityAtYoudenCut": 0.4592
+          }
+        }
+      },
+      "countsTowardStrongest": false,
+      "notCountedReason": "features the model never sees: sourceWidth, sourceHeight, sourceBits, sourceMode, upscaled, sourceFileBytes, windowLow, windowHigh, source, device, pixelSpacing, projection, laterality, age, sex (the sidecar receives only the processed image, never the source file, the manifest or the photographer's framing; recorded as a known data quirk and not counted toward the bar by the user's decision of 2026-10-08)"
+    },
+    {
+      "id": "size-mode",
+      "name": "image size and mode",
+      "features": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode",
+        "upscaled"
+      ],
+      "howComputed": "saved and source geometry, bit depth and mode from manifest.csv",
+      "status": "computed",
+      "columns": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode=I;16",
+        "upscaled"
+      ],
+      "featureVisibility": {
+        "width": true,
+        "height": true,
+        "aspect": true,
+        "channels": true,
+        "sourceWidth": false,
+        "sourceHeight": false,
+        "sourceBits": false,
+        "sourceMode": false,
+        "upscaled": false
+      },
+      "visibleToModel": false,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5223,
+        "aurocCi95": [
+          0.4779,
+          0.5641
+        ],
+        "aurocClusterCi95": [
+          0.4801,
+          0.5663
+        ],
+        "accuracy": 0.5354,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5145,
+        "sensitivityAtYoudenCut": 0.5495,
+        "specificityAtYoudenCut": 0.4796
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5317,
+          "holdout": {
+            "auroc": 0.5223,
+            "aurocCi95": [
+              0.4779,
+              0.5641
+            ],
+            "aurocClusterCi95": [
+              0.4801,
+              0.5663
+            ],
+            "accuracy": 0.5354,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5145,
+            "sensitivityAtYoudenCut": 0.5495,
+            "specificityAtYoudenCut": 0.4796
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5162,
+          "holdout": {
+            "auroc": 0.4983,
+            "aurocCi95": [
+              0.4657,
+              0.5307
+            ],
+            "aurocClusterCi95": [
+              0.4646,
+              0.5314
+            ],
+            "accuracy": 0.5501,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5008,
+            "sensitivityAtYoudenCut": 0.8724,
+            "specificityAtYoudenCut": 0.1293
+          }
+        }
+      },
+      "countsTowardStrongest": false,
+      "notCountedReason": "features the model never sees: sourceWidth, sourceHeight, sourceBits, sourceMode, upscaled (the sidecar receives only the processed image, never the source file, the manifest or the photographer's framing; recorded as a known data quirk and not counted toward the bar by the user's decision of 2026-10-08)"
+    },
+    {
+      "id": "file-size",
+      "name": "file size",
+      "features": [
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes"
+      ],
+      "howComputed": "saved PNG/JPEG bytes, bytes per pixel, the source file's bytes where recorded",
+      "status": "computed",
+      "columns": [
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes"
+      ],
+      "featureVisibility": {
+        "savedBytes": true,
+        "savedBytesPerPixel": true,
+        "sourceFileBytes": false
+      },
+      "visibleToModel": false,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5697,
+        "aurocCi95": [
+          0.5254,
+          0.6135
+        ],
+        "aurocClusterCi95": [
+          0.5257,
+          0.6132
+        ],
+        "accuracy": 0.5782,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5565,
+        "sensitivityAtYoudenCut": 0.7083,
+        "specificityAtYoudenCut": 0.4048
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5482,
+          "holdout": {
+            "auroc": 0.5697,
+            "aurocCi95": [
+              0.5254,
+              0.6135
+            ],
+            "aurocClusterCi95": [
+              0.5257,
+              0.6132
+            ],
+            "accuracy": 0.5782,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5565,
+            "sensitivityAtYoudenCut": 0.7083,
+            "specificityAtYoudenCut": 0.4048
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5365,
+          "holdout": {
+            "auroc": 0.5498,
+            "aurocCi95": [
+              0.5095,
+              0.589
+            ],
+            "aurocClusterCi95": [
+              0.5109,
+              0.5907
+            ],
+            "accuracy": 0.5826,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.545,
+            "sensitivityAtYoudenCut": 0.8281,
+            "specificityAtYoudenCut": 0.2619
+          }
+        }
+      },
+      "countsTowardStrongest": false,
+      "notCountedReason": "features the model never sees: sourceFileBytes (the sidecar receives only the processed image, never the source file, the manifest or the photographer's framing; recorded as a known data quirk and not counted toward the bar by the user's decision of 2026-10-08)"
+    },
+    {
+      "id": "brightness-contrast",
+      "name": "brightness and contrast",
+      "features": [
+        "greyMean",
+        "greyStd",
+        "greyP05",
+        "greyP25",
+        "greyP50",
+        "greyP75",
+        "greyP95",
+        "foregroundMean",
+        "foregroundStd"
+      ],
+      "howComputed": "grey-level statistics of the saved image; foreground = grey level above 10",
+      "status": "computed",
+      "columns": [
+        "greyMean",
+        "greyStd",
+        "greyP05",
+        "greyP25",
+        "greyP50",
+        "greyP75",
+        "greyP95",
+        "foregroundMean",
+        "foregroundStd"
+      ],
+      "featureVisibility": {
+        "greyMean": true,
+        "greyStd": true,
+        "greyP05": true,
+        "greyP25": true,
+        "greyP50": true,
+        "greyP75": true,
+        "greyP95": true,
+        "foregroundMean": true,
+        "foregroundStd": true
+      },
+      "visibleToModel": true,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5874,
+        "aurocCi95": [
+          0.5465,
+          0.6295
+        ],
+        "aurocClusterCi95": [
+          0.5473,
+          0.6294
+        ],
+        "accuracy": 0.5782,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5647,
+        "sensitivityAtYoudenCut": 0.4219,
+        "specificityAtYoudenCut": 0.7075
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5759,
+          "holdout": {
+            "auroc": 0.5874,
+            "aurocCi95": [
+              0.5465,
+              0.6295
+            ],
+            "aurocClusterCi95": [
+              0.5473,
+              0.6294
+            ],
+            "accuracy": 0.5782,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5647,
+            "sensitivityAtYoudenCut": 0.4219,
+            "specificityAtYoudenCut": 0.7075
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5378,
+          "holdout": {
+            "auroc": 0.5635,
+            "aurocCi95": [
+              0.5238,
+              0.603
+            ],
+            "aurocClusterCi95": [
+              0.5206,
+              0.604
+            ],
+            "accuracy": 0.5796,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5257,
+            "sensitivityAtYoudenCut": 0.9323,
+            "specificityAtYoudenCut": 0.119
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "sharpness",
+      "name": "sharpness or blur",
+      "features": [
+        "laplacianVar",
+        "meanAbsGradient",
+        "highPass128Std",
+        "highPass128DiscStd"
+      ],
+      "howComputed": "Laplacian variance and mean absolute gradient at full size; standard deviation of the grey image at 128 px minus its 7 x 7 box mean, whole and inside the central disc (radius 0.72 of half the side)",
+      "status": "computed",
+      "columns": [
+        "laplacianVar",
+        "meanAbsGradient",
+        "highPass128Std",
+        "highPass128DiscStd"
+      ],
+      "featureVisibility": {
+        "laplacianVar": true,
+        "meanAbsGradient": true,
+        "highPass128Std": true,
+        "highPass128DiscStd": true
+      },
+      "visibleToModel": true,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.6161,
+        "aurocCi95": [
+          0.5731,
+          0.6574
+        ],
+        "aurocClusterCi95": [
+          0.5661,
+          0.6662
+        ],
+        "accuracy": 0.5855,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5534,
+        "sensitivityAtYoudenCut": 0.7734,
+        "specificityAtYoudenCut": 0.3333
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5879,
+          "holdout": {
+            "auroc": 0.6161,
+            "aurocCi95": [
+              0.5731,
+              0.6574
+            ],
+            "aurocClusterCi95": [
+              0.5661,
+              0.6662
+            ],
+            "accuracy": 0.5855,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5534,
+            "sensitivityAtYoudenCut": 0.7734,
+            "specificityAtYoudenCut": 0.3333
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5725,
+          "holdout": {
+            "auroc": 0.5928,
+            "aurocCi95": [
+              0.5504,
+              0.636
+            ],
+            "aurocClusterCi95": [
+              0.5431,
+              0.6402
+            ],
+            "accuracy": 0.5885,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5804,
+            "sensitivityAtYoudenCut": 0.7083,
+            "specificityAtYoudenCut": 0.4524
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "border-framing",
+      "name": "border or framing fraction",
+      "features": [
+        "darkShare",
+        "ringDarkShare",
+        "ringWhiteShare",
+        "bboxLeft",
+        "bboxTop",
+        "bboxRight",
+        "bboxBottom",
+        "bboxWidth",
+        "bboxHeight",
+        "foregroundCx",
+        "foregroundCy"
+      ],
+      "howComputed": "black (grey <= 10) share overall and in the outer 8% ring, white (>= 245) share in that ring, bounding box and centroid of the non-black foreground",
+      "status": "computed",
+      "columns": [
+        "darkShare",
+        "ringDarkShare",
+        "ringWhiteShare",
+        "bboxLeft",
+        "bboxTop",
+        "bboxRight",
+        "bboxBottom",
+        "bboxWidth",
+        "bboxHeight",
+        "foregroundCx",
+        "foregroundCy"
+      ],
+      "featureVisibility": {
+        "darkShare": true,
+        "ringDarkShare": true,
+        "ringWhiteShare": true,
+        "bboxLeft": true,
+        "bboxTop": true,
+        "bboxRight": true,
+        "bboxBottom": true,
+        "bboxWidth": true,
+        "bboxHeight": true,
+        "foregroundCx": true,
+        "foregroundCy": true
+      },
+      "visibleToModel": true,
+      "learner": "decision tree (depth 3)",
+      "holdout": {
+        "auroc": 0.5096,
+        "aurocCi95": [
+          0.49,
+          0.5309
+        ],
+        "aurocClusterCi95": [
+          0.4872,
+          0.5324
+        ],
+        "accuracy": 0.5649,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5048,
+        "sensitivityAtYoudenCut": 0.0573,
+        "specificityAtYoudenCut": 0.9524
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.506,
+          "holdout": {
+            "auroc": 0.496,
+            "aurocCi95": [
+              0.4527,
+              0.5407
+            ],
+            "aurocClusterCi95": [
+              0.4532,
+              0.5417
+            ],
+            "accuracy": 0.5664,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5064,
+            "sensitivityAtYoudenCut": 0.5807,
+            "specificityAtYoudenCut": 0.432
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.4975,
+          "holdout": {
+            "auroc": 0.5096,
+            "aurocCi95": [
+              0.49,
+              0.5309
+            ],
+            "aurocClusterCi95": [
+              0.4872,
+              0.5324
+            ],
+            "accuracy": 0.5649,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5048,
+            "sensitivityAtYoudenCut": 0.0573,
+            "specificityAtYoudenCut": 0.9524
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "slice-position",
+      "name": "slice position",
+      "features": [],
+      "howComputed": "manifest.csv extra.relZ and extra.slice_index",
+      "status": "not-applicable",
+      "reason": "the manifest records none of these fields for this slug"
+    },
+    {
+      "id": "saved-image",
+      "name": "saved image facts (size, mode and bytes of the processed image)",
+      "features": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "savedBytes",
+        "savedBytesPerPixel"
+      ],
+      "howComputed": "the processed image's own width, height, aspect, channels, bytes and bytes per pixel: facts of the image the sidecar receives (its bytes at the pipeline's fixed size and encoder settings measure only the compressibility of its pixels)",
+      "status": "computed",
+      "columns": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "savedBytes",
+        "savedBytesPerPixel"
+      ],
+      "featureVisibility": {
+        "width": true,
+        "height": true,
+        "aspect": true,
+        "channels": true,
+        "savedBytes": true,
+        "savedBytesPerPixel": true
+      },
+      "visibleToModel": true,
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5652,
+        "aurocCi95": [
+          0.5206,
+          0.6074
+        ],
+        "aurocClusterCi95": [
+          0.5217,
+          0.6098
+        ],
+        "accuracy": 0.5752,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5505,
+        "sensitivityAtYoudenCut": 0.737,
+        "specificityAtYoudenCut": 0.3639
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5493,
+          "holdout": {
+            "auroc": 0.5652,
+            "aurocCi95": [
+              0.5206,
+              0.6074
+            ],
+            "aurocClusterCi95": [
+              0.5217,
+              0.6098
+            ],
+            "accuracy": 0.5752,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5505,
+            "sensitivityAtYoudenCut": 0.737,
+            "specificityAtYoudenCut": 0.3639
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5462,
+          "holdout": {
+            "auroc": 0.5461,
+            "aurocCi95": [
+              0.5084,
+              0.582
+            ],
+            "aurocClusterCi95": [
+              0.5132,
+              0.5825
+            ],
+            "accuracy": 0.5811,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5391,
+            "sensitivityAtYoudenCut": 0.7109,
+            "specificityAtYoudenCut": 0.3673
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "colour",
+      "name": "colour statistics (channel means and spreads, saturation, channel ratios of the processed image)",
+      "features": [],
+      "howComputed": "mean and standard deviation of the red, green and blue channels, mean and 90th percentile of the pixel saturation ((max - min) / max over the three channels), and the red/blue and green/blue mean ratios of the processed image: the colour cast and its spread, statistics of the pixels the sidecar receives (on a colour modality they carry the device or the lighting); not applicable on a greyscale slug",
+      "status": "not-applicable",
+      "reason": "the saved images are greyscale (mode L), so they hold no colour statistics"
+    },
+    {
+      "id": "probe:4b-metadata-probe",
+      "name": "4b metadata probe, savedWidthHeight (recorded)",
+      "status": "recorded",
+      "features": [
+        "savedFileBytes",
+        "savedWidthHeight"
+      ],
+      "families": {
+        "savedFileBytes": {
+          "auroc": 0.5035,
+          "accuracy": 0.5664,
+          "visibleToModel": true
+        },
+        "savedWidthHeight": {
+          "auroc": 0.5203,
+          "accuracy": 0.5664,
+          "visibleToModel": true
+        }
+      },
+      "featureVisibility": {
+        "savedFileBytes": true,
+        "savedWidthHeight": true
+      },
+      "visibleToModel": true,
+      "howComputed": "checks/metadata-probe.json (Phase 4b probe, written 2026-10-08T09:41:55+00:00): the best whole-hold-out AUROC of each of its 2 probe families that the model can see (9 families in the file), as recorded (not refitted here); bound by split.csv 543f2ea93480 and manifest.csv dda18fb46b59 recorded in the file",
+      "holdout": {
+        "auroc": 0.5203,
+        "accuracy": 0.5664
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "probe:4b-metadata-probe:unseen",
+      "name": "4b metadata probe, age and sex (demographics; age also shows in the growth plates) (recorded; features the model never sees)",
+      "status": "recorded",
+      "features": [
+        "age and sex (demographics; age also shows in the growth plates)",
+        "device and pixel spacing (scanner, metadata not pixels)",
+        "fileSizeImageSizeMode (all of the above)",
+        "projection and laterality (acquisition, metadata not pixels)",
+        "sourceFileBytes",
+        "sourceModeBits",
+        "sourceWidthHeightAspect"
+      ],
+      "families": {
+        "age and sex (demographics; age also shows in the growth plates)": {
+          "auroc": 0.6956,
+          "accuracy": 0.6578,
+          "visibleToModel": false
+        },
+        "device and pixel spacing (scanner, metadata not pixels)": {
+          "auroc": 0.5,
+          "accuracy": 0.5664,
+          "visibleToModel": false
+        },
+        "fileSizeImageSizeMode (all of the above)": {
+          "auroc": 0.5394,
+          "accuracy": 0.5634,
+          "visibleToModel": false
+        },
+        "projection and laterality (acquisition, metadata not pixels)": {
+          "auroc": 0.514,
+          "accuracy": 0.5339,
+          "visibleToModel": false
+        },
+        "sourceFileBytes": {
+          "auroc": 0.519,
+          "accuracy": 0.559,
+          "visibleToModel": false
+        },
+        "sourceModeBits": {
+          "auroc": 0.5,
+          "accuracy": 0.5664,
+          "visibleToModel": false
+        },
+        "sourceWidthHeightAspect": {
+          "auroc": 0.537,
+          "accuracy": 0.5664,
+          "visibleToModel": false
+        }
+      },
+      "featureVisibility": {
+        "age and sex (demographics; age also shows in the growth plates)": false,
+        "device and pixel spacing (scanner, metadata not pixels)": false,
+        "fileSizeImageSizeMode (all of the above)": false,
+        "projection and laterality (acquisition, metadata not pixels)": false,
+        "sourceFileBytes": false,
+        "sourceModeBits": false,
+        "sourceWidthHeightAspect": false
+      },
+      "visibleToModel": false,
+      "howComputed": "checks/metadata-probe.json (Phase 4b probe, written 2026-10-08T09:41:55+00:00): the best whole-hold-out AUROC of each of its 7 probe families that the model cannot see (9 families in the file), as recorded (not refitted here); bound by split.csv 543f2ea93480 and manifest.csv dda18fb46b59 recorded in the file",
+      "holdout": {
+        "auroc": 0.6956,
+        "accuracy": 0.6578
+      },
+      "countsTowardStrongest": false,
+      "notCountedReason": "features the model never sees: age and sex, device and pixel spacing, fileSizeImageSizeMode, projection and laterality, sourceFileBytes, sourceModeBits, sourceWidthHeightAspect (the sidecar receives only the processed image, never the source file, the manifest or the photographer's framing; recorded as a known data quirk and not counted toward the bar by the user's decision of 2026-10-08)"
+    }
+  ],
+  "strongest": {
+    "id": "sharpness",
+    "name": "sharpness or blur",
+    "holdoutAuroc": 0.6161,
+    "holdoutAurocCi95": [
+      0.5731,
+      0.6574
+    ],
+    "holdoutAccuracy": 0.5855,
+    "learner": "logistic regression"
+  },
+  "strongestUnseen": {
+    "id": "probe:4b-metadata-probe:unseen",
+    "name": "4b metadata probe, age and sex (demographics; age also shows in the growth plates) (recorded; features the model never sees)",
+    "holdoutAuroc": 0.6956,
+    "holdoutAccuracy": 0.6578,
+    "learner": null,
+    "note": "the strongest baseline built from features the model never sees; recorded, not counted toward the bar"
+  },
+  "caveats": [
+    "Age shows in the growth plates of a child's wrist, so part of the age signal is in the pixels; the age and sex fields themselves are not seen by the model and are recorded, not counted (coordinator default of 2026-10-14). initialExam and osteopenia follow the diagnosis and are left out of every baseline (fieldClassification.leftOut).",
+    "Features the model never sees reach hold-out AUROC 0.6956 (4b metadata probe, age and sex (demographics; age also shows in the growth plates) (recorded; features the model never sees), probe:4b-metadata-probe:unseen), above the bar of 0.6161: a known quirk of the source files, the photographer's framing or the dataset's fields, recorded and not counted (the user's decision of 2026-10-08: only features the model can see count toward the bar)."
+  ],
+  "seconds": 188.6
+}

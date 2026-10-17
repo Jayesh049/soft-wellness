@@ -19,11 +19,19 @@ RUN pip install --no-cache-dir -r ml/requirements-imaging.txt
 
 # The served files only: model.torchscript and torch-meta.json per slug. Backups,
 # legacy pipelines, staging output and anything else under ml/artifacts never ship.
+# Models promoted in Phase 4c are stored through Git LFS: build from a checkout that
+# ran git lfs pull (CI: actions/checkout with lfs: true). A pointer file stops the build
+# here instead of shipping a "model" the sidecar would refuse.
 FROM base AS served-models
 COPY ml/artifacts/imaging /tmp/imaging
 RUN find /tmp/imaging -type f ! -name model.torchscript ! -name torch-meta.json -delete \
     && find /tmp/imaging -type d -empty -delete \
-    && mkdir -p /tmp/imaging
+    && mkdir -p /tmp/imaging \
+    && for f in $(find /tmp/imaging -name model.torchscript); do \
+         if head -c 64 "$f" | grep -q "git-lfs.github.com/spec"; then \
+           echo "$f is a Git LFS pointer, not the model: run git lfs pull before building" >&2; exit 1; \
+         fi; \
+       done
 
 
 FROM base AS server

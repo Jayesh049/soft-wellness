@@ -1,1 +1,12 @@
+ml/artifacts/imaging/*/model.torchscript filter=lfs diff=lfs merge=lfs -text
+
+# Models committed before Phase 4c stay plain Git blobs (history is never migrated).
+# promote_staged_model.py removes a slug's line when it promotes a new model, so
+# every new model.torchscript is stored through Git LFS.
+ml/artifacts/imaging/alzheimers/model.torchscript !filter !diff !merge
+ml/artifacts/imaging/cataract/model.torchscript !filter !diff !merge
+ml/artifacts/imaging/glaucoma/model.torchscript !filter !diff !merge
+ml/artifacts/imaging/pneumonia/model.torchscript !filter !diff !merge
+ml/artifacts/imaging/skin-cancer/model.torchscript !filter !diff !merge
+ml/artifacts/imaging/tuberculosis/model.torchscript !filter !diff !merge
 ml/artifacts/imaging/*/model.torchscript !text !filter !merge !diff

@@ -126,3 +126,11 @@ data/imaging-test/*/*
 !data/imaging-test/*/metrics.json
 !data/imaging-test/*/predictions.csv
 !data/imaging-test/*/duplicates.json
+# A model promoted from a rebuilt dataset (Phase 4c) also needs its non-disease
+# baselines (rule 1) and, where the hash verdict is inconclusive, the content
+# duplicate check its ml/datasets/<slug>.json names (rule 2): the summary reads them.
+!data/imaging-test/*/baselines.json
+!data/imaging-test/*/same-eye.json
+!data/imaging-test/*/volume-duplicates.json
+# The hold-out subsets its config asks for (ml/scripts/holdout_subsets.py), cited by its model card.
+!data/imaging-test/*/holdout-subsets.json

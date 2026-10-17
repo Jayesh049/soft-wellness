@@ -2,52 +2,89 @@
   "slug": "breast-cancer",
   "status": "ok",
   "model": "torchscript:resnet18",
-  "artifactSha256": "fdc45809174f127544c484e45cf11b0edf6476ed23e9a9bea8c4cf7460670eb7",
-  "metaSha256": "4d3c4199e5f81c55b6fb4d0e115df1d3262d5f6b2b754ec6cc3b02f89187329e",
-  "testManifestSha256": "370a8fe1e20f0909dd2f3c74473f6498a3f62486f40a5a798ab9e90635526647",
-  "evaluatedAt": "2026-10-07T08:59:55+00:00",
-  "samples": 207,
-  "threshold": 0.39,
+  "artifactSha256": "7166d6ed6cd00fa81012dd6aaf3f072709fa2db1b25b35ea48bb14cec047f8c0",
+  "metaSha256": "227eeeb7d733a69565fc23aa2462b15d1ce68d3cc458824b3c1eaa990df35d45",
+  "testManifestSha256": "833722a6b3e90274108ba4d5627c14270873f514f95a1299a2bc4acc823e200c",
+  "evaluatedAt": "2026-10-08T05:06:06+00:00",
+  "samples": 373,
+  "threshold": 0.20415,
   "thresholdSource": "torch-meta.json threshold, chosen on the validation split of the training tree",
-  "accuracy": 0.9227,
+  "accuracy": 0.7855,
   "accuracyCi95": [
-    0.8781,
-    0.9519
+    0.7411,
+    0.8242
   ],
-  "sensitivity": 0.869,
+  "sensitivity": 0.8033,
   "sensitivityCi95": [
-    0.7805,
-    0.9253
+    0.724,
+    0.8641
   ],
-  "specificity": 0.9593,
+  "specificity": 0.7769,
   "specificityCi95": [
-    0.9084,
-    0.9825
+    0.7214,
+    0.824
   ],
-  "auroc": 0.9778,
+  "auroc": 0.8846,
   "aurocCi95": [
-    0.9613,
-    0.9909
+    0.8473,
+    0.9185
   ],
   "aurocBootstrap": {
     "resamples": 2000,
     "seed": 20261007,
     "method": "stratified (positives then negatives, with replacement), percentile 2.5-97.5"
   },
-  "brier": 0.0604,
-  "ece": 0.0484,
+  "brier": 0.1497,
+  "ece": 0.1314,
   "eceBins": 10,
-  "precision": 0.9359,
-  "recall": 0.869,
+  "precision": 0.6364,
+  "recall": 0.8033,
   "confusion": {
-    "tn": 118,
-    "fp": 5,
-    "fn": 11,
-    "tp": 73
+    "tn": 195,
+    "fp": 56,
+    "fn": 24,
+    "tp": 98
   },
-  "metadataOnlyAccuracy": 0.5988,
+  "metadataOnlyAccuracy": 0.6083,
   "sourceFingerprintRisk": "ok",
   "predictionsFile": "predictions.csv",
   "probabilityDecimals": 6,
-  "note": "held-out"
+  "note": "held-out",
+  "dataLayout": "split",
+  "holdoutFile": "imaging/breast-cancer/split.csv",
+  "sourceGeometryOnlyAccuracy": 0.5921,
+  "sourceGeometrySignal": false,
+  "clusterBootstrap": {
+    "clusters": 212,
+    "clustersByStratum": {
+      "negative": 144,
+      "positive": 68
+    },
+    "resamples": 2000,
+    "seed": 20261007,
+    "threshold": 0.20415,
+    "method": "whole clusters (split.csv cluster: one patient, case, lesion or subject after duplicate merging) drawn with replacement within their stratum (negative, positive or mixed clusters), numpy default_rng(seed); percentile 2.5-97.5; a resample without a class is left out of the metrics that need that class",
+    "accuracyCi95": [
+      0.7412,
+      0.8307
+    ],
+    "sensitivityCi95": [
+      0.7143,
+      0.8862
+    ],
+    "specificityCi95": [
+      0.7236,
+      0.8273
+    ],
+    "aurocCi95": [
+      0.8412,
+      0.9235
+    ],
+    "resamplesUsed": {
+      "accuracy": 2000,
+      "sensitivity": 2000,
+      "specificity": 2000,
+      "auroc": 2000
+    }
+  }
 }

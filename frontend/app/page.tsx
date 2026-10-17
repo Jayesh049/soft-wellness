@@ -1,30 +1,20 @@
-"use client";
+import type { Metadata } from "next";
+import { HomePage } from "../components/welcome/home/HomePage";
+// The platform's theme swatch picker (.pt-themeswatches) for the header. The
+// tokens (pt-core.css) come with the root layout.
+import "../styles/pt/pt-shell.css";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { verifyPlatformSession } from "../lib/platform-client";
-import { CalmLoader } from "../components/ui/CalmLoader";
-import { waitAtLeast } from "../lib/min-loader";
+/**
+ * Public home page of the Doctors & Patients app. It opens here, not on the
+ * sign-in screen, and it never redirects: signed-in visitors see the same page
+ * with "Open your dashboard" in place of the sign-in buttons.
+ */
+export const metadata: Metadata = {
+  title: { absolute: "Soft Wellness · Doctors & Patients" },
+  description:
+    "Book visits with doctors, message your care team, and keep reminders and health records in one calm place. Not for emergencies: call 112.",
+};
 
-/** Entry: valid session → platform; otherwise → login (never trust a stale JWT alone). */
 export default function RootPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const started = Date.now();
-      const ok = await verifyPlatformSession();
-      const target = ok ? "/platform" : "/login";
-      await waitAtLeast(started);
-      if (cancelled) return;
-      router.replace(target);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only redirect
-  }, []);
-
-  return <CalmLoader overlay label="Redirecting…" />;
+  return <HomePage />;
 }

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "slug": "breast-cancer",
+  "status": "ingested",
+  "planSection": "docs/phase-4/dataset-plan.md section 4",
+  "decision": "2026-10-07: rebuild with BUS-BRA (Zenodo 10.5281/zenodo.8231412). If the CSV has no patient key, stop and report; do not split by image. The mammography fallbacks need the user's approval. Ingested 2026-10-07 by ml/scripts/ingest/breast-cancer.py: the CSV has a Case key with 1,064 values, so no fallback is needed. Review fix 2026-10-07 (fix:breast-cancer): Case is not one per patient everywhere. Three lesions are filed under two Cases each (one frame re-cropped and rescaled, with calipers or text added), and two of the three pairs straddled the first split (4 hold-out images). They were found by the reviewer (SIFT, RANSAC, high-pass correlation) and confirmed by multi-scale cross-correlation, by eye and by ml/scripts/check_same_frame.py. They are joined by split.mergeGroups, and the split was re-made.",
+  "task": "biopsy-proven malignant vs benign breast lesion on an ultrasound image",
+  "taskWordingSource": "plan item 7, approved 2026-10-07 ('benign vs malignant breast lesion'); applied to the app in Phase 4c",
+  "taskNote": "There is no normal class: every image shows a lesion. All images come from one institution, the National Institute of Cancer in Rio de Janeiro, on four scanners (abstract of Gomez-Flores et al. 2024, doi 10.1002/mp.16812); PEB/COPPE-UFRJ holds the copyright and distributes the data on Zenodo.",
+  "taskNoteSource": "4c-promote, 2026-10-08: the earlier note named PEB/COPPE-UFRJ as the institution, which the Zenodo record does not say (4c-review finding). Checked against https://api.crossref.org/works/10.1002/mp.16812: '1875 anonymized images from 1064 female patients acquired via four ultrasound scanners during systematic studies at the National Institute of Cancer (Rio de Janeiro, Brazil)'. Wording only; no label, split or group field changed.",
+  "modality": "breast ultrasound (single channel)",
+  "sources": [
+    {
+      "id": "bus-bra",
+      "name": "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)",
+      "role": "train-and-holdout",
+      "kind": "zenodo",
+      "landingUrl": "https://doi.org/10.5281/zenodo.8231412",
+      "fileListUrl": "https://zenodo.org/api/records/8231412",
+      "files": [
+        {
+          "name": "BUSBRA.zip",
+          "url": "https://zenodo.org/api/records/8231412/files/BUSBRA.zip/content",
+          "bytes": 133917740,
+          "md5": "1f8b2be6476d58fc97bfb5e5a1ea9bab",
+          "access": "whole",
+          "needed": true
+        }
+      ],
+      "filesNote": "Read 2026-10-07 from fileListUrl: record version 1.0, the only version (concept record 7730708). The server answers Range requests, and the listing and metadata were first read that way. The ingest downloads the whole archive (133.9 MB, under the 700 MB limit) because the 1,875 images are about 99% of its bytes, so Range reads would save nothing, and only a whole download can be checked against the published md5. The copy is deleted when the ingest ends. The 1,875 files under BUSBRA/Masks/ are segmentation masks and are not processed.",
+      "contents": {
+        "images": "BUSBRA/Images/bus_NNNN-{l,r,s}.png (1,875)",
+        "masks": "BUSBRA/Masks/mask_NNNN-{l,r,s}.png (1,875, dropped)",
+        "metadata": ["BUSBRA/bus_data.csv", "BUSBRA/5-fold-cv.csv", "BUSBRA/10-fold-cv.csv", "BUSBRA/LICENSE.txt"]
+      },
+      "licence": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",
+      "licenceUrl": "https://doi.org/10.5281/zenodo.8231412",
+      "licenceNote": "The Zenodo record's licence id is cc-by-4.0. The archive's own BUSBRA/LICENSE.txt is MIT-style permission text (use, copy, modify, publish, distribute) that requires citing the article. Both allow the portfolio use, including sample images, with attribution.",
+      "citation": "Gomez-Flores W, Gregorio-Calas MJ, Coelho de Albuquerque Pereira W. BUS-BRA: A breast ultrasound dataset for assessing computer-aided diagnosis systems. Medical Physics 51:3110-3123 (2024), doi 10.1002/mp.16812.",
+      "citationVerified": true,
+      "citationSource": "the Zenodo record description (fileListUrl), read 2026-10-07: authors, title, 'Medical Physics, vol. 51, pp. 3110-3123, 2024, DOI: 10.1002/mp.16812'",
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "BUSBRA/bus_data.csv, column Pathology (values exactly 'benign' and 'malignant'; every row also has a non-empty Histology)",
+    "positive": {"values": ["malignant"], "meaning": "biopsy-proven malignant (Histology: invasive ductal carcinoma 520, invasive lobular 42, papillary 11, other carcinomas, lymphoma 6, malignant phyllodes 3)", "expectedPatients": 342, "expectedImages": 607},
+    "negative": {"values": ["benign"], "meaning": "biopsy-proven benign (Histology: fibroadenoma 835, cyst 142, fibrocystic changes 106, other benign findings)", "expectedPatients": 722, "expectedImages": 1268},
+    "drop": [
+      {"values": ["BIRADS"], "reason": "BI-RADS is the radiologist's assessment, not the biopsy result; it is ignored as a label (kept in extra.birads for reporting only)"}
+    ],
+    "evidence": "Zenodo description: 'biopsy-proven tumor cases'. bus_data.csv has 1,268 benign and 607 malignant rows; Pathology is constant within every Case.",
+    "histologyConflicts": "bus_0044 (fibroadenoma) and bus_0065 (sclerosing adenosis) are one frame with two histologies in bus_data.csv. Both are benign, so the binary label is unaffected. The two other same-frame pairs agree (0056 and 0091 fibroadenoma; 0341 and 0356 invasive ductal carcinoma)."
+  },
+  "group": {
+    "key": "Case (column of BUSBRA/bus_data.csv); group id bus-case-NNNN",
+    "level": "case",
+    "verifiedFromData": true,
+    "levelNote": "Case is the dataset's case key, not a proven patient key. check_same_frame.py found three lesions filed under two Cases each (0044+0065, 0056+0091, 0341+0356). split.mergeGroups joins them, so the split's unit is the cluster (1,061 after the merges). No other cross-Case copy was found (checks/same-frame.json). Different lesions of one patient under two Cases cannot be detected from the pixels and remain possible.",
+    "note": "1,064 distinct Case values, the number of patients the Zenodo record states ('1,064 patients'). Each Case has one Pathology, one Histology and one Device. The 4-digit number in every image ID equals its Case. A Case has either one image (suffix s, Side 'single', 253 cases) or two (suffixes l and r, Side 'left' and 'right', 811 cases); the two have the same height in 807 of the 811 pairs, which suggests they are the two panels of one dual-view capture of the same lesion. The archive does not say this. Both always stay together. The authors' 5-fold and 10-fold files are Case-disjoint, but they are not used; the split below is the project's own."
+  },
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "L", "format": "PNG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}},
+  "split": {
+    "holdoutFraction": 0.2,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 6,
+    "stratifyByExtra": ["device"],
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.05,
+    "mergeGroups": [
+      {
+        "groups": ["bus-case-0044", "bus-case-0065"],
+        "reason": "One frame. bus_0065-l and bus_0065-r are bus_0044-l and bus_0044-r re-cropped at scale 1.29 with calipers added, and both carry the burned-in text 'MAMA ESQUERDA UQSUP 28 ANOS'. check_same_frame.py: high-pass r 0.873 (l) and 0.909 (r), 189 and 150 inliers. Multi-scale cross-correlation: 0.856 (l and r) at scale 1.28. Benign in both Cases; bus_data.csv gives two histologies (fibroadenoma for 0044, sclerosing adenosis for 0065). In the first split, 0044 was in train and 0065 in the hold-out. Authors' 5-fold: 3 and 1."
+      },
+      {
+        "groups": ["bus-case-0056", "bus-case-0091"],
+        "reason": "One lesion. bus_0056-l is bus_0091-l at scale 0.86 with calipers added, and both read 'MAMA DIREITA QSI' (0091 adds '58 ANOS'). check_same_frame.py: r 0.874, 177 inliers; cross-correlation 0.908. The r panels align at the same scale (r 0.450, below the rule). Both fibroadenoma, benign. Both were in train in the first split, in separate clusters, so the trainer's validation could have separated them."
+      },
+      {
+        "groups": ["bus-case-0341", "bus-case-0356"],
+        "reason": "One frame. bus_0356-l and bus_0356-r are bus_0341-l and bus_0341-r re-cropped at scale 1.30 with calipers added; 0341 carries 'MAMA ESQUERDA QSE'. check_same_frame.py: r 0.922 (l) and 0.937 (r), 227 and 212 inliers. Cross-correlation: 0.706 and 0.698 at scale 1.28 to 1.30. Both invasive ductal carcinoma, malignant, BI-RADS 5. In the first split, 0341 was in the hold-out and 0356 in train. Authors' 5-fold: 1 and 5."
+      }
+    ]
+  },
+  "splitNote": "Stratified by label and scanner (extra.device), so the hold-out keeps the scanner mix of the data. The malignant share differs by scanner (about 30% on the two GE scanners, 49% on Toshiba, 44% on U-Systems), but no scanner has mostly malignant images. mergeGroups joins the three Case pairs that hold one frame (all on GE Logiq 7, each pair one label), so each pair is one cluster on one side, and also within the trainer's validation split.",
+  "shortcutBaselines": {
+    "status": "checks/baselines.json written by compute_baselines.py on the split of 2026-10-07 (split.csv db357694d739, manifest.csv 235993fe1215); recomputed 2026-10-08 17:26 by gate-decisions under the user's decisions of 2026-10-08",
+    "file": "<root>/imaging/breast-cancer/checks/baselines.json (a copy is promoted next to metrics.json)",
+    "barDecision20261008": "Only features the model can see count toward the rule-1 bar. The bar is unchanged: the standard sharpness set at hold-out AUROC 0.6629 [0.6023, 0.7171] (the served model's lower bound 0.8412 clears it, margin +0.1783). Counted too: brightness and contrast 0.5804, border or framing 0.523, file size 0.5297 (the saved PNG's bytes), the saved image's own facts 0.5362 and the 4b metadata probe's saved-image family (savedWidthHeight 0.5619). Recorded as known data quirks and not counted (visibleToModel false): the metadata set 0.6081, image size and mode 0.6146 (source geometry), the scanner probe 0.549 (manifest device) and the 4b metadata probe's scanner and source-file families (fileSizeImageSizeMode 0.643, the strongest unseen). The tracked copy under data/imaging-test/breast-cancer/ is the older schema-2 file with the same bar; the served summary is unchanged."
+  },
+  "sameFrameCheck": {
+    "required": true,
+    "candidatesPerImage": 30,
+    "minCorrelation": 0.7,
+    "minInliers": 20,
+    "minOverlap": 0.3,
+    "note": "BUS-BRA images are screen captures cropped at different depths, so one frame can come back re-cropped, rescaled or with calipers under another Case. The hashes cannot see this: the confirmed pairs are 16 to 26 pHash bits apart (the split threshold is 6). On 2026-10-07 (363 keypoints per image on average, at least 55, so no image fell below minInliers), 50,976 candidate pairs gave five same-frame pairs at r 0.87 to 0.94, each its partner's top vote. The next cross-group r was 0.455, and within-case l/r pairs reached at most 0.07, so the 0.7 rule sits in an empty gap. check_duplicate_leakage.py is inconclusive for this slug until checks/same-frame.json is current."
+  },
+  "cleaning": [
+    "Drop the 1,875 segmentation masks (BUSBRA/Masks/mask_*.png). They are not processed and are counted as dropped.",
+    "Join every image to bus_data.csv by ID. Stop if an image has no row, a row has no image, a Pathology is not benign or malignant, or a Case has two labels.",
+    "Record per image: device, side, histology, birads, case, the CSV width and height, and the authors' fold numbers in extra. Report the scanner and the source size by label.",
+    "Resize everything the same way (imaging_process, 384 px longest side, Lanczos, PNG). Most images are smaller than 384 px and are enlarged, in both classes alike.",
+    "Group near-duplicate frames by perceptual hash, each group on one side (split_grouped.py).",
+    "Find frames re-cropped or rescaled under another Case (check_same_frame.py: SIFT, RANSAC, high-pass correlation), look at each pair, list them in split.mergeGroups, then split again and re-run check_same_frame.py (verdict ok)."
+  ],
+  "expected": {"images": 1875, "patients": 1064, "benignPatients": 722, "malignantPatients": 342, "holdoutPatients": 213, "holdoutImages": 375, "holdoutMalignantPatients": 68, "note": "images and patients counted from bus_data.csv on 2026-10-07; hold-out figures are the plan's estimates"},
+  "neverShow": false
+}

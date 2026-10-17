@@ -1,0 +1,90 @@
+{
+  "slug": "brain-tumor",
+  "status": "ok",
+  "model": "torchscript:resnet18",
+  "artifactSha256": "83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71",
+  "metaSha256": "c2e9d2574fe1f8cbaa8330a54d9674571c1be406cf7b07d70498f6179fedbb08",
+  "testManifestSha256": "3a0e79cb3fd13e01dd261144d40be77911f80749ae5b5ac06e01ceac2f623901",
+  "evaluatedAt": "2026-10-08T15:39:16+00:00",
+  "samples": 1489,
+  "threshold": 0.10509,
+  "thresholdSource": "torch-meta.json threshold, chosen on the validation split of the training tree",
+  "accuracy": 0.9483,
+  "accuracyCi95": [
+    0.9358,
+    0.9584
+  ],
+  "sensitivity": 0.9428,
+  "sensitivityCi95": [
+    0.9266,
+    0.9556
+  ],
+  "specificity": 0.9594,
+  "specificityCi95": [
+    0.9382,
+    0.9736
+  ],
+  "auroc": 0.9837,
+  "aurocCi95": [
+    0.9773,
+    0.9892
+  ],
+  "aurocBootstrap": {
+    "resamples": 2000,
+    "seed": 20261007,
+    "method": "stratified (positives then negatives, with replacement), percentile 2.5-97.5"
+  },
+  "brier": 0.0594,
+  "ece": 0.0688,
+  "eceBins": 10,
+  "precision": 0.9791,
+  "recall": 0.9428,
+  "confusion": {
+    "tn": 473,
+    "fp": 20,
+    "fn": 57,
+    "tp": 939
+  },
+  "metadataOnlyAccuracy": 0.6998,
+  "sourceFingerprintRisk": "ok",
+  "predictionsFile": "predictions.csv",
+  "probabilityDecimals": 6,
+  "note": "held-out",
+  "dataLayout": "split",
+  "holdoutFile": "imaging/brain-tumor/split.csv",
+  "sourceGeometryOnlyAccuracy": 0.6689,
+  "sourceGeometrySignal": false,
+  "clusterBootstrap": {
+    "clusters": 50,
+    "clustersByStratum": {
+      "mixed": 49,
+      "positive": 1
+    },
+    "resamples": 2000,
+    "seed": 20261007,
+    "threshold": 0.10509,
+    "method": "whole clusters (split.csv cluster: one patient, case, lesion or subject after duplicate merging) drawn with replacement within their stratum (negative, positive or mixed clusters), numpy default_rng(seed); percentile 2.5-97.5; a resample without a class is left out of the metrics that need that class",
+    "accuracyCi95": [
+      0.9337,
+      0.9617
+    ],
+    "sensitivityCi95": [
+      0.9213,
+      0.9617
+    ],
+    "specificityCi95": [
+      0.9286,
+      0.9844
+    ],
+    "aurocCi95": [
+      0.9764,
+      0.9905
+    ],
+    "resamplesUsed": {
+      "accuracy": 2000,
+      "sensitivity": 2000,
+      "specificity": 2000,
+      "auroc": 2000
+    }
+  }
+}

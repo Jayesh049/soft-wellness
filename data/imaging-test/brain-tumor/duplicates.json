@@ -1,0 +1,40 @@
+{
+  "slug": "brain-tumor",
+  "verdict": "inconclusive",
+  "exactCrossSplit": 0,
+  "crossRate": 0.9906,
+  "baseRate": 0.9919,
+  "excessRate": -0.0013,
+  "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
+  "maxDistance": 5,
+  "hashBits": 256,
+  "trainImages": 3501,
+  "holdoutImages": 1489,
+  "unreadableImages": 0,
+  "testManifestSha256": "3a0e79cb3fd13e01dd261144d40be77911f80749ae5b5ac06e01ceac2f623901",
+  "trainManifestSha256": "41d95408d2acef51682b975c8f4dc803e47ecefea855c8611f059d91d5396271",
+  "exactExamples": [],
+  "unreadableExamples": [],
+  "medianCrossDistance": 1,
+  "medianBaseDistance": 1,
+  "note": "99% of distinct holdout images already match each other within this distance, so the hash cannot distinguish duplicates from look-alikes for this modality; no duplication verdict",
+  "layout": "split",
+  "splitFile": "imaging/brain-tumor/split.csv",
+  "phashMaxDistance": -1,
+  "phashCrossSplit": 0,
+  "phashExamples": [],
+  "manifestMismatches": 0,
+  "manifestMismatchExamples": [],
+  "splitMatchesManifest": true,
+  "sameFrame": {
+    "required": false,
+    "file": "imaging/brain-tumor/checks/same-frame.json",
+    "status": "absent"
+  },
+  "coverage": [
+    "exact copies (SHA-256)",
+    "same-geometry near copies in any 90-degree turn or mirror image (16x16 average hash; DCT pHash of manifest.csv)"
+  ],
+  "notCovered": "re-cropped or rescaled copies of one frame: no current checks/same-frame.json for this slug",
+  "checkedAt": "2026-10-08T04:35:45+00:00"
+}

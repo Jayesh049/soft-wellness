@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "slug": "cataract",
+  "status": "ingested",
+  "splitStatus": "split on 2026-10-08 (fix:cataract) after a re-ingest that links the same eye filed under two patient IDs (sameEyeCheck), with nearDuplicateMaxDistance 0 (see split.nearDuplicateNote): split.csv sha256 7e440cf72c414c7892ab489798f655c1a04c84b957e7c140ee31b451a96b2e13 over manifest.csv sha256 f902cf7db7aa7992bc7c9bc67c556c19a1c311a76270a309ef6f7f8d35efc1ef. The first attempt at 6 bits was refused (evidence: <root>/imaging/cataract/checks/split-refused-evidence.json). Checks on this split: same-eye ok (every pair at or above the review bar has a verdict, none is the same eye), duplicates inconclusive (no exact copy and no pHash match across the split; the 4a average-hash base rate is 26.6%, so that hash cannot judge fundus photographs), metadata shortcut ok. The pixel shortcut baselines are strong (shortcutBaselines): read any model score against them.",
+  "planSection": "docs/phase-4/dataset-plan.md section 5",
+  "decision": "2026-10-07: the user accepted ODIR for cataract although no licence is stated at the source.",
+  "task": "A hazy view of the retina consistent with cataract; blurry photos can also score high.",
+  "taskWordingSource": "the user's decision of 2026-10-08: train with this honest wording, and serve only if the model clears the strongest non-disease baseline (rule 1; the sharpness baseline, <root>/imaging/cataract/checks/baselines.json). Earlier wording, derived from the plan's label definition: 'cataract vs normal eye on a colour fundus photograph'.",
+  "taskNote": "ODIR-5K training set as mirrored by bumbledeep/odir: fundus photographs from several Chinese hospitals and cameras (Canon, Zeiss, Kowa per the card), every file already cropped and resized to 512x512 upstream. One row per eye. Cataract here is a fundus-photograph finding (a hazy or washed-out view of the retina through an opaque lens), not a slit-lamp diagnosis.",
+  "modality": "colour fundus photograph (RGB)",
+  "sources": [
+    {
+      "id": "odir",
+      "name": "bumbledeep/odir on Hugging Face (ODIR-5K training set, Kaggle 'ocular-disease-recognition-odir5k' preprocessed images)",
+      "role": "train-and-holdout",
+      "kind": "huggingface",
+      "repo": "bumbledeep/odir",
+      "revision": "dbae310f711abdd1d6429e8aebe344247728c2c4",
+      "landingUrl": "https://huggingface.co/datasets/bumbledeep/odir",
+      "fileListUrl": "https://huggingface.co/api/datasets/bumbledeep/odir/tree/dbae310f711abdd1d6429e8aebe344247728c2c4",
+      "files": [
+        {"name": "data/train-00000-of-00001.parquet", "url": "https://huggingface.co/datasets/bumbledeep/odir/resolve/dbae310f711abdd1d6429e8aebe344247728c2c4/data/train-00000-of-00001.parquet", "bytes": 397265540, "sha256": "336759f83439b3991c07701c03f02d5ddba5358fa537d9aa26ee16a1ac12909b", "access": "hf-file", "needed": true},
+        {"name": "README.md", "url": "https://huggingface.co/datasets/bumbledeep/odir/resolve/dbae310f711abdd1d6429e8aebe344247728c2c4/README.md", "bytes": 6842, "access": "whole", "needed": false}
+      ],
+      "filesNote": "Read 2026-10-07. The repo holds three files (.gitattributes, README.md, the parquet). The parquet's footer and its non-image columns were first read with HTTP Range requests (about 0.5 MB) to check the labels, patients and eyes; then the whole parquet (under 700 MB) is downloaded once into <root>/_tmp/cataract by ml/scripts/ingest/cataract.py (size and LFS SHA-256 checked), read with pyarrow and deleted after processing. 64 row groups of 100 rows; columns patient_id, age, sex, label, image {bytes, path}, label_code.",
+      "licence": "unspecified at source (accepted by the user on 2026-10-07)",
+      "licenceUrl": "https://www.kaggle.com/api/v1/datasets/view/andrewmvd/ocular-disease-recognition-odir5k",
+      "licenceNote": "The Hugging Face 'license: mit' tag and the card's 'License: MIT' are the uploader's; the Kaggle upstream says 'License was not specified on source'; the ODIR-2019 site states none.",
+      "citation": "Ocular Disease Intelligent Recognition (ODIR-2019), Peking University, the National Institute of Health Data Science and the Institute of Artificial Intelligence at Peking University, Shanggong Medical Technology Co., Ltd and the Advanced Institute of Information Technology at Peking University (https://odir2019.grand-challenge.org/dataset/); shared on Kaggle by Larxel (andrewmvd, ocular-disease-recognition-odir5k); mirror bumbledeep/odir on Hugging Face.",
+      "citationVerified": false,
+      "citationSource": "The card (README.md at the pinned revision) lists the creators above, credits 'the original authors and the contributor on Kaggle', and says 'I didn't find an associated paper, but I believe the dataset was first presented here' with the ODIR-2019 link. No paper citation was verified.",
+      "neverShow": false
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "label_code column; the label column carries the matching text on every row (the card has no code table)",
+    "positive": {"values": ["3"], "meaning": "cataract", "expectedEyes": 293, "expectedPatients": 203},
+    "negative": {"values": ["0"], "meaning": "normal", "expectedEyes": 2873, "expectedPatients": 1852},
+    "drop": [{"values": ["1", "2", "4", "5", "6", "7"], "reason": "keep only cataract and normal (1 diabetes 1,608; 2 glaucoma 284, kept in the glaucoma pool; 4 age_related_macular_degeneration 266; 5 hypertension 128; 6 pathological_myopia 232; 7 other_diseases_abnormalities 708)"}],
+    "evidence": "Read 2026-10-07 from the parquet itself (Range reads, then the whole file): label and label_code map one to one for all 8 codes (0 normal 2,873; 1 diabetes 1,608; 2 glaucoma 284; 3 cataract 293; 4 AMD 266; 5 hypertension 128; 6 pathological myopia 232; 7 other 708). Labels are per eye: patient 0 has a normal right eye and a cataract left eye, and 51 patients have one eye of each. A 16-image contact sheet per class (viewed) shows hazy, washed-out fundi for label_code 3 and clear fundi with sharp vessels for label_code 0.",
+    "note": "How the per-eye labels were derived from ODIR's per-patient labels is undocumented (the card says readers classified each patient 'based on both eye images and additionally patient age')."
+  },
+  "labelQualityCaveats": {
+    "note": "Known label-quality caveats, not relabelled (review:cataract finding 5, confirmed by fix:cataract on 2026-10-08 from a look at every image below). The labels equal the source on every row (the review re-derived all 3,149). But at least 10 of the 281 cataract-labelled eyes (3.6%) show a clear fundus with sharp vessels and a clear disc, so nothing in the photograph supports the label, and several normal-labelled eyes look hazy. ODIR's per-eye labels may come from the clinical record rather than from this photograph; that is undocumented. This limits the sensitivity and specificity any model can reach on these labels, and the model card must say that roughly 3 to 4% of cataract labels are not visible on the photograph. The list comes from a look at the 18 sharpest cataract-labelled and some of the haziest normal-labelled eyes, so it is a lower bound. checks/image-probe.json says on which side of the split each image sits.",
+    "images": [
+      {"image": "1144_right.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "1144_left.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "119_left.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "254_left.jpg", "label": "cataract", "seen": "slightly washed out, vessels sharp"},
+      {"image": "611_left.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "1102_left.jpg", "label": "cataract", "seen": "slightly washed out, vessels sharp"},
+      {"image": "1102_right.jpg", "label": "cataract", "seen": "slightly washed out, vessels sharp"},
+      {"image": "1968_left.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "1994_left.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "2149_right.jpg", "label": "cataract", "seen": "clear fundus, sharp vessels"},
+      {"image": "3029_left.jpg", "label": "normal", "seen": "hazy, vessels barely visible"},
+      {"image": "3029_right.jpg", "label": "normal", "seen": "hazy, vessels barely visible"},
+      {"image": "3037_right.jpg", "label": "normal", "seen": "dark and hazy"},
+      {"image": "930_right.jpg", "label": "normal", "seen": "hazy"},
+      {"image": "2833_right.jpg", "label": "normal", "seen": "hazy"},
+      {"image": "2992_left.jpg", "label": "normal", "seen": "hazy"},
+      {"image": "2911_left.jpg", "label": "normal", "seen": "hazy"},
+      {"image": "2341_right.jpg", "label": "normal", "seen": "hazy"},
+      {"image": "2175_right.jpg", "label": "normal", "seen": "dark and hazy (inside the cataract ID block)"}
+    ]
+  },
+  "group": {
+    "key": "patient_id; group id odir-pNNNN, or odir-pAAAA+pBBBB for patient IDs that share a photograph",
+    "level": "patient",
+    "verifiedFromData": true,
+    "note": "3,358 patients in 6,392 rows; every image.path is <patient_id>_<left|right>.jpg with the same id; at most one left and one right eye per patient (3,034 with both, 164 left only, 160 right only); age and sex identical across a patient's rows. Rows 0 to 3,193 are right eyes and 3,194 to 6,391 left eyes, as the plan says. Patients 2487 and 3185 (both 63, male) have the same two photographs pixel for pixel: one person under two IDs, merged into one group with one copy of each eye kept. Correction of 2026-10-08 (review:cataract, fix:cataract): that was not the only one. Four more eyes sit under two patient IDs whose records differ (sameEyeCheck): 2365_left = 3047_left and 271_right = 282_right (the same photograph in another colour rendering), 105_right = 31_right (the same eye, another exposure), all normal; and 3078_left (normal) = 1309_left (glaucoma). The thumbnail test cannot see them. Each pair's patient IDs become one group; one image of each normal pair is kept; 3078_left and 1309_left are both dropped (the labels contradict each other). The age and sex of these linked records are not reliable (ageSexConflict on their rows)."
+  },
+  "sameEyeCheck": {
+    "command": "python ml/scripts/ingest/cataract.py --same-eye (checks/same-eye.json); the ingest runs the same search before it writes anything",
+    "reviewMinR": 0.55,
+    "method": "Every kept eye of codes 0, 2 and 3 (the slug plus the glaucoma pool), on the saved pixels: green channel at 128 px minus its 7x7 box mean, central disc (radius 0.72 of half the side), correlation at the best of +-3 px shifts, with the second image as is, mirrored left-right, and zoomed 0.95 or 1.05. A pair of two patient groups at or above reviewMinR needs a verdict here, from a look at the pair aligned at 384 px with the two vessel maps overlaid; without one the ingest stops.",
+    "calibration": "2026-10-08 on 3,433 images (5.9 million pairs): cross-group 99.999% quantile 0.43 (as is), 0.47 (zoomed). The four same-eye pairs scored 0.74 to 0.84. Different eyes photographed through the same camera share lens-dust spots and a central reflex at fixed places in the frame and reached 0.75 (2187_right/2189_left), so no score alone decides: 28 pairs reached 0.55 and all 28 were looked at (fix:cataract). Mirroring and zooming found no further pair. Blind spot: 123 images (114 cataract) show no vessel at all (vessel-map standard deviation below 1.0); a copy of one of them in another colour would not be found.",
+    "reviewed": [
+      {"a": "2365_left.jpg", "b": "3047_left.jpg", "r": 0.8374, "verdict": "same eye", "evidence": "the same photograph in two colour renderings: every vessel and the disc coincide at shift (-1, 0) px (384 px high-pass correlation 0.838, green rank correlation 0.935). Records 56 M (2365) and 62 F (3047); both normal. The other eyes do not match (0.036)."},
+      {"a": "271_right.jpg", "b": "282_right.jpg", "r": 0.7888, "verdict": "same eye", "evidence": "the same photograph, colour differs: every vessel coincides at shift (0, 2) px (0.796, green rank 0.935). Records 46 M and 55 F; both normal."},
+      {"a": "105_right.jpg", "b": "31_right.jpg", "r": 0.7749, "verdict": "same eye", "evidence": "the same eye under another exposure (105_right has a bright green periphery, 31_right a dark macula): the vessel trees and the disc coincide at shift (3, 4) px and zoom 1.00 (0.649, green rank 0.509). Records 61 F and 62 M; both normal."},
+      {"a": "1309_left.jpg", "b": "3078_left.jpg", "r": 0.7373, "verdict": "same eye", "evidence": "nearly the same photograph: disc and vessels coincide at zoom 0.99 and shift (-6, 0) px (0.545, green rank 0.951). Labelled glaucoma under 1309 (49 M) and normal under 3078 (53 M): the labels contradict each other, so both images are dropped. The right eyes do not match."},
+      {"a": "2187_right.jpg", "b": "2189_left.jpg", "r": 0.7529, "verdict": "different eyes", "evidence": "dense cataracts with no visible vessel; the match is a constellation of round lens-dust spots at the same frame positions (identity shift); colour and haze differ; a right and a left eye. Same camera."},
+      {"a": "2187_right.jpg", "b": "2189_right.jpg", "r": 0.7149, "verdict": "different eyes", "evidence": "the same dust constellation at the identity shift; no vessel visible; colour differs. Same camera."},
+      {"a": "1365_right.jpg", "b": "2122_left.jpg", "r": 0.7141, "verdict": "different eyes", "evidence": "a shared white central reflex at the same place; 1365_right (glaucoma) shows a disc at the right edge and vessels, 2122_left (cataract) none. Same camera."},
+      {"a": "1365_right.jpg", "b": "2122_right.jpg", "r": 0.7041, "verdict": "different eyes", "evidence": "the same central reflex; disc and vessels of 1365_right have no counterpart in 2122_right."},
+      {"a": "1246_right.jpg", "b": "2586_left.jpg", "r": 0.6988, "verdict": "different eyes", "evidence": "a shared central reflex; the discs sit on opposite sides (a right and a left eye) and the vessel trees cross."},
+      {"a": "1246_right.jpg", "b": "2586_right.jpg", "r": 0.6843, "verdict": "different eyes", "evidence": "the same central reflex at the identity shift; the vessel trees do not coincide (overlay red and green apart)."},
+      {"a": "1365_left.jpg", "b": "2122_left.jpg", "r": 0.6717, "verdict": "different eyes", "evidence": "the same central reflex; the disc of 1365_left has no counterpart and the colour differs."},
+      {"a": "1365_left.jpg", "b": "2122_right.jpg", "r": 0.641, "verdict": "different eyes", "evidence": "the same central reflex; a left and a right eye; vessels of 1365_left have no counterpart."},
+      {"a": "2112_right.jpg", "b": "2113_right.jpg", "r": 0.6298, "verdict": "different eyes", "evidence": "shared dust speckles and a small ring reflex at fixed frame positions; no vessel tree in either; colour differs. Same camera."},
+      {"a": "2151_left.jpg", "b": "2153_right.jpg", "r": 0.6251, "verdict": "different eyes", "evidence": "a shared reflex and spots; no visible vessel; a left and a right eye; colour differs."},
+      {"a": "218_right.jpg", "b": "29_right.jpg", "r": 0.6226, "verdict": "different eyes", "evidence": "one bright dust dot at the same place; 29_right (normal) shows a clear vessel tree and disc, 218_right (cataract) none."},
+      {"a": "330_left.jpg", "b": "560_right.jpg", "r": 0.6135, "verdict": "different eyes", "evidence": "a faint ring reflex and dots at the same places; no visible vessel; a left and a right eye."},
+      {"a": "1211_right.jpg", "b": "885_left.jpg", "r": 0.6052, "verdict": "different eyes", "evidence": "best as a mirror image; after mirroring, discs and vessel trees still differ."},
+      {"a": "2552_left.jpg", "b": "3250_left.jpg", "r": 0.5923, "verdict": "different eyes", "evidence": "best with one image zoomed; the discs sit at a similar place but the vessel trees differ (2552_left is very dark)."},
+      {"a": "2552_left.jpg", "b": "4361_left.jpg", "r": 0.5867, "verdict": "different eyes", "evidence": "best zoomed 1.09; only the disc rims overlap; the vessel trees differ."},
+      {"a": "2121_left.jpg", "b": "2122_left.jpg", "r": 0.5804, "verdict": "different eyes", "evidence": "a shared central reflex; no visible vessel; the disc glow sits at another place and colour and lower edge differ."},
+      {"a": "2152_left.jpg", "b": "2153_right.jpg", "r": 0.5781, "verdict": "different eyes", "evidence": "a shared reflex and spots; a left and a right eye; no visible vessel."},
+      {"a": "2112_right.jpg", "b": "2113_left.jpg", "r": 0.5707, "verdict": "different eyes", "evidence": "shared speckles and ring reflex; a right and a left eye; colour differs."},
+      {"a": "2121_left.jpg", "b": "2122_right.jpg", "r": 0.5657, "verdict": "different eyes", "evidence": "a shared central reflex; a left and a right eye."},
+      {"a": "2151_left.jpg", "b": "2152_left.jpg", "r": 0.5655, "verdict": "different eyes", "evidence": "shared spots; no visible vessel; colour differs."},
+      {"a": "1261_left.jpg", "b": "3009_left.jpg", "r": 0.5606, "verdict": "different eyes", "evidence": "the discs sit at a similar place; the vessel branches differ after the best zoom and shift."},
+      {"a": "1492_right.jpg", "b": "3131_right.jpg", "r": 0.5566, "verdict": "different eyes", "evidence": "best zoomed; the vessel trees differ; 1492_right is a small fundus inside a larger black frame."},
+      {"a": "3275_left.jpg", "b": "524_left.jpg", "r": 0.5558, "verdict": "different eyes", "evidence": "best zoomed 1.10; the discs sit at a similar place but the vessel trees differ."},
+      {"a": "1006_left.jpg", "b": "3417_left.jpg", "r": 0.5506, "verdict": "different eyes", "evidence": "both small fundi inside a larger black frame, best zoomed 0.93; the vessel trees differ."}
+    ]
+  },
+  "duplicateContentCheck": {
+    "file": "checks/same-eye.json",
+    "kind": "same-eye (fundus)",
+    "why": "The 4a 256-bit average hash reports 'inconclusive' on these photographs (its within-hold-out base rate is 26.6%: unrelated fundi already look alike to it). Under the user's rule 2 of 2026-10-08 the gate (check_staged_gate.py) and the summary (build_metrics_summary.py) accept that verdict only because this config names this content check and its verdict is ok; it must also record this manifest.csv and split.csv (manifestSha256, splitSha256). Written by python ml/scripts/ingest/cataract.py --same-eye (sameEyeCheck above)."
+  },
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "RGB", "format": "JPEG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}},
+  "processingNote": "Every source file is 512x512 8-bit RGB baseline JPEG with one set of quantisation tables (luma table sum 369), 4:2:0 chroma, no EXIF or ICC, so the window is not used (8-bit input is kept as 0..255) and no crop is applied.",
+  "split": {
+    "holdoutFraction": 0.3,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 0,
+    "nearDuplicateNote": "0, not the default 6 (fix:cataract, 2026-10-08, on evidence; the glaucoma split made the same choice). On these fundus photographs the 64-bit DCT pHash cannot tell copies from look-alikes: at 6 bits it joined 1,499 groups (2,453 images, 77.9%) into one cluster and the split was refused; at 4 bits 40.6%. At 2 bits it passes the 5% rule but merges look-alikes, not copies: one 124-image cluster (83 normal, 41 cataract, 14.6% of all cataract eyes, mostly featureless dense cataracts) is pinned to training, so the hold-out loses 25 cataract eyes and most of its easiest positives (review:cataract finding 2). And no pHash setting that passes the 5% rule catches the real copies (6, 6 and 16 bits apart). The copies are handled before the split instead: exact bytes (SHA-256, merged here too), the ingest's pixel test (2487/3185) and the reviewed same-eye search (sameEyeCheck), whose linked patient IDs share a group. At 0 bits identical hashes are still merged.",
+    "stratifyByExtra": [],
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": [],
+    "maxMergedClusterShare": 0.05
+  },
+  "splitNote": "30% of patient groups held out, stratified by label (as the plan says), seed 20261007, nearDuplicateMaxDistance 0. Binding split of 2026-10-08 (3,145 images, 1,995 groups; images and groups): train 2,006 normal (1,293 groups) and 188 cataract (135); hold-out 858 normal (553) and 93 cataract (62), majority rate 0.902. 7 clusters of identical pHashes merged (19 groups, largest 10 images, 0.3%); 0 exact copies; 0 groups and 0 patients on both sides; the 5 linked groups (odir-p2487+p3185, odir-p2365+p3047, odir-p0271+p0282, odir-p0031+p0105, odir-p1309+p3078) all fell in train. The plan estimated 88 cataract and 862 normal hold-out eyes. Compared on the same manifest (in memory, nothing written): at 2 bits the hold-out would hold 68 cataract eyes, and the share of hold-out cataract eyes with no visible vessel would fall from 0.376 to 0.279 (train 0.446), because one 124-image look-alike cluster (83 normal, 41 cataract) is pinned to train; at 4 bits refused (40.6%); at 6 bits refused (77.9%). pHash distances are always even here (32 of 64 bits set in every hash). Hold-out confidence: 93 positives in 62 groups give a sensitivity interval of roughly +-6 to 10 points.",
+  "shortcutBaselines": {
+    "status": "measured on the split of 2026-10-08 (split.csv sha256 7e440cf72c41...); review:cataract finding 3, confirmed by fix:cataract",
+    "command": "python ml/scripts/ingest/cataract.py --probe",
+    "files": [
+      "<root>/imaging/cataract/checks/image-probe.json",
+      "<root>/imaging/cataract/checks/metadata-probe.json",
+      "<root>/imaging/cataract/checks/shortcut.json"
+    ],
+    "method": "No model: one number per saved image, ranked against the label (AUROC, cataract positive). sharpness = minus the standard deviation of the green channel at 128 px minus its 7x7 box mean inside the central disc (how much fine vessel structure is visible); savedBytes and sourceFileBytes = minus the JPEG size; age = the record's age (6 ageSexConflict rows left out). For accuracy, one cut per score is chosen on the train rows only (best accuracy, or best balanced accuracy) and read on the hold-out.",
+    "holdout": {
+      "images": {"cataract": 93, "normal": 858},
+      "majorityRate": 0.9022,
+      "sharpness": {"auroc": 0.9732, "accuracy": 0.9527, "balancedAccuracy": 0.9064, "sensitivityAtBalancedCut": 0.9247, "specificityAtBalancedCut": 0.8881},
+      "savedBytes": {"auroc": 0.9114, "accuracy": 0.9264, "balancedAccuracy": 0.8253},
+      "sourceFileBytes": {"auroc": 0.8479, "accuracy": 0.9159, "balancedAccuracy": 0.7837},
+      "age": {"auroc": 0.7208, "balancedAccuracy": 0.6973},
+      "metadataOnly": "check_shortcut_leakage.py: metadataOnlyAccuracy 0.899 against a majority rate of 0.866 on its hold-out sample of 693 (verdict ok); metadata-probe.json: best AUROC 0.796 (source file bytes), geometry and eye 0.5"
+    },
+    "holdoutSubsets": {
+      "ageAtLeast50": {"cataract": 84, "normal": 667, "sharpnessAuroc": 0.9659},
+      "ageAtLeast60": {"cataract": 64, "normal": 383, "sharpnessAuroc": 0.965},
+      "cataractOutsideIdBlock2100to2249": {"cataract": 29, "normal": 858, "sharpnessAuroc": 0.9515},
+      "cataractInsideIdBlock2100to2249": {"cataract": 64, "normal": 858, "sharpnessAuroc": 0.983},
+      "withoutNoVesselImages": {"cataract": 58, "normal": 858, "sharpnessAuroc": 0.9571},
+      "fellowEyes": "15 hold-out patients with one cataract and one normal eye (same person, same visit, so the same camera): the sharpness number ranks the cataract eye higher in 93.3%, saved bytes in 100% (all 48 such patients: 93.8% and 95.8%)"
+    },
+    "allImages": "all 3,145 images: sharpness AUROC 0.968 (the review's figure reproduced), saved bytes 0.861, source bytes 0.776, age 0.723. 123 of the 3,428 slug and pool images show no vessel at all (114 cataract, 6 normal, 3 glaucoma).",
+    "ageConfound": "cataract median age 69, normal 58; 176 normal eyes are under 40 and the youngest is 1. The sharpness baseline holds inside age bands (hold-out age >= 60: 0.965), so it is not age alone.",
+    "readThis": "One number per image with no knowledge of cataract, the amount of fine structure visible in the centre of the fundus, reaches hold-out AUROC 0.973 and, with a cut chosen on train rows, accuracy 0.953 against a majority rate of 0.902 (balanced accuracy 0.906 at the balanced cut). On these labels the task is close to 'is the view of the retina blurred'. Much of that is the disease itself (a cataract blurs the view), so it is not a leak, but it has two consequences. First, blurred, defocused, small-pupil or otherwise poor photographs of normal eyes will score as cataract. Second, a model's hold-out score shows more than haze detection only where it clearly exceeds image-probe.json strongestHoldoutBaseline (AUROC 0.973, accuracy 0.953, balanced accuracy 0.906 on 2026-10-08) on the whole hold-out and on the age >= 60, outside-ID-block and without-no-vessel subsets, and in the fellow-eye comparison. Phase 4c must report the model and these baselines side by side in the model card and state the caveat next to any score. When the task wording is applied in Phase 4c, say that the model detects a hazy view of the retina consistent with cataract, and that poor-quality photographs also score as cataract.",
+    "gateOpen": "Not done here (Phase 4c files, outside the cataract adapter): build_metrics_summary.py's 'invalid' rule and check_staged_gate.py's shortcut gate compare a model only with metadataOnlyAccuracy (0.899 here), which a model can pass while doing worse than the sharpness number (0.953); write_model_card.py and check_staged_gate.py hash metadata-probe.json but do not read image-probe.json. They should compare the model's hold-out AUROC and accuracy with strongestHoldoutBaseline before cataract is served. Done since 2026-10-08 (build:gate-baselines, fix:gate-baselines): the rule-1 gate reads checks/baselines.json, which records both probe files, and the strongest counted baseline is the bar.",
+    "barDecision20261008": "Only features the model can see count toward the rule-1 bar (the user's decision of 2026-10-08, gate-decisions). The bar stays the standard sharpness set at hold-out AUROC 0.9765 [0.9649, 0.9868] (checks/baselines.json strongest, recomputed 2026-10-08 17:26): the model sees blur, and the user decided earlier the same day that a cataract model must still clear it. The green-disc probe (0.9732), the 4b image probe's sharpness family (0.9732), the saved file's bytes (0.9114, a compressibility statistic of the saved pixels) and the 4b metadata probe's saved-image families (0.8807) count too. Recorded as known data quirks and not counted (visibleToModel false): the metadata set (0.9386), the file-size set with the source file's bytes (0.93), image size and mode (0.5), the 4b image probe's age and source-bytes families (0.8479) and the 4b metadata probe's patient, eye and source-file families (0.7962). The verdict of 4c-eval:cataract (lower bound 0.958 below 0.9765) is unchanged by the decision.",
+    "colourRerun20261014": "python ml/scripts/compute_baselines.py --slug cataract re-run on 2026-10-14 by baselines-all (.tools/phase4-log/baselines-all.md) with the general colour set added on 2026-10-13 (fix:skin-cancer); the file of 2026-10-08 is kept as checks/baselines-before-colour.json. checks/baselines.json is now schema 4 (sha256 751eb7cf6728), bound to the same split.csv 7e440cf72c41 and manifest.csv f902cf7db7aa. The colour set (channel means and spreads, saturation, channel ratios) reaches hold-out AUROC 0.7577 (interval 0.7051 to 0.8085), counted, below the bar. Every other row equals the 2026-10-08 file, so the counted bar is unchanged: sharpness 0.9765 (interval 0.9649 to 0.9868), and the verdict of 4c-eval:cataract stands."
+  },
+  "cleaning": [
+    "Keep only cataract (label_code 3) and normal (label_code 0); every other code is counted as dropped. Glaucoma (2) and normal eyes are also processed into <root>/imaging/_odir-glaucoma for a later glaucoma plan A.",
+    "Light frames: 15 files have a white background with black side arcs (one capture or crop format) instead of black; 12 are cataract eyes of patients 2174 to 2182 and 3 normal. Every image whose 24 px corner has a mean grey above 40 is dropped, whatever its label.",
+    "Pixel copies: pairs within 12 pHash bits are compared on 32x32 grey thumbnails in 8 orientations; a mean absolute difference of 1.0 or less is the same photograph (2487 and 3185, both eyes: 0.000 and 0.001; the closest non-copy 2.39). One copy is kept and the IDs merged into one group. No source file is byte-identical to another.",
+    "The same eye under two patient IDs (added 2026-10-08 after review:cataract): the thumbnail test misses a copy whose colour, contrast or exposure differs. The vessel-pattern search of sameEyeCheck runs over every kept eye of codes 0, 2 and 3; reviewed same-eye pairs are linked like pixel copies (one image kept, IDs merged into one group; a pair with two label codes dropped whole). Found: 2365_left/3047_left, 271_right/282_right, 105_right/31_right (normal pairs) and 3078_left (normal)/1309_left (glaucoma). Copies into codes 1 and 4 to 7 are not searched (those images are never processed and cannot reach the split).",
+    "Perceptual-hash near-duplicates: split_grouped.py merges identical pHashes onto one side (nearDuplicateMaxDistance 0; see split.nearDuplicateNote).",
+    "Byte size, brightness and border fraction by class, and the metadata-only probe: checks/metadata-probe.json and checks/shortcut.json.",
+    "After the split, run the pixel probe (cataract.py --probe, checks/image-probe.json) and report its baselines with any model score (shortcutBaselines). The metadata-only check (check_shortcut_leakage.py) is not enough on these images: one sharpness number per image ranks the classes at hold-out AUROC 0.973.",
+    "The 512 px width is confirmed: every file is 512x512. The '7,000 eyes' figure appears on no page; the data holds 6,392 eyes."
+  ],
+  "provenanceNote": "The cataract patients were numbered as one block: 216 of the 293 cataract eyes have patient IDs 2100 to 2249, and 32 of the 33 normal eyes with IDs 2000 to 2249 are fellow eyes of cataract patients (glaucoma likewise sits in 1000 to 1499). The IDs look assigned by diagnosis group. The light-frame capture format sits inside that block (2174 to 2182), so at least part of it came from a separate capture setup. The fundus-box geometry separates the block from the rest only weakly (AUROC 0.65 to 0.67), and the original camera resolution cannot be checked because every file was resized to 512x512 upstream. A patient-grouped hold-out draws its cataract eyes from the same block, so it cannot show how the model does on cataract photographs from other cameras. Pixel evidence (review:cataract finding 4, re-run by fix:cataract on the final 3,145 images): many photographs in the block carry the same lens-dust spots and central reflex at fixed frame positions across patients, also on fellow normal eyes (2143_left, 2149_left, 2190_left, 2191_left), so they mark a device, not the class. A dust template made from 6 seed images (2187_right, 2189_left, 2189_right, 2152_left, 2153_right, 2158_left; seed groups left out) ranks cataract over normal at AUROC 0.685 (0.696 on images with visible vessels, 0.764 on the hold-out); its top 2% (63 images) are 41 cataract and 22 normal (base rate 8.7%), 35 of them with IDs 2000 to 2249, 22 in the hold-out; among normal eyes it separates the block from the rest at AUROC 0.692. The same-eye search found the same marks: of the 24 different-eye pairs above its review bar, 17 share dust or a reflex (11 inside the slug, 6 with a pool glaucoma image), and 6 of the 11 sit across the split, all cataract eyes of neighbouring patients in the block (2112/2113, 2121/2122, 2151/2152/2153). A patient-grouped split cannot remove a device signature shared by many patients, and check_shortcut_leakage.py (geometry only) cannot see it. Phase 4c must report hold-out metrics separately for the 29 hold-out cataract eyes outside IDs 2100 to 2249 (sharpness baseline there AUROC 0.952) and the fellow-eye comparison (15 hold-out patients with one eye of each class; the sharpness baseline ranks the cataract eye higher in 93.3%), from checks/image-probe.json holdoutSubsets and fellowEyes.",
+  "expected": {
+    "rows": 6392,
+    "patients": 3358,
+    "cataractEyes": 293,
+    "normalEyes": 2873,
+    "glaucomaEyes": 284,
+    "cataractPatients": 203,
+    "normalPatients": 1852,
+    "holdoutCataractEyes": 88,
+    "holdoutNormalEyes": 862,
+    "keptCataractEyes": 281,
+    "keptNormalEyes": 2864,
+    "keptGroups": 1995,
+    "splitHoldoutCataractEyes": 93,
+    "splitHoldoutNormalEyes": 858,
+    "note": "rows, eyes and patients counted from the parquet on 2026-10-07 (the ingest stops if they change); kept counts from the re-ingest of 2026-10-08 by fix:cataract (dropped among codes 0 and 3: 15 light frames, 2 pixel copies, 3 same-eye images, and 3078_left whose same eye is labelled glaucoma; the first ingest kept 2,868 normal eyes in 1,998 groups); holdoutCataractEyes and holdoutNormalEyes are the plan's estimates, splitHoldout* the binding split (sensitivity CI about +-6 to 10 points). source.json datasetConfigSha256 (e8a7974d...) is this file at the re-ingest; later edits changed notes, splitStatus, splitNote, expected kept and split counts and shortcutBaselines only, not the labels, pins, processing, cleaning rules or reviewed pairs."
+  },
+  "glaucomaPool": "<root>/imaging/_odir-glaucoma: 283 glaucoma (label 1) and 2,864 normal (label 0) ODIR eyes, processed with this spec, cleaned and grouped like this slug (same light-frame rule, pixel copies and reviewed same-eye pairs; 1309_left is dropped because its same eye 3078_left is labelled normal), for a later glaucoma plan A (the user's ODIR acceptance was recorded for cataract; extending it to glaucoma is the user's call). Its normal images are byte-identical to this slug's. The same-eye search already covers its glaucoma eyes (codes 0, 2 and 3 are searched together); a glaucoma use still needs its own split and shortcut probe (glaucoma sits in one ID block too, 1000 to 1499, and shares dust or reflex marks with cataract-block photographs: 1365/2122, 1246/2586).",
+  "neverShow": false
+}

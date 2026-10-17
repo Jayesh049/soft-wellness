@@ -15,6 +15,12 @@ export type HistoryItem = {
    * Absent on items saved before it was recorded.
    */
   artifactSha256?: string | null;
+  /**
+   * Imaging only: the raw model score (0 to 1) for the positive answer. It is not a
+   * calibrated probability, so imaging items show this score and the risk band, never
+   * a percentage confidence. Absent on items saved before it was recorded.
+   */
+  score?: number | null;
 };
 
 export function loadHistory(): HistoryItem[] {
@@ -55,7 +61,7 @@ export function appendHistory(result: DiseasePipelineResult, disease?: DiseaseSu
     classification: result.detection.classification,
     riskLevel: result.detection.riskLevel,
     confidence: result.detection.confidence,
-    ...(imaging ? { artifactSha256: answeredHashOf(result, disease) } : {})
+    ...(imaging ? { artifactSha256: answeredHashOf(result, disease), score: result.detection.score?.value ?? null } : {})
   });
   window.localStorage.setItem(KEY, JSON.stringify(list.slice(0, 100)));
 }

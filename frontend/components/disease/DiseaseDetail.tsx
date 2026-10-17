@@ -381,7 +381,8 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
           <span className="ds-num">Responded in {(elapsedMs / 1000).toFixed(1)} s</span>
         ) : undefined
     },
-    { id: "score", icon: "gauge", label: "Confidence & risk", description: "Returned with the model response" },
+    // An image model's score is not a calibrated probability (lib/score.ts), so it is not called a confidence.
+    { id: "score", icon: "gauge", label: isImage ? "Model score & risk band" : "Confidence & risk", description: "Returned with the model response" },
     { id: "plan", icon: "workflow", label: "Resolution & next steps", description: "Detection → resolution → solution" }
   ];
 
@@ -700,7 +701,13 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
 
           <p className="ds-detail__acc">
             {evaluation.detail}
-            {acc != null ? <> The prediction confidence below is for {isImage ? "this image" : "these values"} only.</> : null}
+            {acc != null ? (
+              isImage ? (
+                <> The model score below is for this image only, and it is not a probability.</>
+              ) : (
+                <> The prediction confidence below is for these values only.</>
+              )
+            ) : null}
           </p>
 
           <div className="ds-visually-hidden" aria-live="polite">

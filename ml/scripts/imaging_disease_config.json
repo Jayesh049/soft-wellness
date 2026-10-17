@@ -10,27 +10,53 @@
       "displayName": "Brain tumor (MRI)",
       "positiveLabel": "tumor_likely",
       "negativeLabel": "no_tumor_detected",
-      "sources": [
-        {
-          "type": "hf_zip",
-          "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
-          "licence": null,
-          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
-          "zipFiles": [
-            "Training.zip"
-          ],
-          "positiveFolderNames": [
-            "glioma_tumor",
-            "meningioma_tumor",
-            "pituitary_tumor"
-          ],
-          "negativeFolderNames": [
-            "no_tumor",
-            "notumor",
-            "normal"
+      "retired": {
+        "on": "2026-10-13",
+        "why": "replaced by the model trained on the rebuilt dataset (Phase 4c); kept for audit, never read to decide serving",
+        "previous": {
+          "sources": [
+            {
+              "type": "hf_zip",
+              "dataset": "sartajbhuvaji/Brain-Tumor-Classification",
+              "licence": null,
+              "licenceNote": "not recorded; Phase 4b records it from the dataset card",
+              "zipFiles": [
+                "Training.zip"
+              ],
+              "positiveFolderNames": [
+                "glioma_tumor",
+                "meningioma_tumor",
+                "pituitary_tumor"
+              ],
+              "negativeFolderNames": [
+                "no_tumor",
+                "notumor",
+                "normal"
+              ]
+            }
           ]
         }
-      ]
+      },
+      "dataLayout": "split",
+      "rebuilt": {
+        "promotedAt": "2026-10-13T15:02:39+00:00",
+        "name": "Glioma on a FLAIR MRI slice (brain MRI)",
+        "task": "glioma (GBM or lower-grade) abnormality visible on this axial FLAIR slice",
+        "dataset": "MedOtter/BraTS-TCGA on Hugging Face",
+        "datasetUrl": "https://huggingface.co/datasets/MedOtter/BraTS-TCGA",
+        "licence": "CC BY 3.0",
+        "citation": "Bakas S, et al. Advancing The Cancer Genome Atlas glioma MRI collections with expert segmentation labels and radiomic features. Sci Data 4, 170117 (2017), doi 10.1038/sdata.2017.117. Data: BraTS-TCGA-GBM doi 10.7937/K9/TCIA.2017.KLXWJJ1Q, BraTS-TCGA-LGG doi 10.7937/K9/TCIA.2017.GJQ7R0EF; https://www.cancerimagingarchive.net/analysis-result/brats-tcga-lgg/ and https://www.cancerimagingarchive.net/analysis-result/brats-tcga-gbm/. TCIA: Clark K, et al. J Digit Imaging 26(6):1045-1057 (2013).",
+        "splitLevel": "patient",
+        "splitNote": "Only for skull-stripped axial FLAIR slices registered to one 1 mm brain template, as in the dataset; an ordinary brain MRI image (another sequence or view, or one that still shows the skull) is outside what the model has seen. Every negative slice comes from a glioma patient (a slice of the same scans without annotated tumour), none from a healthy person, so this is not a general brain-tumour detector. Small tumour cross-sections are often missed (the model card gives the sensitivity by tumour size).",
+        "positiveLabel": "glioma_likely",
+        "negativeLabel": "no_glioma_on_slice",
+        "neverShow": false,
+        "datasetConfig": "ml/datasets/brain-tumor.json",
+        "modelCard": "docs/model-cards/brain-tumor.md",
+        "runId": "brain-tumor-run1-20261008T101024Z",
+        "artifactSha256": "83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71",
+        "trainingSettingsSha256": "a70f918f4d650b3ffafaade999bb37b617cf2781d120363f0f2e9b7e3a62ae9a"
+      }
     },
     {
       "slug": "covid-19",
@@ -76,8 +102,12 @@
           "maxShardMB": 800,
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["1"],
-          "negativeValues": ["0"],
+          "positiveValues": [
+            "1"
+          ],
+          "negativeValues": [
+            "0"
+          ],
           "strictLabels": true
         }
       ]
@@ -131,8 +161,12 @@
           "licenceNote": "not recorded; Phase 4b records it from the dataset card",
           "imageColumn": "image",
           "labelColumn": "label",
-          "positiveValues": ["2"],
-          "negativeValues": ["3"],
+          "positiveValues": [
+            "2"
+          ],
+          "negativeValues": [
+            "3"
+          ],
           "strictLabels": true,
           "parquetGlob": "data/",
           "maxParquetFiles": 2,
@@ -176,68 +210,120 @@
       "displayName": "Breast cancer (ultrasound)",
       "positiveLabel": "mass_suspicious",
       "negativeLabel": "benign_or_normal",
-      "legacyTrainingManifest": {
-        "sha256": "70efdbeafd5f7b406583046220ecd0225705a4ba0ad6164b7a8b9c6c1cf311e3",
-        "images": 831,
-        "pinnedOn": "2026-10-07"
-      },
-      "withdrawn": {
-        "reason": "391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets.",
-        "since": "2026-10-07"
-      },
-      "sources": [
-        {
-          "type": "hf_snapshot",
-          "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
-          "licence": null,
-          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
-          "pathPrefix": "Breast_Ultrasound_Images/",
-          "positiveFolderNames": [
-            "malignant"
-          ],
-          "negativeFolderNames": [
-            "benign",
-            "normal"
+      "retired": {
+        "on": "2026-10-08",
+        "why": "replaced by the model trained on the rebuilt dataset (Phase 4c); kept for audit, never read to decide serving",
+        "previous": {
+          "withdrawn": {
+            "reason": "391 of its 1,038 images are segmentation masks, not ultrasound scans, in both the training and test sets.",
+            "since": "2026-10-07"
+          },
+          "legacyTrainingManifest": {
+            "sha256": "70efdbeafd5f7b406583046220ecd0225705a4ba0ad6164b7a8b9c6c1cf311e3",
+            "images": 831,
+            "pinnedOn": "2026-10-07"
+          },
+          "sources": [
+            {
+              "type": "hf_snapshot",
+              "dataset": "veyselozdemir/nnUNet-Breast-Cancer-Ultrasound",
+              "licence": null,
+              "licenceNote": "not recorded; Phase 4b records it from the dataset card",
+              "pathPrefix": "Breast_Ultrasound_Images/",
+              "positiveFolderNames": [
+                "malignant"
+              ],
+              "negativeFolderNames": [
+                "benign",
+                "normal"
+              ]
+            }
           ]
         }
-      ]
+      },
+      "dataLayout": "split",
+      "rebuilt": {
+        "promotedAt": "2026-10-08T06:11:12+00:00",
+        "name": "Benign vs malignant breast lesion (ultrasound)",
+        "task": "biopsy-proven malignant vs benign breast lesion on an ultrasound image",
+        "dataset": "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)",
+        "datasetUrl": "https://doi.org/10.5281/zenodo.8231412",
+        "licence": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",
+        "citation": "Gomez-Flores W, Gregorio-Calas MJ, Coelho de Albuquerque Pereira W. BUS-BRA: A breast ultrasound dataset for assessing computer-aided diagnosis systems. Medical Physics 51:3110-3123 (2024), doi 10.1002/mp.16812.",
+        "splitLevel": "case",
+        "splitNote": null,
+        "positiveLabel": "malignant_lesion_likely",
+        "negativeLabel": "benign_lesion_likely",
+        "neverShow": false,
+        "datasetConfig": "ml/datasets/breast-cancer.json",
+        "modelCard": "docs/model-cards/breast-cancer.md",
+        "runId": "breast-cancer-run1-20261008T013315Z",
+        "artifactSha256": "7166d6ed6cd00fa81012dd6aaf3f072709fa2db1b25b35ea48bb14cec047f8c0",
+        "trainingSettingsSha256": "49c447580ef5882b932d489873c176e6a4bb78710d33a1b7a3be4ba718c66d36"
+      }
     },
     {
       "slug": "lung-cancer",
       "displayName": "Lung cancer (histopathology)",
       "positiveLabel": "lung_carcinoma",
       "negativeLabel": "benign_lung_tissue",
-      "legacyTrainingManifest": {
-        "sha256": "c1541821b4bf724718fcbffacd66502beed791bd7e7df9c517e8a7db9846eb79",
-        "images": 1920,
-        "pinnedOn": "2026-10-07"
-      },
-      "withdrawn": {
-        "reason": "Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split.",
-        "since": "2026-10-07"
-      },
-      "sources": [
-        {
-          "type": "hf_parquet",
-          "dataset": "Alwaly/Lung_and_Colon_Cancer",
-          "licence": null,
-          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
-          "imageColumn": "image",
-          "labelColumn": "label",
-          "positiveValues": [
-            "lung_aca",
-            "lung_scc"
-          ],
-          "negativeValues": [
-            "lung_bnt"
-          ],
-          "strictLabels": true,
-          "maxPerLabel": 600,
-          "parquetGlob": "data/",
-          "maxParquetFiles": 3,
-          "maxShardMB": 600
+      "retired": {
+        "on": "2026-10-13",
+        "why": "replaced by the model trained on the rebuilt dataset (Phase 4c); kept for audit, never read to decide serving",
+        "previous": {
+          "withdrawn": {
+            "reason": "Its test set was not independent: 11 test images are byte-identical to training images, and near-duplicates cross the split.",
+            "since": "2026-10-07"
+          },
+          "legacyTrainingManifest": {
+            "sha256": "c1541821b4bf724718fcbffacd66502beed791bd7e7df9c517e8a7db9846eb79",
+            "images": 1920,
+            "pinnedOn": "2026-10-07"
+          },
+          "sources": [
+            {
+              "type": "hf_parquet",
+              "dataset": "Alwaly/Lung_and_Colon_Cancer",
+              "licence": null,
+              "licenceNote": "not recorded; Phase 4b records it from the dataset card",
+              "imageColumn": "image",
+              "labelColumn": "label",
+              "positiveValues": [
+                "lung_aca",
+                "lung_scc"
+              ],
+              "negativeValues": [
+                "lung_bnt"
+              ],
+              "strictLabels": true,
+              "maxPerLabel": 600,
+              "parquetGlob": "data/",
+              "maxParquetFiles": 3,
+              "maxShardMB": 600
+            }
+          ]
         }
-      ]
+      },
+      "dataLayout": "split",
+      "rebuilt": {
+        "promotedAt": "2026-10-13T16:04:55+00:00",
+        "name": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides",
+        "task": "Adenocarcinoma or squamous cell carcinoma vs normal lung tissue on H&E slides (one hospital)",
+        "dataset": "LungHist700 (marlygotti/lunghist700 on Hugging Face)",
+        "datasetUrl": "https://huggingface.co/datasets/marlygotti/lunghist700",
+        "licence": "CC BY 4.0 (upstream figshare record)",
+        "citation": "Diosdado J, Gilabert P, Segui S, Borrego H. LungHist700: A dataset of histological images for deep learning in pulmonary pathology. Sci Data 2024. doi 10.1038/s41597-024-03944-3 (PMID 39368979, PMCID PMC11455975). Data: figshare doi 10.6084/m9.figshare.25459174.v1.",
+        "splitLevel": "patient",
+        "splitNote": "One hospital, one microscope: specificity rests on 4 held-out normal-tissue patients and 43 normal images (lh700-p06 20, p45 10, p11 8, p43 5; p06 alone gives 20 of the 43); the normal images are tumour-free areas from lung cancer patients, not healthy lungs.",
+        "positiveLabel": "carcinoma_likely",
+        "negativeLabel": "non_tumour_tissue",
+        "neverShow": false,
+        "datasetConfig": "ml/datasets/lung-cancer.json",
+        "modelCard": "docs/model-cards/lung-cancer.md",
+        "runId": "lung-cancer-run2-20261008T150057Z",
+        "artifactSha256": "be7777f4715fe7f3cae580d5eebcd30f0eacec40c6de1b0ac0233e47b3900c73",
+        "trainingSettingsSha256": "400cb9cc5f4a3d4232bfe89dda06286c76e77a017a939502f5cf4c9d2b9ad1e5"
+      }
     },
     {
       "slug": "tuberculosis",
@@ -275,45 +361,75 @@
       "displayName": "Bone fracture (X-ray)",
       "positiveLabel": "fracture_detected",
       "negativeLabel": "no_fracture",
-      "legacyTrainingManifest": {
-        "sha256": "bfe49788b84b37c135879957d53a0e04c12d18233be76dca2f79d68892b758e1",
-        "images": 8556,
-        "pinnedOn": "2026-10-07"
-      },
-      "withdrawn": {
-        "reason": "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.",
-        "since": "2026-10-07"
-      },
-      "labelAudit": "The Hemg/bone-fracture-detection dataset card defines label 0 as 'fractured' and label 1 as 'not fractured'. The source below maps 1 to positive (fracture) and 0 to negative, so every image from that source is trained with the opposite label. Unchanged in this phase on purpose; Phase 4b rebuilds the data with the card's mapping.",
-      "sources": [
-        {
-          "type": "hf_snapshot",
-          "dataset": "JishnuSatwik/BoneFractureDataset",
-          "licence": null,
-          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
-          "pathPrefix": "Dataset/",
-          "positiveFolderNames": [
-            "positive"
-          ],
-          "negativeFolderNames": [
-            "negative"
+      "retired": {
+        "on": "2026-10-15",
+        "why": "replaced by the model trained on the rebuilt dataset (Phase 4c); kept for audit, never read to decide serving",
+        "previous": {
+          "withdrawn": {
+            "reason": "Most of its training labels were inverted: in Hemg/bone-fracture-detection label 0 means fractured, but it was used as no fracture.",
+            "since": "2026-10-07"
+          },
+          "legacyTrainingManifest": {
+            "sha256": "bfe49788b84b37c135879957d53a0e04c12d18233be76dca2f79d68892b758e1",
+            "images": 8556,
+            "pinnedOn": "2026-10-07"
+          },
+          "labelAudit": "The Hemg/bone-fracture-detection dataset card defines label 0 as 'fractured' and label 1 as 'not fractured'. The source below maps 1 to positive (fracture) and 0 to negative, so every image from that source is trained with the opposite label. Unchanged in this phase on purpose; Phase 4b rebuilds the data with the card's mapping.",
+          "sources": [
+            {
+              "type": "hf_snapshot",
+              "dataset": "JishnuSatwik/BoneFractureDataset",
+              "licence": null,
+              "licenceNote": "not recorded; Phase 4b records it from the dataset card",
+              "pathPrefix": "Dataset/",
+              "positiveFolderNames": [
+                "positive"
+              ],
+              "negativeFolderNames": [
+                "negative"
+              ]
+            },
+            {
+              "type": "hf_parquet",
+              "dataset": "Hemg/bone-fracture-detection",
+              "licence": null,
+              "licenceNote": "not recorded; Phase 4b records it from the dataset card",
+              "parquetGlob": "data/",
+              "maxParquetFiles": 20,
+              "maxShardMB": 2000,
+              "imageColumn": "image",
+              "labelColumn": "label",
+              "positiveValues": [
+                "1"
+              ],
+              "negativeValues": [
+                "0"
+              ],
+              "strictLabels": true
+            }
           ]
-        },
-        {
-          "type": "hf_parquet",
-          "dataset": "Hemg/bone-fracture-detection",
-          "licence": null,
-          "licenceNote": "not recorded; Phase 4b records it from the dataset card",
-          "parquetGlob": "data/",
-          "maxParquetFiles": 20,
-          "maxShardMB": 2000,
-          "imageColumn": "image",
-          "labelColumn": "label",
-          "positiveValues": ["1"],
-          "negativeValues": ["0"],
-          "strictLabels": true
         }
-      ]
+      },
+      "dataLayout": "split",
+      "rebuilt": {
+        "promotedAt": "2026-10-15T03:47:23+00:00",
+        "name": "Children's wrist fracture (X-ray)",
+        "task": "paediatric wrist fracture on a radiograph",
+        "dataset": "GRAZPEDWRI-DX on figshare (article 14825193, version 2)",
+        "datasetUrl": "https://figshare.com/articles/dataset/14825193",
+        "licence": "CC BY 4.0",
+        "citation": "Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S (2022). GRAZPEDWRI-DX. figshare. Dataset. doi:10.6084/m9.figshare.14825193.v2. Paper: Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S. A pediatric wrist trauma X-ray dataset (GRAZPEDWRI-DX) for machine learning. Sci Data 9, 222 (2022). doi:10.1038/s41597-022-01328-z (PMID 35595759, PMCID PMC9122976).",
+        "splitLevel": "patient",
+        "splitNote": null,
+        "positiveLabel": "fracture_likely",
+        "negativeLabel": "no_fracture_found",
+        "neverShow": false,
+        "datasetConfig": "ml/datasets/bone-fracture.json",
+        "modelCard": "docs/model-cards/bone-fracture.md",
+        "runId": "bone-fracture-run1-20261014T095634Z",
+        "artifactSha256": "bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf",
+        "trainingSettingsSha256": "472597f62cfc96769af77354a1adf17a97121d9e4b17118da050868bcf9a2696"
+      }
     },
     {
       "slug": "alzheimers",

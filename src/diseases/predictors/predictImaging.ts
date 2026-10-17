@@ -1,5 +1,5 @@
 import { ModelUnavailableError, ValidationError } from "../errors.js";
-import { evaluatedArtifactSha256, imagingEvaluation, isImagingModelServable, mayAnswer, unavailableReason } from "../evaluation.js";
+import { evaluatedArtifactSha256, imagingEvaluation, isImagingModelServable, mayAnswer, taskSentence, unavailableReason } from "../evaluation.js";
 import type { DiseasePredictInput, Prediction, RiskLevel } from "../types.js";
 import { predictWithSidecar } from "./imagingSidecar.js";
 
@@ -17,7 +17,9 @@ export type ImagingPredictOpts = {
  * "low risk" or a benign one "medium". Below the threshold the finding is
  * negative and the band is low; above it the band is high once the probability
  * is past the midpoint between the threshold and certainty, else medium. The
- * confidence is the probability of the class that was chosen.
+ * confidence is the score of the class that was chosen (p or 1 - p). It stays in
+ * the API for the history and the tests, but no imaging model was calibrated, so
+ * the pages show the raw score and the band instead of it (Prediction.score).
  */
 export function imagingBands(p: number, threshold: number): { positive: boolean; riskLevel: RiskLevel; confidence: number } {
   const positive = p >= threshold;
@@ -74,6 +76,12 @@ export async function predictImagingDisease(
   }
   const p = r.positiveProbability;
   const { positive, riskLevel, confidence } = imagingBands(p, r.threshold);
+  // A model promoted from its rebuilt dataset answers in the words of its own task
+  // (for example benign vs malignant lesion, with no "normal" class); others keep theirs.
+  const task = evaluation.task;
+  const base = task ? `${taskSentence(task.task)} Dataset: ${task.dataset}.` : rationaleBase;
+  const answerPositive = task?.positiveLabel ?? positiveLabel;
+  const answerNegative = task?.negativeLabel ?? negativeLabel;
   const measured =
     evaluation.kind === "held-out"
       ? `Held-out accuracy ${(evaluation.accuracy * 100).toFixed(1)}% on ${evaluation.n} images ` +
@@ -83,20 +91,51 @@ export async function predictImagingDisease(
             (evaluation.aurocCi95 ? ` (95% CI ${evaluation.aurocCi95[0].toFixed(3)}–${evaluation.aurocCi95[1].toFixed(3)}).` : ".")
           : "")
       : `Answered under the research override although the model is not cleared to answer (${evaluation.reason}). No held-out number applies to this answer.`;
+  // How often the negative answer is wrong matters most to the reader of a negative
+  // answer, so the held-out sensitivity sits next to the answer, in words too.
+  let sensitivityText = "";
+  if (evaluation.kind === "held-out" && evaluation.sensitivity !== null) {
+    const ci = evaluation.sensitivityCi95;
+    const missed = missedShare(evaluation.sensitivity);
+    sensitivityText =
+      ` Held-out sensitivity ${pct(evaluation.sensitivity)}` +
+      (ci ? ` (95% CI ${pct(ci[0])} to ${pct(ci[1])})` : "") +
+      (missed ? `: ${missed} held-out images that should have been "${words(answerPositive)}" got "${words(answerNegative)}".` : ".");
+  }
+  const ece = evaluation.kind === "held-out" ? evaluation.ece : null;
+  const calibrationText =
+    " The score is the model's raw output from 0 to 1, not a calibrated probability" +
+    (ece !== null ? ` (held-out expected calibration error ${ece.toFixed(3)}).` : ".");
 
   return {
-    classification: positive ? positiveLabel : negativeLabel,
+    classification: positive ? answerPositive : answerNegative,
     confidence,
     riskLevel,
+    score: { value: p, threshold: r.threshold, calibrated: false as const },
     signals: [
       { label: "Mode", value: r.mode },
-      { label: "Positive probability", value: Number(p.toFixed(4)) },
+      { label: "Model score (not a probability)", value: Number(p.toFixed(4)) },
       { label: "Decision threshold", value: r.threshold },
       ...(r.backbone ? [{ label: "Backbone", value: r.backbone }] : []),
       ...(r.modelSha256 ? [{ label: "Model artifact", value: `sha256:${r.modelSha256.slice(0, 12)}` }] : [])
     ],
-    rationale: `${rationaleBase} ${r.backbone ?? "Transfer-learned"} model. ${measured} Educational triage only, not a diagnosis.`
+    rationale: `${base} ${r.backbone ?? "Transfer-learned"} model. ${measured}${sensitivityText}${calibrationText} Educational triage only, not a diagnosis.`
   };
+}
+
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+const words = (label: string) => label.replace(/[_-]+/g, " ").trim();
+
+/**
+ * The share of positive held-out images that got the negative answer (1 minus the
+ * sensitivity), as "about 1 in N"; "most" when more than half were missed; null when
+ * none were missed or no sensitivity was recorded.
+ */
+export function missedShare(sensitivity: number | null): string | null {
+  if (sensitivity === null || !Number.isFinite(sensitivity) || sensitivity >= 1) return null;
+  const miss = 1 - Math.max(0, sensitivity);
+  const n = Math.round(1 / miss);
+  return n <= 1 ? "most" : `about 1 in ${n}`;
 }
 
 /** Factory for registry DiseaseConfig.predict */

@@ -17,10 +17,11 @@ test.describe("cookie session", () => {
     const email = `pw_cookie_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.com`;
 
     await page.goto("/signup");
-    await page.getByLabel("Full name").fill("PW Cookie Patient");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill("StrongPass!123");
-    await page.locator("form").getByRole("button", { name: /^sign up$/i }).click();
+    // Exact labels: the password field's show/hide toggle is labelled "Show password".
+    await page.getByLabel("Full name", { exact: true }).fill("PW Cookie Patient");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("StrongPass!123");
+    await page.locator("form").getByRole("button", { name: /^create your account$/i }).click();
     await page.waitForURL(/\/platform/, { timeout: 30_000 });
     // Let the platform finish its own session check before touching the cookies.
     await expect(page.getByRole("region", { name: "Today" })).toBeVisible({ timeout: 30_000 });

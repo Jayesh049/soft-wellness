@@ -12,165 +12,406 @@
     0.224,
     0.225
   ],
-  "threshold": 0.47,
-  "positiveLabel": "fracture_detected",
-  "negativeLabel": "no_fracture",
-  "heldOut": {
-    "valAuc": 0.9957,
-    "samples": {
-      "train": 6845,
-      "val": 1711
+  "threshold": 0.518057,
+  "thresholdRule": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used.",
+  "positiveLabel": "fracture_likely",
+  "negativeLabel": "no_fracture_found",
+  "task": "paediatric wrist fracture on a radiograph",
+  "dataset": {
+    "config": "ml/datasets/bone-fracture.json",
+    "configSha256": "a5cd549a5cdde0203ae5afc42c5a4f1b56f5f80b05305b1678510eb09d958386",
+    "ids": [
+      "grazpedwri-dx"
+    ],
+    "names": [
+      "GRAZPEDWRI-DX on figshare (article 14825193, version 2)"
+    ],
+    "licences": [
+      "CC BY 4.0"
+    ],
+    "groupLevel": "patient"
+  },
+  "validation": {
+    "auc": 0.9679,
+    "atThreshold": {
+      "samples": 560,
+      "threshold": 0.518057,
+      "accuracy": 0.9286,
+      "accuracyCi95": [
+        0.9042,
+        0.9471
+      ],
+      "sensitivity": 0.9016,
+      "sensitivityCi95": [
+        0.8631,
+        0.9302
+      ],
+      "specificity": 0.9608,
+      "specificityCi95": [
+        0.9293,
+        0.9786
+      ],
+      "precision": 0.9649,
+      "recall": 0.9016,
+      "auroc": 0.9679,
+      "brier": 0.0649,
+      "ece": 0.048,
+      "confusion": {
+        "tn": 245,
+        "fp": 10,
+        "fn": 30,
+        "tp": 275
+      },
+      "youdenJ": 0.862424
     },
-    "note": "validation split of training tree \u2014 run eval_imaging.py --test-root for source-held-out"
+    "samples": {
+      "train": 2134,
+      "val": 560,
+      "valClusters": 202
+    },
+    "note": "validation part: whole split.csv clusters carved from the train rows (never the hold-out), used for early stopping and the threshold; not a held-out score"
   },
   "sourceFingerprintRisk": "ok",
-  "metadataOnlyAccuracy": 0.569,
-  "trainedAt": "2026-09-04T14:18:50.864395+00:00",
+  "metadataOnlyAccuracy": 0.5453,
+  "sourceGeometryOnlyAccuracy": 0.539,
+  "sourceGeometrySignal": false,
+  "trainedAt": "2026-10-14T16:25:17.809343+00:00",
   "history": [
     {
       "epoch": 1,
-      "trainLoss": 0.6836,
-      "valLoss": 0.6448,
-      "valAuc": 0.7382,
-      "valAcc": 0.6417,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.6284,
+      "valLoss": 0.6724,
+      "valAuc": 0.6415,
+      "seconds": 141.9
     },
     {
       "epoch": 2,
-      "trainLoss": 0.6258,
-      "valLoss": 0.6104,
-      "valAuc": 0.7716,
-      "valAcc": 0.685,
-      "frozen": true
+      "frozen": true,
+      "lr": 0.001,
+      "trainLoss": 0.6155,
+      "valLoss": 0.6577,
+      "valAuc": 0.6715,
+      "seconds": 125.3
     },
     {
       "epoch": 3,
-      "trainLoss": 0.3301,
-      "valLoss": 0.1498,
-      "valAuc": 0.9885,
-      "valAcc": 0.931,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.5171,
+      "valLoss": 0.4178,
+      "valAuc": 0.8618,
+      "seconds": 291.3
     },
     {
       "epoch": 4,
-      "trainLoss": 0.1816,
-      "valLoss": 0.12,
-      "valAuc": 0.9919,
-      "valAcc": 0.9439,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.3611,
+      "valLoss": 0.3353,
+      "valAuc": 0.9008,
+      "seconds": 293.8
     },
     {
       "epoch": 5,
-      "trainLoss": 0.1475,
-      "valLoss": 0.179,
-      "valAuc": 0.9853,
-      "valAcc": 0.9275,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.3136,
+      "valLoss": 0.3221,
+      "valAuc": 0.9189,
+      "seconds": 298.8
     },
     {
       "epoch": 6,
-      "trainLoss": 0.1259,
-      "valLoss": 0.0931,
-      "valAuc": 0.995,
-      "valAcc": 0.9597,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.2628,
+      "valLoss": 0.2653,
+      "valAuc": 0.9422,
+      "seconds": 306.7
     },
     {
       "epoch": 7,
-      "trainLoss": 0.1168,
-      "valLoss": 0.0936,
-      "valAuc": 0.9954,
-      "valAcc": 0.9597,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.235,
+      "valLoss": 0.2965,
+      "valAuc": 0.9415,
+      "seconds": 398.8
     },
     {
       "epoch": 8,
-      "trainLoss": 0.0988,
-      "valLoss": 0.0878,
-      "valAuc": 0.9957,
-      "valAcc": 0.9673,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.209,
+      "valLoss": 0.3124,
+      "valAuc": 0.944,
+      "seconds": 370.0
     },
     {
       "epoch": 9,
-      "trainLoss": 0.0877,
-      "valLoss": 0.0919,
-      "valAuc": 0.9952,
-      "valAcc": 0.9579,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.216,
+      "valLoss": 0.3049,
+      "valAuc": 0.9265,
+      "seconds": 1819.7
     },
     {
       "epoch": 10,
-      "trainLoss": 0.0771,
-      "valLoss": 0.0908,
-      "valAuc": 0.9956,
-      "valAcc": 0.9667,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1813,
+      "valLoss": 0.3119,
+      "valAuc": 0.948,
+      "seconds": 348.5
     },
     {
       "epoch": 11,
-      "trainLoss": 0.0766,
-      "valLoss": 0.0973,
-      "valAuc": 0.9945,
-      "valAcc": 0.9603,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1755,
+      "valLoss": 0.25,
+      "valAuc": 0.9554,
+      "seconds": 322.1
     },
     {
       "epoch": 12,
-      "trainLoss": 0.0724,
-      "valLoss": 0.0996,
-      "valAuc": 0.9943,
-      "valAcc": 0.9591,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1542,
+      "valLoss": 0.2663,
+      "valAuc": 0.95,
+      "seconds": 374.8
     },
     {
       "epoch": 13,
-      "trainLoss": 0.0679,
-      "valLoss": 0.0934,
-      "valAuc": 0.9956,
-      "valAcc": 0.969,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1641,
+      "valLoss": 0.2715,
+      "valAuc": 0.9554,
+      "seconds": 326.6
     },
     {
       "epoch": 14,
-      "trainLoss": 0.0605,
-      "valLoss": 0.0994,
-      "valAuc": 0.9947,
-      "valAcc": 0.9614,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1434,
+      "valLoss": 0.2159,
+      "valAuc": 0.9621,
+      "seconds": 391.9
     },
     {
       "epoch": 15,
-      "trainLoss": 0.0646,
-      "valLoss": 0.1072,
-      "valAuc": 0.9944,
-      "valAcc": 0.9614,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.129,
+      "valLoss": 0.3357,
+      "valAuc": 0.9513,
+      "seconds": 349.0
     },
     {
       "epoch": 16,
-      "trainLoss": 0.052,
-      "valLoss": 0.1171,
-      "valAuc": 0.9946,
-      "valAcc": 0.9585,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1321,
+      "valLoss": 0.2128,
+      "valAuc": 0.9642,
+      "seconds": 333.7
     },
     {
       "epoch": 17,
-      "trainLoss": 0.0462,
-      "valLoss": 0.1222,
-      "valAuc": 0.9931,
-      "valAcc": 0.9562,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1329,
+      "valLoss": 0.359,
+      "valAuc": 0.9543,
+      "seconds": 387.1
     },
     {
       "epoch": 18,
-      "trainLoss": 0.0513,
-      "valLoss": 0.1266,
-      "valAuc": 0.9938,
-      "valAcc": 0.9591,
-      "frozen": false
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1181,
+      "valLoss": 0.3342,
+      "valAuc": 0.9607,
+      "seconds": 382.4
+    },
+    {
+      "epoch": 19,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1208,
+      "valLoss": 0.3278,
+      "valAuc": 0.9549,
+      "seconds": 556.6
+    },
+    {
+      "epoch": 20,
+      "frozen": false,
+      "lr": 0.0001,
+      "trainLoss": 0.1248,
+      "valLoss": 0.2275,
+      "valAuc": 0.9679,
+      "seconds": 304.5
     }
   ],
-  "pretrained": true
+  "epochsRun": 20,
+  "stoppedEarly": false,
+  "pretrained": true,
+  "weights": {
+    "file": "resnet18-f37072fd.pth",
+    "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  },
+  "seeds": {
+    "python": 20261007,
+    "numpy": 20261007,
+    "torch": 20261007,
+    "valSplitGrouped": 20261007,
+    "trainShuffle": 20261009
+  },
+  "hyperparameters": {
+    "posWeight": 0.836489,
+    "batchSize": 32,
+    "maxEpochs": 20,
+    "patience": 4
+  },
+  "trainingSettings": {
+    "backbone": "resnet18",
+    "weights": {
+      "name": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "file": "resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "bytes": 46830571,
+      "where": "the torch hub cache (C:\\Users\\user\\.cache\\torch\\hub\\checkpoints on this laptop); no download during training"
+    },
+    "pretrained": true,
+    "inputSize": 224,
+    "resize": "the 384 px processed image (longest side) is resized to 224 x 224, bilinear, aspect ratio not kept, exactly as eval_imaging.py and the sidecar resize every image",
+    "channels": "RGB; single-channel images are repeated to three channels",
+    "normalisation": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "batchSize": 32,
+    "optimiser": {
+      "name": "AdamW",
+      "weightDecay": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ]
+    },
+    "schedule": {
+      "frozenWarmupEpochs": 2,
+      "warmupLr": 0.001,
+      "fineTuneLr": 0.0001,
+      "lrSchedule": "constant within each phase: the new head alone for frozenWarmupEpochs at warmupLr, then the whole network at fineTuneLr",
+      "batchNorm": "running statistics update in both phases (model.train())"
+    },
+    "maxEpochs": 20,
+    "earlyStopping": {
+      "metric": "validation AUROC",
+      "patience": 4,
+      "minDelta": 0.0001,
+      "restoreBest": true
+    },
+    "loss": "BCEWithLogitsLoss",
+    "classWeighting": {
+      "rule": "pos_weight = negative / positive images of the training part (after the validation part is carved out)"
+    },
+    "validation": {
+      "from": "train rows of split.csv only",
+      "fraction": 0.2,
+      "grouping": "whole split.csv clusters (the merged patient, case, lesion or subject groups), stratified by cluster composition (negative, positive, mixed), as split_grouped.py groups the split itself",
+      "seed": 20261007
+    },
+    "seed": 20261007,
+    "seedUse": "python random, numpy and torch are seeded with seed; the DataLoader shuffle uses a torch.Generator seeded with seed + 2; bitwise reproducibility on a multi-threaded CPU is not guaranteed",
+    "dataLoader": {
+      "workers": 0,
+      "shuffle": true
+    },
+    "threshold": {
+      "rule": "youden-j-on-validation",
+      "detail": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used."
+    },
+    "augmentation": {
+      "horizontalFlip": 0.5,
+      "verticalFlip": 0,
+      "rot90": false,
+      "affine": {
+        "degrees": 10,
+        "translate": [
+          0.05,
+          0.05
+        ],
+        "scale": [
+          0.9,
+          1.1
+        ]
+      },
+      "colorJitter": {
+        "brightness": 0.15,
+        "contrast": 0.15,
+        "saturation": 0,
+        "hue": 0
+      }
+    },
+    "augmentationOrder": "resize to 224 x 224, then flips, 90-degree turns, affine (black fill), colour jitter; training part only",
+    "exportFormat": "TorchScript (torch.jit.script), CPU",
+    "forbidden": [
+      "verticalFlip",
+      "rot90"
+    ],
+    "slug": "bone-fracture",
+    "modality": "wrist-radiograph",
+    "train": true
+  },
+  "trainingSettingsSha256": "472597f62cfc96769af77354a1adf17a97121d9e4b17118da050868bcf9a2696",
+  "trainingSettingsFile": {
+    "path": "ml/datasets/training-settings.json",
+    "sha256": "9810d157f083212cb93d211d88c981620ec8423b3785b36b26a218a01072ca0c",
+    "fixedAt": "2026-10-08T01:25:00+05:30"
+  },
+  "run": {
+    "id": "bone-fracture-run1-20261014T095634Z",
+    "ledger": "ml/datasets/training-runs.jsonl",
+    "rerunReason": null,
+    "startedAt": "2026-10-14T15:41:30+00:00",
+    "finishedAt": "2026-10-14T16:25:17+00:00",
+    "durationSeconds": 2627,
+    "device": "cpu",
+    "threads": 10
+  },
+  "trainingManifestSha256": "a29bc8a8d53782a69946b13a945edefaee474bc0ffa7364d4ad5c0a8a62730da",
+  "trainingImages": {
+    "total": 2694,
+    "positive": 1467,
+    "negative": 1227
+  },
+  "dataLayout": "split",
+  "split": {
+    "file": "imaging/bone-fracture/split.csv",
+    "sha256": "543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff",
+    "trainRows": 2694
+  },
+  "versions": {
+    "python": "3.14.5",
+    "torch": "2.13.0+cpu",
+    "torchvision": "0.28.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "11.3.0"
+  }
 }

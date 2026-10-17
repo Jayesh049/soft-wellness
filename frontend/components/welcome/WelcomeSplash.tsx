@@ -13,19 +13,23 @@ const AUTH_PATHS = ["/login", "/signup", "/verify-2fa"];
 /**
  * Welcome splash, shown once per browser session (same key and behaviour as before).
  * Uses the illustration in /public/welcome when present, luminous organ art otherwise.
- * Skipped on sign-in routes so it cannot cover the login form.
+ * Skipped on sign-in routes so it cannot cover the login form, and on the
+ * public home page "/", which is the welcome itself (a modal there would sit
+ * over the hero and add a second h1). It still shows once per session on the
+ * Medical Hub routes.
  */
 export function WelcomeSplash() {
   const pathname = usePathname() ?? "";
   const onAuth = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const skip = onAuth || pathname === "/";
   const [show, setShow] = useState(false);
   const [closing, setClosing] = useState(false);
   const [broken, setBroken] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
-  useScrollLock(show && !closing && !onAuth);
+  useScrollLock(show && !closing && !skip);
 
   useEffect(() => {
-    if (onAuth) {
+    if (skip) {
       setShow(false);
       return;
     }
@@ -34,7 +38,7 @@ export function WelcomeSplash() {
     } catch {
       /* private mode — just skip the splash */
     }
-  }, [onAuth]);
+  }, [skip]);
 
   useEffect(() => {
     if (!show) return;

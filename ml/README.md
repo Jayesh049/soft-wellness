@@ -15,7 +15,8 @@ git (`data/imaging/<slug>/` for training, `data/imaging-test/<slug>/` for the ho
 | `scripts/download_imaging_datasets.py` | Downloads into `data/imaging/<slug>/{positive,negative}` (`npm run imaging:download`) |
 | `scripts/split_imaging_holdout.py` | Moves a hold-out into `data/imaging-test/<slug>/` (pass `--frac 0.2`; its own default is 0.15) |
 | `scripts/train_imaging_transfer.py` | Fine-tunes a torchvision backbone and writes `artifacts/imaging-staging/<slug>/`, never the served folder |
-| `scripts/eval_imaging.py` | Evaluates the served model on the hold-out; writes `metrics.json` and `predictions.csv` |
+| `scripts/eval_imaging.py` | Evaluates the served model on the hold-out (or `--staged`, a staged one); writes `metrics.json` and `predictions.csv` |
+| `scripts/training_settings.py`, `scripts/check_staged_gate.py`, `scripts/write_model_card.py`, `scripts/promote_staged_model.py` | Phase 4c: fixed settings, the gate, model cards and promotion (below) |
 | `scripts/check_shortcut_leakage.py` | Metadata-only baseline (`--gate` exits 1 unless `ok` or `bytes-signal`) |
 | `scripts/check_duplicate_leakage.py` | Byte-identical and near-duplicate check across the split; writes `duplicates.json` (`--gate`) |
 | `scripts/build_metrics_summary.py` | The serving gate; writes `data/imaging-test/metrics-summary.json` (`--check` verifies without writing, and CI runs it) |
@@ -25,9 +26,31 @@ git (`data/imaging/<slug>/` for training, `data/imaging-test/<slug>/` for the ho
 | `tests/` | pytest suite for all of the above (`npm run imaging:test`) |
 
 The served files are `artifacts/imaging/<slug>/model.torchscript` and
-`torch-meta.json`. Promoting a staged model is a manual copy, followed by
-`eval_imaging.py`, `check_duplicate_leakage.py` and `build_metrics_summary.py`; until
-all three have run the summary marks it stale and it does not answer.
+`torch-meta.json`. For the folder layout, promoting a staged model is a manual copy,
+followed by `eval_imaging.py`, `check_duplicate_leakage.py` and
+`build_metrics_summary.py`; until all three have run the summary marks it stale and
+it does not answer.
+
+### Phase 4c: rebuilt datasets (split layout)
+
+A model trained on a rebuilt dataset (`split.csv` under the data root,
+`C:\SoftWellnessData`) reaches the app only through these steps, per slug:
+
+| Step | Command | Writes |
+|---|---|---|
+| Settings and time estimate | `python ml/scripts/training_settings.py --slug <slug>` | nothing |
+| Train (one run per slug) | `python ml/scripts/train_imaging_transfer.py --slug <slug> --layout split` | `artifacts/imaging-staging/<slug>/`, `datasets/training-runs.jsonl` |
+| Hold-out evaluation | `python ml/scripts/eval_imaging.py --staged --slug <slug>` | `artifacts/imaging-staging/<slug>/eval/` |
+| Gate | `python ml/scripts/check_staged_gate.py --slug <slug>` | `artifacts/imaging-staging/<slug>/gate.json` |
+| Model card | `python ml/scripts/write_model_card.py --slug <slug>` | `docs/model-cards/<slug>.md` |
+| Promotion (only when the gate passes) | `python ml/scripts/promote_staged_model.py <slug>` | `artifacts/imaging/<slug>/`, `data/imaging-test/<slug>/`, the config, the summary, the card |
+
+The settings are fixed in `datasets/training-settings.json` (`scripts/training_settings.py`
+resolves them; the trainer refuses hyperparameters on the command line), the page
+wording in `datasets/task-wording.json`. The hold-out is never read by the trainer.
+New model files go through Git LFS (`.gitattributes`); the models committed before
+Phase 4c stay plain blobs until their slug is promoted. Details: the docstrings of the
+scripts above and [`../docs/model-cards/README.md`](../docs/model-cards/README.md).
 
 `data/imaging-test/metrics-summary.json` is the only source of imaging numbers, and
 only a row with `servable: true` answers. What is measured and how the gate decides:

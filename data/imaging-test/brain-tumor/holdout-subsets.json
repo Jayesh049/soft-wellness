@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "slug": "brain-tumor",
+  "what": "subsets of the one hold-out evaluation on file; nothing scored again, nothing chosen",
+  "askedBy": [
+    "ml/datasets/brain-tumor.json shortcutBaselines.readThis: the z-matched AUROC next to the hold-out AUROC, and the score without the edge negatives",
+    "ml/datasets/brain-tumor.json labelQualityCaveats: the edge negatives listed in checks/metadata-probe.json edgeNegatives",
+    "ml/datasets/brain-tumor.json splitNote: the split is stratified by cohort (GBM, LGG)",
+    "the Phase 4c review of brain-tumor (finding 3): sensitivity by tumour size on the slice"
+  ],
+  "writtenBy": "ml/scripts/holdout_subsets.py",
+  "writtenAt": "2026-10-08T16:13:13+00:00",
+  "binding": {
+    "artifactSha256": "83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71",
+    "metaSha256": "c2e9d2574fe1f8cbaa8330a54d9674571c1be406cf7b07d70498f6179fedbb08",
+    "inputs": {
+      "metrics.json": "3c42bcfe113f752fd4c4f97fb6ea2c354a279766bbe34e6b6aeae1cb22810b12",
+      "predictions.csv": "c2d7552a148ce434c9bbca175aa3b74c85be07404ded29ce64192043d9aea0b0",
+      "manifest.csv": "9ccbf766c04110f323d870e765ffc5ba1abeaf7eebc60aab04118a5e18a92d50",
+      "split.csv": "205d947d3a2ec2f69ab6ac5399d2c50bb67f5a64d4169249e565cbe92b3a0c75",
+      "checks/metadata-probe.json": "64e87ebcb358c0aa83223363695bffdf675f5a2b9cfe25c9227b75603ce444af"
+    }
+  },
+  "threshold": 0.10509,
+  "thresholdFrom": "metrics.json threshold (torch-meta.json, chosen on the validation part of the training patients)",
+  "intervals": "Ci95 next to a measure is Wilson over images (optimistic: images of one patient are not independent); clusterBootstrap resamples whole split.csv clusters (imaging_metrics.cluster_bootstrap_ci, 2000 resamples, seed 20261007); zMatched.clusterBootstrapCi95 uses the same resamples",
+  "fields": {
+    "levelField": "slice_index",
+    "levelMeaning": "axial slice index on the 1 mm template grid (manifest.csv extra.slice_index)",
+    "strataField": "cohort",
+    "sizeField": "tumourPixels",
+    "sizeMeaning": "tumour voxels (non-zero mask) on the 240 x 240 source slice of the 1 mm template grid, so about square millimetres (manifest.csv extra.tumourPixels)"
+  },
+  "allHoldout": {
+    "samples": 1489,
+    "positive": 996,
+    "negative": 493,
+    "groups": 50,
+    "auroc": 0.9837,
+    "accuracy": 0.9483,
+    "accuracyCi95": [
+      0.9358,
+      0.9584
+    ],
+    "sensitivity": 0.9428,
+    "sensitivityCi95": [
+      0.9266,
+      0.9556
+    ],
+    "specificity": 0.9594,
+    "specificityCi95": [
+      0.9382,
+      0.9736
+    ],
+    "confusion": {
+      "tn": 473,
+      "fp": 20,
+      "fn": 57,
+      "tp": 939
+    },
+    "clusterBootstrap": {
+      "clusters": 50,
+      "accuracyCi95": [
+        0.9337,
+        0.9617
+      ],
+      "sensitivityCi95": [
+        0.9213,
+        0.9617
+      ],
+      "specificityCi95": [
+        0.9286,
+        0.9844
+      ],
+      "aurocCi95": [
+        0.9764,
+        0.9905
+      ]
+    },
+    "zMatched": {
+      "auroc": 0.9812,
+      "levels": 31,
+      "pairs": 13356,
+      "clusterBootstrapCi95": [
+        0.9718,
+        0.9896
+      ],
+      "clusterBootstrapResamplesUsed": 2000
+    }
+  },
+  "edgeNegatives": {
+    "from": "checks/metadata-probe.json edgeNegatives",
+    "inHoldout": 79,
+    "calledPositive": {
+      "insideTumourZRange": {
+        "calledPositive": 0,
+        "of": 18,
+        "rate": 0.0,
+        "wilson": [
+          0.0,
+          0.1759
+        ]
+      },
+      "past1mm": {
+        "calledPositive": 1,
+        "of": 20,
+        "rate": 0.05,
+        "wilson": [
+          0.0089,
+          0.2361
+        ]
+      },
+      "past2mm": {
+        "calledPositive": 3,
+        "of": 14,
+        "rate": 0.2143,
+        "wilson": [
+          0.0757,
+          0.4759
+        ]
+      },
+      "past3mm": {
+        "calledPositive": 3,
+        "of": 27,
+        "rate": 0.1111,
+        "wilson": [
+          0.0385,
+          0.2806
+        ]
+      }
+    },
+    "otherNegativesCalledPositive": {
+      "calledPositive": 13,
+      "of": 414,
+      "rate": 0.0314,
+      "wilson": [
+        0.0184,
+        0.053
+      ]
+    }
+  },
+  "withoutEdgeNegatives": {
+    "samples": 1410,
+    "positive": 996,
+    "negative": 414,
+    "groups": 50,
+    "auroc": 0.985,
+    "accuracy": 0.9504,
+    "accuracyCi95": [
+      0.9377,
+      0.9605
+    ],
+    "sensitivity": 0.9428,
+    "sensitivityCi95": [
+      0.9266,
+      0.9556
+    ],
+    "specificity": 0.9686,
+    "specificityCi95": [
+      0.947,
+      0.9816
+    ],
+    "confusion": {
+      "tn": 401,
+      "fp": 13,
+      "fn": 57,
+      "tp": 939
+    },
+    "clusterBootstrap": {
+      "clusters": 50,
+      "accuracyCi95": [
+        0.935,
+        0.9648
+      ],
+      "sensitivityCi95": [
+        0.9213,
+        0.9617
+      ],
+      "specificityCi95": [
+        0.94,
+        0.992
+      ],
+      "aurocCi95": [
+        0.9779,
+        0.9915
+      ]
+    },
+    "zMatched": {
+      "auroc": 0.9823,
+      "levels": 31,
+      "pairs": 10855,
+      "clusterBootstrapCi95": [
+        0.9724,
+        0.991
+      ],
+      "clusterBootstrapResamplesUsed": 2000
+    }
+  },
+  "byStratum": {
+    "gbm": {
+      "samples": 920,
+      "positive": 628,
+      "negative": 292,
+      "groups": 31,
+      "auroc": 0.9831,
+      "accuracy": 0.9467,
+      "accuracyCi95": [
+        0.9303,
+        0.9595
+      ],
+      "sensitivity": 0.9411,
+      "sensitivityCi95": [
+        0.9198,
+        0.957
+      ],
+      "specificity": 0.9589,
+      "specificityCi95": [
+        0.9296,
+        0.9763
+      ],
+      "confusion": {
+        "tn": 280,
+        "fp": 12,
+        "fn": 37,
+        "tp": 591
+      },
+      "clusterBootstrap": {
+        "clusters": 31,
+        "accuracyCi95": [
+          0.9278,
+          0.9652
+        ],
+        "sensitivityCi95": [
+          0.9161,
+          0.9634
+        ],
+        "specificityCi95": [
+          0.9205,
+          0.9897
+        ],
+        "aurocCi95": [
+          0.9732,
+          0.9917
+        ]
+      },
+      "zMatched": {
+        "auroc": 0.9804,
+        "levels": 30,
+        "pairs": 4886,
+        "clusterBootstrapCi95": [
+          0.9644,
+          0.9914
+        ],
+        "clusterBootstrapResamplesUsed": 2000
+      }
+    },
+    "lgg": {
+      "samples": 569,
+      "positive": 368,
+      "negative": 201,
+      "groups": 19,
+      "auroc": 0.9858,
+      "accuracy": 0.9508,
+      "accuracyCi95": [
+        0.9298,
+        0.9657
+      ],
+      "sensitivity": 0.9457,
+      "sensitivityCi95": [
+        0.9175,
+        0.9645
+      ],
+      "specificity": 0.9602,
+      "specificityCi95": [
+        0.9234,
+        0.9797
+      ],
+      "confusion": {
+        "tn": 193,
+        "fp": 8,
+        "fn": 20,
+        "tp": 348
+      },
+      "clusterBootstrap": {
+        "clusters": 19,
+        "accuracyCi95": [
+          0.9232,
+          0.9713
+        ],
+        "sensitivityCi95": [
+          0.9035,
+          0.9731
+        ],
+        "specificityCi95": [
+          0.9091,
+          1.0
+        ],
+        "aurocCi95": [
+          0.9753,
+          0.9941
+        ]
+      },
+      "zMatched": {
+        "auroc": 0.9859,
+        "levels": 31,
+        "pairs": 2061,
+        "clusterBootstrapCi95": [
+          0.9718,
+          0.9967
+        ],
+        "clusterBootstrapResamplesUsed": 2000
+      }
+    }
+  },
+  "sizeBands": {
+    "field": "tumourPixels",
+    "bands": [
+      {
+        "band": "50 to 199",
+        "positives": 64,
+        "found": 29,
+        "sensitivity": 0.4531,
+        "sensitivityCi95": [
+          0.3373,
+          0.5743
+        ],
+        "groups": 38,
+        "clusterBootstrapSensitivityCi95": [
+          0.3077,
+          0.5902
+        ]
+      },
+      {
+        "band": "200 to 499",
+        "positives": 91,
+        "found": 75,
+        "sensitivity": 0.8242,
+        "sensitivityCi95": [
+          0.7333,
+          0.8888
+        ],
+        "groups": 43,
+        "clusterBootstrapSensitivityCi95": [
+          0.7396,
+          0.9043
+        ]
+      },
+      {
+        "band": "500 to 999",
+        "positives": 169,
+        "found": 166,
+        "sensitivity": 0.9822,
+        "sensitivityCi95": [
+          0.9491,
+          0.9939
+        ],
+        "groups": 50,
+        "clusterBootstrapSensitivityCi95": [
+          0.9609,
+          1.0
+        ]
+      },
+      {
+        "band": "1000 to 2999",
+        "positives": 518,
+        "found": 515,
+        "sensitivity": 0.9942,
+        "sensitivityCi95": [
+          0.9831,
+          0.998
+        ],
+        "groups": 47,
+        "clusterBootstrapSensitivityCi95": [
+          0.9821,
+          1.0
+        ]
+      },
+      {
+        "band": "3000 or more",
+        "positives": 154,
+        "found": 154,
+        "sensitivity": 1.0,
+        "sensitivityCi95": [
+          0.9757,
+          1.0
+        ],
+        "groups": 16,
+        "clusterBootstrapSensitivityCi95": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "medianSizeOfMissedPositives": 148,
+    "medianSizeOfAllPositives": 1613.5,
+    "missedPositives": 57,
+    "groupsWithAMissedPositive": 31
+  }
+}

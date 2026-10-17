@@ -380,6 +380,7 @@ export function TrustCenter({ diseases }: { diseases: DiseaseSummary[] }) {
               {[
                 { t: "Not a diagnosis", d: "Everything here is educational decision support. Confirm any finding with a qualified clinician." },
                 { t: "Confidence isn’t likelihood", d: "Model confidence is the probability a model assigns to its own prediction — not the chance a condition is present." },
+                { t: "Image scores aren’t probabilities", d: "No imaging model here was calibrated after training, and on held-out images their scores near 0 or 1 were wrong more often than they look. So an imaging answer shows the raw model score from 0 to 1, its risk band and how often held-out cases with the condition got the other answer, never a percentage confidence." },
                 { t: "Accuracy can drop on new data", d: "Held-out accuracy is measured on each model's own held-out test set. Different scanners, labs or populations can perform worse." },
                 { t: "No model, no answer", d: "An imaging model that is not served (withdrawn for retraining, no trained file, no held-out evaluation, a shortcut-leakage verdict, test images that also sit in the training set, or a model that changed after it was evaluated) answers 503 instead of a substitute score. Nothing falls back to a stub." },
                 { t: "Language models make mistakes", d: "Answers can be incomplete or wrong even with sources. Check anything important with a professional." },

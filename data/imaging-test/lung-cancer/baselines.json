@@ -1,0 +1,639 @@
+{
+  "schemaVersion": 2,
+  "slug": "lung-cancer",
+  "createdAt": "2026-10-08T10:34:09+00:00",
+  "generator": "ml/scripts/compute_baselines.py",
+  "seed": 20261007,
+  "rule": "The user's decision of 2026-10-08: a model trained on rebuilt data is served only when the lower bound of its hold-out AUROC 95% interval is above strongest.holdoutAuroc (check_staged_gate.py 'non-disease baselines', build_metrics_summary.py for promoted rebuilt slugs).",
+  "method": "Train rows only; logistic regression (standardised, log1p for heavy-tailed sizes, balanced weights) and a depth-3 decision tree (min 20 per leaf, balanced weights) per feature set; 5-fold StratifiedGroupKFold over the split.csv clusters of the train rows (seed 20261007) for the out-of-fold scores that choose the accuracy cut and the Youden J cut; refit on all train rows; scored on the hold-out, which chooses nothing. A set's hold-out AUROC is the better of its two learners. AUROC 95% interval: imaging_metrics.bootstrap_auroc_ci (stratified, 2000 resamples, seed 20261007), as the model's; aurocClusterCi95 resamples split.csv clusters. The Phase 4b probe files (checks/image-probe.json, checks/metadata-probe.json) are recorded, each family's best whole-hold-out AUROC, when they were measured on this split.",
+  "fieldClassification": {
+    "used": [
+      "fileBytes",
+      "fileFormat",
+      "fileHeight",
+      "fileMode",
+      "fileWidth",
+      "magnification",
+      "relZ",
+      "slice_index",
+      "source",
+      "sourceFileBytes",
+      "source_bits",
+      "source_height",
+      "source_mode",
+      "source_width",
+      "upscaled",
+      "window"
+    ],
+    "leftOut": {
+      "carcinomaType": "derived from the label (aca or scc on carcinoma rows, empty on normal rows)",
+      "differentiation": "derived from the label (bd, md or pd on carcinoma rows, empty on normal rows)",
+      "imageId": "a row identifier (the per-class image number; it runs per class, so it would carry the label)",
+      "patientId": "a row identifier (the patient number, which is the split's group key)",
+      "phash8": "perceptual hashes of the saved pixels (a content fingerprint for the duplicate checks, not a file fact)",
+      "tissueClass": "the label (the class folder: carcinoma type and grade, or nor)",
+      "window_rule": "the text of the intensity window rule (the window values themselves are used)"
+    }
+  },
+  "data": {
+    "splitFile": "imaging/lung-cancer/split.csv",
+    "splitSha256": "ee513c467c934cc342f119406d9cc76f76529b0e7d2127c6db5e6a9e032b84e5",
+    "manifestSha256": "b359ac4f0f28190f0849ecf8feee099860c0a48eb73d986d1f52ea9b1b3f65c1",
+    "holdoutManifestSha256": "7a27f2fa12fece36bdba95803327149bf047d9aa9a156eea564e75c1d0c9bed9",
+    "trainManifestSha256": "7620cd2076fe874617d0b7438adb4f9ded2d5aec27d5d3ed13cf11fc8d91dfd8",
+    "train": {
+      "images": 536,
+      "positive": 428,
+      "negative": 108,
+      "clusters": 28
+    },
+    "holdout": {
+      "images": 155,
+      "positive": 112,
+      "negative": 43,
+      "clusters": 12,
+      "majorityRate": 0.7226
+    }
+  },
+  "baselines": [
+    {
+      "id": "metadata",
+      "name": "metadata only",
+      "features": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode",
+        "upscaled",
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes",
+        "windowLow",
+        "windowHigh",
+        "source",
+        "magnification"
+      ],
+      "howComputed": "manifest.csv fields that are not the label: width, height, aspect, channels, sourceWidth, sourceHeight, sourceBits, sourceMode, upscaled, fileWidth, fileHeight, fileMode, fileFormat, savedBytes, savedBytesPerPixel, sourceFileBytes, relZ, sliceIndex, windowLow, windowHigh, source, magnification. Left out: phash8 (perceptual hashes of the saved pixels (a content fingerprint for the duplicate checks, not a file fact)); window_rule (the text of the intensity window rule (the window values themselves are used)); tissueClass (the label (the class folder: carcinoma type and grade, or nor)); carcinomaType (derived from the label (aca or scc on carcinoma rows, empty on normal rows)); differentiation (derived from the label (bd, md or pd on carcinoma rows, empty on normal rows)); patientId (a row identifier (the patient number, which is the split's group key)); imageId (a row identifier (the per-class image number; it runs per class, so it would carry the label))",
+      "status": "computed",
+      "columns": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode=RGB",
+        "upscaled",
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes",
+        "windowLow",
+        "windowHigh",
+        "source=lunghist700",
+        "magnification=20x",
+        "magnification=40x"
+      ],
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5015,
+        "aurocCi95": [
+          0.3989,
+          0.598
+        ],
+        "aurocClusterCi95": [
+          0.2478,
+          0.6377
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5193,
+        "sensitivityAtYoudenCut": 0.4107,
+        "specificityAtYoudenCut": 0.6279
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5358,
+          "holdout": {
+            "auroc": 0.5015,
+            "aurocCi95": [
+              0.3989,
+              0.598
+            ],
+            "aurocClusterCi95": [
+              0.2478,
+              0.6377
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5193,
+            "sensitivityAtYoudenCut": 0.4107,
+            "specificityAtYoudenCut": 0.6279
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5642,
+          "holdout": {
+            "auroc": 0.414,
+            "aurocCi95": [
+              0.3429,
+              0.49
+            ],
+            "aurocClusterCi95": [
+              0.2908,
+              0.4823
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.41,
+            "sensitivityAtYoudenCut": 0.6339,
+            "specificityAtYoudenCut": 0.186
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "size-mode",
+      "name": "image size and mode",
+      "features": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode",
+        "upscaled"
+      ],
+      "howComputed": "saved and source geometry, bit depth and mode from manifest.csv",
+      "status": "computed",
+      "columns": [
+        "width",
+        "height",
+        "aspect",
+        "channels",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceBits",
+        "sourceMode=RGB",
+        "upscaled"
+      ],
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5,
+        "aurocCi95": [
+          0.5,
+          0.5
+        ],
+        "aurocClusterCi95": [
+          0.5,
+          0.5
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5,
+        "sensitivityAtYoudenCut": 1.0,
+        "specificityAtYoudenCut": 0.0
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5,
+          "holdout": {
+            "auroc": 0.5,
+            "aurocCi95": [
+              0.5,
+              0.5
+            ],
+            "aurocClusterCi95": [
+              0.5,
+              0.5
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5,
+            "sensitivityAtYoudenCut": 1.0,
+            "specificityAtYoudenCut": 0.0
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.3963,
+          "holdout": {
+            "auroc": 0.5,
+            "aurocCi95": [
+              0.5,
+              0.5
+            ],
+            "aurocClusterCi95": [
+              0.5,
+              0.5
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5,
+            "sensitivityAtYoudenCut": 1.0,
+            "specificityAtYoudenCut": 0.0
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "file-size",
+      "name": "file size",
+      "features": [
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes"
+      ],
+      "howComputed": "saved PNG/JPEG bytes, bytes per pixel, the source file's bytes where recorded",
+      "status": "computed",
+      "columns": [
+        "savedBytes",
+        "savedBytesPerPixel",
+        "sourceFileBytes"
+      ],
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5008,
+        "aurocCi95": [
+          0.3995,
+          0.597
+        ],
+        "aurocClusterCi95": [
+          0.2473,
+          0.6377
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5084,
+        "sensitivityAtYoudenCut": 0.5982,
+        "specificityAtYoudenCut": 0.4186
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.6354,
+          "holdout": {
+            "auroc": 0.5008,
+            "aurocCi95": [
+              0.3995,
+              0.597
+            ],
+            "aurocClusterCi95": [
+              0.2473,
+              0.6377
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5084,
+            "sensitivityAtYoudenCut": 0.5982,
+            "specificityAtYoudenCut": 0.4186
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5642,
+          "holdout": {
+            "auroc": 0.414,
+            "aurocCi95": [
+              0.3429,
+              0.49
+            ],
+            "aurocClusterCi95": [
+              0.2908,
+              0.4823
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.41,
+            "sensitivityAtYoudenCut": 0.6339,
+            "specificityAtYoudenCut": 0.186
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "brightness-contrast",
+      "name": "brightness and contrast",
+      "features": [
+        "greyMean",
+        "greyStd",
+        "greyP05",
+        "greyP25",
+        "greyP50",
+        "greyP75",
+        "greyP95",
+        "foregroundMean",
+        "foregroundStd"
+      ],
+      "howComputed": "grey-level statistics of the saved image; foreground = grey level above 10",
+      "status": "computed",
+      "columns": [
+        "greyMean",
+        "greyStd",
+        "greyP05",
+        "greyP25",
+        "greyP50",
+        "greyP75",
+        "greyP95",
+        "foregroundMean",
+        "foregroundStd"
+      ],
+      "learner": "decision tree (depth 3)",
+      "holdout": {
+        "auroc": 0.7238,
+        "aurocCi95": [
+          0.6371,
+          0.8047
+        ],
+        "aurocClusterCi95": [
+          0.6406,
+          0.8129
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.6553,
+        "sensitivityAtYoudenCut": 0.3571,
+        "specificityAtYoudenCut": 0.9535
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.7408,
+          "holdout": {
+            "auroc": 0.7201,
+            "aurocCi95": [
+              0.6385,
+              0.7953
+            ],
+            "aurocClusterCi95": [
+              0.607,
+              0.8209
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6766,
+            "sensitivityAtYoudenCut": 0.5625,
+            "specificityAtYoudenCut": 0.7907
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.621,
+          "holdout": {
+            "auroc": 0.7238,
+            "aurocCi95": [
+              0.6371,
+              0.8047
+            ],
+            "aurocClusterCi95": [
+              0.6406,
+              0.8129
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6553,
+            "sensitivityAtYoudenCut": 0.3571,
+            "specificityAtYoudenCut": 0.9535
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "sharpness",
+      "name": "sharpness or blur",
+      "features": [
+        "laplacianVar",
+        "meanAbsGradient",
+        "highPass128Std",
+        "highPass128DiscStd"
+      ],
+      "howComputed": "Laplacian variance and mean absolute gradient at full size; standard deviation of the grey image at 128 px minus its 7 x 7 box mean, whole and inside the central disc (radius 0.72 of half the side)",
+      "status": "computed",
+      "columns": [
+        "laplacianVar",
+        "meanAbsGradient",
+        "highPass128Std",
+        "highPass128DiscStd"
+      ],
+      "learner": "decision tree (depth 3)",
+      "holdout": {
+        "auroc": 0.6684,
+        "aurocCi95": [
+          0.5755,
+          0.7557
+        ],
+        "aurocClusterCi95": [
+          0.5437,
+          0.8272
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.6567,
+        "sensitivityAtYoudenCut": 0.8482,
+        "specificityAtYoudenCut": 0.4651
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.6103,
+          "holdout": {
+            "auroc": 0.5939,
+            "aurocCi95": [
+              0.511,
+              0.6767
+            ],
+            "aurocClusterCi95": [
+              0.3843,
+              0.7346
+            ],
+            "accuracy": 0.7161,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6705,
+            "sensitivityAtYoudenCut": 0.4107,
+            "specificityAtYoudenCut": 0.9302
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.5495,
+          "holdout": {
+            "auroc": 0.6684,
+            "aurocCi95": [
+              0.5755,
+              0.7557
+            ],
+            "aurocClusterCi95": [
+              0.5437,
+              0.8272
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.6567,
+            "sensitivityAtYoudenCut": 0.8482,
+            "specificityAtYoudenCut": 0.4651
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "border-framing",
+      "name": "border or framing fraction",
+      "features": [
+        "darkShare",
+        "ringDarkShare",
+        "ringWhiteShare",
+        "bboxLeft",
+        "bboxTop",
+        "bboxRight",
+        "bboxBottom",
+        "bboxWidth",
+        "bboxHeight",
+        "foregroundCx",
+        "foregroundCy"
+      ],
+      "howComputed": "black (grey <= 10) share overall and in the outer 8% ring, white (>= 245) share in that ring, bounding box and centroid of the non-black foreground",
+      "status": "computed",
+      "columns": [
+        "darkShare",
+        "ringDarkShare",
+        "ringWhiteShare",
+        "bboxLeft",
+        "bboxTop",
+        "bboxRight",
+        "bboxBottom",
+        "bboxWidth",
+        "bboxHeight",
+        "foregroundCx",
+        "foregroundCy"
+      ],
+      "learner": "logistic regression",
+      "holdout": {
+        "auroc": 0.5,
+        "aurocCi95": [
+          0.5,
+          0.5
+        ],
+        "aurocClusterCi95": [
+          0.5,
+          0.5
+        ],
+        "accuracy": 0.7226,
+        "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+        "balancedAccuracy": 0.5,
+        "sensitivityAtYoudenCut": 1.0,
+        "specificityAtYoudenCut": 0.0
+      },
+      "learners": {
+        "logistic regression": {
+          "trainCvAuroc": 0.5,
+          "holdout": {
+            "auroc": 0.5,
+            "aurocCi95": [
+              0.5,
+              0.5
+            ],
+            "aurocClusterCi95": [
+              0.5,
+              0.5
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5,
+            "sensitivityAtYoudenCut": 1.0,
+            "specificityAtYoudenCut": 0.0
+          }
+        },
+        "decision tree (depth 3)": {
+          "trainCvAuroc": 0.3963,
+          "holdout": {
+            "auroc": 0.5,
+            "aurocCi95": [
+              0.5,
+              0.5
+            ],
+            "aurocClusterCi95": [
+              0.5,
+              0.5
+            ],
+            "accuracy": 0.7226,
+            "accuracyCut": "best accuracy on the grouped out-of-fold training scores",
+            "balancedAccuracy": 0.5,
+            "sensitivityAtYoudenCut": 1.0,
+            "specificityAtYoudenCut": 0.0
+          }
+        }
+      },
+      "countsTowardStrongest": true
+    },
+    {
+      "id": "slice-position",
+      "name": "slice position",
+      "features": [],
+      "howComputed": "manifest.csv extra.relZ and extra.slice_index",
+      "status": "not-applicable",
+      "reason": "the manifest records none of these fields for this slug"
+    },
+    {
+      "id": "probe:4b-metadata-probe",
+      "name": "4b metadata probe, sourceSizeAndMode (recorded)",
+      "status": "recorded",
+      "features": [
+        "allFileProperties",
+        "magnification",
+        "savedFileBytes",
+        "savedSize",
+        "sourceFileBytes",
+        "sourceSizeAndMode"
+      ],
+      "families": {
+        "allFileProperties": {
+          "auroc": 0.4259,
+          "accuracy": 0.6968
+        },
+        "magnification": {
+          "auroc": 0.3798,
+          "accuracy": 0.7226
+        },
+        "savedFileBytes": {
+          "auroc": 0.3828,
+          "accuracy": 0.6258
+        },
+        "savedSize": {
+          "auroc": 0.5,
+          "accuracy": 0.7226
+        },
+        "sourceFileBytes": {
+          "auroc": 0.3481,
+          "accuracy": 0.7097
+        },
+        "sourceSizeAndMode": {
+          "auroc": 0.5,
+          "accuracy": 0.7226
+        }
+      },
+      "howComputed": "checks/metadata-probe.json (Phase 4b probe, written 2026-10-08T10:32:13+00:00): the best whole-hold-out AUROC of each of its 6 probe families, as recorded (not refitted here); bound by split.csv ee513c467c93 and manifest.csv b359ac4f0f28 recorded in the file",
+      "holdout": {
+        "auroc": 0.5,
+        "accuracy": 0.7226
+      },
+      "countsTowardStrongest": true
+    }
+  ],
+  "strongest": {
+    "id": "brightness-contrast",
+    "name": "brightness and contrast",
+    "holdoutAuroc": 0.7238,
+    "holdoutAurocCi95": [
+      0.6371,
+      0.8047
+    ],
+    "holdoutAccuracy": 0.7226,
+    "learner": "decision tree (depth 3)"
+  },
+  "caveats": [],
+  "seconds": 87.8
+}

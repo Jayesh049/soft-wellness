@@ -2,52 +2,90 @@
   "slug": "bone-fracture",
   "status": "ok",
   "model": "torchscript:resnet18",
-  "artifactSha256": "ec473d1b697309f30810856749d1ca9a3109d95f41b485c90af5a94a0086a74f",
-  "metaSha256": "2d8f3d67be8d09ef6ee8dcac09b7e82b08b287f60f14befe633d36f048747a82",
-  "testManifestSha256": "0a3ce9865ee82fd66b58b0415c704f60fdad8fa8cf614cf99676d7ed3709c3e8",
-  "evaluatedAt": "2026-10-07T08:59:24+00:00",
-  "samples": 2138,
-  "threshold": 0.47,
+  "artifactSha256": "bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf",
+  "metaSha256": "97a31e2bf3e7c13ebe03167deaf32cbf7f72ac00140b4c2438da6e531607d0ca",
+  "testManifestSha256": "5bd535dd20fc7415c928992eeee7ffc4fcfc22f9c7d91c302ff5ca1150da0907",
+  "evaluatedAt": "2026-10-14T17:11:59+00:00",
+  "samples": 678,
+  "threshold": 0.518057,
   "thresholdSource": "torch-meta.json threshold, chosen on the validation split of the training tree",
-  "accuracy": 0.7058,
+  "accuracy": 0.9204,
   "accuracyCi95": [
-    0.6861,
-    0.7247
+    0.8975,
+    0.9384
   ],
-  "sensitivity": 0.5823,
+  "sensitivity": 0.8802,
   "sensitivityCi95": [
-    0.5521,
-    0.6119
+    0.8439,
+    0.909
   ],
-  "specificity": 0.8226,
+  "specificity": 0.9728,
   "specificityCi95": [
-    0.7989,
-    0.844
+    0.9472,
+    0.9861
   ],
-  "auroc": 0.81,
+  "auroc": 0.9737,
   "aurocCi95": [
-    0.7918,
-    0.8287
+    0.9631,
+    0.983
   ],
   "aurocBootstrap": {
     "resamples": 2000,
     "seed": 20261007,
     "method": "stratified (positives then negatives, with replacement), percentile 2.5-97.5"
   },
-  "brier": 0.2251,
-  "ece": 0.1975,
+  "brier": 0.0648,
+  "ece": 0.0522,
   "eceBins": 10,
-  "precision": 0.7562,
-  "recall": 0.5823,
+  "precision": 0.9769,
+  "recall": 0.8802,
   "confusion": {
-    "tn": 904,
-    "fp": 195,
-    "fn": 434,
-    "tp": 605
+    "tn": 286,
+    "fp": 8,
+    "fn": 46,
+    "tp": 338
   },
-  "metadataOnlyAccuracy": 0.5308,
+  "metadataOnlyAccuracy": 0.5487,
   "sourceFingerprintRisk": "ok",
   "predictionsFile": "predictions.csv",
   "probabilityDecimals": 6,
-  "note": "held-out"
+  "note": "held-out",
+  "dataLayout": "split",
+  "holdoutFile": "imaging/bone-fracture/split.csv",
+  "sourceGeometryOnlyAccuracy": 0.5339,
+  "sourceGeometrySignal": false,
+  "clusterBootstrap": {
+    "clusters": 251,
+    "clustersByStratum": {
+      "mixed": 35,
+      "negative": 104,
+      "positive": 112
+    },
+    "resamples": 2000,
+    "seed": 20261007,
+    "threshold": 0.518057,
+    "method": "whole clusters (split.csv cluster: one patient, case, lesion or subject after duplicate merging) drawn with replacement within their stratum (negative, positive or mixed clusters), numpy default_rng(seed); percentile 2.5-97.5; a resample without a class is left out of the metrics that need that class",
+    "accuracyCi95": [
+      0.8965,
+      0.9444
+    ],
+    "sensitivityCi95": [
+      0.8382,
+      0.9183
+    ],
+    "specificityCi95": [
+      0.9492,
+      0.9906
+    ],
+    "aurocCi95": [
+      0.9606,
+      0.985
+    ],
+    "resamplesUsed": {
+      "accuracy": 2000,
+      "sensitivity": 2000,
+      "specificity": 2000,
+      "auroc": 2000
+    }
+  }
 }

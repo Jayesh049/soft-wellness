@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { fetchMe, isSignedInHint } from "../../lib/platform-client";
 import { fetchAnswerHistory, extractQaFromRow } from "../../lib/answer-history";
 import { loadHistory } from "../../lib/history";
+import { imagingHistoryMeta } from "../../lib/score";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 
 /* ---- Signed-in platform user (optional — the medical workspace works for guests) ---- */
@@ -132,7 +133,8 @@ export function useRecentActivity(
         id: `det-${h.at}`,
         kind: cat === "imaging" ? "imaging" : "clinical",
         title: `${h.name} — ${h.classification.replace(/[_-]+/g, " ")}`,
-        meta: `${Math.round(h.confidence * 100)}% confidence · ${h.riskLevel} risk`,
+        // An imaging score is not a calibrated probability: score and band, never a percentage.
+        meta: cat === "imaging" ? imagingHistoryMeta(h.score, h.riskLevel) : `${Math.round(h.confidence * 100)}% confidence · ${h.riskLevel} risk`,
         at: new Date(h.at).getTime(),
         href: `/diseases/${h.slug}`
       });

@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "slug": "bone-fracture",
+  "what": "subsets of the one hold-out evaluation on file; nothing scored again, nothing chosen",
+  "askedBy": [
+    "ml/datasets/bone-fracture.json split.stratifyByExtra and stratifyNote: the split is stratified by initialExam (1 first trauma presentation, 0 follow-up; follow-ups are 95.8% fracture in part 1)",
+    "ml/datasets/bone-fracture.json cleaning: keep initial and follow-up exams and report both"
+  ],
+  "writtenBy": "ml/scripts/holdout_subsets.py",
+  "writtenAt": "2026-10-14T17:13:21+00:00",
+  "binding": {
+    "artifactSha256": "bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf",
+    "metaSha256": "97a31e2bf3e7c13ebe03167deaf32cbf7f72ac00140b4c2438da6e531607d0ca",
+    "inputs": {
+      "metrics.json": "26b4a5af44e0dbddb953c6524d7006a1c025ba87247d115ca70f86bc518382ec",
+      "predictions.csv": "6a829bfc31ed9e3aa450efc6e416208b84813ea1e412331906d815b6b08b9105",
+      "manifest.csv": "dda18fb46b5953c7105fe3ae89fead915fe495cdf42a3030f02178b5672d0cf6",
+      "split.csv": "543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff"
+    }
+  },
+  "threshold": 0.518057,
+  "thresholdFrom": "metrics.json threshold (torch-meta.json, chosen on the validation part of the training patients)",
+  "intervals": "Ci95 next to a measure is Wilson over images (optimistic: images of one patient are not independent); clusterBootstrap resamples whole split.csv clusters (imaging_metrics.cluster_bootstrap_ci, 2000 resamples, seed 20261007); zMatched.clusterBootstrapCi95 uses the same resamples",
+  "fields": {
+    "strataField": "initialExam"
+  },
+  "allHoldout": {
+    "samples": 678,
+    "positive": 384,
+    "negative": 294,
+    "groups": 272,
+    "auroc": 0.9737,
+    "accuracy": 0.9204,
+    "accuracyCi95": [
+      0.8975,
+      0.9384
+    ],
+    "sensitivity": 0.8802,
+    "sensitivityCi95": [
+      0.8439,
+      0.909
+    ],
+    "specificity": 0.9728,
+    "specificityCi95": [
+      0.9472,
+      0.9861
+    ],
+    "confusion": {
+      "tn": 286,
+      "fp": 8,
+      "fn": 46,
+      "tp": 338
+    },
+    "clusterBootstrap": {
+      "clusters": 251,
+      "accuracyCi95": [
+        0.8965,
+        0.9444
+      ],
+      "sensitivityCi95": [
+        0.8382,
+        0.9183
+      ],
+      "specificityCi95": [
+        0.9492,
+        0.9906
+      ],
+      "aurocCi95": [
+        0.9606,
+        0.985
+      ]
+    }
+  },
+  "byStratum": {
+    "0": {
+      "samples": 167,
+      "positive": 162,
+      "negative": 5,
+      "groups": 70,
+      "auroc": 0.8333,
+      "accuracy": 0.9521,
+      "accuracyCi95": [
+        0.9083,
+        0.9755
+      ],
+      "sensitivity": 0.963,
+      "sensitivityCi95": [
+        0.9216,
+        0.9829
+      ],
+      "specificity": 0.6,
+      "specificityCi95": [
+        0.2307,
+        0.8824
+      ],
+      "confusion": {
+        "tn": 3,
+        "fp": 2,
+        "fn": 6,
+        "tp": 156
+      },
+      "clusterBootstrap": {
+        "clusters": 68,
+        "accuracyCi95": [
+          0.9157,
+          0.9829
+        ],
+        "sensitivityCi95": [
+          0.9259,
+          0.9886
+        ],
+        "specificityCi95": [
+          0.3333,
+          1.0
+        ],
+        "aurocCi95": [
+          0.6859,
+          1.0
+        ]
+      }
+    },
+    "1": {
+      "samples": 511,
+      "positive": 222,
+      "negative": 289,
+      "groups": 234,
+      "auroc": 0.9638,
+      "accuracy": 0.91,
+      "accuracyCi95": [
+        0.882,
+        0.9318
+      ],
+      "sensitivity": 0.8198,
+      "sensitivityCi95": [
+        0.764,
+        0.8648
+      ],
+      "specificity": 0.9792,
+      "specificityCi95": [
+        0.9555,
+        0.9905
+      ],
+      "confusion": {
+        "tn": 283,
+        "fp": 6,
+        "fn": 40,
+        "tp": 182
+      },
+      "clusterBootstrap": {
+        "clusters": 215,
+        "accuracyCi95": [
+          0.882,
+          0.9367
+        ],
+        "sensitivityCi95": [
+          0.7621,
+          0.8762
+        ],
+        "specificityCi95": [
+          0.9621,
+          0.9933
+        ],
+        "aurocCi95": [
+          0.9468,
+          0.9786
+        ]
+      }
+    }
+  }
+}

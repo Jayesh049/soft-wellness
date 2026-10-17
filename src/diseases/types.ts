@@ -26,7 +26,21 @@ export const PredictionSchema = z.object({
       })
     )
     .default([]),
-  rationale: z.string().min(1)
+  rationale: z.string().min(1),
+  /**
+   * Imaging only: the model's raw score for the positive answer and the threshold it
+   * is compared with. No imaging model here was calibrated after training, and the
+   * held-out calibration errors show scores near 0 or 1 are wrong more often than
+   * they look, so the score is not a probability. The pages show it as a score from
+   * 0 to 1 with its risk band, never as a percentage confidence.
+   */
+  score: z
+    .object({
+      value: z.number().min(0).max(1),
+      threshold: z.number().min(0).max(1),
+      calibrated: z.literal(false)
+    })
+    .optional()
 });
 export type Prediction = z.infer<typeof PredictionSchema>;
 

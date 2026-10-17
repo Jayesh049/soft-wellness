@@ -14,7 +14,7 @@ import "../styles/body-lab.css";
 import "../styles/aa-system.css";
 import "../styles/care.css";
 import "../styles/tour.css";
-// Agents Assemble design system — loaded last so it owns the cascade.
+// Agents Assemble design system: loaded last so it owns the cascade.
 import "../styles/ds/tokens.css";
 import "../styles/ds/base.css";
 import "../styles/ds/motion.css";
@@ -29,6 +29,13 @@ import "../styles/ds/pages/report.css";
 import "../styles/ds/pages/history.css";
 import "../styles/ds/pages/about.css";
 import "../styles/ds/pages/ml.css";
+// Doctors & Patients theme tokens (.pt[data-pt]): the home page (/) and the sign-in
+// screens wear them as well as /platform. Loaded after every Medical Hub file, as
+// it was under /platform, and before welcome.css so the welcome rules win ties.
+import "../styles/pt/pt-core.css";
+// Soft Wellness home (/) and sign-in screens: theme mapping, motion, reveal. Loaded
+// after components.css so its scoped .ds-btn skin wins in both themes.
+import "../styles/ds/pages/welcome.css";
 import type { ReactNode } from "react";
 import { Providers } from "../components/Providers";
 
@@ -44,15 +51,18 @@ const themeInitScript = `(function(){try{var k=localStorage.getItem('aa-theme');
 // night water under Night Garden or Deep Harbor (wl-night, wl-harbor), and
 // start already settled once the opening scene has played in this tab (wl-seen).
 // Mirrors syncNightMode() in components/ui/CalmLoader.tsx.
-const loaderInitScript = `(function(){try{var d=document.documentElement,p=location.pathname,s=localStorage;var plat=p==='/platform'||p.indexOf('/platform/')===0||(p==='/'&&s.getItem('platform_signed_in')==='1');var harbor=plat&&s.getItem('aa-platform-theme')==='harbor';var night=plat?harbor:d.getAttribute('data-theme')==='dark';if(night)d.classList.add('wl-night');if(harbor)d.classList.add('wl-harbor');if(sessionStorage.getItem('aa-wl-intro')==='1')d.classList.add('wl-seen');}catch(e){}})();`;
+// On the home page and the sign-in screens, which wear the Doctors & Patients
+// theme, it also marks <html> with the stored theme (data-pt-boot) so the canvas
+// matches it before the page is parsed (styles/ds/pages/welcome.css).
+const loaderInitScript = `(function(){try{var d=document.documentElement,p=location.pathname,s=localStorage;var plat=p==='/platform'||p.indexOf('/platform/')===0||(p==='/'&&s.getItem('platform_signed_in')==='1');var harbor=plat&&s.getItem('aa-platform-theme')==='harbor';var night=plat?harbor:d.getAttribute('data-theme')==='dark';if(night)d.classList.add('wl-night');if(harbor)d.classList.add('wl-harbor');if(p==='/'||p==='/login'||p==='/signup'){var t=s.getItem('aa-platform-theme');d.setAttribute('data-pt-boot',t==='harbor'||t==='sage'?t:'nordic');}if(sessionStorage.getItem('aa-wl-intro')==='1')d.classList.add('wl-seen');}catch(e){}})();`;
 
 export const metadata = {
   title: {
-    default: "Agents Assemble — Medical Intelligence",
+    default: "Agents Assemble · Medical Intelligence",
     template: "%s · Agents Assemble"
   },
   description:
-    "Advanced technology with human care — AI disease detection, lab report intelligence, patient chat and a personal health space. Educational, synthetic data only."
+    "Technology with human care: AI disease checks, lab report reading, patient chat and a personal health space. For education; it does not replace a doctor."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

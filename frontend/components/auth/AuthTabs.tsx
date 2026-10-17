@@ -17,10 +17,18 @@ export function AuthTabs() {
 
   return (
     <div className="auth-tabs">
-      <Link href={withNext("/login")} className={`auth-tab${onLogin ? " on" : ""}`}>
+      <Link
+        href={withNext("/login")}
+        className={`auth-tab${onLogin ? " on" : ""}`}
+        aria-current={onLogin ? "page" : undefined}
+      >
         Sign in
       </Link>
-      <Link href={withNext("/signup")} className={`auth-tab${onSignup ? " on" : ""}`}>
+      <Link
+        href={withNext("/signup")}
+        className={`auth-tab${onSignup ? " on" : ""}`}
+        aria-current={onSignup ? "page" : undefined}
+      >
         Sign up
       </Link>
     </div>

@@ -12,6 +12,7 @@ import {
 } from "../../lib/answer-history";
 import { clearHistory, historyModelFact, loadHistory, removeHistoryItem, type HistoryItem } from "../../lib/history";
 import { evaluationOf } from "../../lib/evaluation";
+import { formatScore, imagingHistoryMeta } from "../../lib/score";
 import { isSignedInHint } from "../../lib/platform-client";
 import { loadReportOrganSession, type ReportOrganSession } from "../../lib/report-organ-session";
 import { diseaseIcon, diseaseTitle } from "../../lib/ds/disease-visuals";
@@ -112,7 +113,8 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
         id: `det-${h.at}-${h.slug}`,
         at: new Date(h.at).getTime(),
         title: `${bySlug.get(h.slug) ? diseaseTitle(bySlug.get(h.slug)!) : h.name} — ${humanize(h.classification)}`,
-        body: `${Math.round(h.confidence * 100)}% model confidence · ${h.riskLevel} risk`,
+        // An imaging score is not a calibrated probability: score and band, never a percentage.
+        body: kind === "imaging" ? imagingHistoryMeta(h.score, h.riskLevel) : `${Math.round(h.confidence * 100)}% model confidence · ${h.riskLevel} risk`,
         det: h
       });
     }
@@ -555,6 +557,7 @@ function EntryDetail({ entry, bySlug }: { entry: Entry; bySlug: Map<string, Dise
   const disease = bySlug.get(d.slug);
   const risk = RISK[d.riskLevel];
   const modelFact = historyModelFact(d, disease);
+  const imagingItem = entry.kind === "imaging";
   return (
     <div className="ds-hist__detail">
       <div className="ds-hist__det-top">
@@ -567,12 +570,27 @@ function EntryDetail({ entry, bySlug }: { entry: Entry; bySlug: Map<string, Dise
             </Badge>
           ) : null}
         </div>
-        <ProgressRing value={d.confidence} size={92} stroke={8} color={risk?.ring} label={`Model confidence ${(d.confidence * 100).toFixed(1)} percent`}>
-          {(d.confidence * 100).toFixed(0)}%
-        </ProgressRing>
+        {imagingItem ? (
+          // An imaging score is not a calibrated probability: the score (when it was saved) and the band, never a percentage.
+          <ProgressRing
+            value={typeof d.score === "number" ? d.score : 0}
+            size={92}
+            stroke={8}
+            color={risk?.ring}
+            label={typeof d.score === "number" ? `Model score ${formatScore(d.score)} of 1, not a calibrated probability` : "No model score was saved with this result"}
+          >
+            {typeof d.score === "number" ? formatScore(d.score) : "n/a"}
+          </ProgressRing>
+        ) : (
+          <ProgressRing value={d.confidence} size={92} stroke={8} color={risk?.ring} label={`Model confidence ${(d.confidence * 100).toFixed(1)} percent`}>
+            {(d.confidence * 100).toFixed(0)}%
+          </ProgressRing>
+        )}
       </div>
       <p className="ds-tiny" style={{ marginTop: 12 }}>
-        Confidence is the probability the model gave its own prediction — not the chance the condition is present.
+        {imagingItem
+          ? "The model score is the image model's raw output from 0 to 1. It is not a calibrated probability and not the chance the condition is present."
+          : "Confidence is the probability the model gave its own prediction, not the chance the condition is present."}
       </p>
       <dl className="ds-hist__facts">
         <div>

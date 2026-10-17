@@ -33,14 +33,37 @@ Verdicts: "leaking" (any exact copy, or near-duplicates above the base rate), "o
 an image could not be decoded), "not-run" (one of the trees is empty; no file is
 written). --gate exits 1 unless every checked slug is "ok".
 
+Split layout (--layout split, see imaging_common): train is the "train" rows of
+<root>/imaging/<slug>/split.csv and the hold-out its "holdout" rows; both checks
+above run unchanged on them, with paths named relative to the data root. Three more
+checks bind the verdict to the rebuilt data:
+  - the DCT pHash of manifest.csv (8 rotations and mirror images): any hold-out image
+    within the split's own near-duplicate distance of a training image
+    (phashCrossSplit > 0) is "leaking", because split_grouped.py promised none;
+  - every file's SHA-256 must equal its manifest row, and split.csv must have been
+    made from this manifest (split-report.json), or the verdict is "inconclusive";
+  - "external" rows (an external test set) are compared with training the same way
+    and reported under "external";
+  - checks/same-frame.json (check_same_frame.py: one frame re-cropped, rescaled or
+    marked with calipers, which no hash above can see) is bound to split.csv: a pair
+    on both sides is "leaking", a pair in two clusters, a file made from another
+    manifest, or a missing file when the dataset config says "sameFrameCheck":
+    {"required": true} is "inconclusive". "coverage" lists what was checked and
+    "notCovered" what was not, so an "ok" never claims more than the checks did.
+The verdict goes to <root>/imaging/<slug>/checks/duplicates.json, not to
+data/imaging-test, which belongs to the served models until a slug is configured
+"dataLayout": "split" (then data/imaging-test/<slug>/duplicates.json, as before).
+
 Usage:
   python ml/scripts/check_duplicate_leakage.py --slug lung-cancer
   python ml/scripts/check_duplicate_leakage.py            # every slug with a hold-out tree
   python ml/scripts/check_duplicate_leakage.py --gate     # exit 1 unless every verdict is ok
+  python ml/scripts/check_duplicate_leakage.py --layout split --slug skin-cancer
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -50,7 +73,23 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from imaging_common import (  # noqa: E402
+    TRACKED_TEST_ROOT,
+    DataRootError,
+    checks_dir,
+    configured_layout,
+    imaging_data_root,
+    load_dataset_config,
+    manifest_csv_path,
+    read_split,
+    resolve_layout,
+    split_labelled,
+    split_report_path,
+    split_slugs,
+)
 from imaging_metrics import file_sha256, list_labelled, manifest_sha256  # noqa: E402
+
+DEFAULT_PHASH_DISTANCE = 6
 
 REPO = Path(__file__).resolve().parents[2]
 HASH_SIDE = 16  # 256 bits; 8x8 cannot separate distinct images of one modality
@@ -65,6 +104,12 @@ METHOD = (
     "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and "
     "90-degree rotations) within maxDistance bits, judged against the within-holdout base rate"
 )
+SPLIT_COVERAGE = [
+    "exact copies (SHA-256)",
+    "same-geometry near copies in any 90-degree turn or mirror image (16x16 average hash; DCT pHash of manifest.csv)",
+]
+SAME_FRAME_COVERAGE = "re-cropped, rescaled or caliper-marked copies of one frame (check_same_frame.py, checks/same-frame.json)"
+NOT_COVERED = "re-cropped or rescaled copies of one frame: no current checks/same-frame.json for this slug"
 
 
 def ahash_variants(path: Path, augmented: bool, side: int = HASH_SIDE) -> list[np.ndarray] | None:
@@ -113,6 +158,10 @@ def _min_distances(
     return out
 
 
+def _hashed(entries: list[tuple[Path, str, int]]) -> list[tuple[Path, str, int, str]]:
+    return [(p, rel, label, file_sha256(p)) for p, rel, label in entries]
+
+
 def check(slug: str, train_root: Path, test_root: Path, max_distance: int) -> dict:
     train = list_labelled(train_root, slug)
     hold = list_labelled(test_root, slug)
@@ -124,10 +173,22 @@ def check(slug: str, train_root: Path, test_root: Path, max_distance: int) -> di
             "trainImages": len(train),
             "holdoutImages": len(hold),
         }
+    return check_entries(slug, _hashed(train), _hashed(hold), max_distance)
+
+
+def check_entries(
+    slug: str,
+    train_h: list[tuple[Path, str, int, str]],
+    hold_h: list[tuple[Path, str, int, str]],
+    max_distance: int,
+) -> dict:
+    """Both checks on hashed (path, relative_path, label, sha256) entries of either layout."""
+    train = [(p, rel, label) for p, rel, label, _ in train_h]
+    hold = [(p, rel, label) for p, rel, label, _ in hold_h]
 
     # 1. Exact copies across the split.
-    train_entries = [(rel, file_sha256(p), label) for p, rel, label in train]
-    hold_entries = [(rel, file_sha256(p), label) for p, rel, label in hold]
+    train_entries = [(rel, sha, label) for _, rel, label, sha in train_h]
+    hold_entries = [(rel, sha, label) for _, rel, label, sha in hold_h]
     train_by_sha: dict[str, str] = {}
     for rel, sha, _ in train_entries:
         train_by_sha.setdefault(sha, rel)
@@ -231,17 +292,194 @@ def check(slug: str, train_root: Path, test_root: Path, max_distance: int) -> di
     return result
 
 
-def write_result(result: dict, test_root: Path) -> Path | None:
-    """Write duplicates.json next to the hold-out images. A check that did not run writes nothing."""
+def _phash_cross(manifest_by_path: dict, queries: list[str], corpus: list[str], distance: int) -> list[dict]:
+    """Query images within `distance` bits of a corpus image, in either direction (manifest pHash)."""
+    from imaging_process import near_pairs  # noqa: PLC0415
+
+    def mats(paths: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        allv = []
+        for p in paths:
+            row = manifest_by_path[p]
+            hexes = row["extra"].get("phash8") or [row["phash"]]
+            allv.append([int(h, 16) for h in hexes] + [int(hexes[0], 16)] * (8 - len(hexes)))
+        arr = np.array(allv, dtype=np.uint64).reshape(len(paths), 8)
+        return arr[:, 0].copy(), arr
+
+    if not queries or not corpus:
+        return []
+    q_id, q_all = mats(queries)
+    c_id, c_all = mats(corpus)
+    best: dict[int, tuple[int, int]] = {}
+    for qi, ci, d in near_pairs(q_id, c_all, distance):
+        if qi not in best or d < best[qi][1]:
+            best[qi] = (ci, d)
+    for ci, qi, d in near_pairs(c_id, q_all, distance):
+        if qi not in best or d < best[qi][1]:
+            best[qi] = (ci, d)
+    return [{"holdout": queries[qi], "train": corpus[ci], "distance": d} for qi, (ci, d) in sorted(best.items())]
+
+
+def same_frame_binding(slug: str, root: str | Path | None, manifest_sha: str) -> dict:
+    """checks/same-frame.json bound to the current split.csv, or why it cannot be (no OpenCV needed)."""
+    from check_same_frame import OUTPUT_NAME, bind_to_split  # noqa: PLC0415
+
+    required = bool(((load_dataset_config(slug) or {}).get("sameFrameCheck") or {}).get("required"))
+    path = checks_dir(slug, root) / OUTPUT_NAME
+    base = {"required": required, "file": f"imaging/{slug}/checks/{OUTPUT_NAME}"}
+    if not path.exists():
+        return {**base, "status": "missing" if required else "absent"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        pairs = list(data["pairs"])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return {**base, "status": "unreadable"}
+    if data.get("manifestSha256") != manifest_sha:
+        return {**base, "status": "stale"}
+    binding = bind_to_split(pairs, read_split(slug, root))
+    return {
+        **base,
+        "status": "checked",
+        "pairs": len(pairs),
+        "checkedAt": data.get("checkedAt"),
+        "minCorrelation": (data.get("settings") or {}).get("minCorrelation"),
+        **binding,
+    }
+
+
+def check_split(slug: str, max_distance: int, *, root: str | Path | None = None) -> dict:
+    """check_entries() on the train and holdout rows of split.csv, plus the pHash, manifest and split bindings."""
+    from imaging_process import read_manifest  # noqa: PLC0415
+
+    try:
+        train = split_labelled(slug, "train", root)
+        hold = split_labelled(slug, "holdout", root)
+        external = split_labelled(slug, "external", root)
+    except DataRootError as exc:
+        return {"slug": slug, "verdict": "not-run", "layout": "split", "reason": str(exc), "trainImages": 0, "holdoutImages": 0}
+    if not train or not hold:
+        return {
+            "slug": slug,
+            "verdict": "not-run",
+            "layout": "split",
+            "reason": "split.csv has no train rows" if not train else "split.csv has no holdout rows",
+            "trainImages": len(train),
+            "holdoutImages": len(hold),
+        }
+    prefix = f"imaging/{slug}/"
+    mpath = manifest_csv_path(slug, root)
+    manifest_bytes = mpath.read_bytes() if mpath.exists() else b""
+    by_path = {prefix + r["path"]: r for r in read_manifest(mpath)} if manifest_bytes else {}
+    train_h, hold_h, ext_h = _hashed(train), _hashed(hold), _hashed(external)
+    mismatched = [rel for _, rel, label, sha in train_h + hold_h + ext_h if by_path.get(rel, {}).get("sha256") != sha or by_path[rel]["label"] != label]
+
+    result = check_entries(slug, train_h, hold_h, max_distance)
+    result["layout"] = "split"
+    result["splitFile"] = f"{prefix}split.csv"
+
+    report = {}
+    rpath = split_report_path(slug, root)
+    if rpath.exists():
+        try:
+            report = json.loads(rpath.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            report = {}
+    distance = int((report.get("settings") or {}).get("max_distance", DEFAULT_PHASH_DISTANCE))
+    stale_split = report.get("manifestSha256") != hashlib.sha256(manifest_bytes).hexdigest()
+
+    readable = not mismatched
+    cross = _phash_cross(by_path, [e[1] for e in hold_h], [e[1] for e in train_h], distance) if readable else []
+    result.update(
+        {
+            "phashMaxDistance": distance,
+            "phashCrossSplit": len(cross) if readable else None,
+            "phashExamples": cross[:EXAMPLES],
+            "manifestMismatches": len(mismatched),
+            "manifestMismatchExamples": mismatched[:EXAMPLES],
+            "splitMatchesManifest": not stale_split,
+        }
+    )
+    if ext_h:
+        train_sha = {sha for *_, sha in train_h}
+        ext_cross = _phash_cross(by_path, [e[1] for e in ext_h], [e[1] for e in train_h], distance) if readable else []
+        ext_exact = sum(1 for *_, sha in ext_h if sha in train_sha)
+        result["external"] = {
+            "images": len(ext_h),
+            "exactCrossSplit": ext_exact,
+            "phashCrossSplit": len(ext_cross) if readable else None,
+            "verdict": "leaking" if (ext_exact or ext_cross) else ("ok" if readable else "inconclusive"),
+            "testManifestSha256": manifest_sha256((rel, sha, label) for _, rel, label, sha in ext_h),
+        }
+
+    if result["verdict"] != "leaking" and cross:
+        result["verdict"] = "leaking"
+        result["note"] = (
+            f"{len(cross)} hold-out image(s) are within {distance} bits (pHash, any rotation or mirror image) of a "
+            "training image, which split_grouped.py keeps on one side; split.csv no longer matches its own rule"
+        )
+    elif result["verdict"] != "leaking" and (mismatched or stale_split):
+        result["verdict"] = "inconclusive"
+        result["note"] = (
+            f"{len(mismatched)} file(s) differ from manifest.csv" if mismatched else "split.csv was made from another manifest.csv"
+        ) + "; re-run the ingest and split_grouped.py before trusting this check"
+
+    same = same_frame_binding(slug, root, hashlib.sha256(manifest_bytes).hexdigest())
+    result["sameFrame"] = same
+    result["coverage"] = SPLIT_COVERAGE + ([SAME_FRAME_COVERAGE] if same["status"] == "checked" else [])
+    if same["status"] != "checked":
+        result["notCovered"] = NOT_COVERED
+    if result["verdict"] != "leaking" and same.get("crossSplit"):
+        result["verdict"] = "leaking"
+        result["note"] = (
+            f"{same['crossSplit']} pair(s) of images are one frame re-cropped or rescaled ({same['file']}) and sit on both "
+            "sides of the split; join their groups in split.mergeGroups and re-run split_grouped.py"
+        )
+    elif result["verdict"] == "ok" and (same["status"] in ("missing", "stale", "unreadable") or same.get("unmerged") or same.get("notInSplit")):
+        result["verdict"] = "inconclusive"
+        result["note"] = {
+            "missing": "the dataset config requires the same-frame check (re-cropped copies the hashes miss) and it has not run; run check_same_frame.py",
+            "stale": f"{same['file']} was made from another manifest.csv; re-run check_same_frame.py",
+            "unreadable": f"{same['file']} could not be read; re-run check_same_frame.py",
+        }.get(
+            same["status"],
+            f"{same.get('unmerged', 0) + same.get('notInSplit', 0)} same-frame pair(s) are not inside one split.csv cluster, so the "
+            "trainer's validation can separate them; join their groups in split.mergeGroups and re-run split_grouped.py",
+        )
+    return result
+
+
+def write_result_to(result: dict, out: Path) -> Path | None:
+    """Write duplicates.json to `out`. A check that did not run writes nothing."""
     if result.get("verdict") == "not-run":
         return None
-    out = test_root / result["slug"] / "duplicates.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     data = {**result, "checkedAt": datetime.now(tz=timezone.utc).isoformat(timespec="seconds")}
     tmp = out.with_name(out.name + ".tmp")
     with tmp.open("w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(data, indent=2) + "\n")
     tmp.replace(out)
     return out
+
+
+def write_result(result: dict, test_root: Path) -> Path | None:
+    """Write duplicates.json next to the hold-out images. A check that did not run writes nothing."""
+    return write_result_to(result, test_root / result["slug"] / "duplicates.json")
+
+
+def output_path(slug: str, layout: str, test_root: Path, out_root: Path | None, data_root: str | Path | None) -> Path:
+    """Where a slug's duplicates.json goes.
+
+    --out-root wins. The folder layout writes next to its hold-out tree, as always. The
+    split layout writes to <root>/imaging/<slug>/checks/ unless the slug is configured
+    "dataLayout": "split", in which case its tracked file in data/imaging-test is the
+    one the summary reads.
+    """
+    if out_root is not None:
+        return out_root / slug / "duplicates.json"
+    if layout == "folders":
+        return test_root / slug / "duplicates.json"
+    if configured_layout(slug) == "split":
+        return TRACKED_TEST_ROOT / slug / "duplicates.json"
+    return checks_dir(slug, data_root) / "duplicates.json"
 
 
 def _pct(x: object) -> str:
@@ -261,22 +499,46 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--gate", action="store_true", help="exit 1 unless every checked slug's verdict is ok")
+    ap.add_argument(
+        "--layout",
+        choices=("auto", "folders", "split"),
+        default="auto",
+        help="auto: the slug's dataLayout in imaging_disease_config.json (folders unless it says split)",
+    )
+    ap.add_argument("--data-root", default=None, help="split layout: IMAGING_DATA_ROOT (default C:\\SoftWellnessData)")
+    ap.add_argument("--out-root", default=None, help="write <out-root>/<slug>/duplicates.json instead of the default place")
     args = ap.parse_args(argv)
     if not 0 <= args.max_distance <= HASH_BITS:
         ap.error(f"--max-distance must be between 0 and {HASH_BITS}")
 
     train_root = REPO / args.train_root
     test_root = REPO / args.test_root
+    out_root = (REPO / args.out_root) if args.out_root else None
     if args.slug:
         slugs = [args.slug]
+    elif args.layout == "split":
+        slugs = split_slugs(args.data_root)
     else:
         # Download caches ("_zip_cache", ".hf_cache") are not slugs.
         slugs = sorted(d.name for d in test_root.iterdir() if d.is_dir() and not d.name.startswith(("_", "."))) if test_root.is_dir() else []
+    if args.layout == "split" or args.data_root:
+        imaging_data_root(args.data_root)
 
     results = []
+    extra_lines: list[str] = []
     for s in slugs:
-        r = check(s, train_root, test_root, args.max_distance)
-        write_result(r, test_root)
+        layout = resolve_layout(s, args.layout)
+        if layout == "split":
+            r = check_split(s, args.max_distance, root=args.data_root)
+        else:
+            r = check(s, train_root, test_root, args.max_distance)
+        written = write_result_to(r, output_path(s, layout, test_root, out_root, args.data_root))
+        if layout == "split":
+            extra_lines.append(
+                f"  {s}: split layout, pHash cross-split {r.get('phashCrossSplit')} (<= {r.get('phashMaxDistance')} bits), "
+                f"manifest mismatches {r.get('manifestMismatches')}, same-frame {(r.get('sameFrame') or {}).get('status')} "
+                f"(cross-split {(r.get('sameFrame') or {}).get('crossSplit')}), written to {written or 'nothing (not run)'}"
+            )
         results.append(r)
 
     if args.json:
@@ -301,8 +563,11 @@ def main(argv: list[str] | None = None) -> int:
             "LEAKING means an exact copy, or cross exceeds base: the holdout holds copies of\n"
             "training images and its accuracy partly measures memorisation. inconclusive\n"
             "means the hash cannot tell duplicates from look-alikes here.\n"
-            "Each checked slug writes data/imaging-test/<slug>/duplicates.json."
+            "Each checked slug writes data/imaging-test/<slug>/duplicates.json (split layout:\n"
+            "<data root>/imaging/<slug>/checks/duplicates.json until the slug is configured split)."
         )
+        for line in extra_lines:
+            print(line)
 
     if args.gate:
         failing = [r["slug"] for r in results if r["verdict"] != "ok"]

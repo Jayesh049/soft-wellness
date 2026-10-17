@@ -1,53 +1,91 @@
 {
   "slug": "lung-cancer",
   "status": "ok",
-  "model": "torchscript:mobilenet_v3_small",
-  "artifactSha256": "f0f6cd79352a0a4c19a0cd29ebba1e9df7b16c288970fee3cc62e0f1ddcb0a7d",
-  "metaSha256": "f756e73df5ca01689805f0c785c592c8692ef26481062ddf63385456bd74e168",
-  "testManifestSha256": "7244c4f700cc10f46d05a7d22c14f90c4fbc6a574cc07cc56177cb320ada357e",
-  "evaluatedAt": "2026-10-07T09:01:08+00:00",
-  "samples": 480,
-  "threshold": 0.5,
+  "model": "torchscript:resnet18",
+  "artifactSha256": "be7777f4715fe7f3cae580d5eebcd30f0eacec40c6de1b0ac0233e47b3900c73",
+  "metaSha256": "0ac0e9fb7e243ff7628941a196e6ff09dd99923c579ea39219a2177192e4be63",
+  "testManifestSha256": "7a27f2fa12fece36bdba95803327149bf047d9aa9a156eea564e75c1d0c9bed9",
+  "evaluatedAt": "2026-10-08T15:47:14+00:00",
+  "samples": 155,
+  "threshold": 0.523437,
   "thresholdSource": "torch-meta.json threshold, chosen on the validation split of the training tree",
-  "accuracy": 0.9646,
+  "accuracy": 0.8839,
   "accuracyCi95": [
-    0.944,
-    0.9778
+    0.8239,
+    0.9253
   ],
-  "sensitivity": 0.9292,
+  "sensitivity": 0.8929,
   "sensitivityCi95": [
-    0.8895,
-    0.9553
+    0.822,
+    0.9376
   ],
-  "specificity": 1.0,
+  "specificity": 0.8605,
   "specificityCi95": [
-    0.9842,
-    1.0
+    0.7274,
+    0.9344
   ],
-  "auroc": 1.0,
+  "auroc": 0.9236,
   "aurocCi95": [
-    0.9998,
-    1.0
+    0.8644,
+    0.9745
   ],
   "aurocBootstrap": {
     "resamples": 2000,
     "seed": 20261007,
     "method": "stratified (positives then negatives, with replacement), percentile 2.5-97.5"
   },
-  "brier": 0.031,
-  "ece": 0.0765,
+  "brier": 0.0938,
+  "ece": 0.0924,
   "eceBins": 10,
-  "precision": 1.0,
-  "recall": 0.9292,
+  "precision": 0.9434,
+  "recall": 0.8929,
   "confusion": {
-    "tn": 240,
-    "fp": 0,
-    "fn": 17,
-    "tp": 223
+    "tn": 37,
+    "fp": 6,
+    "fn": 12,
+    "tp": 100
   },
-  "metadataOnlyAccuracy": 0.6271,
-  "sourceFingerprintRisk": "bytes-signal",
+  "metadataOnlyAccuracy": 0.7419,
+  "sourceFingerprintRisk": "ok",
   "predictionsFile": "predictions.csv",
   "probabilityDecimals": 6,
-  "note": "held-out"
+  "note": "held-out",
+  "dataLayout": "split",
+  "holdoutFile": "imaging/lung-cancer/split.csv",
+  "sourceGeometryOnlyAccuracy": 0.7226,
+  "sourceGeometrySignal": false,
+  "clusterBootstrap": {
+    "clusters": 12,
+    "clustersByStratum": {
+      "mixed": 2,
+      "negative": 2,
+      "positive": 8
+    },
+    "resamples": 2000,
+    "seed": 20261007,
+    "threshold": 0.523437,
+    "method": "whole clusters (split.csv cluster: one patient, case, lesion or subject after duplicate merging) drawn with replacement within their stratum (negative, positive or mixed clusters), numpy default_rng(seed); percentile 2.5-97.5; a resample without a class is left out of the metrics that need that class",
+    "accuracyCi95": [
+      0.8443,
+      0.9406
+    ],
+    "sensitivityCi95": [
+      0.8421,
+      0.9504
+    ],
+    "specificityCi95": [
+      0.8,
+      1.0
+    ],
+    "aurocCi95": [
+      0.8822,
+      1.0
+    ],
+    "resamplesUsed": {
+      "accuracy": 2000,
+      "sensitivity": 2000,
+      "specificity": 2000,
+      "auroc": 2000
+    }
+  }
 }

@@ -21,13 +21,42 @@
 //     labelAudit in ml/scripts/imaging_disease_config.json) gets no images, so the
 //     page never shows a mislabelled "negative".
 // Slugs with no images are listed with the reason in skipped.json, which the UI shows.
+//
+// Split layout (Phase 4b): a slug configured "dataLayout": "split" in
+// imaging_disease_config.json reads its hold-out from the "holdout" rows, and its
+// training images from the "train" rows, of <data root>/imaging/<slug>/split.csv
+// (scripts/imaging-split-reader.mjs; IMAGING_DATA_ROOT, default C:\SoftWellnessData).
+// A slug whose ml/datasets/<slug>.json says neverShow gets no images, and hold-out
+// rows from a source marked neverShow (or "external" rows) are never offered. A slug
+// is configured "split" when Phase 4c promotes its rebuilt model
+// (ml/scripts/promote_staged_model.py); every other slug stages exactly as before.
+// From split.csv at most one image per group (patient, case, lesion or subject) is
+// staged, so the examples show different people rather than two views of one lesion.
+//
 // Re-runnable; reads only local files. Run: node scripts/stage-disease-samples.mjs
+//   --dry-run                   write nothing; print the manifest and skipped lists
+//   --dry-run --only a,b        only these slugs
+//   --dry-run --split-slugs a,b treat these slugs as split layout (a preview before Phase 4c)
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
+import { imagingDataRoot, layoutOf, readDatasetConfig, splitImageLists } from "./imaging-split-reader.mjs";
+
+const args = process.argv.slice(2);
+const dryRun = args.includes("--dry-run");
+const argList = (name) => {
+  const i = args.indexOf(name);
+  return new Set(i >= 0 ? (args[i + 1] ?? "").split(",").filter(Boolean) : []);
+};
+const splitOverride = argList("--split-slugs");
+const onlySlugs = argList("--only");
+if ((splitOverride.size || onlySlugs.size) && !dryRun) {
+  console.error("--split-slugs and --only work with --dry-run only: staged samples must come from each served model's own hold-out.");
+  process.exit(1);
+}
 
 // sharp decodes the images for the near-copy check. It is already installed (Next.js
 // brings it in), so no dependency is added; without it the script stops rather than
@@ -45,6 +74,14 @@ const testRoot = join(root, "data", "imaging-test");
 const trainRoot = join(root, "data", "imaging");
 const outRoot = join(root, "frontend", "public", "disease-samples");
 const configPath = join(root, "ml", "scripts", "imaging_disease_config.json");
+const dataRoot = imagingDataRoot();
+
+/** A path for the log: relative to the repository, or to the data root, with "/" separators. */
+function display(p) {
+  if (p.startsWith(root + sep)) return p.slice(root.length + 1).replace(/\\/g, "/");
+  if (p.startsWith(dataRoot + sep)) return p.slice(dataRoot.length + 1).replace(/\\/g, "/");
+  return p;
+}
 
 const PER_LABEL = 4;
 const LABELS = ["positive", "negative"];
@@ -148,13 +185,35 @@ function listDir(dir) {
     .sort();
 }
 
+/**
+ * The images of one slug: { holdout: { positive: [item], negative: [item] }, trainFiles: { positive: [path], negative: [path] } }
+ * where an item is { src, name, sourceFile }. Folder layout: data/imaging-test and data/imaging.
+ */
+function folderLists(slug) {
+  const holdout = {};
+  const trainFiles = {};
+  for (const label of LABELS) {
+    const testDir = join(testRoot, slug, label);
+    holdout[label] = listDir(testDir).map((f) => ({ src: join(testDir, f), name: f, sourceFile: `data/imaging-test/${slug}/${label}/${f}` }));
+    const trainDir = join(trainRoot, slug, label);
+    trainFiles[label] = listDir(trainDir).map((f) => join(trainDir, f));
+  }
+  return { holdout, trainFiles };
+}
+
+/** The same shape from split.csv (scripts/imaging-split-reader.mjs). */
+function splitLists(slug, dataset) {
+  const lists = splitImageLists(dataRoot, slug, dataset);
+  const trainFiles = {};
+  for (const label of LABELS) trainFiles[label] = lists.train[label].map((item) => item.src);
+  return { holdout: lists.holdout, trainFiles, hidden: lists.hidden };
+}
+
 /** SHA-256 lookup over the training images of a slug, hashing only files whose size matches. */
-function trainingIndex(slug) {
+function trainingIndex(trainFiles) {
   const bySize = new Map();
   for (const label of LABELS) {
-    const dir = join(trainRoot, slug, label);
-    for (const f of listDir(dir)) {
-      const p = join(dir, f);
+    for (const p of trainFiles[label]) {
       const size = statSync(p).size;
       if (!bySize.has(size)) bySize.set(size, []);
       bySize.get(size).push(p);
@@ -234,13 +293,11 @@ function meanAbsDiff(a, b) {
 }
 
 /** Thumbnails of every training image of a slug, and a lookup for the closest one. */
-async function nearCopyIndex(slug) {
+async function nearCopyIndex(trainFiles) {
   const train = [];
   let unreadable = 0;
   for (const label of LABELS) {
-    const dir = join(trainRoot, slug, label);
-    for (const f of listDir(dir)) {
-      const p = join(dir, f);
+    for (const p of trainFiles[label]) {
       try {
         train.push({ p, small: await thumbnail(p, SMALL) });
       } catch {
@@ -310,42 +367,71 @@ function dirsIn(base) {
 }
 
 const config = readConfig();
-const slugs = [...new Set([...dirsIn(testRoot), ...dirsIn(trainRoot), ...config.keys()])].sort();
+const slugs = [...new Set([...dirsIn(testRoot), ...dirsIn(trainRoot), ...config.keys(), ...splitOverride])]
+  .sort()
+  .filter((s) => !onlySlugs.size || onlySlugs.has(s));
 
 // Replace the old content: every slug folder and both JSON files are rewritten.
-for (const s of dirsIn(outRoot)) rmSync(join(outRoot, s), { recursive: true, force: true });
-mkdirSync(outRoot, { recursive: true });
+if (!dryRun) {
+  for (const s of dirsIn(outRoot)) rmSync(join(outRoot, s), { recursive: true, force: true });
+  mkdirSync(outRoot, { recursive: true });
+}
 
 const manifest = {};
 const skipped = {};
 for (const slug of slugs) {
-  const hasHoldOut = LABELS.some((l) => listDir(join(testRoot, slug, l)).length > 0);
+  const cfg = config.get(slug);
+  const layout = splitOverride.has(slug) ? "split" : layoutOf(cfg);
+  let lists;
+  if (layout === "split") {
+    const dataset = readDatasetConfig(root, slug);
+    if (dataset?.neverShow) {
+      skipped[slug] = "This dataset's terms do not allow its images to be shown, so there are no example images.";
+      console.log(`  ${slug.padEnd(22)} none (the dataset may never be shown)`);
+      continue;
+    }
+    try {
+      lists = splitLists(slug, dataset);
+    } catch (err) {
+      skipped[slug] = "No held-out test set exists for this model yet, so there are no example images.";
+      console.log(`  ${slug.padEnd(22)} none (split layout: ${err.message})`);
+      continue;
+    }
+    if (lists.hidden) console.log(`    ${slug}: ${lists.hidden} hold-out or external row(s) are from a source that may never be shown; not offered`);
+  } else {
+    lists = folderLists(slug);
+  }
+  const hasHoldOut = LABELS.some((l) => lists.holdout[l].length > 0);
   if (!hasHoldOut) {
     skipped[slug] = "No held-out test set exists for this model yet, so there are no example images.";
     console.log(`  ${slug.padEnd(22)} none (no hold-out)`);
     continue;
   }
-  const cfg = config.get(slug);
   if (cfg?.withdrawn && cfg?.labelAudit) {
     skipped[slug] = "The labels in this model's held-out set are known to be wrong, so no example images are shown until the data is rebuilt.";
     console.log(`  ${slug.padEnd(22)} none (held-out labels known wrong)`);
     continue;
   }
 
-  const train = trainingIndex(slug);
-  const near = await nearCopyIndex(slug);
+  const train = trainingIndex(lists.trainFiles);
+  const near = await nearCopyIndex(lists.trainFiles);
   const outDir = join(outRoot, slug);
-  mkdirSync(outDir, { recursive: true });
+  if (!dryRun) mkdirSync(outDir, { recursive: true });
   const entries = [];
   const used = new Set();
-  const notes = { mask: 0, duplicate: 0, nearCopy: 0, unreadable: 0, type: 0 };
+  const usedGroups = new Set();
+  const notes = { mask: 0, duplicate: 0, nearCopy: 0, unreadable: 0, type: 0, sameGroup: 0 };
   const closestKept = [];
   for (const label of LABELS) {
-    const dir = join(testRoot, slug, label);
     let k = 0;
-    for (const f of listDir(dir)) {
+    for (const item of lists.holdout[label]) {
       if (k >= PER_LABEL) break;
-      const src = join(dir, f);
+      if (item.group && usedGroups.has(item.group)) {
+        notes.sameGroup++;
+        continue;
+      }
+      const src = item.src;
+      const f = item.name;
       const buf = readFileSync(src);
       const type = sniffType(buf.subarray(0, 16));
       if (!type) {
@@ -368,19 +454,20 @@ for (const slug of slugs) {
       }
       if (closest.distance < NEAR_COPY_MAX) {
         notes.nearCopy++;
-        console.log(`    near-copy left out: ${label}/${f} ~ ${closest.file.slice(root.length + 1).replace(/\\/g, "/")} (${closest.distance.toFixed(3)})`);
+        console.log(`    near-copy left out: ${label}/${f} ~ ${display(closest.file)} (${closest.distance.toFixed(3)})`);
         continue;
       }
       used.add(hash);
+      if (item.group) usedGroups.add(item.group);
       k++;
       const name = `${label}-${k}.${type[0]}`;
-      copyFileSync(src, join(outDir, name));
-      entries.push({ url: `/disease-samples/${slug}/${name}`, label, sourceFile: `data/imaging-test/${slug}/${label}/${f}`, sha256: hash });
+      if (!dryRun) copyFileSync(src, join(outDir, name));
+      entries.push({ url: `/disease-samples/${slug}/${name}`, label, sourceFile: item.sourceFile, sha256: hash });
       closestKept.push({ name, distance: closest.distance, file: closest.file });
     }
   }
   if (!entries.length) {
-    rmSync(outDir, { recursive: true, force: true });
+    if (!dryRun) rmSync(outDir, { recursive: true, force: true });
     skipped[slug] = "No held-out image passed the checks (type, mask, copy of a training image), so there are no example images.";
     console.log(`  ${slug.padEnd(22)} none (no image passed the checks)`);
     continue;
@@ -390,14 +477,21 @@ for (const slug of slugs) {
   console.log(
     `  ${slug.padEnd(22)} ${entries.length} images (${pos} positive + ${entries.length - pos} negative)` +
       ` skipped: ${notes.mask} mask, ${notes.duplicate} byte-identical, ${notes.nearCopy} near-copy, ${notes.unreadable} unreadable,` +
-      ` ${notes.type} unsupported type; compared with ${near.size} training images (${near.unreadable} unreadable)`
+      ` ${notes.type} unsupported type, ${notes.sameGroup} from a group already shown; compared with ${near.size} training images (${near.unreadable} unreadable)`
   );
   for (const c of closestKept) {
-    const where = c.file ? `${c.file.slice(root.length + 1).replace(/\\/g, "/")} at ${c.distance.toFixed(3)}` : "none (no training images)";
+    const where = c.file ? `${display(c.file)} at ${c.distance.toFixed(3)}` : "none (no training images)";
     console.log(`    kept ${c.name}: closest training image ${where}`);
   }
 }
 
-writeFileSync(join(outRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-writeFileSync(join(outRoot, "skipped.json"), `${JSON.stringify(skipped, null, 2)}\n`);
-console.log(`Staged ${Object.keys(manifest).length} imaging models from data/imaging-test -> frontend/public/disease-samples/ (${Object.keys(skipped).length} without images, see skipped.json)`);
+if (dryRun) {
+  console.log("DRY RUN: nothing was written. manifest.json would be:");
+  console.log(JSON.stringify(manifest, null, 2));
+  console.log("skipped.json would be:");
+  console.log(JSON.stringify(skipped, null, 2));
+} else {
+  writeFileSync(join(outRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(join(outRoot, "skipped.json"), `${JSON.stringify(skipped, null, 2)}\n`);
+  console.log(`Staged ${Object.keys(manifest).length} imaging models from data/imaging-test -> frontend/public/disease-samples/ (${Object.keys(skipped).length} without images, see skipped.json)`);
+}

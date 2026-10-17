@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "slug": "covid-19",
+  "status": "no-acceptable-dataset",
+  "planSection": "docs/phase-4/dataset-plan.md section 11",
+  "decision": "2026-10-07: covid-19 stays No model / not served. Do NOT download COVIDGR (or anything else) until its data licence and its negative-case definition are confirmed by the authors.",
+  "task": "COVID-19 (RT-PCR and radiologist confirmed within 24 hours) vs negative on a chest X-ray",
+  "taskWordingSource": "derived from the plan's label definition; not in the plan's approved wording list",
+  "modality": "chest radiograph (lung-cropped)",
+  "sources": [],
+  "candidateIfLicenceConfirmed": {
+    "id": "covidgr-1.0",
+    "name": "COVIDGR-1.0",
+    "landingUrl": "https://github.com/ari-dasci/OD-covidgr",
+    "files": [
+      {"name": "COVIDGR_1.0.zip", "url": "https://github.com/ari-dasci/OD-covidgr/releases/download/1.0/COVIDGR_1.0.zip", "bytes": 995465872},
+      {"name": "CrossValidations.zip", "url": "https://github.com/ari-dasci/OD-covidgr/releases/download/1.0/CrossValidations.zip", "bytes": 396345},
+      {"name": "severity.csv", "url": "https://github.com/ari-dasci/OD-covidgr/releases/download/1.0/severity.csv", "bytes": 17576}
+    ],
+    "download": "forbidden until the licence is confirmed",
+    "licence": "unclear: the GitHub repository licence is null; the DASCI footer's CC BY 4.0 covers site content, not clearly the data",
+    "labels": {"positive": "both RT-PCR and an expert radiologist confirm COVID-19 within 24 hours (426 images)", "negative": "426 images; not defined in the paper, README or release notes"},
+    "group": "no patient key stated; inspect the file names, else pHash clusters",
+    "cleaning": ["Released images are lung-cropped with U-Net (2.5% margin), so image size depends on the crop: normalise every image to one size and format."]
+  },
+  "labels": {"verifiedFromData": false, "positive": {"values": []}, "negative": {"values": []}, "drop": []},
+  "group": {"key": null, "level": null, "verifiedFromData": false},
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "L", "format": "PNG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}},
+  "split": {"holdoutFraction": 0.25, "seed": 20261007, "nearDuplicateMaxDistance": 6, "stratifyByExtra": [], "fixedHoldoutGroups": [], "fixedTrainGroups": [], "externalSources": [], "maxMergedClusterShare": 0.05},
+  "cleaning": [],
+  "expected": {},
+  "neverShow": false
+}

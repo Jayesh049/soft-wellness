@@ -51,6 +51,61 @@ from the evaluation run as written, and the training-set verdict from the hashed
 torch-meta.json still applies. Standard library only: CI runs --check with the
 system python3.
 
+A slug promoted from its rebuilt dataset (promote_staged_model.py; "dataLayout":
+"split" and "rebuilt" in imaging_disease_config.json) is checked the same way. Its
+predictions.csv names each image relative to the data root
+("imaging/<slug>/images/..."); those images are not in git and are never opened
+here, so --check recomputes every number from predictions.csv alone, in CI too. Its
+row also carries "task" (the task wording, dataset, licence and split level the app
+shows) and "dataset" is the rebuilt dataset's name. A model.torchscript that is a
+Git LFS pointer (a checkout without git lfs pull) stops the build with that message.
+
+Two more rules apply to every model evaluated on its rebuilt dataset (the user's
+decisions of 2026-10-08; the older folder-layout models keep the rules above). A row
+is on rebuilt data when imaging_disease_config.json has a "rebuilt" record for it, or
+when its own evidence says so: metrics.json or the hash-bound torch-meta.json records
+"dataLayout": "split", or predictions.csv (checked against metrics.json) names its
+images under imaging/<slug>/ (evaluated_on_rebuilt_data). Such a row without the
+"rebuilt" record is "not-evaluated": the rules must not hang on a config field that one
+edit can remove.
+  - Non-disease baselines (rule 1): data/imaging-test/<slug>/baselines.json (a copy
+    of <data root>/imaging/<slug>/checks/baselines.json, compute_baselines.py) must
+    describe the evaluated hold-out (holdoutManifestSha256 = testManifestSha256) and
+    list every standard set, computed and counted toward the strongest baseline, or
+    (a set read from manifest.csv only) "not-applicable" with compute_baselines.py's
+    own reason (NOT_APPLICABLE_REASON); the pixel sets always apply and always count,
+    and any other entry that is not counted must say why (notCountedReason). Only
+    features the model can see count toward the bar (the user's decision of
+    2026-10-08): a set that holds a feature of the source file, of the photographer's
+    framing or of the manifest, which the sidecar never receives, is still computed
+    and recorded as a known data quirk but stays out of the bar; compute_baselines.py
+    marks it "visibleToModel": false with a notCountedReason that begins
+    UNSEEN_REASON_PREFIX (any other words cannot drop a standard set from the bar),
+    and no counted entry may hold such a feature. The LOWER bound of the
+    model's hold-out AUROC 95% interval must be above the strongest baseline's hold-out
+    AUROC. The lower bound is the lower of metrics.json aurocCi95 (stratified image
+    bootstrap) and clusterBootstrap.aurocCi95 (whole clusters), so the rule holds under
+    either interval, and an evaluation on rebuilt data must record the cluster interval
+    (check_staged_gate.py recomputes it from predictions.csv and the split.csv clusters;
+    CI has no split.csv, so here it is required, not recomputed). A missing file or
+    interval, or a file that breaks these conditions: "not-evaluated"; the model does
+    not clear the bar: "leakage" (the app's text for it says the score can be explained
+    by image or file details). The row carries "baselineRule" with the strongest
+    baseline, the bound and the margin.
+  - Content duplicate check (rule 2): where the 256-bit average hash cannot judge
+    (duplicates.json "inconclusive", e.g. fundus photographs, template-registered
+    MRI), the row is accepted only when ml/datasets/<slug>.json names a content check
+    ("duplicateContentCheck": {"file": "checks/<name>.json"}) and its copy in
+    data/imaging-test/<slug>/<name>.json has verdict ok (content_check_verdict). The
+    row's duplicates verdict is then "ok" with "hashVerdict": "inconclusive" and
+    "contentCheck" beside it; without both, "inconclusive" still fails. A content check
+    the config names must be ok whatever the hash verdict. Images the content check
+    itself cannot judge (content_check_coverage, e.g. same-eye.json lowStructureImages)
+    are reported in contentCheck.imagesNotJudged: the user's rule accepts the check on
+    its verdict, so they do not block, but they are never hidden.
+promote_staged_model.py copies those files next to metrics.json; without them a
+promoted rebuilt slug fails closed here.
+
 Usage:
   python ml/scripts/build_metrics_summary.py            # write the summary
   python ml/scripts/build_metrics_summary.py --check    # exit 1 if the summary is stale or a metrics.json disagrees
@@ -75,6 +130,7 @@ from imaging_metrics import (  # noqa: E402
 )
 
 REPO = Path(__file__).resolve().parents[2]
+DATASETS_DIR = REPO / "ml" / "datasets"
 
 
 @dataclass(frozen=True)
@@ -83,6 +139,7 @@ class Paths:
     test_root: Path
     config: Path
     out: Path
+    datasets: Path = DATASETS_DIR  # ml/datasets/<slug>.json (names a rebuilt slug's content duplicate check)
 
 
 DEFAULT_PATHS = Paths(
@@ -193,13 +250,54 @@ def _config_diseases(config_path: Path) -> list[dict]:
 
 
 def dataset_names(diseases: list[dict]) -> dict[str, str]:
-    """slug -> comma-separated public dataset ids, from the download config."""
+    """slug -> the public dataset name: the rebuilt dataset of a promoted slug, else the download config's ids."""
     out: dict[str, str] = {}
     for d in diseases:
+        rebuilt = d.get("rebuilt") if d.get("dataLayout") == "split" else None
+        if isinstance(rebuilt, dict) and isinstance(rebuilt.get("dataset"), str) and rebuilt["dataset"].strip():
+            out[d["slug"]] = rebuilt["dataset"].strip()
+            continue
         names = [s.get("dataset") for s in d.get("sources", []) if isinstance(s, dict) and s.get("dataset")]
         if names:
             out[d["slug"]] = ", ".join(dict.fromkeys(names))
     return out
+
+
+# What a promoted slug's row says about its task (promote_staged_model.py writes them
+# into imaging_disease_config.json "rebuilt"). Text only, never a number, so a row
+# that is not served can carry it.
+TASK_KEYS = ("name", "task", "dataset", "datasetUrl", "licence", "splitLevel", "splitNote", "modelCard", "positiveLabel", "negativeLabel")
+
+
+def task_wording(diseases: list[dict]) -> dict[str, dict]:
+    """slug -> the task wording of a slug whose served model comes from its rebuilt dataset.
+
+    Only for an entry configured "dataLayout": "split" with a "rebuilt" object; every
+    other slug keeps the app's old wording. A rebuilt object without a name or task is
+    an error: it would show a promoted model under the old, wrong task.
+    """
+    out: dict[str, dict] = {}
+    for d in diseases:
+        rebuilt = d.get("rebuilt")
+        if d.get("dataLayout") != "split" or rebuilt is None:
+            continue
+        if not isinstance(rebuilt, dict) or not all(isinstance(rebuilt.get(k), str) and rebuilt[k].strip() for k in ("name", "task", "dataset")):
+            raise ConfigError(f"{d['slug']}: 'rebuilt' must name the task (name, task, dataset) of the promoted model")
+        out[d["slug"]] = {k: (rebuilt[k].strip() if isinstance(rebuilt.get(k), str) and rebuilt[k].strip() else None) for k in TASK_KEYS}
+    return out
+
+
+LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1"
+
+
+def is_lfs_pointer(path: Path) -> bool:
+    """True when the file is a Git LFS pointer (checked out without git lfs pull), not the model."""
+    try:
+        if path.stat().st_size > 1024:
+            return False
+        return path.read_bytes().startswith(LFS_POINTER_PREFIX)
+    except OSError:
+        return False
 
 
 def withdrawn_models(diseases: list[dict]) -> dict[str, dict]:
@@ -338,6 +436,239 @@ def leakage_status(metrics: dict, meta: dict) -> tuple[str, str, str]:
     return worse(held_out, training), held_out, training
 
 
+# ── rules for models trained on rebuilt data (the user's decisions of 2026-10-08) ──
+# Shared with check_staged_gate.py, so the gate before promotion and the summary after it
+# apply the same rule. Standard library only (CI).
+
+BASELINES_FILE = "baselines.json"
+# The standard sets of compute_baselines.py. Each must be in baselines.json, computed or
+# "not-applicable" with a reason, so a file that left one out cannot lower the bar.
+REQUIRED_BASELINE_SETS = ("metadata", "size-mode", "file-size", "brightness-contrast", "sharpness", "border-framing", "slice-position")
+# Lists in a content check that must be empty: pairs nobody has looked at yet.
+CONTENT_CHECK_OPEN_LISTS = ("unreviewed", "notYetReviewed", "sameEyeNotMerged")
+# The template-registered MRI volume check (ingest/brain-tumor.py --volumes) writes its
+# verdict as a sentence; it counts as ok only when every suspect pair has a review saying
+# "different patients".
+VOLUME_CHECK_OK_PREFIX = "no duplicate volume"
+CONTENT_CHECK_NAME = "duplicateContentCheck"
+# compute_baselines.py's reason for a standard set the manifest has no field for. Only these
+# words make a set "not applicable": a file cannot drop a set from the bar with any reason.
+NOT_APPLICABLE_REASON = "the manifest records none of these fields for this slug"
+# Sets measured on the pixels: every image has pixels, so they always apply, and the model sees
+# them, so they always count.
+PIXEL_BASELINE_SETS = ("brightness-contrast", "sharpness", "border-framing")
+# The user's decision of 2026-10-08: only features the model can see count toward the bar. A
+# standard set may stay out of it only when compute_baselines.py marks it "visibleToModel":
+# false and its notCountedReason begins with these words (the set holds a feature of the source
+# file, of the photographer's framing or of the manifest, which the sidecar never receives).
+UNSEEN_REASON_PREFIX = "features the model never sees"
+
+
+def _ci_lower(value: object) -> float | None:
+    """The lower bound of a [low, high] interval, or None when it is not one."""
+    if isinstance(value, list) and len(value) == 2 and isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
+        return float(value[0])
+    return None
+
+
+def evaluated_on_rebuilt_data(slug: str, metrics: dict, meta: dict, predictions_path: Path) -> bool:
+    """True when the row's own evidence says it was evaluated on the rebuilt dataset (split layout).
+
+    metrics.json or the hash-bound torch-meta.json records "dataLayout": "split", or
+    predictions.csv names its images relative to the data root (imaging/<slug>/...). Any
+    one is enough, so removing one field cannot take a model out of the rules for rebuilt
+    data.
+    """
+    if metrics.get("dataLayout") == "split" or meta.get("dataLayout") == "split":
+        return True
+    try:
+        rows = read_predictions(predictions_path)
+    except (OSError, ValueError):
+        return False
+    prefix = f"imaging/{slug}/"
+    return any(r[0].startswith(prefix) for r in rows)
+
+
+def model_auroc_lower_bound(metrics: dict) -> tuple[float | None, str | None]:
+    """(lower bound, where from) of the model's hold-out AUROC 95% interval for the baseline rule.
+
+    The lower of metrics.json aurocCi95 (stratified image bootstrap) and
+    clusterBootstrap.aurocCi95 (whole split.csv clusters): images of one patient are not
+    independent, so the rule must hold under the cluster interval too.
+    """
+    found: list[tuple[float, str]] = []
+    for value, where in (
+        (metrics.get("aurocCi95"), "metrics.json aurocCi95 (stratified image bootstrap)"),
+        ((metrics.get("clusterBootstrap") or {}).get("aurocCi95"), "metrics.json clusterBootstrap.aurocCi95 (whole clusters)"),
+    ):
+        if isinstance(value, list) and len(value) == 2 and isinstance(value[0], (int, float)) and not isinstance(value[0], bool):
+            found.append((float(value[0]), where))
+    if not found:
+        return None, None
+    return min(found)
+
+
+def strongest_baseline(baselines: dict) -> dict | None:
+    """The counted baseline with the highest hold-out AUROC, recomputed from the entries (not read from 'strongest')."""
+    counted = [
+        b
+        for b in baselines.get("baselines") or []
+        if isinstance(b, dict)
+        and b.get("countsTowardStrongest") is True
+        and isinstance((b.get("holdout") or {}).get("auroc"), (int, float))
+    ]
+    if not counted:
+        return None
+    best = max(counted, key=lambda b: float(b["holdout"]["auroc"]))
+    return {"id": best.get("id"), "name": best.get("name"), "holdoutAuroc": float(best["holdout"]["auroc"]), "learner": best.get("learner")}
+
+
+def unseen_reason(entry: dict) -> bool:
+    """True when the entry stays out of the bar for the one reason the rule accepts for a standard set:
+    compute_baselines.py found a feature in it that the model never sees (visibleToModel false, and the
+    notCountedReason begins UNSEEN_REASON_PREFIX)."""
+    reason = entry.get("notCountedReason")
+    return entry.get("visibleToModel") is False and isinstance(reason, str) and reason.startswith(UNSEEN_REASON_PREFIX)
+
+
+def baseline_rule(metrics: dict, baselines: dict | None, slug: str, *, split_layout: bool | None = None) -> dict:
+    """Rule 1: the model's hold-out AUROC lower bound must be above the strongest non-disease baseline.
+
+    Returns {"passed", "missing", "problems", "strongest", "modelLowerBound",
+    "lowerBoundFrom", "margin", "detail"}. "problems" lists why the file cannot be used
+    (another slug or hold-out, a standard set left out, not counted or marked not
+    applicable without compute_baselines.py's reason, an uncounted entry without a reason,
+    a counted entry that holds a feature the model never sees, a 'strongest' that disagrees
+    with the entries, an evaluation on rebuilt data without the cluster interval); any
+    problem fails the rule. split_layout: the evaluation was on rebuilt data (default:
+    metrics.json says "dataLayout": "split").
+    """
+    out: dict = {"passed": False, "missing": baselines is None, "problems": [], "strongest": None, "modelLowerBound": None, "lowerBoundFrom": None, "margin": None}
+    if baselines is None:
+        out["detail"] = "no baselines.json (run ml/scripts/compute_baselines.py --slug " + slug + ")"
+        return out
+    if split_layout is None:
+        split_layout = metrics.get("dataLayout") == "split"
+    problems: list[str] = []
+    if baselines.get("slug") != slug:
+        problems.append(f"baselines.json is for {baselines.get('slug')!r}")
+    data = baselines.get("data") or {}
+    if data.get("holdoutManifestSha256") != metrics.get("testManifestSha256"):
+        problems.append("baselines.json scored another hold-out than metrics.json (holdoutManifestSha256 differs from testManifestSha256)")
+    entries = {b.get("id"): b for b in baselines.get("baselines") or [] if isinstance(b, dict)}
+    for set_id in REQUIRED_BASELINE_SETS:
+        b = entries.get(set_id)
+        if b is None:
+            problems.append(f"standard set {set_id!r} is missing")
+        elif b.get("status") == "not-applicable":
+            if set_id in PIXEL_BASELINE_SETS:
+                problems.append(f"standard set {set_id!r} is measured on the pixels and always applies, but is marked not applicable")
+            elif b.get("reason") != NOT_APPLICABLE_REASON:
+                problems.append(f"standard set {set_id!r} is not applicable without compute_baselines.py's reason ({NOT_APPLICABLE_REASON!r})")
+        elif b.get("status") != "computed" or not isinstance((b.get("holdout") or {}).get("auroc"), (int, float)):
+            problems.append(f"standard set {set_id!r} has no hold-out AUROC")
+        elif b.get("countsTowardStrongest") is not True:
+            if set_id in PIXEL_BASELINE_SETS:
+                problems.append(f"standard set {set_id!r} is measured on the pixels the model sees, but does not count toward the strongest baseline")
+            elif not unseen_reason(b):
+                problems.append(
+                    f"standard set {set_id!r} does not count toward the strongest baseline (only a set with features the model never "
+                    f"sees may stay out, marked visibleToModel false with compute_baselines.py's reason {UNSEEN_REASON_PREFIX!r})"
+                )
+    for b in baselines.get("baselines") or []:
+        if not isinstance(b, dict) or b.get("status") == "not-applicable":
+            continue
+        if b.get("countsTowardStrongest") is True and b.get("visibleToModel") is False:
+            problems.append(f"baseline {b.get('id')!r} counts toward the strongest baseline although it holds features the model never sees")
+        if b.get("id") in REQUIRED_BASELINE_SETS:
+            continue
+        if b.get("countsTowardStrongest") is not True and not (isinstance(b.get("notCountedReason"), str) and b["notCountedReason"].strip()):
+            problems.append(f"baseline {b.get('id')!r} does not count toward the strongest baseline and gives no reason (notCountedReason)")
+    strongest = strongest_baseline(baselines)
+    recorded = baselines.get("strongest") or {}
+    if strongest is None:
+        problems.append("no baseline has a hold-out AUROC")
+    elif recorded.get("id") != strongest["id"] or recorded.get("holdoutAuroc") != strongest["holdoutAuroc"]:
+        problems.append("baselines.json 'strongest' does not match its own entries")
+    if split_layout and _ci_lower((metrics.get("clusterBootstrap") or {}).get("aurocCi95")) is None:
+        problems.append("metrics.json of an evaluation on rebuilt data records no clusterBootstrap.aurocCi95 (the whole-cluster interval the rule uses)")
+    lower, where = model_auroc_lower_bound(metrics)
+    if lower is None:
+        problems.append("metrics.json records no AUROC 95% interval")
+    margin = round(lower - strongest["holdoutAuroc"], 4) if lower is not None and strongest is not None else None
+    passed = not problems and lower is not None and strongest is not None and lower > strongest["holdoutAuroc"]
+    out.update(passed=passed, problems=problems, strongest=strongest, modelLowerBound=lower, lowerBoundFrom=where, margin=margin)
+    if problems:
+        out["detail"] = "; ".join(problems)
+    else:
+        out["detail"] = (
+            f"model AUROC lower bound {lower} ({where}) {'is above' if passed else 'is NOT above'} the strongest non-disease "
+            f"baseline, {strongest['name']} at hold-out AUROC {strongest['holdoutAuroc']} (margin {margin:+.4f})"
+        )
+    return out
+
+
+def content_check_file(dataset_config: dict | None) -> str | None:
+    """The content duplicate check a slug config names: "checks/<name>.json" -> "<name>.json"; None when none or malformed."""
+    named = (dataset_config or {}).get(CONTENT_CHECK_NAME)
+    path = named.get("file") if isinstance(named, dict) else None
+    if not isinstance(path, str) or not path.startswith("checks/") or not path.endswith(".json"):
+        return None
+    name = path[len("checks/") :]
+    if not name or "/" in name or "\\" in name or ".." in name or name in ("duplicates.json", BASELINES_FILE):
+        return None
+    return name
+
+
+def content_check_verdict(data: dict | None, slug: str) -> tuple[bool, str]:
+    """(ok, how) for a slug-specific content duplicate check file (rule 2).
+
+    ok when its verdict is "ok", or, for the registered-MRI volume check, when the verdict
+    begins "no duplicate volume" and every duplicateSuspects pair has a review that says
+    "different patients"; and no list of pairs still waiting for a look is non-empty.
+    Binding to a split or manifest is checked by the caller where those files exist.
+    """
+    if data is None:
+        return False, "missing or not valid JSON"
+    if data.get("slug") not in (None, slug):
+        return False, f"written for {data.get('slug')!r}"
+    verdict = data.get("verdict")
+    ok, how = verdict == "ok", f"verdict {verdict!r}"
+    if not ok and isinstance(verdict, str) and verdict.startswith(VOLUME_CHECK_OK_PREFIX):
+        suspects = [s for s in data.get("duplicateSuspects") or [] if isinstance(s, dict)]
+        reviewed = {
+            frozenset((r.get("a"), r.get("b"))): r.get("verdict") for r in data.get("reviewed") or [] if isinstance(r, dict)
+        }
+        unresolved = [s for s in suspects if reviewed.get(frozenset((s.get("a"), s.get("b")))) != "different patients"]
+        ok = not unresolved
+        how = (
+            f"volume check: {len(suspects)} suspect pair(s), every one reviewed as different patients"
+            if ok
+            else f"volume check: {len(unresolved)} suspect pair(s) without a 'different patients' review"
+        )
+    open_items = {k: len(data[k]) for k in CONTENT_CHECK_OPEN_LISTS if isinstance(data.get(k), list) and data[k]}
+    if open_items:
+        ok = False
+        how += f"; pairs still to review {open_items}"
+    return ok, how
+
+
+def content_check_coverage(data: dict | None) -> dict | None:
+    """Images a content check itself says it cannot judge, or None when it judges every image.
+
+    The same-eye search for fundus photographs records them as lowStructureImages: no vessel
+    is visible, so its search cannot tell a copy from a look-alike, and only the SHA-256 and
+    pHash checks of duplicates.json cover them. The user's rule 2 accepts a named check on
+    its verdict, so they do not block; the gate, the summary row and the model card report
+    them, so the gap is never hidden.
+    """
+    low = (data or {}).get("lowStructureImages")
+    count = low.get("count") if isinstance(low, dict) else None
+    if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+        return None
+    return {"field": "lowStructureImages", "imagesNotJudged": count, "byLabelCode": low.get("byLabelCode"), "note": low.get("note")}
+
+
 # ── predictions.csv against metrics.json ───────────────────────────────
 
 
@@ -413,6 +744,7 @@ def build_row(
     *,
     bootstrap: bool,
     legacy_manifests: dict[str, str] | None = None,
+    tasks: dict[str, dict] | None = None,
 ) -> tuple[dict, list[str]]:
     """(row, integrity problems). A problem means a metrics.json disagrees with its own evidence."""
     art_dir = paths.art_root / slug
@@ -430,6 +762,9 @@ def build_row(
         row["servable"] = reason is None
         row["notServedReason"] = reason
         row["note"] = note
+        if tasks and slug in tasks:
+            # The promoted model's task, in words; the app shows it instead of its old wording.
+            row["task"] = dict(tasks[slug])
         return row
 
     if not model_path.exists():
@@ -464,6 +799,12 @@ def build_row(
         "leakageTraining": normalise_verdict(meta.get("sourceFingerprintRisk")),
     }
 
+    if is_lfs_pointer(model_path):
+        # A checkout without git lfs pull: the hash is the pointer's, not the model's. Stop
+        # the build with a clear message instead of reporting the model as changed.
+        return finish(row, "not-evaluated", "The model file here is a Git LFS pointer, not the model (run git lfs pull)."), [
+            f"{slug}: {model_path} is a Git LFS pointer, not the model; run git lfs pull (CI: actions/checkout with lfs: true)"
+        ]
     if not meta_path.exists() or not meta:
         return finish(row, "not-evaluated", "torch-meta.json is missing or unreadable, so the model cannot be evaluated or served."), []
 
@@ -597,6 +938,38 @@ def build_row(
         else:
             note = "Hold-out images are near-duplicates of training images above the hash's base rate."
         return finish(row, "duplicates", note), []
+    rebuilt = bool(tasks) and slug in tasks
+    on_rebuilt_data = rebuilt or evaluated_on_rebuilt_data(slug, metrics, meta, paths.test_root / slug / "predictions.csv")
+    if on_rebuilt_data and not rebuilt:
+        # Fail closed: the rules for rebuilt data must not hang on a config field one edit can remove.
+        return finish(
+            row,
+            "not-evaluated",
+            "This model was evaluated on its rebuilt dataset, but imaging_disease_config.json has no 'rebuilt' record for it "
+            "(promote_staged_model.py writes one), so the rules for rebuilt data were not applied and it is not served.",
+        ), []
+    if on_rebuilt_data:
+        # Rule 2: a content check named in the slug's config, copied next to metrics.json, must be
+        # ok whatever the hash says; where the hash cannot judge (inconclusive) it decides instead.
+        name = content_check_file(_read_json(paths.datasets / f"{slug}.json"))
+        if name is not None:
+            content = _read_json(paths.test_root / slug / name)
+            ok, how = content_check_verdict(content, slug)
+            if not ok:
+                return finish(
+                    row,
+                    "not-evaluated",
+                    "The content duplicate check named for this dataset is missing here or not ok, so the evaluation is incomplete.",
+                ), []
+            check: dict = {"file": name, "verdict": "ok", "how": how}
+            coverage = content_check_coverage(content)
+            if coverage is not None:
+                check["imagesNotJudged"] = coverage["imagesNotJudged"]
+            if duplicates["verdict"] == "inconclusive":
+                duplicates = {**duplicates, "verdict": "ok", "hashVerdict": "inconclusive", "contentCheck": check}
+            else:
+                duplicates = {**duplicates, "contentCheck": check}
+            row["duplicates"] = duplicates
     if duplicates["verdict"] != "ok":
         # Inconclusive: the check found no copy but could not rule copies out. The
         # "duplicates" text tells users copies were found, which is not true here, so
@@ -607,6 +980,24 @@ def build_row(
             "The duplicate check could not rule out copies of training images in the hold-out (inconclusive), "
             "so the evaluation is incomplete.",
         ), []
+    if on_rebuilt_data:
+        # Rule 1: a model trained on rebuilt data must clear the strongest non-disease baseline.
+        rule = baseline_rule(metrics, _read_json(paths.test_root / slug / BASELINES_FILE), slug, split_layout=True)
+        row["baselineRule"] = {k: rule[k] for k in ("passed", "strongest", "modelLowerBound", "lowerBoundFrom", "margin", "problems")}
+        if rule["missing"] or rule["problems"]:
+            # No number in a note: notes can reach a user, and this row is not servable.
+            return finish(
+                row,
+                "not-evaluated",
+                "The non-disease baselines were not recorded for this hold-out (baselines.json), so the evaluation is incomplete.",
+            ), []
+        if not rule["passed"]:
+            return finish(
+                row,
+                "leakage",
+                f"Its hold-out AUROC interval does not clear the strongest non-disease baseline ({rule['strongest']['name']}), "
+                "so the score may come from image or file properties rather than the disease.",
+            ), []
     return finish(row, None, None), []
 
 
@@ -618,10 +1009,11 @@ def build(paths: Paths = DEFAULT_PATHS, *, bootstrap: bool | None = None) -> tup
     datasets = dataset_names(diseases)
     withdrawn = withdrawn_models(diseases)
     legacy = legacy_training_manifests(diseases)
+    tasks = task_wording(diseases)
     rows: dict[str, dict] = {}
     problems: list[str] = []
     for slug in SLUGS:
-        row, row_problems = build_row(slug, datasets, withdrawn, paths, bootstrap=bootstrap, legacy_manifests=legacy)
+        row, row_problems = build_row(slug, datasets, withdrawn, paths, bootstrap=bootstrap, legacy_manifests=legacy, tasks=tasks)
         rows[slug] = row
         problems.extend(row_problems)
     summary = {

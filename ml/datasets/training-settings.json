@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "fixedAt": "2026-10-08T01:25:00+05:30",
+  "fixedBy": "Phase 4c prepare (label 4c-prepare), before any Phase 4c model was trained",
+  "fixedHistory": "Written 2026-10-08 00:30 +05:30; gate.requireAurocAboveChance added 01:10 after a stand-in model passed the other conditions on the real breast-cancer hold-out; final 01:25. No model had been trained at any of these times (ml/datasets/training-runs.jsonl did not exist).",
+  "readThisFirst": "The training settings of Phase 4c, fixed before training and never changed to improve a hold-out number. ml/scripts/training_settings.py resolves one slug as common, then its modality block, then the slug's overrides; the trainer records the resolved block and its SHA-256 in torch-meta.json, and check_staged_gate.py refuses a model whose recorded block differs from this file. The hold-out rows of split.csv are never read by the trainer: early stopping, the threshold, the augmentation and model selection use a validation part carved from the train rows only, by whole split.csv clusters. One training run per slug in this phase (ml/datasets/training-runs.jsonl).",
+  "rules": [
+    "Settings are fixed before training and recorded in torch-meta.json (trainingSettings, trainingSettingsSha256).",
+    "One training run per slug in this phase. The trainer refuses a second run unless given --rerun-reason, and the model card shows it.",
+    "The hold-out is never used for early stopping, threshold choice, augmentation choice or model selection.",
+    "Never retrain to improve a hold-out number. A model that fails the gate stays not served."
+  ],
+  "common": {
+    "backbone": "resnet18",
+    "weights": {
+      "name": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "file": "resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "bytes": 46830571,
+      "where": "the torch hub cache (C:\\Users\\user\\.cache\\torch\\hub\\checkpoints on this laptop); no download during training"
+    },
+    "pretrained": true,
+    "inputSize": 224,
+    "resize": "the 384 px processed image (longest side) is resized to 224 x 224, bilinear, aspect ratio not kept, exactly as eval_imaging.py and the sidecar resize every image",
+    "channels": "RGB; single-channel images are repeated to three channels",
+    "normalisation": {"mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]},
+    "batchSize": 32,
+    "optimiser": {"name": "AdamW", "weightDecay": 0.0001, "betas": [0.9, 0.999]},
+    "schedule": {
+      "frozenWarmupEpochs": 2,
+      "warmupLr": 0.001,
+      "fineTuneLr": 0.0001,
+      "lrSchedule": "constant within each phase: the new head alone for frozenWarmupEpochs at warmupLr, then the whole network at fineTuneLr",
+      "batchNorm": "running statistics update in both phases (model.train())"
+    },
+    "maxEpochs": 20,
+    "earlyStopping": {"metric": "validation AUROC", "patience": 4, "minDelta": 0.0001, "restoreBest": true},
+    "loss": "BCEWithLogitsLoss",
+    "classWeighting": {"rule": "pos_weight = negative / positive images of the training part (after the validation part is carved out)"},
+    "validation": {
+      "from": "train rows of split.csv only",
+      "fraction": 0.2,
+      "grouping": "whole split.csv clusters (the merged patient, case, lesion or subject groups), stratified by cluster composition (negative, positive, mixed), as split_grouped.py groups the split itself",
+      "seed": 20261007
+    },
+    "seed": 20261007,
+    "seedUse": "python random, numpy and torch are seeded with seed; the DataLoader shuffle uses a torch.Generator seeded with seed + 2; bitwise reproducibility on a multi-threaded CPU is not guaranteed",
+    "dataLoader": {"workers": 0, "shuffle": true},
+    "threshold": {
+      "rule": "youden-j-on-validation",
+      "detail": "after training, the restored best model scores the validation part; the threshold is the validation probability (6 decimals) that maximises Youden's J = sensitivity + specificity - 1 with 'positive when probability >= threshold'; ties go to the lowest such probability (the more sensitive one). The hold-out is never used."
+    },
+    "augmentation": {
+      "horizontalFlip": 0,
+      "verticalFlip": 0,
+      "rot90": false,
+      "affine": {"degrees": 5, "translate": [0.05, 0.05], "scale": [0.95, 1.05]},
+      "colorJitter": {"brightness": 0.15, "contrast": 0.15, "saturation": 0, "hue": 0}
+    },
+    "augmentationOrder": "resize to 224 x 224, then flips, 90-degree turns, affine (black fill), colour jitter; training part only",
+    "exportFormat": "TorchScript (torch.jit.script), CPU"
+  },
+  "modalities": {
+    "chest-xray": {
+      "why": "Chest radiographs have a fixed orientation and laterality (the heart sits on the left), so no flip and no 90-degree turn. Small shifts, rotations and exposure changes only.",
+      "forbidden": ["horizontalFlip", "verticalFlip", "rot90"],
+      "augmentation": {
+        "horizontalFlip": 0,
+        "affine": {"degrees": 7, "translate": [0.05, 0.05], "scale": [0.95, 1.05]},
+        "colorJitter": {"brightness": 0.15, "contrast": 0.15}
+      }
+    },
+    "wrist-radiograph": {
+      "why": "Left and right wrists are mirror images and GRAZPEDWRI-DX holds both, so a horizontal flip is fine. Never a vertical flip or a 90-degree turn: the forearm runs one way in every projection.",
+      "forbidden": ["verticalFlip", "rot90"],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "affine": {"degrees": 10, "translate": [0.05, 0.05], "scale": [0.9, 1.1]},
+        "colorJitter": {"brightness": 0.15, "contrast": 0.15}
+      }
+    },
+    "breast-ultrasound": {
+      "why": "Which side of the transducer is on the left of the screen is arbitrary, so a horizontal flip is fine. Never a vertical flip: depth runs downwards from the skin, and posterior shadowing below a lesion is a feature.",
+      "forbidden": ["verticalFlip", "rot90"],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "affine": {"degrees": 5, "translate": [0.05, 0.05], "scale": [0.95, 1.05]},
+        "colorJitter": {"brightness": 0.15, "contrast": 0.15}
+      }
+    },
+    "fundus": {
+      "why": "A left eye mirrors a right eye, so a horizontal flip is fine. No vertical flip: superior and inferior rims differ (the ISNT pattern in glaucoma).",
+      "forbidden": ["verticalFlip", "rot90"],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "affine": {"degrees": 10, "translate": [0.03, 0.03], "scale": [0.95, 1.05]},
+        "colorJitter": {"brightness": 0.15, "contrast": 0.15, "saturation": 0.1}
+      }
+    },
+    "brain-mri-slice": {
+      "why": "Axial slices: the hemispheres are near mirror images and lesions occur on either side, so a horizontal flip is fine. No vertical flip: front and back differ.",
+      "forbidden": ["verticalFlip", "rot90"],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "affine": {"degrees": 7, "translate": [0.05, 0.05], "scale": [0.95, 1.05]},
+        "colorJitter": {"brightness": 0.1, "contrast": 0.1}
+      }
+    },
+    "dermoscopy": {
+      "why": "A dermoscopy image has no up or down, so both flips and 90-degree turns are fine; mild colour jitter for camera differences.",
+      "forbidden": [],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "verticalFlip": 0.5,
+        "rot90": true,
+        "affine": {"degrees": 10, "translate": [0.05, 0.05], "scale": [0.9, 1.1]},
+        "colorJitter": {"brightness": 0.15, "contrast": 0.15, "saturation": 0.1, "hue": 0.02}
+      }
+    },
+    "histology": {
+      "why": "An H&E field has no orientation, so both flips and 90-degree turns are fine; mild colour jitter for stain differences.",
+      "forbidden": [],
+      "augmentation": {
+        "horizontalFlip": 0.5,
+        "verticalFlip": 0.5,
+        "rot90": true,
+        "affine": {"degrees": 0, "translate": [0.0, 0.0], "scale": [0.95, 1.05]},
+        "colorJitter": {"brightness": 0.1, "contrast": 0.1, "saturation": 0.1, "hue": 0.02}
+      }
+    }
+  },
+  "slugs": {
+    "alzheimers": {
+      "modality": "brain-mri-slice",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 2772, "source": "docs/phase-4/dataset-plan.md section 1: 198 subjects x about 20 slices, 30% subject hold-out"}
+    },
+    "brain-tumor": {
+      "modality": "brain-mri-slice",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 3500, "source": "docs/phase-4/dataset-plan.md section 2: about 1,500 hold-out slices at a 30% patient hold-out, so about 5,000 slices"}
+    },
+    "bone-fracture": {
+      "modality": "wrist-radiograph",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 2640, "source": "docs/phase-4/dataset-plan.md section 3: images_part1 about 5,000 images, about 66% left after dropping cast, metal and uncertain, 20% patient hold-out"}
+    },
+    "breast-cancer": {
+      "modality": "breast-ultrasound",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 1502, "source": "C:\\SoftWellnessData\\imaging\\breast-cancer\\split.csv (split-report.json counts.train: 1,017 benign + 485 malignant)"}
+    },
+    "cataract": {
+      "modality": "fundus",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 2216, "source": "ml/datasets/cataract.json expected: 293 cataract + 2,873 normal eyes, 30% patient hold-out"}
+    },
+    "covid-19": {
+      "modality": "chest-xray",
+      "train": false,
+      "why": "COVID-19 stays no model in this phase (the user's decision; ml/datasets/covid-19.json status no-acceptable-dataset)",
+      "overrides": {}
+    },
+    "diabetic-retinopathy": {
+      "modality": "fundus",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 1200, "source": "docs/phase-4/dataset-plan.md section 7: official Set-A, 300 patients and 1,200 images"}
+    },
+    "glaucoma": {
+      "modality": "fundus",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 516, "source": "ml/datasets/glaucoma.json expected: 737 images kept after duplicate copies, 30% patient hold-out"}
+    },
+    "lung-cancer": {
+      "modality": "histology",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 491, "source": "docs/phase-4/dataset-plan.md section 8: 691 images, about 200 held out"}
+    },
+    "pneumonia": {
+      "modality": "chest-xray",
+      "overrides": {"maxEpochs": 10},
+      "overridesWhy": "about six times the images of a 2,000-image slug; 10 epochs keep the worst case under three hours on this CPU (timing.estimates)",
+      "expectedTrainRows": {"rows": 12000, "source": "docs/phase-4/dataset-plan.md section 9: about 3,000 hold-out images at a 20% patient hold-out, so about 15,000 images"}
+    },
+    "skin-cancer": {
+      "modality": "dermoscopy",
+      "overrides": {"maxEpochs": 12},
+      "overridesWhy": "about four times the images of a 2,000-image slug; 12 epochs keep the worst case near two hours on this CPU (timing.estimates)",
+      "expectedTrainRows": {"rows": 7750, "source": "docs/phase-4/dataset-plan.md section 12: 10,015 images minus 327 akiec, 20% lesion hold-out"}
+    },
+    "tuberculosis": {
+      "modality": "chest-xray",
+      "overrides": {},
+      "expectedTrainRows": {"rows": 3680, "source": "docs/phase-4/dataset-plan.md section 10: 4,600 TB and healthy images, 20% hold-out"}
+    }
+  },
+  "gate": {
+    "rule": "A staged model is promoted only when its hold-out is at least 80% of the hold-out the plan expected (rounded down), per image count, per class and per group where the plan gives them, and has at least perClassFloor images of each class. Fixed before training.",
+    "perClassFloor": 30,
+    "requireAurocAboveChance": true,
+    "requireAurocAboveChanceWhy": "Fixed before training: a model whose hold-out AUROC 95% interval (metrics.json aurocCi95) does not lie above 0.5 is no better than chance on its own test set, so its answers would be noise even with honest numbers beside them; it stays not served. Found when a stand-in model (mean brightness, AUROC 0.49) passed every other condition on the real breast-cancer hold-out, because predicting mostly the majority class kept its accuracy just above the metadata-only accuracy.",
+    "slugs": {
+      "alzheimers": {"minImages": 960, "minGroups": 48, "minPositive": 0, "minNegative": 0, "source": "plan section 1: about 60 hold-out subjects, about 1,200 slices"},
+      "brain-tumor": {"minImages": 1200, "minGroups": 40, "minPositive": 0, "minNegative": 0, "source": "plan section 2: about 50 hold-out patients, about 1,500 slices"},
+      "bone-fracture": {"minImages": 544, "minGroups": 0, "minPositive": 0, "minNegative": 0, "source": "plan section 3: about 1,000 hold-out images from images_part1 before cleaning; the plan drops cast (28.42%) and metal (3.48%), so about 680 after cleaning"},
+      "breast-cancer": {"minImages": 300, "minGroups": 170, "minPositiveGroups": 54, "minPositive": 0, "minNegative": 0, "source": "plan section 4: about 375 hold-out images from about 213 patients, about 68 of them malignant"},
+      "cataract": {"minImages": 760, "minGroups": 0, "minPositive": 70, "minNegative": 689, "source": "plan section 5: about 88 cataract and 862 normal hold-out eyes"},
+      "diabetic-retinopathy": {"minImages": 640, "minGroups": 160, "minPositive": 0, "minNegative": 0, "source": "plan section 7: 800 hold-out images from 200 patients (Set-B and Set-C)"},
+      "glaucoma": {"minImages": 179, "minGroups": 0, "minPositive": 131, "minNegative": 48, "source": "plan section 6 plan B: about 224 hold-out images, about 164 GON+ and 60 GON-"},
+      "lung-cancer": {"minImages": 160, "minGroups": 10, "minPositive": 0, "minNegative": 36, "source": "plan section 8: about 200 hold-out images from about 13 patients, about 45 normal"},
+      "pneumonia": {"minImages": 2400, "minGroups": 0, "minPositive": 0, "minNegative": 0, "source": "plan section 9: about 3,000 hold-out images"},
+      "skin-cancer": {"minImages": 1552, "minGroups": 0, "minPositive": 260, "minNegative": 0, "source": "plan section 12: about 1,940 hold-out images, about 325 malignant"},
+      "tuberculosis": {"minImages": 736, "minGroups": 0, "minPositive": 128, "minNegative": 0, "source": "plan section 10: about 920 hold-out images, about 160 TB"}
+    }
+  },
+  "timing": {
+    "benchmark": {
+      "measuredAt": "2026-10-08T00:14:30+05:30",
+      "machine": "this laptop: Intel Core 5 120U (10 cores, 12 threads), 15.7 GB RAM, torch 2.13.0+cpu, torchvision 0.28.0+cpu, Python 3.14.5, 10 torch threads",
+      "how": "ResNet18 with the IMAGENET1K_V1 weights and a one-unit head; 5 timed AdamW steps after 2 warm-up steps on random 224 x 224 batches of 32; loading (and, for loadAugment, augmenting) 96 real 384 px images of C:\\SoftWellnessData\\imaging\\breast-cancer. A Phase 4b ingest was running at the same time. Log: .tools/phase4c/bench-cpu.log",
+      "secondsPerImage": {"unfrozenTrain": 0.0900, "frozenTrain": 0.0337, "eval": 0.0326, "loadAugment": 0.0101, "load": 0.0107},
+      "batch32PeakWorkingSetMB": 1184,
+      "batch16PeakWorkingSetMB": 824
+    },
+    "formula": "per epoch: trainPart x (train step + load and augment) + validationPart x (eval + load), with the frozen step for the frozenWarmupEpochs; worst case = every epoch up to maxEpochs, plus one validation pass and fixedOverheadSeconds (TorchScript export and the training-set shortcut check)",
+    "fixedOverheadSeconds": 60,
+    "fixedOverheadNote": "an allowance, not measured",
+    "contentionMargin": 1.5,
+    "contentionNote": "an allowance, not measured: worstCaseMinutesWithMargin multiplies by 1.5 for other work on the laptop (another ingest, the browser)",
+    "estimates": {
+      "alzheimers": {"trainRows": 2772, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 2218, "validationPart": 554, "maxEpochs": 20, "secondsPerFrozenEpoch": 121, "secondsPerEpoch": 246, "worstCaseMinutes": 79, "worstCaseMinutesWithMargin": 119},
+      "bone-fracture": {"trainRows": 2640, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 2112, "validationPart": 528, "maxEpochs": 20, "secondsPerFrozenEpoch": 115, "secondsPerEpoch": 234, "worstCaseMinutes": 76, "worstCaseMinutesWithMargin": 113},
+      "brain-tumor": {"trainRows": 3500, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 2800, "validationPart": 700, "maxEpochs": 20, "secondsPerFrozenEpoch": 153, "secondsPerEpoch": 311, "worstCaseMinutes": 100, "worstCaseMinutesWithMargin": 150},
+      "breast-cancer": {"trainRows": 1502, "basis": "split.csv", "trainPart": 1202, "validationPart": 300, "maxEpochs": 20, "secondsPerFrozenEpoch": 66, "secondsPerEpoch": 133, "worstCaseMinutes": 43, "worstCaseMinutesWithMargin": 65},
+      "cataract": {"trainRows": 2216, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 1773, "validationPart": 443, "maxEpochs": 20, "secondsPerFrozenEpoch": 97, "secondsPerEpoch": 197, "worstCaseMinutes": 64, "worstCaseMinutesWithMargin": 95},
+      "diabetic-retinopathy": {"trainRows": 1200, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 960, "validationPart": 240, "maxEpochs": 20, "secondsPerFrozenEpoch": 52, "secondsPerEpoch": 106, "worstCaseMinutes": 35, "worstCaseMinutesWithMargin": 52},
+      "glaucoma": {"trainRows": 516, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 413, "validationPart": 103, "maxEpochs": 20, "secondsPerFrozenEpoch": 23, "secondsPerEpoch": 46, "worstCaseMinutes": 16, "worstCaseMinutesWithMargin": 23},
+      "lung-cancer": {"trainRows": 491, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 393, "validationPart": 98, "maxEpochs": 20, "secondsPerFrozenEpoch": 21, "secondsPerEpoch": 44, "worstCaseMinutes": 15, "worstCaseMinutesWithMargin": 22},
+      "pneumonia": {"trainRows": 12000, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 9600, "validationPart": 2400, "maxEpochs": 10, "secondsPerFrozenEpoch": 524, "secondsPerEpoch": 1065, "worstCaseMinutes": 162, "worstCaseMinutesWithMargin": 243},
+      "skin-cancer": {"trainRows": 7750, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 6200, "validationPart": 1550, "maxEpochs": 12, "secondsPerFrozenEpoch": 339, "secondsPerEpoch": 688, "worstCaseMinutes": 128, "worstCaseMinutesWithMargin": 192},
+      "tuberculosis": {"trainRows": 3680, "basis": "plan estimate (expectedTrainRows of the slug block)", "trainPart": 2944, "validationPart": 736, "maxEpochs": 20, "secondsPerFrozenEpoch": 161, "secondsPerEpoch": 327, "worstCaseMinutes": 105, "worstCaseMinutesWithMargin": 157},
+      "reference-2000-images": {"trainRows": 2000, "basis": "a slug of 2,000 training images (the CPU budget: under about two hours)", "trainPart": 1600, "validationPart": 400, "maxEpochs": 20, "secondsPerFrozenEpoch": 87, "secondsPerEpoch": 177, "worstCaseMinutes": 57, "worstCaseMinutesWithMargin": 86}
+    }
+  }
+}

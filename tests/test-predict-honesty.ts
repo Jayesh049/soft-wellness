@@ -13,7 +13,7 @@
  */
 import { ModelUnavailableError, ValidationError, isClientFacingError } from "../src/diseases/errors.js";
 import { overrideImagingSummaryForTests } from "../src/diseases/evaluation.js";
-import { imagingBands } from "../src/diseases/predictors/predictImaging.js";
+import { imagingBands, missedShare } from "../src/diseases/predictors/predictImaging.js";
 import { listDiseases, runDiseasePipeline } from "../src/diseases/registry.js";
 import { calculateClinicalRisk } from "../src/diseases/riskCalculator.js";
 
@@ -122,6 +122,59 @@ console.log("\nimaging: a withdrawn model answers 503 model_unavailable with its
     const plain = await predict().catch((e: unknown) => e);
     const plainRationale = plain instanceof Error ? "" : (plain as Awaited<ReturnType<typeof runDiseasePipeline>>).detection.rationale;
     check(/Held-out accuracy 90\.0% on 200 images/.test(plainRationale), `a served model answers and quotes its held-out accuracy (${plain instanceof Error ? plain.message : "answered"})`);
+    const plainAnswer = plain instanceof Error ? null : (plain as Awaited<ReturnType<typeof runDiseasePipeline>>);
+    check(plainAnswer?.disease.name === "Bone fracture (X-ray)" && plainAnswer.detection.classification === "fracture_detected", "a model that was not promoted answers in its old words");
+
+    // A model promoted from its rebuilt dataset answers in the words of its own task.
+    const task = {
+      name: "Children's wrist fracture (X-ray)",
+      task: "paediatric wrist fracture on a radiograph",
+      dataset: "GRAZPEDWRI-DX on figshare",
+      splitLevel: "patient",
+      positiveLabel: "fracture_likely",
+      negativeLabel: "no_fracture_found"
+    };
+    overrideImagingSummaryForTests({ diseases: { "bone-fracture": { ...served, task } } });
+    const promoted = await predict().catch((e: unknown) => e);
+    const answer = promoted instanceof Error ? null : (promoted as Awaited<ReturnType<typeof runDiseasePipeline>>);
+    check(
+      answer?.disease.name === task.name && answer.detection.classification === "fracture_likely",
+      `a promoted model answers under its task title with its own answer names (${answer?.disease.name ?? (promoted as Error).message})`
+    );
+    check(
+      answer?.detection.rationale.startsWith("Paediatric wrist fracture on a radiograph. Dataset: GRAZPEDWRI-DX on figshare.") === true &&
+        /Held-out accuracy 90\.0% on 200 images/.test(answer.detection.rationale),
+      "a promoted model's rationale states its precise task and dataset, then its held-out numbers"
+    );
+
+    // The score is not a calibrated probability: it is returned as a score with its
+    // threshold, the signal says so, and the rationale gives the held-out sensitivity
+    // in words next to the calibration error.
+    overrideImagingSummaryForTests({
+      diseases: { "bone-fracture": { ...served, task, sensitivity: 0.8, sensitivityCi95: [0.72, 0.86] as [number, number], ece: 0.1314 } }
+    });
+    const scored = await predict().catch((e: unknown) => e);
+    const det = scored instanceof Error ? null : (scored as Awaited<ReturnType<typeof runDiseasePipeline>>).detection;
+    check(
+      det?.score?.value === 0.9 && det.score.threshold === 0.5 && det.score.calibrated === false,
+      `an imaging answer carries its raw score and threshold, marked not calibrated (${JSON.stringify(det?.score ?? null)})`
+    );
+    check(
+      det !== null && det.signals.some((s) => s.label === "Model score (not a probability)" && s.value === 0.9) && !det.signals.some((s) => /probability$/i.test(s.label)),
+      "the score signal is labelled as a model score, not a probability"
+    );
+    check(
+      det?.rationale.includes('Held-out sensitivity 80.0% (95% CI 72.0% to 86.0%): about 1 in 5 held-out images that should have been "fracture likely" got "no fracture found".') === true,
+      `the rationale states the held-out sensitivity and the miss rate in words (${det ? "answered" : "no answer"})`
+    );
+    check(
+      det?.rationale.includes("not a calibrated probability (held-out expected calibration error 0.131).") === true,
+      "the rationale says the score is not a calibrated probability, with the held-out calibration error"
+    );
+    check(
+      missedShare(0.8033) === "about 1 in 5" && missedShare(0.9688) === "about 1 in 32" && missedShare(0.3) === "most" && missedShare(1) === null && missedShare(null) === null,
+      "missedShare: 1 minus sensitivity in words"
+    );
 
     swapTo = measured;
     overrideImagingSummaryForTests({ diseases: { "bone-fracture": served } });

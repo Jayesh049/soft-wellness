@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "slug": "tuberculosis",
+  "status": "ingested",
+  "ingestStatus": "ingested 2026-10-08 20:32 to 21:51 (ingest:tuberculosis, relaunched agent; one run of python ml/scripts/ingest/tuberculosis.py, 4,750 s, exit 0, no resume): 8,400 manifest rows, 0 dropped, 0 unreadable: 800 TB and 3,800 healthy of source tbx11k, and 3,800 sick-but-non-TB of source tbx11k-sick (label 0, external). manifest.csv sha256 2e736ef0022fe9c89f8a1d5e541829b1b42bead055cc9022935753d2a869ad89, source.json 373d3efbc1f3613069f689ca7478c75b82a5ddf94bfc1bd191af911cc55a8dfc. 2,271,847,397 bytes of TBX11K.zip read in 44 Range requests, nothing stored outside the data root. Every source image is 512x512 8-bit RGB (window rule: 8-bit kept) and every saved image 384x384 L PNG, in every class and source. tb/tb1199.png has no JSON box and its XML has no object (kept as TB by folder and list). 126 byte-identical pairs of source PNGs, all inside the sick set (0 among TB and healthy, 0 with different labels). The attempt of 17:00 to 18:00 the same day was refused by the disk guard (C: below the 1.5 GiB floor). The ingest run did not update this status; split:tuberculosis wrote it on 2026-10-13 from source.json and .tools/phase4-log/ingest-tuberculosis.md.",
+  "probeNote": "On the binding split (2026-10-13, split:tuberculosis; checks/metadata-probe.json, bound to split.csv 0cdf20af9d5f and manifest.csv 2e736ef0022f; 3,682 train and 918 hold-out images, hold-out majority rate 0.8268): image size and mode are constant (every image 512x512 8-bit RGB, saved 384x384 L), so they cannot predict the label. File size does. Every file fact together (source PNG bytes, source and saved geometry, bit depth, mode; a depth-4 tree fitted on train) gives hold-out accuracy 0.915 against 0.8268 (AUROC 0.81): +8.8 points, inside the 10-point gate margin. The saved PNG's bytes alone, the one file fact the model receives, give accuracy 0.8954 (AUROC 0.7797, balanced 0.7205). TB files are larger in the source (median 371,536 vs 339,318 bytes) and after processing alike (70,393 vs 63,917): the TB images carry more fine detail (their Laplacian variance is twice the healthy median, shortcutBaselines), which may come from the disease or from how they were acquired. Before the ingest (2026-10-08, python ml/scripts/ingest/tuberculosis.py --listing-probe from the zip's central directory, checks/listing-probe.json): source bytes alone, stratified 5-fold CV accuracy 0.9087 against 0.8261 (AUROC 0.8026, raw size AUROC 0.7449); TB vs sick 0.8343 (AUROC 0.7392). The file-size signal is recorded in the Phase 4c bar as probe:source-file-size (unseen, not counted) and counted through the saved-image set and the savedBytes probe family (shortcutBaselines).",
+  "splitStatus": "split on 2026-10-13 20:33 (split:tuberculosis) by python ml/scripts/split_grouped.py --slug tuberculosis with nearDuplicateMaxDistance 2 (split.nearDuplicateNote), 20% of the clusters of each stratum (label x source) held out, seed 20261007, externalSources tbx11k-sick. split.csv sha256 0cdf20af9d5f8f94ddc7f5e5635f4d4485f9758622d08033369f6fbb3e64eeb9 on manifest.csv 2e736ef0022f. Train 3,682 images (3,041 healthy, 641 TB; 3,558 clusters); hold-out 918 images (759 healthy, 159 TB; 890 clusters): 19.96% of the 4,600 TB and healthy images and 20.0% of their clusters, hold-out majority rate 0.8268, TB share 17.3% on both sides; external 3,800 sick-but-non-TB (never trained on, never in the hold-out). Hold-out TB by type: 127 active, 26 latent, 6 active and latent (the one no-box TB image is in train); by the authors' list: 597 healthy and 119 TB from TBX11K_train, 162 and 40 from TBX11K_val (train: 2,403 and 481; 638 and 160). 99 merged clusters (251 groups), the largest 9 images; 0 exact pairs; 159 near pairs across groups (16 cross-label), 0 on two sides. Checked independently of split_grouped.py (checks/split-verification.json, verdict ok): 0 groups and 0 clusters on both sides, every pair within 2 bits in either hash direction on one side and in one cluster, the same processing for every class and source (512x512 8-bit RGB source, 384x384 L PNG, 8-bit window kept, nothing upscaled), the probe and baseline files bound to this split.csv and manifest.csv and hashing the same hold-out as the duplicate check. Checks on this split: check_duplicate_leakage.py --layout split, re-run on 2026-10-14 06:33 (fix2:tuberculosis) after the binding same-frame check completed: verdict ok: exact 0, 256-bit average hash cross rate 0.11% against a base rate of 0.0%, pHash cross-split 0 at 2 bits, 0 manifest mismatches, same-frame 'checked' (checks/same-frame.json: 0 pairs, 0 across the split, 0 outside one cluster), hold-out manifest 941bc48ef7eb, the hold-out the bar hashes. On 2026-10-13 the verdict was 'inconclusive' only because the required same-frame check had not completed (sameFrameCheck.result); the external block (0 exact, 15 sick images within 2 bits of a training image, 'leaking' by its mechanical rule, not read by the gate) is in shortcutBaselines.sickSubset; check_shortcut_leakage.py --layout split bytes-signal in train (600 per class: geometry 0.500 = majority, +bytes 0.781) and ok in the hold-out (geometry 0.7905 = majority, +bytes 0.8867, +9.6 points, inside the 10-point margin), no source-geometry signal (constant); the metadata probe and the Phase 4c bar are in probeNote and shortcutBaselines; the same-frame check is in sameFrameCheck. checks/split-verification.json was re-run on 2026-10-14 09:57 (fix2:tuberculosis) against the final check files: verdict ok, 0 problems. Ready for its one training run (fix2:tuberculosis, 2026-10-14): every check bound to split.csv 0cdf20af9d5f passes (duplicates ok with same-frame checked, shortcut bytes-signal in train and ok in the hold-out, both servable verdicts), the bar is current (shortcutBaselines), the hold-out (918 images, 159 TB) is above the gate's floor (736 and 128), task wording and fixed settings exist, and no tuberculosis run is in training-runs.jsonl. What the gate will then ask: the lower bound of the hold-out AUROC 95% interval (the lower of the image and cluster bootstrap) above 0.9202, the strongest counted baseline.",
+  "planSection": "docs/phase-4/dataset-plan.md section 10",
+  "decision": "2026-10-07: rebuild with TBX11K; NLM Shenzhen only as an optional external test whose images are never shown or committed (not downloaded: the user said not now). 2026-10-08 (ingest:tuberculosis): the Drive file is public (no sign-in) behind a 'virus scan warning' page whose Download anyway form carries confirm=t; drive.usercontent.google.com answers Range requests, so the zip is read member by member and never saved: no manual download is needed.",
+  "task": "active or latent tuberculosis vs healthy on a chest X-ray",
+  "taskWordingSource": "derived from the plan's label definition; not in the plan's approved wording list",
+  "modality": "chest radiograph; TBX11K images are 512x512 PNG resized by the authors from originals of about 3000x3000",
+  "sources": [
+    {
+      "id": "tbx11k",
+      "name": "TBX11K (Media Computing Lab, Nankai University): train and val lists only, healthy and TB X-rays",
+      "role": "train-and-holdout",
+      "kind": "google-drive",
+      "landingUrl": "https://github.com/yun-liu/Tuberculosis",
+      "files": [
+        {
+          "name": "TBX11K.zip",
+          "url": "https://drive.usercontent.google.com/download?id=1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR&export=download&confirm=t",
+          "viewUrl": "https://drive.google.com/file/d/1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR/view",
+          "bytes": 3306757175,
+          "entries": 13119,
+          "fileMembers": 13101,
+          "lastModified": "Wed, 24 Jun 2020 14:42:12 GMT",
+          "access": "range-zip",
+          "needed": true,
+          "note": "size, Range support and Last-Modified from probes on 2026-10-08; no checksum is published, so every member is checked against its CRC-32 and size from the central directory. Read: README.md, lists/TBX11K_train.txt and TBX11K_val.txt, annotations/json/TBX11K_train.json and TBX11K_val.json, annotations/xml/<stem>.xml of TB images without a JSON box, and the imgs/tb, imgs/health (and imgs/sick) members on those lists. Never read: imgs/test (labels hidden), imgs/extra (DA, DB, Montgomery and Shenzhen images)."
+        }
+      ],
+      "filesNote": "https://drive.google.com/uc?export=download&id=1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR answers with an HTML page titled 'Google Drive - Virus scan warning' (the file is too large to scan) and a form to drive.usercontent.google.com/download with hidden fields id, export=download, confirm=t and uuid. The uuid-free URL above with confirm=t answers Range requests (HTTP 206, Accept-Ranges: bytes) with the same size. No sign-in is asked for.",
+      "licence": "CC BY 4.0 per https://mmcheng.net/tb/ (as quoted in the plan); the GitHub CC BY-NC-SA licence covers the code. Note: the dataset's own COCO JSON files carry a 'licenses' block naming 'Attribution-NonCommercial-ShareAlike License' (creativecommons.org/licenses/by-nc-sa/2.0/) for every image; it is the pycococreator template text written by code/make_json_anno.py, but it is the only licence statement inside the archive. The portfolio is non-commercial either way.",
+      "licenceUrl": "https://mmcheng.net/tb/",
+      "citation": "Yun Liu, Yu-Huan Wu, Shi-Chen Zhang, Li Liu, Min Wu, Ming-Ming Cheng. Revisiting computer-aided tuberculosis diagnosis. IEEE Transactions on Pattern Analysis and Machine Intelligence, volume 46, number 4, 2023, pages 2316-2332. And: Yun Liu, Yu-Huan Wu, Yunfeng Ban, Huifang Wang, Ming-Ming Cheng. Rethinking computer-aided tuberculosis diagnosis. IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2020, pages 2646-2655.",
+      "citationVerified": true,
+      "citationSource": "CVPR 2020: TBX11K.zip:TBX11K/README.md (BibTeX entry liu2020rethinking), read 2026-10-08. TPAMI 2023: the dataset page https://mmcheng.net/tb/ asks users to cite its paper and lists this article first and the CVPR paper second ('It would be highly appreciated if you can cite our paper when using our dataset'); its fields are the BibTeX entry liu2023revisiting of https://raw.githubusercontent.com/yun-liu/Tuberculosis/master/README.md; both read 2026-10-13 (review:tuberculosis, re-read by fix:tuberculosis).",
+      "neverShow": false
+    },
+    {
+      "id": "tbx11k-sick",
+      "name": "TBX11K 'sick but non-TB' X-rays on the train and val lists: an evaluation-only negative set",
+      "role": "external-test",
+      "kind": "google-drive",
+      "landingUrl": "https://github.com/yun-liu/Tuberculosis",
+      "files": [
+        {"name": "TBX11K.zip (imgs/sick members on lists/TBX11K_train.txt and TBX11K_val.txt)", "url": "https://drive.usercontent.google.com/download?id=1r-oNYTPiPCOUzSjChjCIYTdkjBTugqxR&export=download&confirm=t", "bytes": 3306757175, "access": "range-zip", "needed": false, "note": "3,800 members, 1,345,018,198 bytes; read after the TB and healthy members; skipped with --no-sick"}
+      ],
+      "licence": "as the tbx11k source",
+      "licenceUrl": "https://mmcheng.net/tb/",
+      "citation": "as the tbx11k source",
+      "citationVerified": true,
+      "neverShow": false,
+      "note": "Not part of the TB vs healthy task. Kept as label 0 rows of this source id, which split.externalSources sends to 'external': never trained on, never in the hold-out, so the hold-out stays TB vs healthy. It lets a later evaluation report how often other chest disease is called TB (the paper's reason for the class)."
+    },
+    {
+      "id": "nlm-shenzhen",
+      "name": "NLM Shenzhen chest X-ray set, CXR_png/ only",
+      "role": "external-test",
+      "kind": "nlm",
+      "landingUrl": "https://data.lhncbc.nlm.nih.gov/",
+      "files": [
+        {"name": "CXR_png/ (662 PNGs)", "url": null, "bytes": null, "access": "range-zip", "needed": false, "note": "optional and NOT downloaded (user, 2026-10-07: not now); at most 3,770 MB, the size of the full zip; read only CXR_png/ members, never Annotations/masks. TBX11K.zip's own imgs/extra/mc+shenzhen folder (400 Montgomery and Shenzhen PNGs) is never read either."}
+      ],
+      "licence": "Requesters are asked not to share the datasets outside their research group and organization",
+      "licenceUrl": "https://qims.amegroups.org/article/view/5132/html",
+      "citation": "Jaeger S, Candemir S, Antani S, Wang YX, Lu PX, Thoma G. Two public chest X-ray datasets for computer-aided screening of pulmonary diseases. Quant Imaging Med Surg 2014;4(6):475-477.",
+      "citationVerified": false,
+      "citationNote": "author list as given in TBX11K's README.md (jaeger2014two, pages 475); the page range is not verified",
+      "neverShow": true,
+      "neverShowNote": "Metrics only: never show or commit a Shenzhen image (no Validation Lab samples, nothing in git)."
+    }
+  ],
+  "labels": {
+    "verifiedFromData": true,
+    "source": "TBX11K.zip: lists/TBX11K_train.txt and TBX11K_val.txt (which images, and their folder), annotations/json/TBX11K_train.json and TBX11K_val.json (COCO boxes per image), code/make_json_anno.py (category meaning), README.md and TBX11K_CVPR2020.pdf Table 2. Test labels are not released.",
+    "positive": {
+      "values": ["folder imgs/tb with ActiveTuberculosis boxes only (active TB)", "with ObsoletePulmonaryTuberculosis boxes only (latent TB)", "with both (active and latent TB)", "one imgs/tb image on the train list with no JSON box"],
+      "meaning": "tuberculosis (active or latent)",
+      "expectedImages": 800,
+      "countsFromData": {"train": {"active": 473, "latent": 103, "activeAndLatent": 23, "noJsonBox": 1}, "val": {"active": 157, "latent": 36, "activeAndLatent": 7, "noJsonBox": 0}},
+      "noBoxNote": "make_json_anno.py writes an image without boxes when every box of its XML is 'difficult' or under 1 pixel after resizing; the paper's Table 2 counts 104 latent train images where the JSON has 103 latent plus this one. It is a TB X-ray by its folder and list, so it stays positive; the ingest reads its XML and records what it holds."
+    },
+    "negative": {"values": ["folder imgs/health (no boxes)"], "meaning": "healthy", "expectedImages": 3800, "countsFromData": {"train": 3000, "val": 800}},
+    "externalNegative": {"values": ["folder imgs/sick (no boxes)"], "sourceId": "tbx11k-sick", "meaning": "sick but non-TB (other chest disease)", "expectedImages": 3800, "countsFromData": {"train": 3000, "val": 800}},
+    "drop": [
+      {"values": ["PulmonaryTuberculosis boxes (category 3, 'Unknown TB' in make_json_anno.py; the paper's 'uncertain TB')"], "reason": "uncertain TB type (plan); none in train or val: the paper puts all 10 in the test set", "expectedImages": 0},
+      {"values": ["imgs/test (3,302 members)"], "reason": "labels hidden (online competition); never read", "expectedImages": 0},
+      {"values": ["imgs/extra (DA, DB, Montgomery, Shenzhen: 576 members)"], "reason": "other datasets mixed into the all_* lists; only the TBX11K_* lists are used, so they are never read", "expectedImages": 0}
+    ],
+    "categoryMap": {"1": "ActiveTuberculosis = active TB", "2": "ObsoletePulmonaryTuberculosis = latent TB", "3": "PulmonaryTuberculosis = unknown (uncertain) TB"},
+    "stopRules": "The ingest stops on: a list line outside imgs/tb, imgs/health or imgs/sick; an image on both lists; a list and its JSON naming different images; a box on a healthy or sick image; a category other than 1, 2 or 3; a file name stem used twice; counts that differ from countsFromData."
+  },
+  "group": {
+    "key": "the X-ray itself: tbx11k-<file stem> (tb0005, h0001, s4995)",
+    "level": "image = person (stated by the source)",
+    "verifiedFromData": true,
+    "source": "TBX11K.zip:TBX11K/TBX11K_CVPR2020.pdf section 3.1.2: 'each X-ray belongs to a unique person' (the plan quoted it as 'Each CXR image corresponds to a unique individual'). The data has no patient field (COCO image entries hold only id, file_name, 512x512 and a common date_captured), so this statement is the only group key there is.",
+    "note": "A stratified image split is then a person split. Exact copies (SHA-256) and pHash near-duplicates are still merged by split_grouped.py, so any copy the statement misses stays on one side. The official TBX11K train/val lists are recorded in extra.tbx11k_list but not used: both have labels, and this split draws its own hold-out from their union."
+  },
+  "processing": {"longestSide": 384, "resample": "lanczos", "channels": "L", "format": "PNG", "jpegQuality": 95, "window": {"mode": "percentile", "low": 0.5, "high": 99.5}, "windowNote": "8-bit sources keep 0..255 (no window); the percentile rule applies only to deeper data. source.json records source mode and bits per label."},
+  "split": {
+    "holdoutFraction": 0.2,
+    "seed": 20261007,
+    "nearDuplicateMaxDistance": 2,
+    "nearDuplicateNote": "2 bits, set by split:tuberculosis on 2026-10-13 on the evidence in checks/split-evidence.json (the ingest's in-memory evidence of 2026-10-08 is kept as checks/split-evidence-ingest-2026-10-08.json), following the chest X-ray precedent (pneumonia, 2 bits) and the fundus slugs (0 bits). pHash distances are even here, so 3 equals 2 and 1 equals 0. The 5% merged-cluster cap refuses 6 bits (3,170 groups, 68.9% of the 4,600 TB and healthy images in one cluster) and 4 bits (1,016 groups, 22.1%); 2 bits passes with 99 merged clusters, the largest 9 images (0.2%), from 159 cross-group pairs (16 with different labels); 0 bits passes with 3 merged clusters of 2 images. 2 is the widest distance the cap allows and the more cautious of the two passing settings: every pair within 2 bits stays on one side. Content check (split-evidence.json contentCheck): high-pass texture correlation of the saved images, best of 8 orientations and shift-tolerant within 64 px: the 159 pairs within 2 bits reach at most 0.115 (median 0.065), the same as 300 random cross-group pairs (at most 0.100, median 0.051), while synthetic copies of 40 images score 0.84 to 0.92 (gamma change plus JPEG) and 1.0 (10 px shift). The 3 zero-bit pairs and the 8 highest-scoring 2-bit pairs were looked at (checks/near-pairs-2bit-top.jpg): all different people (one pair, h1831 and h4788, shows similar surgical hardware and may be one person on two visits; it is merged at 2 bits). So the pHash joins look-alike chest X-rays of different people here, not copies, and no cross-group pair within 2 bits is a copy. The content check does not see a re-cropped or rescaled copy (a 2% per-side re-crop of the same image scores only 0.11 to 0.21): that is what sameFrameCheck covers.",
+    "stratifyByExtra": ["source"],
+    "stratifyNote": "source (the manifest's extra.source) is tbx11k on every TB and healthy row; the sick-but-non-TB rows (tbx11k-sick) are external and never in the strata. Stratifying by label and source is the split rule of 2026-10-13; here it equals stratifying by label alone. The authors' lists (extra.tbx11k_list) and the TB type (extra.tb_type) are not strata; their shares on each side are recorded in splitStatus and split-evidence.json. The lists are not label-free (review:tuberculosis, 2026-10-13): the train list holds 600 TB of 3,600 images (16.7%) and the val list 200 of 1,000 (20.0%), a weak signal; the list is a dataset field the model never sees, recorded as unseen in the Phase 4c bar (compute_baselines.py METADATA_EXTRAS, metadata baseline 0.8474 recorded, not counted).",
+    "fixedHoldoutGroups": [],
+    "fixedTrainGroups": [],
+    "externalSources": ["nlm-shenzhen", "tbx11k-sick"],
+    "maxMergedClusterShare": 0.05
+  },
+  "sameFrameCheck": {
+    "required": true,
+    "candidatesPerImage": 30,
+    "minCorrelation": 0.7,
+    "minInliers": 20,
+    "minOverlap": 0.3,
+    "features": 250,
+    "overlayLevel": 255,
+    "rows": "main",
+    "rowsNote": "rows 'main' (fix:tuberculosis, 2026-10-13, after review:tuberculosis): the check reads the 4,600 TB and healthy rows and leaves out the 3,800 sick-but-non-TB rows (source tbx11k-sick, split 'external'). They are never on either side of the split, so the split's integrity does not need them, and with them the full 8,400-image index did not fit beside the user's own processes on 2026-10-13 (result). What is not looked for: a re-cropped or rescaled copy of a TB or healthy image inside the sick set; the hashes still cover its exact and same-geometry copies (checks/duplicates.json external block: 0 exact, 16 within 2 pHash bits, shortcutBaselines.sickSubset).",
+    "note": "Required (split:tuberculosis, 2026-10-13): the hashes see only same-geometry copies, and TBX11K's own sick set holds 126 byte-identical pairs, so the authors' pipeline did duplicate images; a re-cropped or rescaled duplicate of a TB or healthy X-ray filed under two names would straddle the split unseen, because the pixel content check of split-evidence.json scores a 2% per-side re-crop of the same image at only 0.11 to 0.21 (a same-geometry copy 0.84 or more). overlayLevel 255 instead of the default 200: these X-rays carry no burned-in text or calipers (looked at on the contact sheets), and anatomy at or above grey 200 is a median 15% of a hold-out image's pixels (up to 53%, checks/holdout-feature-aurocs.json pixelShares), which with the black border (up to 29%) could push the masked overlap of a true copy below minOverlap; only saturated pixels (median 0%, at most 2.7%) are masked. features 250 instead of 400 for memory: 8,400 images on a machine with under 2 GB of free memory on 2026-10-13 (the binding run then read 4,600, rowsNote). check_duplicate_leakage.py stays inconclusive for this slug whenever checks/same-frame.json is missing or made from another manifest.csv.",
+    "result": "COMPLETED, verdict ok (checks/same-frame.json, checkedAt 2026-10-13T17:47:59Z = 23:17:59 local, bound to manifest.csv 2e736ef0022f and split.csv 0cdf20af9d5f): python ml/scripts/check_same_frame.py --slug tuberculosis with these settings and rows 'main', started detached at 22:42 by fix:tuberculosis (log .tools/phase4c/fix-tuberculosis-same-frame.log) after check_same_frame.py read images from disk on access (LazyImages) and gained the rows option, and finished on its own after that agent was cut off; read and recorded by fix2:tuberculosis on 2026-10-14. 4,600 of 8,400 rows checked (the 3,800 tbx11k-sick rows left out, rowsNote); keypoints per image mean 135.6, min 10, 5th percentile 81; 120,222 candidate pairs, 35,722 cross-group pairs aligned and scored in 2,156.8 s; cross-group high-pass r median 0.0362, 99th percentile 0.1044, max 0.4442 (tb0639 and tb0870, two TB images, 72 inliers, overlap 0.88) against the rule of 0.7: 4 pairs at 0.3 or more, 1 at 0.4 or more, none at 0.5 or more; 0 same-frame pairs, 0 components, 0 across the split, 0 outside one split.csv cluster, 0 label conflicts. Not covered: 2 images (images/tb/tb0321.png, images/tb/tb0476.png) hold fewer keypoints than minInliers, so a re-cropped copy of either cannot be confirmed here (the hashes still cover their exact and same-geometry copies), and the external sick set (rowsNote). The review's own reduced pass of 2026-10-13 (150 features, cross-split max r 0.321, 0 pairs) agrees. check_duplicate_leakage.py --layout split was re-run on 2026-10-14 06:33: verdict ok (splitStatus). History: the first attempt (split:tuberculosis, 2026-10-13 21:14 to 21:39, all 8,400 rows, every image held in memory) was stopped at 3.3 GB private memory with committed memory 42.2 GB of a 43.3 GB commit limit; the second (fix:tuberculosis, 22:35 to 22:39, rows 'main') was stopped by its memory guard when the commit limit fell to 45.2 GB while other jobs grew. If the manifest or split ever changes, re-run this check, then check_duplicate_leakage.py; a same-frame pair across groups goes into split.mergeGroups, followed by split_grouped.py, the checks and compute_baselines.py."
+  },
+  "shortcutBaselines": {
+    "status": "measured on the binding split of 2026-10-13 (split.csv 0cdf20af9d5f, manifest.csv 2e736ef0022f) by split:tuberculosis, before any model was trained; re-run on 2026-10-14 (fix2:tuberculosis, finished 09:55, log .tools/phase4c/fix2-tuberculosis-baselines.log) because compute_baselines.py had changed since (the colour set and schemaVersion 4, added for skin-cancer) while its inputs had not: every number below is identical, the colour set is recorded as not applicable (greyscale images), and checks/baselines.json is now schemaVersion 4 (sha256 81d095fdfbcf), bound to the same hold-out (941bc48ef7eb) as the duplicate check",
+    "command": "python ml/scripts/ingest/tuberculosis.py --probe; python ml/scripts/compute_baselines.py --slug tuberculosis",
+    "files": [
+      "<root>/imaging/tuberculosis/checks/baselines.json",
+      "<root>/imaging/tuberculosis/checks/metadata-probe.json",
+      "<root>/imaging/tuberculosis/checks/holdout-feature-aurocs.json",
+      "<root>/imaging/tuberculosis/checks/shortcut.json",
+      "<root>/imaging/tuberculosis/checks/listing-probe.json"
+    ],
+    "rule": "the user's rule of 2026-10-08: a model trained on this data is served only when the lower bound of its hold-out AUROC 95% interval is above the strongest counted baseline; only features the model can see count (decision B), the rest is recorded beside the bar",
+    "holdout": {"images": 918, "tb": 159, "healthy": 759, "majorityRate": 0.8268},
+    "strongestCountedBaseline": {"id": "sharpness", "name": "sharpness or blur", "features": ["laplacianVar", "meanAbsGradient", "highPass128Std", "highPass128DiscStd"], "holdoutAuroc": 0.9202, "aurocCi95": [0.8911, 0.945], "accuracy": 0.8932, "learner": "logistic regression"},
+    "counted": {"sharpness": 0.9202, "brightness-contrast": 0.9025, "border-framing": 0.8808, "saved-image": 0.7916, "probe:4b-metadata-probe (savedBytes)": 0.7797},
+    "recordedNotCounted": {"metadata (every manifest fact, unseen)": 0.8474, "file-size (source bytes among them)": 0.8436, "probe:4b-metadata-probe:unseen (fileSizeImageSizeMode)": 0.81, "probe:source-file-size": 0.7938, "size-mode (constant)": 0.5},
+    "singleFeatures": "checks/holdout-feature-aurocs.json (descriptive, hold-out only, nothing fitted; medians TB vs healthy): Laplacian variance AUROC 0.891 (136 vs 68), high-pass standard deviation at 128 px 0.822 (11.7 vs 9.3), mean absolute gradient 0.765 (3.40 vs 2.87), white share of the outer ring 0.748 (0.0007 vs 0), median grey 0.740 (150 vs 129), saved bytes 0.712 (68,929 vs 63,884), 5th percentile grey 0.706 (1 vs 0), black share 0.641 (0.093 vs 0.123) and black share of the outer ring 0.652 (0.279 vs 0.348): the TB images are sharper or noisier, brighter and less black-bordered.",
+    "readThis": "Without finding a lesion, whole-image sharpness, brightness and the black border reach 0.88 to 0.92 hold-out AUROC. A twofold difference in Laplacian variance, a brighter median grey and a smaller black border are whole-image differences that look like acquisition (hospital, device, post-processing) as much as disease; the paper names cooperating hospitals without a per-class source, so a site shortcut cannot be ruled out and no field in the data can measure it. A hold-out score is evidence of TB detection only where its AUROC interval lies above 0.9202, and even then Phase 4c must state that the acquisition confound is unmeasured and report the model beside these baselines (pooled; there is no view field, every image looks PA).",
+    "sickSubset": "The 3,800 sick-but-non-TB images (source tbx11k-sick) are label 0 rows kept as 'external' in split.csv: never trained on, never in the hold-out, so the hold-out stays TB vs healthy. They are the separate reported negative subset the plan asks for: how often other chest disease is called TB (specificity on sick), to be reported beside the hold-out numbers. Caveats: (1) 126 byte-identical pairs inside the set (3,674 unique images); report per unique image or state the pairs. (2) 16 sick images lie within 2 pHash bits of a TB or healthy image (15 near a training image, 1 near a hold-out image, 5 near a TB image; paths in checks/split-verification.json external.pairs); the duplicate check's external block calls this 'leaking' by its mechanical rule, while the content check (split-evidence.json) shows every such pair is a look-alike of another person (texture r at most 0.067, where a copy scores 0.84 or more): report the subset with and without those 16. (3) The sick images are the bright, detailed kind too: their source files are as large as the TB files (median 355,561 bytes against 339,318 healthy), so a model that keys on sharpness or brightness will call many of them TB; that is what the subset measures. (4) The same-frame check (sameFrameCheck, rows 'main') reads the 4,600 TB and healthy images only: a re-cropped or rescaled copy of a TB or healthy image inside the sick set is not looked for; the hashes cover its exact copies (0) and same-geometry copies (the 16 within 2 bits above).",
+    "phase4cOpen": "The border-band and corner intensity probe that review:pneumonia asked for is not in compute_baselines.py (its border-framing set measures black and white shares and the foreground box, which already reach 0.88 here). Whether sharpness, which a lesion also raises, should count toward the bar was answered by the generic rule (every pixel statistic counts); the user may decide otherwise, as for cataract. No decision changes the numbers above."
+  },
+  "cleaning": [
+    "Use only lists/TBX11K_train.txt and TBX11K_val.txt; never read imgs/test (labels hidden) or imgs/extra (DA, DB, Montgomery and Shenzhen, other datasets).",
+    "Check file size and histograms per class, and run the metadata-only probe (python ml/scripts/ingest/tuberculosis.py --listing-probe before the ingest, --probe after the split). The paper says the X-rays come from cooperating 'top hospitals' with no per-class source, so a site shortcut cannot be ruled out from metadata; the shortcut checks are the guard.",
+    "Exact and near-duplicate copies stay on one side (split_grouped.py); source.json lists byte-identical source PNGs.",
+    "Shenzhen: not downloaded now; when it is, read only CXR_png/; Annotations/masks holds PNG lesion masks with CHNCXR_* names.",
+    "Split (2026-10-13): python ml/scripts/split_grouped.py --slug tuberculosis at 2 pHash bits (split.nearDuplicateNote, checks/split-evidence.json), then check_duplicate_leakage.py and check_shortcut_leakage.py --layout split, python ml/scripts/ingest/tuberculosis.py --probe, python ml/scripts/compute_baselines.py --slug tuberculosis (checks/baselines.json, the bar), and python ml/scripts/check_same_frame.py --slug tuberculosis (sameFrameCheck; rows 'main': the 4,600 TB and healthy rows, the external sick rows left out), then check_duplicate_leakage.py --layout split again so its verdict binds same-frame.json, in that order; the independent review is checks/split-verification.json.",
+    "Report the sick-but-non-TB subset (external rows) beside the hold-out, per unique image, with and without the 16 images within 2 pHash bits of a TB or healthy image (shortcutBaselines.sickSubset)."
+  ],
+  "expected": {"images": 4600, "positive": 800, "negative": 3800, "sickExternal": 3800, "holdoutImages": 920, "holdoutTB": 160, "bindingHoldoutImages": 918, "bindingHoldoutTB": 159, "externalShenzhen": 662, "note": "positive, negative and sickExternal counted from the lists and JSON on 2026-10-08 and confirmed by the ingest; holdoutImages and holdoutTB are the plan's 20% estimate, bindingHoldoutImages and bindingHoldoutTB the split of 2026-10-13 (20% of the clusters per stratum); Shenzhen not downloaded"},
+  "neverShow": false
+}

@@ -1,67 +1,49 @@
 {
   "slug": "lung-cancer",
-  "verdict": "leaking",
-  "exactCrossSplit": 11,
-  "crossRate": 0.0729,
-  "baseRate": 0.0083,
-  "excessRate": 0.0646,
+  "verdict": "ok",
+  "exactCrossSplit": 0,
+  "crossRate": 0.0,
+  "baseRate": 0.0,
+  "excessRate": 0.0,
   "method": "SHA-256 exact match across splits, plus a 16x16 average hash (with flips and 90-degree rotations) within maxDistance bits, judged against the within-holdout base rate",
   "maxDistance": 5,
   "hashBits": 256,
-  "trainImages": 1920,
-  "holdoutImages": 480,
+  "trainImages": 536,
+  "holdoutImages": 155,
   "unreadableImages": 0,
-  "testManifestSha256": "7244c4f700cc10f46d05a7d22c14f90c4fbc6a574cc07cc56177cb320ada357e",
-  "trainManifestSha256": "c1541821b4bf724718fcbffacd66502beed791bd7e7df9c517e8a7db9846eb79",
-  "exactExamples": [
-    {
-      "holdout": "negative/hf_data_train-00004-of-00005.parquet_794.jpg",
-      "train": "negative/hf_data_train-00004-of-00005.parquet_729.jpg"
-    },
-    {
-      "holdout": "negative/hf_data_train-00004-of-00005.parquet_90.jpg",
-      "train": "negative/hf_data_train-00004-of-00005.parquet_154.jpg"
-    },
-    {
-      "holdout": "negative/hf_data_train-00004-of-00005.parquet_928.jpg",
-      "train": "negative/hf_data_train-00004-of-00005.parquet_481.jpg"
-    },
-    {
-      "holdout": "negative/hf_data_train-00004-of-00005.parquet_954.jpg",
-      "train": "negative/hf_data_train-00004-of-00005.parquet_340.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_821.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_719.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_830.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_558.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_863.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_100.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_940.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_711.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_947.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_288.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_98.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_199.jpg"
-    },
-    {
-      "holdout": "positive/hf_data_train-00002-of-00005.parquet_987.jpg",
-      "train": "positive/hf_data_train-00002-of-00005.parquet_415.jpg"
-    }
-  ],
+  "testManifestSha256": "7a27f2fa12fece36bdba95803327149bf047d9aa9a156eea564e75c1d0c9bed9",
+  "trainManifestSha256": "7620cd2076fe874617d0b7438adb4f9ded2d5aec27d5d3ed13cf11fc8d91dfd8",
+  "exactExamples": [],
   "unreadableExamples": [],
-  "medianCrossDistance": 56,
-  "medianBaseDistance": 80,
-  "note": "11 hold-out image(s) are byte-identical to training images; the held-out score partly measures images the model was trained on",
-  "checkedAt": "2026-10-07T09:13:05+00:00"
+  "medianCrossDistance": 86,
+  "medianBaseDistance": 89,
+  "note": "no exact copies; cross-split match rate is within the hash's false-match base rate",
+  "layout": "split",
+  "splitFile": "imaging/lung-cancer/split.csv",
+  "phashMaxDistance": 6,
+  "phashCrossSplit": 0,
+  "phashExamples": [],
+  "manifestMismatches": 0,
+  "manifestMismatchExamples": [],
+  "splitMatchesManifest": true,
+  "sameFrame": {
+    "required": true,
+    "file": "imaging/lung-cancer/checks/same-frame.json",
+    "status": "checked",
+    "pairs": 3,
+    "checkedAt": "2026-10-08T10:31:17+00:00",
+    "minCorrelation": 0.6,
+    "crossSplit": 0,
+    "unmerged": 0,
+    "notInSplit": 0,
+    "crossSplitExamples": [],
+    "unmergedExamples": [],
+    "notInSplitExamples": []
+  },
+  "coverage": [
+    "exact copies (SHA-256)",
+    "same-geometry near copies in any 90-degree turn or mirror image (16x16 average hash; DCT pHash of manifest.csv)",
+    "re-cropped, rescaled or caliper-marked copies of one frame (check_same_frame.py, checks/same-frame.json)"
+  ],
+  "checkedAt": "2026-10-08T10:31:48+00:00"
 }

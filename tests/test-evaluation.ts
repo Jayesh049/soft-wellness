@@ -289,6 +289,53 @@ console.log("\nthe API surface: /api/diseases and the predict gate read the same
   overrideImagingSummaryForTests(null);
 }
 
+console.log("\ntask wording: a model promoted from its rebuilt dataset is shown under its precise task");
+{
+  const TASK = {
+    name: "Benign vs malignant breast lesion (ultrasound)",
+    task: "biopsy-proven malignant vs benign breast lesion on an ultrasound image",
+    dataset: "BUS-BRA on Zenodo (doi 10.5281/zenodo.8231412)",
+    datasetUrl: "https://doi.org/10.5281/zenodo.8231412",
+    licence: "CC BY 4.0",
+    splitLevel: "case",
+    splitNote: null,
+    modelCard: "docs/model-cards/breast-cancer.md",
+    positiveLabel: "malignant_lesion_likely",
+    negativeLabel: "benign_lesion_likely"
+  };
+  const served = evaluateSummaryRow(servableRow({ task: TASK, dataset: TASK.dataset }));
+  check(served.kind === "held-out" && served.task?.name === TASK.name && served.task.splitLevel === "case", "a served row carries its task wording");
+  const blocked = evaluateSummaryRow(servableRow({ task: TASK, servable: false, notServedReason: "stale", status: "stale" }));
+  check(blocked.kind === "not-served" && blocked.task?.task === TASK.task, "a blocked row keeps its task wording");
+  noNumbers("blocked row with a task", blocked);
+  check(evaluateSummaryRow(servableRow()).task === null, "a row without a task keeps the old wording (task null)");
+  check(evaluateSummaryRow(servableRow({ task: { ...TASK, name: "" } })).task === null, "a task without a name is ignored, not half shown");
+  check(evaluateSummaryRow(servableRow({ task: { ...TASK, licence: 4 as unknown as string } })).task?.licence === null, "a non-text field is dropped");
+
+  overrideImagingSummaryForTests({
+    diseases: {
+      "breast-cancer": servableRow({ task: TASK, dataset: TASK.dataset }),
+      "skin-cancer": servableRow(),
+      "bone-fracture": FIXTURES.withdrawn!.row!
+    }
+  });
+  const bySlug = new Map(listDiseases().map((d) => [d.slug, d]));
+  const breast = bySlug.get("breast-cancer")!;
+  check(breast.name === TASK.name, `breast-cancer: the page title is the approved task name (${breast.name})`);
+  check(
+    breast.description.startsWith("Biopsy-proven malignant vs benign breast lesion on an ultrasound image.") &&
+      breast.description.includes("BUS-BRA") &&
+      breast.description.includes("split by case"),
+    "breast-cancer: the description gives the precise task, the dataset and the split level"
+  );
+  check(breast.modelNotes.includes("CC BY 4.0") && breast.modelNotes.includes("docs/model-cards/breast-cancer.md"), "breast-cancer: the notes give the licence and the model card");
+  check(!/\u2014/.test(breast.description + breast.modelNotes), "breast-cancer: no em dash in the wording");
+  const skin = bySlug.get("skin-cancer")!;
+  check(skin.name === "Skin lesion (dermatology image)" && skin.description === "Classify a dermatology image as benign vs likely malignant.", "skin-cancer: not promoted, so the old wording stays");
+  check(bySlug.get("bone-fracture")!.name === "Bone fracture (X-ray)", "bone-fracture: withdrawn and not promoted, old wording");
+  overrideImagingSummaryForTests(null);
+}
+
 // ---------------------------------------------------------------------------
 // The live summary on disk. Its values change when the pipeline is re-run, so
 // these checks are relations (numbers equal metrics.json, hashes equal files),
@@ -308,6 +355,9 @@ console.log("\nimaging (live): reported numbers equal the measured ones, blocked
 for (const d of imaging) {
   const e = imagingEvaluation(d.slug);
   const row = summary.diseases[d.slug];
+  if (row?.task && typeof row.task.name === "string") {
+    check(d.name === row.task.name, `${d.slug}: promoted from its rebuilt dataset, so the page shows its task title (${d.name})`);
+  }
   const metricsPath = join(process.cwd(), "data", "imaging-test", d.slug, "metrics.json");
   if (e.kind === "held-out") {
     if (!existsSync(metricsPath)) {
