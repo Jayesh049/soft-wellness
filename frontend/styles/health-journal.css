@@ -7208,123 +7208,203 @@ details[open] > summary > .hj-classical-chev {
   }
 }
 
-/* -- Evidence (EvidenceView) ----------------------------------------------
-   A clean shelf in the journal look: one card per passage, the book on a
-   tinted spine, then the match, the quote and where it sits in the book. */
+/* -- Evidence (EvidenceView): the original book-shelf look, kept by the user's choice (2026-10-18) -- */
 .hj-evi-shelf {
-  --hj-spine: #44553f;
-  --hj-spine-soft: #e8ebe0;
+  max-width: 980px;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(91, 112, 82, 0.04), transparent 50%),
+    linear-gradient(180deg, rgba(252, 247, 236, 0.65), transparent 30%);
 }
 .hj-evi-filters {
   display: flex;
   flex-direction: column;
-  gap: var(--hj-space-2);
+  gap: 8px;
+  margin: 6px 0 20px;
 }
 .hj-evi-filters-label {
-  font-size: var(--hj-fs-small);
-  font-weight: 600;
-  color: var(--hj-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5b4a36;
 }
 .hj-evi-chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--hj-space-2);
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 .hj-evi-chips button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  max-width: 100%;
-  padding: 6px 14px;
-  border: 1px solid var(--hj-line-strong);
-  border-radius: var(--hj-radius-pill);
-  background: var(--hj-card);
-  color: var(--hj-ink);
-  font-size: var(--hj-fs-small);
-  font-weight: 500;
-  line-height: 1.3;
-  text-align: left;
+  flex: none;
+  border: 1px solid rgba(91, 74, 54, 0.22);
+  background: #fffdf7;
+  color: #3d3428;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-family: var(--hj-sans);
+  font-size: 12px;
+  font-weight: 650;
   cursor: pointer;
-  transition:
-    background var(--hj-dur-fast) ease,
-    border-color var(--hj-dur-fast) ease,
-    color var(--hj-dur-fast) ease;
-}
-.hj-evi-chips button:hover {
-  border-color: var(--hj-olive);
-  color: var(--hj-olive);
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
 }
 .hj-evi-chips button.on {
-  background: var(--hj-olive);
-  border-color: var(--hj-olive);
+  background: #44553f;
+  border-color: #44553f;
   color: #fff;
-  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(68, 85, 63, 0.28);
 }
 
 .hj-evi-shelves {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
-  gap: var(--hj-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 .hj-evi-book {
-  min-width: 0;
+  position: relative;
+  padding: 0 6px 18px;
 }
-.hj-evi-book.spine-1 { --hj-spine: #334566; --hj-spine-soft: #e6eaf2; }
-.hj-evi-book.spine-2 { --hj-spine: #6b323c; --hj-spine-soft: #f3e5e7; }
-.hj-evi-book.spine-3 { --hj-spine: #2f5b58; --hj-spine-soft: #e1eeec; }
-.hj-evi-book.spine-4 { --hj-spine: #5e4a30; --hj-spine-soft: #f1eadf; }
 .hj-evi-card {
+  position: relative;
+  z-index: 2;
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
-  height: 100%;
-  border: 1px solid var(--hj-line);
-  border-radius: var(--hj-radius-lg);
-  background: var(--hj-card);
-  box-shadow: var(--hj-shadow-card);
-  overflow: hidden;
+  grid-template-columns: minmax(148px, 180px) minmax(0, 1fr);
+  border-radius: 16px;
+  overflow: visible;
+  min-height: 148px;
+  filter: drop-shadow(0 12px 20px rgba(55, 42, 28, 0.16));
 }
 .hj-evi-spine {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  padding: var(--hj-space-4);
-  border-right: 3px solid var(--hj-spine);
-  background: var(--hj-spine-soft);
-  color: var(--hj-spine);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px 14px;
+  text-align: center;
+  border-radius: 14px 0 0 14px;
+  color: #f3e2b0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 14%),
+    linear-gradient(180deg, #5a7352 0%, #44553f 55%, #364533 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 150, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
 }
-.hj-evi-spine i {
-  font-size: 22px;
+.hj-evi-book.spine-1 .hj-evi-spine {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 14%),
+    linear-gradient(180deg, #4a5f86 0%, #334566 55%, #25334d 100%);
 }
+.hj-evi-book.spine-2 .hj-evi-spine {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 14%),
+    linear-gradient(180deg, #8a4650 0%, #6b323c 55%, #52242c 100%);
+}
+.hj-evi-book.spine-3 .hj-evi-spine {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 14%),
+    linear-gradient(180deg, #4a7874 0%, #355e5b 55%, #274644 100%);
+}
+.hj-evi-book.spine-4 .hj-evi-spine {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 14%),
+    linear-gradient(180deg, #7a6140 0%, #5e4a30 55%, #463624 100%);
+}
+.hj-evi-gold-band {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #e0c16d 20%, #f3e2b0 50%, #e0c16d 80%, transparent);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+.hj-evi-gold-band.bottom {
+  top: auto;
+  bottom: 10px;
+}
+.hj-evi-mandala {
+  color: #e8cf7a;
+  line-height: 0;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25));
+}
+.hj-evi-mandala.small {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.9;
+}
+.hj-evi-spine h4,
 .hj-evi-spine h2 {
-  margin: 0;
-  font-family: var(--hj-display);
-  font-size: var(--hj-fs-h4);
+  margin: 2px 0 0;
+  font-family: var(--hj-serif);
+  font-size: 16px;
   font-weight: 600;
-  line-height: 1.3;
-  color: var(--hj-ink);
-  overflow-wrap: anywhere;
+  line-height: 1.25;
+  color: #f6e7b8;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 0 12px rgba(232, 207, 122, 0.25);
+  letter-spacing: 0.01em;
 }
 .hj-evi-spine em {
-  font-size: var(--hj-fs-caption);
   font-style: italic;
-  color: var(--hj-muted);
+  font-size: 11.5px;
+  color: #ead7a0;
+  opacity: 0.88;
 }
+
 .hj-evi-pages {
-  display: flex;
-  min-width: 0;
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 2px,
+      rgba(120, 95, 60, 0.035) 2px,
+      rgba(120, 95, 60, 0.035) 3px
+    ),
+    linear-gradient(180deg, #fffaf0 0%, #f7efdf 100%);
+  border: 1px solid rgba(120, 95, 60, 0.18);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+  overflow: hidden;
+  min-height: 148px;
+}
+.hj-evi-page-edge {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 10px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      #efe4cf 0 3px,
+      #e4d5b8 3px 4px
+    );
+  border-right: 1px solid rgba(120, 95, 60, 0.12);
+  box-shadow: 2px 0 6px rgba(80, 60, 30, 0.06);
 }
 .hj-evi-body {
+  position: relative;
+  z-index: 1;
+  padding: 16px 44px 14px 22px;
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: var(--hj-space-2);
+  gap: 8px;
   min-width: 0;
-  padding: var(--hj-space-4) var(--hj-space-5);
+  height: 100%;
 }
 .hj-evi-match-row {
   display: flex;
@@ -7333,118 +7413,146 @@ details[open] > summary > .hj-classical-chev {
 }
 .hj-evi-match-label {
   flex: none;
-  font-size: var(--hj-fs-caption);
-  font-weight: 700;
-  color: var(--hj-spine);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: #44553f;
 }
+.hj-evi-book.spine-1 .hj-evi-match-label { color: #334566; }
+.hj-evi-book.spine-2 .hj-evi-match-label { color: #6b323c; }
+.hj-evi-book.spine-3 .hj-evi-match-label { color: #355e5b; }
+.hj-evi-book.spine-4 .hj-evi-match-label { color: #5e4a30; }
 .hj-evi-match-bar {
   flex: 1;
-  max-width: 160px;
-  height: 4px;
-  border-radius: var(--hj-radius-pill);
-  background: rgba(74, 93, 78, 0.12);
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(120, 95, 60, 0.12);
   overflow: hidden;
 }
 .hj-evi-match-bar i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--hj-spine);
+  background: linear-gradient(90deg, #5a7352, #44553f);
 }
+.hj-evi-book.spine-1 .hj-evi-match-bar i { background: linear-gradient(90deg, #4a5f86, #334566); }
+.hj-evi-book.spine-2 .hj-evi-match-bar i { background: linear-gradient(90deg, #8a4650, #6b323c); }
+.hj-evi-book.spine-3 .hj-evi-match-bar i { background: linear-gradient(90deg, #4a7874, #355e5b); }
+.hj-evi-book.spine-4 .hj-evi-match-bar i { background: linear-gradient(90deg, #7a6140, #5e4a30); }
+
 .hj-evi-quote {
-  margin: 0;
-  padding-left: var(--hj-space-3);
-  border-left: 2px solid var(--hj-spine-soft);
-  font-size: var(--hj-fs-body);
+  margin: 2px 0 0;
+  font-family: var(--hj-serif);
+  font-size: 15.5px;
+  line-height: 1.48;
+  color: #3a3228;
   font-style: italic;
-  line-height: 1.6;
-  color: var(--hj-ink);
-  overflow-wrap: anywhere;
 }
 .hj-evi-cite-line {
   margin: 0;
-  font-size: var(--hj-fs-caption);
-  line-height: 1.5;
-  color: var(--hj-muted);
+  font-family: var(--hj-serif);
+  font-size: 12.5px;
+  color: #7a6a55;
 }
 .hj-evi-card-foot {
+  margin-top: auto;
   display: flex;
   justify-content: flex-end;
-  margin-top: auto;
-  padding-top: var(--hj-space-1);
+  align-items: center;
+  padding-top: 4px;
 }
 .hj-evi-open-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
   border: 0;
-  border-radius: var(--hj-radius-pill);
   background: transparent;
-  color: var(--hj-spine);
-  font-size: var(--hj-fs-small);
-  font-weight: 600;
+  color: #44553f;
+  font-family: var(--hj-serif);
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background var(--hj-dur-fast) ease;
+  padding: 0;
 }
-.hj-evi-open-btn:hover {
-  background: var(--hj-spine-soft);
+.hj-evi-open-btn:hover { text-decoration: underline; }
+.hj-evi-book.spine-1 .hj-evi-open-btn { color: #334566; }
+.hj-evi-book.spine-2 .hj-evi-open-btn { color: #6b323c; }
+.hj-evi-book.spine-3 .hj-evi-open-btn { color: #355e5b; }
+.hj-evi-book.spine-4 .hj-evi-open-btn { color: #5e4a30; }
+
+.hj-evi-bookmark {
+  position: absolute;
+  top: -2px;
+  right: 22px;
+  z-index: 3;
+  width: 16px;
+  height: 42px;
+  background: linear-gradient(180deg, #5a7352, #44553f);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.2);
 }
-.hj-evi-shelf-foot {
+.hj-evi-book.spine-1 .hj-evi-bookmark { background: linear-gradient(180deg, #4a5f86, #334566); }
+.hj-evi-book.spine-2 .hj-evi-bookmark { background: linear-gradient(180deg, #8a4650, #6b323c); }
+.hj-evi-book.spine-3 .hj-evi-bookmark { background: linear-gradient(180deg, #4a7874, #355e5b); }
+.hj-evi-book.spine-4 .hj-evi-bookmark { background: linear-gradient(180deg, #7a6140, #5e4a30); }
+
+.hj-evi-wood {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 22px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 220, 170, 0.07) 0 2px,
+      transparent 2px 7px
+    ),
+    linear-gradient(180deg, #9a7348 0%, #7a5734 38%, #5e4228 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 230, 190, 0.18) inset,
+    0 -2px 0 rgba(0, 0, 0, 0.28) inset,
+    0 10px 18px rgba(40, 28, 16, 0.28);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding: 0 18px;
+}
+.hj-evi-wood span {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(40, 28, 16, 0.28), transparent);
+  opacity: 0.55;
+}
+
+.hj-evi-shelf-foot {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(120, 95, 60, 0.18);
+  display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--hj-space-4);
-  padding-top: var(--hj-space-3);
-  border-top: 1px solid var(--hj-line);
-  font-size: var(--hj-fs-small);
-  line-height: 1.5;
-  color: var(--hj-muted);
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #7a6a55;
+  line-height: 1.45;
 }
-.hj-evi-shelf-foot p {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hj-space-2);
-  max-width: 68ch;
-  margin: 0;
-}
-.hj-evi-shelf-foot i {
-  margin-top: 2px;
-  font-size: 16px;
-  color: var(--hj-olive);
-}
+.hj-evi-shelf-foot p { margin: 0; max-width: 640px; }
 .hj-evi-shelf-count {
-  font-weight: 600;
-  color: var(--hj-ink);
+  font-weight: 650;
+  color: #44553f;
 }
-@media (pointer: coarse) {
-  .hj-evi-chips button,
-  .hj-evi-open-btn {
-    min-height: 44px;
-  }
-}
-@media (max-width: 560px) {
-  .hj-evi-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
+
+@media (max-width: 640px) {
+  .hj-evi-card { grid-template-columns: 1fr; }
   .hj-evi-spine {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px var(--hj-space-2);
-    padding: var(--hj-space-3) var(--hj-space-4);
-    border-right: 0;
-    border-bottom: 3px solid var(--hj-spine);
+    border-radius: 14px 14px 0 0;
+    min-height: 100px;
   }
-  .hj-evi-spine i {
-    font-size: 18px;
-    align-self: center;
-  }
-  .hj-evi-body {
-    padding: var(--hj-space-3) var(--hj-space-4) var(--hj-space-4);
-  }
+  .hj-evi-pages { border-radius: 0 0 14px 14px; border-left: 1px solid rgba(120, 95, 60, 0.18); }
+  .hj-evi-page-edge { display: none; }
 }
 
 /* -- Body map (BodyMapView, BodyMapCinema, OrganDetailSheet, OrganVisibilityAtlas)

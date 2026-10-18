@@ -30,6 +30,8 @@ type ShelfItem = {
   id: string;
   passage: ClassicalPassage;
   book: string;
+  /** The title as it fits on the book's cover (the full title is in the filter and the tooltip). */
+  shortBook: string;
   authorHint: string;
   matchPct: number | null;
   quote: string;
@@ -181,6 +183,7 @@ export function EvidenceView({
           id: key,
           passage: p,
           book,
+          shortBook: book.length > 42 ? `${book.slice(0, 40)}…` : book,
           authorHint: authorHint(p.sourceTitle || book),
           matchPct,
           quote: quote.length > 220 ? `${quote.slice(0, 217)}…` : quote,
@@ -279,16 +282,36 @@ export function EvidenceView({
             </div>
           </div>
 
-          <ul className="hj-evi-shelves">
+          {/* The original book-shelf look (leather cover, gold bands, ribbon, wooden shelf), kept by the user's choice. */}
+          <div className="hj-evi-shelves">
             {visible.map((it) => (
-              <li key={it.id} className={`hj-evi-book spine-${it.spine}`}>
-                <article className="hj-evi-card hj-lift">
-                  <div className="hj-evi-spine">
-                    <i className="ti ti-book-2" aria-hidden />
-                    <h2>{it.book}</h2>
+              <article key={it.id} className={`hj-evi-book spine-${it.spine}`}>
+                <div className="hj-evi-card">
+                  <aside className="hj-evi-spine">
+                    <span className="hj-evi-gold-band" aria-hidden />
+                    <span className="hj-evi-mandala" aria-hidden>
+                      <svg viewBox="0 0 64 64" width="34" height="34" fill="none">
+                        <circle cx="32" cy="32" r="14" stroke="currentColor" strokeWidth="1.2" />
+                        <circle cx="32" cy="32" r="7" stroke="currentColor" strokeWidth="1" />
+                        <path
+                          d="M32 6v10M32 48v10M6 32h10M48 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M21 43l-7 7"
+                          stroke="currentColor"
+                          strokeWidth="1.1"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="32" cy="32" r="2.2" fill="currentColor" />
+                      </svg>
+                    </span>
+                    <h2 title={it.book}>{it.shortBook}</h2>
                     <em>{it.authorHint}</em>
-                  </div>
+                    <span className="hj-evi-mandala small" aria-hidden>
+                      ❦
+                    </span>
+                    <span className="hj-evi-gold-band bottom" aria-hidden />
+                  </aside>
                   <div className="hj-evi-pages">
+                    <span className="hj-evi-page-edge" aria-hidden />
+                    <span className="hj-evi-bookmark" aria-hidden />
                     <div className="hj-evi-body">
                       <div className="hj-evi-match-row">
                         <span className="hj-evi-match-label">
@@ -298,9 +321,9 @@ export function EvidenceView({
                           <i style={{ width: `${Math.max(8, it.matchPct ?? 40)}%` }} />
                         </span>
                       </div>
-                      <blockquote className="hj-evi-quote">
+                      <p className="hj-evi-quote">
                         “{it.quote || "No quote text is available for this passage."}”
-                      </blockquote>
+                      </p>
                       <p className="hj-evi-cite-line">
                         For {it.markerLabel}
                         {it.lines ? ` · ${it.lines}` : ""}
@@ -311,16 +334,20 @@ export function EvidenceView({
                           className="hj-evi-open-btn"
                           onClick={() => setOpen(it.passage)}
                         >
-                          Read the matched lines
-                          <i className="ti ti-arrow-right" aria-hidden />
+                          Read the matched lines <span aria-hidden>→</span>
                         </button>
                       </div>
                     </div>
                   </div>
-                </article>
-              </li>
+                </div>
+                <div className="hj-evi-wood" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </article>
             ))}
-          </ul>
+          </div>
 
           <footer className="hj-evi-shelf-foot">
             <p>
