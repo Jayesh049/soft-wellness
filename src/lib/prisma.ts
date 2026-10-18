@@ -127,6 +127,58 @@ export function ayurvedaUsesSeparateDatabase(): boolean {
   return Boolean(getAyurvedaDatabaseUrl());
 }
 
+/*
+ * Ayurveda database breaker. The books also live in the local file store
+ * (src/rag/fileCorpusStore.ts), so the database is only a fallback. After one
+ * failed read (quota, unreachable, timeout) it is skipped for a cooldown, so a
+ * failing database never makes every request wait for the same failure.
+ */
+let ayuDbSkipUntil = 0;
+
+function envMs(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/** True while the Ayurveda database is skipped after a failure. */
+export function ayuDbCoolingDown(): boolean {
+  return Date.now() < ayuDbSkipUntil;
+}
+
+/** Closes the breaker (tests, or an operator who knows the database is back). */
+export function resetAyuDbBreaker(): void {
+  ayuDbSkipUntil = 0;
+}
+
+/**
+ * One read from the Ayurveda database through the breaker. Returns null when
+ * the database is cooling down, or when this read fails or takes longer than
+ * AYURVEDA_DB_TIMEOUT_MS (default 15 s); either of those starts a cooldown of
+ * AYURVEDA_DB_COOLDOWN_MS (default 10 minutes).
+ */
+export async function readAyuDb<T>(label: string, read: () => Promise<T>): Promise<T | null> {
+  if (ayuDbCoolingDown()) return null;
+  const timeoutMs = envMs("AYURVEDA_DB_TIMEOUT_MS", 15_000);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`no answer within ${timeoutMs} ms`)), timeoutMs);
+    });
+    return await Promise.race([read(), timeout]);
+  } catch (e) {
+    const cooldownMs = envMs("AYURVEDA_DB_COOLDOWN_MS", 10 * 60_000);
+    ayuDbSkipUntil = Date.now() + cooldownMs;
+    // Prisma messages open with a code frame; keep the line that says what went wrong.
+    const lines = (e instanceof Error ? e.message : String(e)).split("\n").map((l) => l.trim()).filter(Boolean);
+    const reason = [...lines].reverse().find((l) => /can't reach|error|quota|refused|timed out|no answer/i.test(l)) ?? lines.pop() ?? "";
+    const skipped = cooldownMs >= 1000 ? `${Math.round(cooldownMs / 1000)} s` : `${cooldownMs} ms`;
+    console.warn(`[ayurveda-db] ${label} failed, the Ayurveda database is skipped for ${skipped}: ${reason.slice(0, 200)}`);
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Ensure the query engine is connected (safe under concurrent callers). */
 export async function ensurePrismaReady(): Promise<void> {
   if (!globalForPrisma.prismaReady) {

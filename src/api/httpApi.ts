@@ -537,28 +537,32 @@ async function dispatchApiRequest(
       const fs = await import("node:fs");
       const path = await import("node:path");
 
-      let counts: Record<string, number> = {};
-      try {
-        const { prismaAyu } = await import("../lib/prisma.js");
-        const rows = await prismaAyu.question.findMany({
-          where: { slug: { startsWith: "ayu_src_" } },
-          select: { slug: true, _count: { select: { chunks: true } } },
-        });
-        for (const r of rows) {
-          const id = r.slug.replace(/^ayu_src_/, "");
-          counts[id] = (counts[id] ?? 0) + (r._count?.chunks ?? 0);
-        }
-      } catch {
-        counts = {};
-      }
-      // Post-freeze books live in the file store — merge their counts.
+      // Counts come from the local index (data/corpus-index) first. The
+      // database is asked, through its breaker, only when the catalog lists a
+      // book the local index lacks, and only for books the index does not hold.
+      const counts: Record<string, number> = {};
       try {
         const { listFileSources } = await import("../rag/fileCorpusStore.js");
-        for (const s of listFileSources()) {
-          counts[s.sourceId] = (counts[s.sourceId] ?? 0) + s.count;
-        }
+        for (const s of listFileSources()) counts[s.sourceId] = s.count;
       } catch {
-        /* file store absent — PG counts only */
+        /* file store absent: database counts only */
+      }
+      const { ayurvedaSourcesMissingLocally } = await import("./nutrition.js");
+      if (ayurvedaSourcesMissingLocally().length) {
+        const { prismaAyu, readAyuDb } = await import("../lib/prisma.js");
+        const rows =
+          (await readAyuDb("catalog counts", () =>
+            prismaAyu.question.findMany({
+              where: { slug: { startsWith: "ayu_src_" } },
+              select: { slug: true, _count: { select: { chunks: true } } },
+            })
+          )) ?? [];
+        const local = new Set(Object.keys(counts));
+        for (const r of rows) {
+          const id = r.slug.replace(/^ayu_src_/, "");
+          if (local.has(id)) continue;
+          counts[id] = (counts[id] ?? 0) + (r._count?.chunks ?? 0);
+        }
       }
 
       // Live training state from the log the (detached) train run writes.

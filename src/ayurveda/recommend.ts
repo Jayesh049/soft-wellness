@@ -1,9 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
-import { prismaAyu } from "../lib/prisma.js";
+import { prismaAyu, readAyuDb } from "../lib/prisma.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
 import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
+import { listFileSources, missingFileSources, scanFileCorpus } from "../rag/fileCorpusStore.js";
+import { AYURVEDA_SOURCES } from "./sources.js";
 import { LlmRefusedError, synthesizeFreeLlm } from "../llm/freeLlm.js";
 import { ValidationError } from "../diseases/errors.js";
 import { getStaticYogaForDisease } from "./diseaseYogaKnowledge.js";
@@ -212,16 +214,30 @@ export async function suggestAyurvedaYogaForDisease(
 
   const queryVec = await embedText(query, { purpose: "query" });
 
-  const corpus = await prismaAyu.ragChunk.findMany({
-    where: {
-      question: {
-        kind: QuestionKind.BANK,
-        slug: { startsWith: "ayu_src_" }
-      }
-    },
-    take: MAX_CHUNKS_SCAN,
-    orderBy: { createdAt: "desc" }
-  });
+  // The local index first (every catalogued book, Float32 vectors); the
+  // database only for books it lacks, through the breaker, so a failing
+  // database does not hold up the answer.
+  const local = listFileSources().filter((s) => s.dims === queryVec.length);
+  const localChunks = local.reduce((n, s) => n + s.count, 0);
+  const missing = missingFileSources(
+    AYURVEDA_SOURCES.filter((s) => s.enabledByDefault).map((s) => s.id),
+    queryVec.length
+  );
+  const heldSlugs = local.map((s) => `ayu_src_${s.sourceId}`.replace(/[^a-zA-Z0-9_]+/g, "_"));
+  const corpus = missing.length
+    ? ((await readAyuDb("yoga corpus", () =>
+        prismaAyu.ragChunk.findMany({
+          where: {
+            question: {
+              kind: QuestionKind.BANK,
+              slug: heldSlugs.length ? { startsWith: "ayu_src_", notIn: heldSlugs } : { startsWith: "ayu_src_" }
+            }
+          },
+          take: MAX_CHUNKS_SCAN,
+          orderBy: { createdAt: "desc" }
+        })
+      )) ?? [])
+    : [];
 
   const matches: Array<{
     id: string;
@@ -238,6 +254,14 @@ export async function suggestAyurvedaYogaForDisease(
       score: cosineSimilarity(queryVec, emb),
       content: c.content,
       meta: c.meta
+    });
+  }
+  for (const hit of scanFileCorpus(queryVec, TOP_K)) {
+    matches.push({
+      id: `${String(hit.meta.sourceId ?? "unknown")}:${String(hit.meta.chunkIndex ?? "?")}`,
+      score: hit.score,
+      content: hit.content,
+      meta: hit.meta
     });
   }
 
@@ -325,7 +349,7 @@ export async function suggestAyurvedaYogaForDisease(
     meta: {
       llmProvider: llm.provider,
       embeddingProvider: getActiveEmbedProvider(),
-      indexedChunksScanned: corpus.length
+      indexedChunksScanned: corpus.length + localChunks
     }
   };
 

@@ -2,17 +2,31 @@
  * Nutrition source retrieval — grounds the "Foods that heal" cards with real
  * quoted passages from the indexed Ayurveda corpus (RagChunk, slug `ayu_src_*`).
  *
- * Evidence uses a **fast keyword SQL path** (pg_trgm) so Render does not load
- * thousands of JSON embeddings per request. Full vector scan is optional
- * (`mode: "full"`) when quality matters more than latency.
+ * Evidence uses a **fast keyword path** so Render does not load thousands of
+ * JSON embeddings per request. Full vector scan is optional (`mode: "full"`)
+ * when quality matters more than latency.
+ *
+ * Both paths read the local file store first (data/corpus-index/ayurveda, all
+ * catalogued books with their vectors). The Ayurveda database is asked only
+ * for catalogued books the local store lacks, through the breaker in
+ * lib/prisma.ts, so a failing database never stalls a request. With every
+ * book local, the in-memory vector scan is fast enough to answer directly.
  */
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
 import { Prisma as PrismaNS } from "@prisma/client";
-import { prismaAyu } from "../lib/prisma.js";
+import { prismaAyu, readAyuDb } from "../lib/prisma.js";
 import { embedText } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
-import { scanFileCorpus, lookupLines } from "../rag/fileCorpusStore.js";
+import {
+  scanFileCorpus,
+  lookupLines,
+  keywordScanFileCorpus,
+  listFileSources,
+  missingFileSources,
+  warmFileCorpus
+} from "../rag/fileCorpusStore.js";
+import { AYURVEDA_SOURCES } from "../ayurveda/sources.js";
 import { getDiseaseBySlug } from "../diseases/registry.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.NUTRITION_TOP_K ?? "4"), 1), 10);
@@ -28,7 +42,7 @@ type CorpusRow = {
 
 /** Shared in-memory scan of `ayu_src_*` RagChunks — Float32 once, reused. */
 const AYU_CORPUS_TTL_MS = 30 * 60_000;
-let ayuCorpusCache: { at: number; rows: CorpusRow[] } | null = null;
+let ayuCorpusCache: { at: number; key: string; rows: CorpusRow[] } | null = null;
 let ayuWarmPromise: Promise<void> | null = null;
 
 function embeddingToF32(value: Prisma.JsonValue | null): Float32Array | null {
@@ -37,33 +51,68 @@ function embeddingToF32(value: Prisma.JsonValue | null): Float32Array | null {
   return Float32Array.from(value as number[]);
 }
 
-async function loadAyuCorpusRows(): Promise<CorpusRow[]> {
-  if (ayuCorpusCache && Date.now() - ayuCorpusCache.at < AYU_CORPUS_TTL_MS) {
+/** Database slug of a book (the same rule as ayurveda/ingest.ts). */
+function ayuSlug(sourceId: string): string {
+  return `ayu_src_${sourceId}`.replace(/[^a-zA-Z0-9_]+/g, "_");
+}
+
+/**
+ * Catalogued books the local file store cannot answer for: absent, or (with
+ * `dims`) stored with another vector size. Empty means the database adds nothing.
+ */
+export function ayurvedaSourcesMissingLocally(dims?: number): string[] {
+  return missingFileSources(
+    AYURVEDA_SOURCES.filter((s) => s.enabledByDefault).map((s) => s.id),
+    dims
+  );
+}
+
+/** Books the local file store answers for, so database rows for them are skipped. */
+function heldLocally(dims?: number): Set<string> {
+  return new Set(
+    listFileSources()
+      .filter((s) => dims === undefined || s.dims === dims)
+      .map((s) => s.sourceId)
+  );
+}
+
+async function loadAyuCorpusRows(dims?: number): Promise<CorpusRow[]> {
+  // Every catalogued book is in the local index: nothing to fetch.
+  if (!ayurvedaSourcesMissingLocally(dims).length) return [];
+  const held = [...heldLocally(dims)].sort();
+  const key = held.join(",");
+  if (ayuCorpusCache && ayuCorpusCache.key === key && Date.now() - ayuCorpusCache.at < AYU_CORPUS_TTL_MS) {
     return ayuCorpusCache.rows;
   }
-  try {
-    const rows = await prismaAyu.ragChunk.findMany({
-      where: { question: { kind: QuestionKind.BANK, slug: { startsWith: "ayu_src_" } } },
+  const slug = held.length
+    ? { startsWith: "ayu_src_", notIn: held.map(ayuSlug) }
+    : { startsWith: "ayu_src_" };
+  const rows = await readAyuDb("corpus rows", () =>
+    prismaAyu.ragChunk.findMany({
+      where: { question: { kind: QuestionKind.BANK, slug } },
       take: MAX_CHUNKS_SCAN,
       orderBy: { createdAt: "desc" },
       select: { embedding: true, content: true, meta: true },
-    });
-    const parsed: CorpusRow[] = rows.map((r) => ({
-      vec: embeddingToF32(r.embedding),
-      content: r.content,
-      meta: r.meta,
-    }));
-    ayuCorpusCache = { at: Date.now(), rows: parsed };
-    return parsed;
-  } catch {
-    return ayuCorpusCache?.rows ?? [];
-  }
+    })
+  );
+  if (!rows) return ayuCorpusCache?.rows ?? [];
+  const parsed: CorpusRow[] = rows.map((r) => ({
+    vec: embeddingToF32(r.embedding),
+    content: r.content,
+    meta: r.meta,
+  }));
+  ayuCorpusCache = { at: Date.now(), key, rows: parsed };
+  return parsed;
 }
 
-/** Preload corpus in the background so the first Evidence hit is not cold. */
+/**
+ * Preload in the background so the first Evidence hit is not cold: the local
+ * index first, then the database rows (only when the local index lacks a book).
+ */
 export function warmAyuEvidenceIndex(): void {
   if (ayuWarmPromise) return;
-  ayuWarmPromise = loadAyuCorpusRows()
+  ayuWarmPromise = warmFileCorpus()
+    .then(() => loadAyuCorpusRows())
     .then(() => undefined)
     .catch(() => undefined)
     .finally(() => {
@@ -236,7 +285,8 @@ function toPassage(
 }
 
 /**
- * Fast Evidence path: Postgres keyword filter (uses gin_trgm when migrated).
+ * Fast Evidence path: keyword filter over the local index, plus the Postgres
+ * keyword query (uses gin_trgm when migrated) for books the local index lacks.
  * No embedding model load — typically hundreds of ms instead of tens of seconds.
  */
 async function retrieveByKeyword(
@@ -252,24 +302,32 @@ async function retrieveByKeyword(
   const terms = buildSearchTerms(opts);
   if (!terms.length) return [];
 
-  const patterns = terms.map((t) => `%${t}%`);
+  const maxRows = Math.max(limit * 20, 80);
   try {
-    const orClauses = PrismaNS.join(
-      patterns.map((p) => PrismaNS.sql`c.content ILIKE ${p}`),
-      " OR "
-    );
-    const rows = await prismaAyu.$queryRaw<
-      Array<{ content: string; meta: Prisma.JsonValue }>
-    >`
-      SELECT c.content, c.meta
-      FROM "CorpusEntry" c
-      INNER JOIN "Question" q ON q.id = c."questionId"
-      WHERE q.kind = 'BANK'::"QuestionKind"
-        AND q.slug LIKE 'ayu_src_%'
-        AND (${orClauses})
-      ORDER BY c."createdAt" DESC
-      LIMIT ${Math.max(limit * 20, 80)}
-    `;
+    const rows: Array<{ content: string; meta: unknown }> = keywordScanFileCorpus(terms, maxRows, opts.onlySources);
+    if (ayurvedaSourcesMissingLocally().length) {
+      const held = heldLocally();
+      const patterns = terms.map((t) => `%${t}%`);
+      const orClauses = PrismaNS.join(
+        patterns.map((p) => PrismaNS.sql`c.content ILIKE ${p}`),
+        " OR "
+      );
+      const dbRows = await readAyuDb("keyword search", () =>
+        prismaAyu.$queryRaw<Array<{ content: string; meta: Prisma.JsonValue }>>`
+          SELECT c.content, c.meta
+          FROM "CorpusEntry" c
+          INNER JOIN "Question" q ON q.id = c."questionId"
+          WHERE q.kind = 'BANK'::"QuestionKind"
+            AND q.slug LIKE 'ayu_src_%'
+            AND (${orClauses})
+          ORDER BY c."createdAt" DESC
+          LIMIT ${maxRows}
+        `
+      );
+      for (const r of dbRows ?? []) {
+        if (!held.has(String((r.meta as any)?.sourceId ?? ""))) rows.push(r);
+      }
+    }
 
     const allow = opts.onlySources?.length ? new Set(opts.onlySources) : null;
     const scored: NutritionPassage[] = [];
@@ -318,7 +376,11 @@ export async function retrieveNutritionPassages(opts: {
   const limit = Math.min(Math.max(opts.topK ?? TOP_K, 1), 40);
   const mode = opts.mode ?? "fast";
 
-  if (mode === "fast" && !opts.queryText) {
+  // The keyword shortcut saves loading JSON embeddings from the database. When
+  // the local index holds every book, its in-memory vector scan is about as
+  // fast and ranks by meaning, so it answers directly; the local keyword
+  // search stays the fallback when no query embedding can be made.
+  if (mode === "fast" && !opts.queryText && ayurvedaSourcesMissingLocally().length) {
     const quick = await retrieveByKeyword(opts, limit);
     if (quick.length >= Math.min(2, limit)) return quick;
   }
@@ -349,7 +411,7 @@ export async function retrieveNutritionPassages(opts: {
 
   let corpus: CorpusRow[] = [];
   try {
-    corpus = await loadAyuCorpusRows();
+    corpus = await loadAyuCorpusRows(queryVec.length);
   } catch {
     corpus = [];
   }
