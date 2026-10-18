@@ -224,18 +224,23 @@ export async function suggestAyurvedaYogaForDisease(
     queryVec.length
   );
   const heldSlugs = local.map((s) => `ayu_src_${s.sourceId}`.replace(/[^a-zA-Z0-9_]+/g, "_"));
+  // Without local books of this vector size the database is the only grounding,
+  // so its read gets the longer time limit and the short cooldown.
   const corpus = missing.length
-    ? ((await readAyuDb("yoga corpus", () =>
-        prismaAyu.ragChunk.findMany({
-          where: {
-            question: {
-              kind: QuestionKind.BANK,
-              slug: heldSlugs.length ? { startsWith: "ayu_src_", notIn: heldSlugs } : { startsWith: "ayu_src_" }
-            }
-          },
-          take: MAX_CHUNKS_SCAN,
-          orderBy: { createdAt: "desc" }
-        })
+    ? ((await readAyuDb(
+        "yoga corpus",
+        () =>
+          prismaAyu.ragChunk.findMany({
+            where: {
+              question: {
+                kind: QuestionKind.BANK,
+                slug: heldSlugs.length ? { startsWith: "ayu_src_", notIn: heldSlugs } : { startsWith: "ayu_src_" }
+              }
+            },
+            take: MAX_CHUNKS_SCAN,
+            orderBy: { createdAt: "desc" }
+          }),
+        { localFallback: local.length > 0 }
       )) ?? [])
     : [];
 

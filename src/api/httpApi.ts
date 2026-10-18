@@ -550,14 +550,18 @@ async function dispatchApiRequest(
       const { ayurvedaSourcesMissingLocally } = await import("./nutrition.js");
       if (ayurvedaSourcesMissingLocally().length) {
         const { prismaAyu, readAyuDb } = await import("../lib/prisma.js");
-        const rows =
-          (await readAyuDb("catalog counts", () =>
-            prismaAyu.question.findMany({
-              where: { slug: { startsWith: "ayu_src_" } },
-              select: { slug: true, _count: { select: { chunks: true } } },
-            })
-          )) ?? [];
         const local = new Set(Object.keys(counts));
+        const rows =
+          (await readAyuDb(
+            "catalog counts",
+            () =>
+              prismaAyu.question.findMany({
+                where: { slug: { startsWith: "ayu_src_" } },
+                select: { slug: true, _count: { select: { chunks: true } } },
+              }),
+            // With no local counts the database is the only source of the numbers.
+            { localFallback: local.size > 0 }
+          )) ?? [];
         for (const r of rows) {
           const id = r.slug.replace(/^ayu_src_/, "");
           if (local.has(id)) continue;

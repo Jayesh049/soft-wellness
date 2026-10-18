@@ -9,13 +9,19 @@
  *
  * No real database: the Ayurveda database URL points at a closed local port, and
  * where a test needs the database to answer, a fake client sits in the client slot
- * that lib/prisma.ts reads (globalThis.prismaAyu).
+ * that lib/prisma.ts reads (globalThis.prismaAyu). Section 7 runs this file again in
+ * a child process from an empty folder: a deployment with no local index, where the
+ * database is the only source and must not be cut off or skipped for long.
  * Run:  npx tsx tests/test-ayurveda-local-first.ts
  */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { env as transformersEnv } from "@huggingface/transformers";
+import { Prisma } from "@prisma/client";
 import { createMcpServer } from "../src/mcp/server.js";
 import { startHttpTransport } from "../src/mcp/httpServer.js";
 import { AYURVEDA_SOURCES, type AyurvedaSource } from "../src/ayurveda/sources.js";
@@ -80,6 +86,110 @@ const local = listFileSources();
 const localCount = new Map(local.map((s) => [s.sourceId, s.count]));
 const PASSAGE_KEYS = ["chunkIndex", "lineEnd", "lineStart", "localPath", "quote", "score", "sourceId", "sourceTitle", "url"];
 const CATALOG_KEYS = ["author", "downloaded", "id", "ingestedChunks", "live", "tag", "title", "url"];
+const DATABASE_ONLY_FLAG = "--database-only";
+
+/**
+ * Section 7, run by a child process from an empty folder: a deployment without
+ * data/corpus-index (the Docker image creates it empty), so the database is the
+ * only source. Its reads must wait for a slow database, and one failure may
+ * skip it only briefly. A fake client answers, with delays set per case.
+ */
+async function runDatabaseOnlyDeployment(): Promise<never> {
+  process.env.RAG_EMBEDDING_PROVIDER = "unavailable-in-this-test"; // keyword path only, no model load
+  process.env.AYURVEDA_DB_TIMEOUT_MS = "300"; // the limit for reads with a local fallback; these must not use it
+  delete process.env.AYURVEDA_DB_COOLDOWN_MS;
+  delete process.env.AYURVEDA_DB_ONLY_TIMEOUT_MS;
+  delete process.env.AYURVEDA_DB_ONLY_COOLDOWN_MS;
+  const warnings: string[] = [];
+  console.warn = (...args: unknown[]) => void warnings.push(args.map(String).join(" "));
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const book = enabled[0]!;
+  const text =
+    `[${book.title}]\nPathya ahara for raised LDL cholesterol: the wholesome diet of barley, oats, green gram and ` +
+    "light soups is praised, while heavy, oily and sweet foods are avoided by the patient who wishes to recover.";
+  const rows = [0, 1, 2].map((i) => ({
+    content: `${text} ${i}`,
+    meta: { sourceId: book.id, sourceTitle: book.title, chunkIndex: i, lineStart: 1, lineEnd: 2 }
+  }));
+  const db = { delay: { keyword: 0, rows: 0, catalog: 0 }, calls: { keyword: 0, rows: 0, catalog: 0 }, mode: "ok" as "ok" | "fail" | "hang" };
+  const answer = async <T>(kind: "keyword" | "rows" | "catalog", value: T): Promise<T> => {
+    db.calls[kind]++;
+    if (db.mode === "fail") throw new Error("Error querying the database: ERROR: Your account or project has exceeded the quota.");
+    if (db.mode === "hang") return new Promise<T>(() => undefined);
+    await sleep(db.delay[kind]);
+    return value;
+  };
+  useFakeDatabase({
+    $queryRaw: () => answer("keyword", rows),
+    ragChunk: { findMany: () => answer("rows", []) },
+    question: { findMany: () => answer("catalog", [{ slug: `ayu_src_${book.id}`, _count: { chunks: 3 } }]) }
+  });
+  resetAyuDbBreaker();
+  const fast = () => retrieveNutritionPassages({ element: "LDL Cholesterol", foods: "Oats", mode: "fast", topK: 4 });
+
+  console.log("\n7) a deployment without the local index still answers from the database");
+  check(
+    listFileSources().length === 0 && ayurvedaSourcesMissingLocally().length === enabled.length,
+    "no local index in this folder: every book is read from the database"
+  );
+
+  // The server start-up warm-up reads the heavy vector rows in the background; here that read takes 600 ms.
+  db.delay.rows = 600;
+  const server = await startHttpTransport(createMcpServer(), { port: 0, includeRestApi: true });
+  try {
+    const during = await fast();
+    check(during.length === 3 && db.calls.keyword === 1, "a request during the slow warm-up read is answered by the keyword query", {
+      passages: during.length,
+      keyword: db.calls.keyword
+    });
+    await sleep(900);
+    check(db.calls.rows === 1 && !ayuDbCoolingDown(), "the slow warm-up read finishes without opening the breaker", db.calls.rows);
+
+    db.delay.catalog = 600;
+    const cat = await timed(async () => (await fetch(`http://127.0.0.1:${server.port}/api/ayurveda/catalog`)).json() as Promise<any>);
+    const row = cat.value.sources?.find((s: any) => s.id === book.id);
+    check(
+      cat.value.ok === true && row?.ingestedChunks === 3 && !ayuDbCoolingDown(),
+      `the catalog waits for a slow database and shows its counts (${cat.ms} ms)`,
+      row?.ingestedChunks
+    );
+  } finally {
+    await server.close();
+  }
+
+  db.delay.keyword = 600; // a waking database, slower than the 300 ms limit for reads with a local fallback
+  const cold = await timed(fast);
+  check(cold.value.length === 3 && !ayuDbCoolingDown(), `a slow first keyword read is waited for, not cut off (${cold.ms} ms)`, cold.value.length);
+  db.delay.keyword = 0;
+  const next = await fast();
+  check(next.length === 3 && db.calls.keyword === 3, "the next request asks the database again and is answered", db.calls.keyword);
+
+  db.mode = "fail";
+  const down = await fast();
+  check(down.length === 0 && ayuDbCoolingDown(), "a failing database opens the breaker (there is nothing else to answer with)");
+  check(warnings.some((w) => w.includes("skipped for 30 s")), "and skips the database for 30 s, not 10 minutes", warnings.at(-1));
+
+  process.env.AYURVEDA_DB_ONLY_COOLDOWN_MS = "150";
+  resetAyuDbBreaker();
+  await fast();
+  db.mode = "ok";
+  await sleep(300);
+  const back = await fast();
+  check(back.length === 3 && !ayuDbCoolingDown(), "after the short cooldown the database is asked again and answers", back.length);
+
+  process.env.AYURVEDA_DB_ONLY_TIMEOUT_MS = "400";
+  delete process.env.AYURVEDA_DB_ONLY_COOLDOWN_MS;
+  db.mode = "hang";
+  resetAyuDbBreaker();
+  const hung = await timed(fast);
+  check(hung.ms < 2_000 && hung.value.length === 0 && ayuDbCoolingDown(), `a database that never answers is given up after its own time limit (${hung.ms} ms)`);
+
+  console.log(failed ? `\n  ${failed} database-only check(s) failed` : "\n  database-only checks passed");
+  process.exit(failed ? 1 : 0);
+}
+
+if (process.argv.includes(DATABASE_ONLY_FLAG)) await runDatabaseOnlyDeployment();
 
 const running = await startHttpTransport(createMcpServer(), { port: 0, includeRestApi: true });
 const base = `http://127.0.0.1:${running.port}`;
@@ -171,6 +281,37 @@ try {
       `without an embedding, the local keyword search answers (${kw.ms} ms)`,
       kw.value.map((p) => p.score)
     );
+
+    // A cloud embedding provider (the .env.example default is auto, Gemini first): its
+    // vectors do not fit the 384-dimension local index, so the fast mode keeps the
+    // local keyword search first and makes no paid embedding call. Outbound calls
+    // are caught here, so nothing leaves the machine.
+    const realFetch = globalThis.fetch;
+    const savedKey = process.env.OPENAI_API_KEY;
+    let embedCalls = 0;
+    globalThis.fetch = (async () => {
+      embedCalls++;
+      return new Response(JSON.stringify({ data: [{ embedding: Array.from({ length: 1536 }, () => 0.01) }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    }) as typeof fetch;
+    process.env.RAG_EMBEDDING_PROVIDER = "openai";
+    process.env.OPENAI_API_KEY = "test-key-not-real";
+    let cloud: Awaited<ReturnType<typeof retrieveNutritionPassages>> = [];
+    try {
+      cloud = await retrieveNutritionPassages({ element: "LDL Cholesterol", foods: "Oats", mode: "fast", topK: 4 });
+    } finally {
+      globalThis.fetch = realFetch;
+      process.env.RAG_EMBEDDING_PROVIDER = "local";
+      if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = savedKey;
+    }
+    check(
+      embedCalls === 0 && cloud.length >= 1 && cloud.every((p) => localCount.has(p.sourceId)),
+      "with a cloud embedding provider, the fast mode answers from the local keyword search without an embedding call",
+      { embedCalls, passages: cloud.length }
+    );
     check(!ayuDbCoolingDown(), "the database was never asked (its breaker never opened)");
   }
 
@@ -209,14 +350,30 @@ try {
     "light soups is praised, while heavy, oily and sweet foods are avoided by the patient who wishes to recover.";
   const calls = { keyword: 0, rows: 0, catalog: 0 };
   let rowsArgs: any = null;
+  const seen: { keywordQuery: Prisma.Sql | null } = { keywordQuery: null };
+  // The database table, newest first: 200 recent rows of a book the local index
+  // holds, then the one row of the missing book. Without the slug exclusion in
+  // the query, the held book's rows fill the LIMIT and the missing book is lost.
+  const keywordTable = [
+    ...Array.from({ length: 200 }, (_, i) => ({
+      content: `${dbText} FAKE-DUPLICATE ${i}`,
+      meta: { sourceId: localBook, sourceTitle: "x", chunkIndex: 900_000 + i, lineStart: 1, lineEnd: 1 }
+    })),
+    { content: dbText, meta: { sourceId: testBook.id, sourceTitle: testBook.title, chunkIndex: 0, lineStart: 1, lineEnd: 2 } }
+  ];
+  const slugOf = (sourceId: string) => `ayu_src_${sourceId}`.replace(/[^a-zA-Z0-9_]+/g, "_");
   useFakeDatabase({
-    $queryRaw: async () => {
+    // Applies what the SQL asks for: the NOT IN slug list, newest first, and the LIMIT.
+    $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
       calls.keyword++;
-      return [
-        { content: dbText, meta: { sourceId: testBook.id, sourceTitle: testBook.title, chunkIndex: 0, lineStart: 1, lineEnd: 2 } },
-        // A row for a book the local index holds: the local copy wins, this one is dropped.
-        { content: `${dbText} FAKE-DUPLICATE`, meta: { sourceId: localBook, sourceTitle: "x", chunkIndex: 999_999, lineStart: 1, lineEnd: 1 } }
-      ];
+      const query = Prisma.sql(strings, ...(values as Prisma.Sql[]));
+      seen.keywordQuery = query;
+      const binds = query.values;
+      const excluded = /NOT IN/.test(query.sql)
+        ? new Set(binds.filter((v): v is string => typeof v === "string" && v.startsWith("ayu_src_")))
+        : new Set<string>();
+      const limit = Number(binds[binds.length - 1]);
+      return keywordTable.filter((r) => !excluded.has(slugOf(r.meta.sourceId))).slice(0, limit);
     },
     ragChunk: {
       findMany: async (args: unknown) => {
@@ -240,8 +397,14 @@ try {
     check(JSON.stringify(ayurvedaSourcesMissingLocally()) === JSON.stringify([testBook.id]), "the test book is the one book missing locally");
     const out = await retrieveNutritionPassages({ element: "LDL Cholesterol", foods: "Oats", mode: "fast", topK: 4 });
     check(calls.keyword === 1, "keyword search asked the database once", calls.keyword);
-    check(out[0]?.sourceId === testBook.id, "the database-only book's passage is returned", out.map((p) => p.sourceId));
-    check(!out.some((p) => p.quote.includes("FAKE-DUPLICATE")), "a database row for a locally held book is dropped");
+    const excludedSlugs = seen.keywordQuery?.values.filter((v) => typeof v === "string" && v.startsWith("ayu_src_")) ?? [];
+    check(
+      /NOT IN/.test(seen.keywordQuery?.sql ?? "") && excludedSlugs.length === local.length && excludedSlugs.includes(slugOf(localBook)),
+      "the database keyword query leaves out every book the local index holds",
+      excludedSlugs.length
+    );
+    check(out[0]?.sourceId === testBook.id, "the database-only book's passage is returned, though 200 newer rows of a held book match too", out.map((p) => p.sourceId));
+    check(!out.some((p) => p.quote.includes("FAKE-DUPLICATE")), "no database row for a locally held book is returned");
     check(out.slice(1).every((p) => localCount.has(p.sourceId)), "the other passages still come from the local index");
 
     const cat = await getJson("/api/ayurveda/catalog");
@@ -309,6 +472,21 @@ try {
     check(r.value.length >= 1 && r.value.every((p) => localCount.has(p.sourceId)), `answered from the local index (${r.ms} ms)`);
     check(r.ms < 10_000, "within seconds", r.ms);
     check(ayuDbCoolingDown(), "the unreachable database opened the breaker");
+  }
+
+  // Section 7 needs a process whose working folder has no data/corpus-index, since the
+  // store finds its folder when it loads; it prints its own checks.
+  const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "ayu-no-index-"));
+  try {
+    const child = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), DATABASE_ONLY_FLAG], {
+      cwd: emptyDir,
+      env: process.env,
+      stdio: "inherit",
+      timeout: 120_000
+    });
+    check(child.status === 0, "the database-only deployment checks passed", child.error?.message ?? child.status);
+  } finally {
+    fs.rmSync(emptyDir, { recursive: true, force: true });
   }
 } finally {
   const i = AYURVEDA_SOURCES.findIndex((s) => s.id === "zz_test_database_only_book");

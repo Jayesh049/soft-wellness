@@ -128,16 +128,43 @@ export function ayurvedaUsesSeparateDatabase(): boolean {
 }
 
 /*
- * Ayurveda database breaker. The books also live in the local file store
- * (src/rag/fileCorpusStore.ts), so the database is only a fallback. After one
- * failed read (quota, unreachable, timeout) it is skipped for a cooldown, so a
- * failing database never makes every request wait for the same failure.
+ * Ayurveda database breaker. Where the books also live in the local file store
+ * (src/rag/fileCorpusStore.ts), the database is only a fallback: after one
+ * failed read (quota, unreachable, timeout) it is skipped for a long cooldown,
+ * so a failing database never makes every request wait for the same failure.
+ * A deployment without that store (the Docker image ships an empty
+ * data/corpus-index) has no other source, so there a read may take longer and
+ * a failure skips the database only briefly.
  */
 let ayuDbSkipUntil = 0;
+
+export type AyuDbReadOptions = {
+  /** The local file store can answer when this read is skipped or fails. */
+  localFallback: boolean;
+  /**
+   * A read nobody waits on (the start-up warm-up). It gets no time limit, so a
+   * slow database still fills the cache and never opens the breaker by being slow.
+   */
+  background?: boolean;
+};
 
 function envMs(name: string, fallback: number): number {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function ayuDbPolicy(localFallback: boolean): { timeoutMs: number; cooldownMs: number } {
+  if (localFallback) {
+    return {
+      timeoutMs: envMs("AYURVEDA_DB_TIMEOUT_MS", 15_000),
+      cooldownMs: envMs("AYURVEDA_DB_COOLDOWN_MS", 10 * 60_000),
+    };
+  }
+  // Longer than the 30 s connect_timeout set above, so a waking Neon can answer.
+  return {
+    timeoutMs: envMs("AYURVEDA_DB_ONLY_TIMEOUT_MS", 45_000),
+    cooldownMs: envMs("AYURVEDA_DB_ONLY_COOLDOWN_MS", 30_000),
+  };
 }
 
 /** True while the Ayurveda database is skipped after a failure. */
@@ -152,22 +179,31 @@ export function resetAyuDbBreaker(): void {
 
 /**
  * One read from the Ayurveda database through the breaker. Returns null when
- * the database is cooling down, or when this read fails or takes longer than
- * AYURVEDA_DB_TIMEOUT_MS (default 15 s); either of those starts a cooldown of
- * AYURVEDA_DB_COOLDOWN_MS (default 10 minutes).
+ * the database is cooling down, or when this read fails or runs out of time;
+ * either of those starts a cooldown.
+ *
+ * With a local fallback: time limit AYURVEDA_DB_TIMEOUT_MS (default 15 s),
+ * cooldown AYURVEDA_DB_COOLDOWN_MS (default 10 minutes). Without one (the
+ * database is the only source): AYURVEDA_DB_ONLY_TIMEOUT_MS (default 45 s) and
+ * AYURVEDA_DB_ONLY_COOLDOWN_MS (default 30 s). A background read has no time limit.
  */
-export async function readAyuDb<T>(label: string, read: () => Promise<T>): Promise<T | null> {
+export async function readAyuDb<T>(
+  label: string,
+  read: () => Promise<T>,
+  opts: AyuDbReadOptions
+): Promise<T | null> {
   if (ayuDbCoolingDown()) return null;
-  const timeoutMs = envMs("AYURVEDA_DB_TIMEOUT_MS", 15_000);
+  const { timeoutMs, cooldownMs } = ayuDbPolicy(opts.localFallback);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (opts.background) return await read();
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`no answer within ${timeoutMs} ms`)), timeoutMs);
     });
     return await Promise.race([read(), timeout]);
   } catch (e) {
-    const cooldownMs = envMs("AYURVEDA_DB_COOLDOWN_MS", 10 * 60_000);
-    ayuDbSkipUntil = Date.now() + cooldownMs;
+    // Two reads can fail together; the longer cooldown wins.
+    ayuDbSkipUntil = Math.max(ayuDbSkipUntil, Date.now() + cooldownMs);
     // Prisma messages open with a code frame; keep the line that says what went wrong.
     const lines = (e instanceof Error ? e.message : String(e)).split("\n").map((l) => l.trim()).filter(Boolean);
     const reason = [...lines].reverse().find((l) => /can't reach|error|quota|refused|timed out|no answer/i.test(l)) ?? lines.pop() ?? "";

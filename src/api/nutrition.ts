@@ -8,15 +8,16 @@
  *
  * Both paths read the local file store first (data/corpus-index/ayurveda, all
  * catalogued books with their vectors). The Ayurveda database is asked only
- * for catalogued books the local store lacks, through the breaker in
- * lib/prisma.ts, so a failing database never stalls a request. With every
- * book local, the in-memory vector scan is fast enough to answer directly.
+ * when a catalogued book is missing from the local store, and not for books the
+ * store holds, through the breaker in lib/prisma.ts, so a failing database
+ * never stalls a request. With every book local and queries embedded by the
+ * local model, the in-memory vector scan is fast enough to answer directly.
  */
 import type { Prisma } from "@prisma/client";
 import { QuestionKind } from "@prisma/client";
 import { Prisma as PrismaNS } from "@prisma/client";
 import { prismaAyu, readAyuDb } from "../lib/prisma.js";
-import { embedText } from "../rag/embed.js";
+import { embedText, getActiveEmbedProvider } from "../rag/embed.js";
 import { cosineSimilarity } from "../rag/similarity.js";
 import {
   scanFileCorpus,
@@ -76,7 +77,28 @@ function heldLocally(dims?: number): Set<string> {
   );
 }
 
-async function loadAyuCorpusRows(dims?: number): Promise<CorpusRow[]> {
+/**
+ * The local file store holds at least one book, so a skipped database read
+ * still leaves an answer (its vector scan, or its keyword search when the
+ * vectors do not fit). Without it the database is the only source.
+ */
+function localStoreCanAnswer(): boolean {
+  return listFileSources().length > 0;
+}
+
+/**
+ * True when queries are embedded with the local model, the one the local index
+ * was built with. A cloud provider's vectors cannot be compared with that index.
+ */
+function queriesUseLocalModel(): boolean {
+  try {
+    return getActiveEmbedProvider() === "local";
+  } catch {
+    return false;
+  }
+}
+
+async function loadAyuCorpusRows(dims?: number, background = false): Promise<CorpusRow[]> {
   // Every catalogued book is in the local index: nothing to fetch.
   if (!ayurvedaSourcesMissingLocally(dims).length) return [];
   const held = [...heldLocally(dims)].sort();
@@ -87,13 +109,16 @@ async function loadAyuCorpusRows(dims?: number): Promise<CorpusRow[]> {
   const slug = held.length
     ? { startsWith: "ayu_src_", notIn: held.map(ayuSlug) }
     : { startsWith: "ayu_src_" };
-  const rows = await readAyuDb("corpus rows", () =>
-    prismaAyu.ragChunk.findMany({
-      where: { question: { kind: QuestionKind.BANK, slug } },
-      take: MAX_CHUNKS_SCAN,
-      orderBy: { createdAt: "desc" },
-      select: { embedding: true, content: true, meta: true },
-    })
+  const rows = await readAyuDb(
+    "corpus rows",
+    () =>
+      prismaAyu.ragChunk.findMany({
+        where: { question: { kind: QuestionKind.BANK, slug } },
+        take: MAX_CHUNKS_SCAN,
+        orderBy: { createdAt: "desc" },
+        select: { embedding: true, content: true, meta: true },
+      }),
+    { localFallback: localStoreCanAnswer(), background }
   );
   if (!rows) return ayuCorpusCache?.rows ?? [];
   const parsed: CorpusRow[] = rows.map((r) => ({
@@ -108,11 +133,13 @@ async function loadAyuCorpusRows(dims?: number): Promise<CorpusRow[]> {
 /**
  * Preload in the background so the first Evidence hit is not cold: the local
  * index first, then the database rows (only when the local index lacks a book).
+ * The database read is a background read: a slow database delays only this
+ * warm-up and does not open the breaker for the requests.
  */
 export function warmAyuEvidenceIndex(): void {
   if (ayuWarmPromise) return;
   ayuWarmPromise = warmFileCorpus()
-    .then(() => loadAyuCorpusRows())
+    .then(() => loadAyuCorpusRows(undefined, true))
     .then(() => undefined)
     .catch(() => undefined)
     .finally(() => {
@@ -312,18 +339,28 @@ async function retrieveByKeyword(
         patterns.map((p) => PrismaNS.sql`c.content ILIKE ${p}`),
         " OR "
       );
-      const dbRows = await readAyuDb("keyword search", () =>
-        prismaAyu.$queryRaw<Array<{ content: string; meta: Prisma.JsonValue }>>`
-          SELECT c.content, c.meta
-          FROM "CorpusEntry" c
-          INNER JOIN "Question" q ON q.id = c."questionId"
-          WHERE q.kind = 'BANK'::"QuestionKind"
-            AND q.slug LIKE 'ayu_src_%'
-            AND (${orClauses})
-          ORDER BY c."createdAt" DESC
-          LIMIT ${maxRows}
-        `
+      // Books the local index holds are left out in the query itself, so their
+      // newer rows cannot fill the LIMIT ahead of the books it lacks.
+      const notHeld = held.size
+        ? PrismaNS.sql`AND q.slug NOT IN (${PrismaNS.join([...held].map(ayuSlug))})`
+        : PrismaNS.empty;
+      const dbRows = await readAyuDb(
+        "keyword search",
+        () =>
+          prismaAyu.$queryRaw<Array<{ content: string; meta: Prisma.JsonValue }>>`
+            SELECT c.content, c.meta
+            FROM "CorpusEntry" c
+            INNER JOIN "Question" q ON q.id = c."questionId"
+            WHERE q.kind = 'BANK'::"QuestionKind"
+              AND q.slug LIKE 'ayu_src_%'
+              ${notHeld}
+              AND (${orClauses})
+            ORDER BY c."createdAt" DESC
+            LIMIT ${maxRows}
+          `,
+        { localFallback: localStoreCanAnswer() }
       );
+      // Safety net: a row for a locally held book is still dropped here.
       for (const r of dbRows ?? []) {
         if (!held.has(String((r.meta as any)?.sourceId ?? ""))) rows.push(r);
       }
@@ -368,7 +405,8 @@ export async function retrieveNutritionPassages(opts: {
    */
   onlySources?: string[];
   /**
-   * `fast` (default): keyword SQL first — Evidence-friendly on Render.
+   * `fast` (default): keyword search first (Evidence-friendly on Render), or the
+   * in-memory vector scan when every book is local and queries use the local model.
    * `full`: force embedding scan (slower, higher recall).
    */
   mode?: "fast" | "full";
@@ -377,10 +415,14 @@ export async function retrieveNutritionPassages(opts: {
   const mode = opts.mode ?? "fast";
 
   // The keyword shortcut saves loading JSON embeddings from the database. When
-  // the local index holds every book, its in-memory vector scan is about as
-  // fast and ranks by meaning, so it answers directly; the local keyword
-  // search stays the fallback when no query embedding can be made.
-  if (mode === "fast" && !opts.queryText && ayurvedaSourcesMissingLocally().length) {
+  // the local index holds every book and queries use the local model it was
+  // built with, its in-memory vector scan is about as fast and ranks by
+  // meaning, so it answers directly. With a cloud embedding provider the
+  // shortcut stays: its vectors do not fit the local index, and each query
+  // would cost a paid embedding call. The local keyword search is also the
+  // fallback when no query embedding can be made.
+  const vectorFirst = queriesUseLocalModel() && !ayurvedaSourcesMissingLocally().length;
+  if (mode === "fast" && !opts.queryText && !vectorFirst) {
     const quick = await retrieveByKeyword(opts, limit);
     if (quick.length >= Math.min(2, limit)) return quick;
   }
