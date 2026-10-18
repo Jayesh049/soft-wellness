@@ -8,7 +8,6 @@
  */
 import { useId } from "react";
 import type { ElementOrganAnalysis, ReportAnalysisResult, ReproductiveFinding } from "../../../lib/types";
-import { HJ_HEADINGS } from "../../../lib/health-journal-nav";
 import { countNeedsAttention } from "../../../lib/needs-attention";
 import {
   JournalBadge,
@@ -22,7 +21,8 @@ import {
   type NavId
 } from "./shared";
 
-const ACTION_ICONS = ["ti-brain", "ti-flask", "ti-walk"] as const;
+/** One neutral mark for every first step (an icon picked by position could contradict the step). */
+const ACTION_ICON = "ti-check";
 
 /** At most this many unclear scan lines are listed; the rest are counted. */
 const MAX_CHECK_LINES = 12;
@@ -177,7 +177,6 @@ export function OverviewView({
     <section className="hj-view hj-overview-editorial">
       <JournalHeader
         className="hj-overview-head"
-        kicker={HJ_HEADINGS.overview.title}
         title={heroTitle}
         subtitle={heroSub}
         analyzedAt={analyzedAt}
@@ -243,7 +242,7 @@ export function OverviewView({
               {topActions.map((t, i) => (
                 <li key={`${t.marker}-${i}`}>
                   <span className="hj-overview-action-ico" aria-hidden>
-                    <i className={`ti ${ACTION_ICONS[i % ACTION_ICONS.length]}`} />
+                    <i className={`ti ${ACTION_ICON}`} />
                   </span>
                   <p>
                     {plainText(t.step)}

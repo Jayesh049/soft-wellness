@@ -18,6 +18,7 @@ import {
 } from "./shared";
 import { PassagePageViewer } from "./PassagePageViewer";
 import { HjModuleLoader } from "./HjModuleLoader";
+import { cleanScannedText, clipText } from "./plain-text";
 
 type EvidenceGroup = {
   key: string;
@@ -171,7 +172,8 @@ export function EvidenceView({
     for (const g of groups) {
       g.passages.forEach((p, i) => {
         const book = shortBookTitle(p.sourceTitle || "Unknown text");
-        const quote = cleanQuote(p.quote || "");
+        // Scanned book text: dashes, scan marks and running heads cleaned at render, as on Lifestyle.
+        const quote = cleanScannedText(cleanQuote(p.quote || ""));
         const key = `${p.sourceId ?? book}:${p.lineStart ?? i}:${quote.slice(0, 48)}`;
         if (seen.has(key)) return;
         seen.add(key);
@@ -186,7 +188,7 @@ export function EvidenceView({
           shortBook: book.length > 42 ? `${book.slice(0, 40)}…` : book,
           authorHint: authorHint(p.sourceTitle || book),
           matchPct,
-          quote: quote.length > 220 ? `${quote.slice(0, 217)}…` : quote,
+          quote: clipText(quote, 220),
           markerLabel: labelFor(g),
           // The match already shows above the quote, so the line range stands alone here.
           lines: passageProvenance({ ...p, score: undefined }),
@@ -302,7 +304,10 @@ export function EvidenceView({
                         <circle cx="32" cy="32" r="2.2" fill="currentColor" />
                       </svg>
                     </span>
-                    <h2 title={it.book}>{it.shortBook}</h2>
+                    <h2 title={it.book}>
+                      {it.shortBook}
+                      <span className="sr-only">, for {it.markerLabel}</span>
+                    </h2>
                     <em>{it.authorHint}</em>
                     <span className="hj-evi-mandala small" aria-hidden>
                       ❦

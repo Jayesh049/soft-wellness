@@ -10,6 +10,7 @@ import { apiUrl } from "../../../lib/api-base";
 import { useModalA11y } from "../../../lib/use-modal-a11y";
 import { JournalButton, passageProvenance, type ClassicalPassage } from "./shared";
 import { HjModuleLoader } from "./HjModuleLoader";
+import { cleanScannedText, clipText } from "./plain-text";
 
 type PageLine = { n: number; text: string; hit: boolean };
 
@@ -88,7 +89,7 @@ export function PassagePageViewer({
   }, [passage, attempt]);
 
   const book = (data?.title || passage.sourceTitle || "Classical text").replace(/\s*\(.*$/, "");
-  const quote = cleanQuote(passage.english ?? passage.quote);
+  const quote = cleanScannedText(cleanQuote(passage.english ?? passage.quote));
 
   return (
     <div className="hj-page-modal" role="dialog" aria-modal="true" aria-labelledby="hj-page-title">
@@ -109,11 +110,11 @@ export function PassagePageViewer({
 
         {quote ? (
           <blockquote className="hj-page-summary">
-            “{quote.length > 280 ? `${quote.slice(0, 277)}…` : quote}”
+            “{clipText(quote, 280)}”
           </blockquote>
         ) : null}
 
-        <div className="hj-page-sheet">
+        <div className="hj-page-sheet" role="region" aria-label="Book page">
           {failed === "unavailable" ? (
             <p className="hj-page-note">
               The page text for this book is not available here. The quote above is the passage that
@@ -133,7 +134,8 @@ export function PassagePageViewer({
               {data.lines.map((ln) => (
                 <span key={ln.n} className={`hj-page-line${ln.hit ? " hit" : ""}`}>
                   <span className="hj-page-ln">{ln.n}</span>
-                  <span className="hj-page-tx">{ln.text || " "}</span>
+                  {ln.hit ? <span className="sr-only">Matched line: </span> : null}
+                  <span className="hj-page-tx">{(ln.text && cleanScannedText(ln.text)) || " "}</span>
                 </span>
               ))}
             </pre>

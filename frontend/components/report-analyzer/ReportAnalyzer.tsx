@@ -36,6 +36,11 @@ type Source = { kind: "upload" } | { kind: "sample"; rep: ReportSample } | { kin
 
 /** The job being followed, kept for this tab so polling resumes after moving to another page and back. */
 const ACTIVE_JOB_KEY = "report_active_job";
+
+/** A scroll the page starts itself: instant when the reader asks for reduced motion. */
+function scrollBehavior(): ScrollBehavior {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
 type ActiveJob = { jobId: string; filename: string; size: number; startedAt: number };
 
 function readActiveJob(): ActiveJob | null {
@@ -190,7 +195,7 @@ export function ReportAnalyzer() {
       const el = pipelineRef.current;
       if (!el || !window.matchMedia("(max-width: 1100px)").matches) return;
       const r = el.getBoundingClientRect();
-      if (r.top > window.innerHeight * 0.7 || r.bottom < 80) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (r.top > window.innerHeight * 0.7 || r.bottom < 80) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     });
     t0.current = startedAt;
     setElapsedAtResponse(null);
@@ -335,7 +340,7 @@ export function ReportAnalyzer() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (hubPick) requestAnimationFrame(() => carePlanRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    if (hubPick) requestAnimationFrame(() => carePlanRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
   }, [hubPick]);
 
   // From the Test Lab / disease pages: a staged sample that runs automatically.

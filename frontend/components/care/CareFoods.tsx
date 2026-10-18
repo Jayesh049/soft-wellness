@@ -69,7 +69,7 @@ function FoodCard({ c, index }: { c: Card; index: number }) {
           <Icon name={c.icon} size={22} />
         </span>
         <div>
-          <h3 id={`${c.id}-h`}>{plainDashes(c.name)}</h3>
+          <h2 id={`${c.id}-h`}>{plainDashes(c.name)}</h2>
           <span>{c.sub ?? "Based on your report"}</span>
         </div>
       </div>
@@ -126,7 +126,7 @@ function SameFoodsCard({ c, same, index }: { c: Card; same: Card; index: number 
           <Icon name={c.icon} size={22} />
         </span>
         <div>
-          <h3 id={`${c.id}-h`}>{plainDashes(c.name)}</h3>
+          <h2 id={`${c.id}-h`}>{plainDashes(c.name)}</h2>
           <span>
             Same foods as <a href={`#${same.id}`}>{plainDashes(same.name)}</a>, listed once above.
           </span>

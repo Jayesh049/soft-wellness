@@ -119,6 +119,9 @@ for (const [label, text] of REPORTS) {
       .join(",");
     check(flaggedPanels === countOrgans, `${gender} body map: every system with its own tests agrees with the count`, [flaggedPanels, countOrgans]);
     check(tones.get("eyes") === "nodata", `${gender} body map: the eyes are not marked from a blood panel`, tones.get("eyes"));
+    if (gender === "female") {
+      check(tones.get("breasts") === "nodata", "female body map: the breasts are not marked from thyroid or vitamin tests", tones.get("breasts"));
+    }
     check(
       tones.get("lungs") === "nodata",
       `${gender} body map: the lungs are not marked from a blood panel (no oxygen saturation on it)`,

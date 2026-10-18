@@ -30,7 +30,7 @@ export type LabTableRow = {
 // "µg/L"; ng/L (hs-troponin), mmol/mol (IFCC HbA1c) and g/L (haemoglobin,
 // albumin) are kept so the value is converted, not read in the wrong unit.
 const UNITS =
-  "g/dl|µg/l|μg/l|ug/l|mcg/l|g/l|mg/dl|u/l|iu/l|iu/ml|u/ml|meq/l|mmol/mol|mmol/l|µmol/l|umol/l|pmol/l|%|mg/l|ng/ml|ng/dl|ng/l|pg/ml|μg/dl|µg/dl|ug/dl|mcg/dl|miu/ml|miu/l|µiu/ml|uiu/ml|10\\^3/µl|10\\^3/ul|10\\^6/µl|10\\^9/l|10\\^12/l|10\\^3|10\\^6|10\\^9|10\\^12|/µl|/ul|million/ejaculate|million/ml|mill/ml|mil/ml|million|lakhs?/c(?:u\\.?)?mm|lacs?/c(?:u\\.?)?mm|million/cumm|/cumm|cells/cu\\.mm|cells/µl|cu\\.mm|mm/hr|ratio|fl|pg|/hpf|ml";
+  "g/dl|µg/l|μg/l|ug/l|mcg/l|g/l|mg/dl|u/l|iu/l|iu/ml|u/ml|meq/l|mmol/mol|mmol/l|µmol/l|umol/l|pmol/l|%|mg/l|ng/ml|ng/dl|ng/l|pg/ml|μg/dl|µg/dl|ug/dl|mcg/dl|miu/ml|miu/l|µiu/ml|uiu/ml|10\\^3/µl|10\\^3/ul|10\\^6/µl|10\\^9/l|10\\^12/l|10\\^3|10\\^6|10\\^9|10\\^12|m/µl|m/ul|mill/µl|mill/ul|million/µl|million/ul|/µl|/ul|million/ejaculate|million/ml|mill/ml|mil/ml|million|lakhs?/c(?:u\\.?)?mm|lacs?/c(?:u\\.?)?mm|million/cumm|/cumm|cells/cu\\.mm|cells/µl|cu\\.mm|mm/hr|ratio|fl|pg|/hpf|ml";
 
 /** The unit spellings the row parser reads, shared with the free-text scan (extractMeasurements.ts). */
 export const LAB_UNITS = UNITS;

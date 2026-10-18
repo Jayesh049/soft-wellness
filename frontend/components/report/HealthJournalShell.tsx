@@ -116,8 +116,11 @@ function JournalChrome({ children }: { children: ReactNode }) {
   // `.hj-main` is the scroll container (not the window), and this layout stays
   // mounted across section routes, so Next's scroll restoration can't reach it
   // and the previous section's scroll position carries over. Reset it per section.
+  // On phones and tablets the page itself scrolls (the drawer layout), so reset
+  // the window too; otherwise a section opened from the drawer starts below its title.
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0 });
+    if (window.matchMedia(DRAWER_QUERY).matches) window.scrollTo({ top: 0, left: 0 });
   }, [nav]);
 
   const chrome = (

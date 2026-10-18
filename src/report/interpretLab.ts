@@ -318,7 +318,8 @@ function countScale(u: string): number | undefined {
   if (/^(cells)?\/?(µl|ul|cmm|cumm|cu\.?mm|mm3|mm\^3)$/.test(u)) return 1;
   if (/^(10\^?3|10³|k|thou|thousand)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e3;
   if (/^(lakhs?|lacs?)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e5;
-  if (/^(10\^?6|10⁶|million|mill|mio)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e6;
+  // "M/µL" is how many labs print a red cell count (4.8 M/µL is 4.8 million per µL).
+  if (/^(10\^?6|10⁶|million|mill|mio|m)\/?(µl|ul|cmm|cumm|cu\.?mm)$/.test(u)) return 1e6;
   return undefined;
 }
 
@@ -582,7 +583,7 @@ export function interpretRow(
     // than called normal.
     if (who && hb !== undefined && hb <= CHILD_HB_NORMAL_CEILING) {
       status = hb < who.below ? "low" : "normal";
-      range = { low: who.below, text: `≥ ${who.below} g/dL (WHO 2024 anaemia cut-off, ${who.who})`, source: "builtin" };
+      range = { low: who.below, text: `≥ ${who.below} g/dL (WHO 2024 anemia cut-off, ${who.who})`, source: "builtin" };
     }
     if (el && !ASSAY_SPECIFIC.has(el.key)) {
       const crit = criticalIn(el, row.unit ?? el.unit);

@@ -13,7 +13,8 @@ import {
   type BodyMapSlug
 } from "../../../lib/body-map-data";
 import { organDetailContent, type OrganSupport } from "../../../lib/body-map-organ-detail";
-import { chipClass, toneLabel, type Tone } from "../../../lib/body-map-status";
+import { BORROWED_SUMMARY, chipClass, toneLabel, type Tone } from "../../../lib/body-map-status";
+import { isOutOfRange } from "../../../lib/needs-attention";
 
 function SupportIcon({ icon }: { icon: OrganSupport["icon"] }) {
   const common = {
@@ -89,7 +90,6 @@ type FactorRow = {
 type Props = {
   def: BodyMapOrganDef;
   gender: BodyMapGender;
-  index: number;
   organEntry: OrganReportEntry | null;
   hasReport: boolean;
   measured: number;
@@ -103,7 +103,6 @@ type Props = {
 export function OrganDetailSheet({
   def,
   gender,
-  index,
   organEntry,
   hasReport,
   measured,
@@ -118,23 +117,21 @@ export function OrganDetailSheet({
   // "{n} of {m} results in range": the plain count, never a made-up score.
   const inRange = organEntry?.elements.filter((e) => e.status === "normal").length ?? 0;
   const share = measured > 0 ? Math.round((inRange / measured) * 100) : 0;
+  const anyOut = organEntry?.elements.some((e) => isOutOfRange(e.status)) ?? false;
+  const relatedShown = factorRows.some((row) => row.tone !== "nodata");
+  // The backend's panel summary is not shown here: it repeats the overview
+  // above and, for the reproductive panel, describes both sexes at once.
+  const footNote =
+    organEntry?.summary === BORROWED_SUMMARY
+      ? BORROWED_SUMMARY
+      : organEntry?.hasData && !anyOut
+        ? "Keep going through these results with your doctor at your next visit."
+        : "Start with any test marked Needs attention, and talk it over with your doctor.";
 
+  // Focus moves to the title (tabIndex -1) when a reader picks a system, so
+  // no live region is needed; it would read the whole sheet on every change.
   return (
-    <aside
-      ref={sheetRef}
-      className="hj-org-sheet hj-org-detail"
-      aria-labelledby={titleId}
-      aria-live="polite"
-    >
-      <button
-        type="button"
-        className="hj-org-sheet-close"
-        aria-label={`Close the ${def.label} details`}
-        onClick={onClose}
-      >
-        <i className="ti ti-x" aria-hidden />
-      </button>
-
+    <aside ref={sheetRef} className="hj-org-sheet hj-org-detail" aria-labelledby={titleId}>
       <div className="hj-org-detail-top">
         <button type="button" className="hj-org-back" onClick={onClose}>
           <i className="ti ti-chevron-up" aria-hidden />
@@ -145,11 +142,10 @@ export function OrganDetailSheet({
       <div className="hj-org-detail-grid">
         <div className="hj-org-detail-left">
           <div className="hj-org-title-row">
-            <span className="hj-org-index" aria-hidden>
-              {index}
-            </span>
             <div>
-              <h2 id={titleId}>{def.label}</h2>
+              <h2 id={titleId} tabIndex={-1}>
+                {def.label}
+              </h2>
               <p className="hj-org-keywords">{def.keywords}</p>
             </div>
           </div>
@@ -222,9 +218,11 @@ export function OrganDetailSheet({
           </div>
         ) : (
           <p className="hj-org-nodata">
-            {hasReport
-              ? "This report has no tests for this system. The list below shows which tests would relate to it."
-              : "Analyze a lab report to see results here. You can still explore every system."}
+            {!hasReport
+              ? "Analyze a lab report to see results here. You can still explore every system."
+              : relatedShown
+                ? "No test on this report checks this system directly. Related results from other sections are listed below; they do not give this system a status."
+                : "This report has no tests for this system. The list below shows which tests would relate to it."}
           </p>
         )}
 
@@ -248,10 +246,7 @@ export function OrganDetailSheet({
         </ul>
 
         <footer className="hj-org-foot">
-          <p>
-            {organEntry?.summary ||
-              "Start with any test marked Needs attention, and talk it over with your doctor."}
-          </p>
+          <p>{footNote}</p>
           {onOpenLabs ? (
             <button type="button" className="hj-org-cta" onClick={onOpenLabs}>
               See these in Lab results

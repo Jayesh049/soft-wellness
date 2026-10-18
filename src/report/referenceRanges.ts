@@ -133,7 +133,9 @@ const S_NCEP: RefSource = { org: "NCEP ATP III + Lipid Association of India", gu
 const S_ATA: RefSource = { org: "American Thyroid Association", guideline: "Thyroid reference intervals" };
 const S_NGSP: RefSource = { org: "NGSP", guideline: "HbA1c standardisation", url: "https://ngsp.org" };
 const S_MAYO: RefSource = { org: "Mayo Clinic Laboratories", guideline: "Reference values" };
-const S_WHO: RefSource = { org: "WHO", guideline: "Haemoglobin/anaemia thresholds" };
+const S_WHO: RefSource = { org: "WHO", guideline: "Pulse Oximetry Training Manual", year: 2011 };
+/** Women's red cell ranges; the library's single band was the men's one. */
+const S_MEDLINE_F: RefSource = { org: "MedlinePlus (NIH)", guideline: "Normal results for women" };
 const S_AACC: RefSource = { org: "AACC / clinical practice", guideline: "Standard adult reference values" };
 const S_ENDO: RefSource = { org: "Endocrine Society", guideline: "Adult hormone reference intervals" };
 const S_WHO_SEMEN: RefSource = {
@@ -159,8 +161,20 @@ export const REFERENCE_RANGES: ReferenceRange[] = [
     ],
     note: "Low haemoglobin = anaemia."
   },
-  { key: "rbc", name: "RBC Count", aliases: ["red blood cell", "rbc count"], unit: "10^6/µL", panel: "Complete Blood Count", bands: between(4.5, 5.5), source: S_TATA },
-  { key: "hematocrit", name: "Hematocrit (HCT)", aliases: ["hct", "pcv", "packed cell volume"], unit: "%", panel: "Complete Blood Count", bands: between(40, 50), source: S_TATA },
+  {
+    key: "rbc", name: "RBC Count", aliases: ["red blood cell", "rbc count"], unit: "10^6/µL", panel: "Complete Blood Count", bands: between(4.5, 5.5), source: S_TATA,
+    variants: [
+      { sex: "M", bands: between(4.5, 5.5), source: S_TATA },
+      { sex: "F", bands: between(4.2, 5.4), source: S_MEDLINE_F }
+    ]
+  },
+  {
+    key: "hematocrit", name: "Hematocrit (HCT)", aliases: ["hct", "pcv", "packed cell volume"], unit: "%", panel: "Complete Blood Count", bands: between(40, 50), source: S_TATA,
+    variants: [
+      { sex: "M", bands: between(40, 50), source: S_TATA },
+      { sex: "F", bands: between(36, 48), source: S_MEDLINE_F }
+    ]
+  },
   { key: "mcv", name: "MCV", aliases: ["mean corpuscular volume"], unit: "fL", panel: "Complete Blood Count", bands: between(83, 101), source: S_TATA, note: "Low MCV → iron deficiency; high MCV → B12/folate deficiency." },
   { key: "mch", name: "MCH", aliases: ["mean corpuscular hemoglobin"], unit: "pg", panel: "Complete Blood Count", bands: between(27, 32), source: S_TATA },
   { key: "mchc", name: "MCHC", aliases: ["mean corpuscular hemoglobin concentration"], unit: "g/dL", panel: "Complete Blood Count", bands: between(31.5, 34.5), source: S_TATA },
@@ -629,13 +643,20 @@ export function classifyValue(value: number, bands: RefBand[]): RefBand | undefi
   return bands[bands.length - 1];
 }
 
-/** Human "13.0 – 17.0" style summary of the normal band(s). */
+/**
+ * Human "13.0 – 17.0" style summary of the normal band(s). An upper limit that
+ * is not itself normal (HbA1c 5.7 % is "at risk", fasting glucose 100 mg/dL is
+ * "pre-diabetes") reads "< 5.7 %" and "70 to under 100 mg/dL", so the text never
+ * calls a value in range that the verdict marks high.
+ */
 export function normalText(bands: RefBand[], unit: string): string {
   const normal = bands.find((b) => b.status === "normal");
   if (!normal) return "—";
   const u = unit ? ` ${unit}` : "";
-  if (normal.min !== undefined && normal.max !== undefined) return `${normal.min} – ${normal.max}${u}`;
-  if (normal.max !== undefined) return `≤ ${normal.max}${u}`;
+  if (normal.min !== undefined && normal.max !== undefined) {
+    return normal.maxInclusive ? `${normal.min} – ${normal.max}${u}` : `${normal.min} to under ${normal.max}${u}`;
+  }
+  if (normal.max !== undefined) return `${normal.maxInclusive ? "≤" : "<"} ${normal.max}${u}`;
   if (normal.min !== undefined) return `≥ ${normal.min}${u}`;
   return normal.label;
 }

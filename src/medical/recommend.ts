@@ -109,10 +109,10 @@ function buildWhatItMeans(
   why: string
 ): string {
   if (simple === "normal") {
-    return `Your ${name} is ${valueStr}, within the healthy range (${rangeStr}). ${why}`;
+    return `Your ${name} is ${valueStr}, in range (${rangeStr}). ${why}`;
   }
   if (simple === "informational") {
-    // No range to judge it by: say so, never "outside the healthy range".
+    // No range to judge it by: say so, never "outside the range".
     const reason =
       rangeStr === NO_CHILD_RANGE_TEXT
         ? `It ${CHILD_NOT_JUDGED}: the report prints no children's range for it, so it is not marked high or low. Ask the paediatrician what it means at the child's age.`
@@ -126,7 +126,7 @@ function buildWhatItMeans(
     status === "critical-high" || status === "critical-low"
       ? " This is a markedly abnormal value."
       : "";
-  return `Your ${name} is ${valueStr}, ${dir} the healthy range (${rangeStr}).${crit} ${why}`;
+  return `Your ${name} is ${valueStr}, ${dir} the range (${rangeStr}).${crit} ${why}`;
 }
 
 /**

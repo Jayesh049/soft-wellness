@@ -130,7 +130,7 @@ export const PRACTICES: Practice[] = [
     english: "Half Spinal Twist",
     kind: "asana",
     organs: ["liver", "pancreas", "kidney"],
-    purpose: "Wrings out the liver, pancreas and kidneys; supports digestion and bile flow.",
+    purpose: "A seated twist that may support digestion.",
     howTo:
       "Sit with the right foot outside the left knee. Inhale to lengthen, exhale and twist right, left elbow pressing the right knee. Hold, breathe, then repeat on the other side.",
     durationText: "30–60 seconds each side",
@@ -184,7 +184,7 @@ export const PRACTICES: Practice[] = [
     english: "Bridge Pose",
     kind: "asana",
     organs: ["heart", "thyroid", "kidney", "reproductive"],
-    purpose: "Opens the chest and throat, mildly stimulates the thyroid, and strengthens the pelvic floor.",
+    purpose: "Opens the chest and throat and strengthens the pelvic floor.",
     howTo:
       "Lie on the back, knees bent, feet hip-width near the hips. Inhale and lift the hips, rolling the shoulders under. Hold, then lower vertebra by vertebra on the exhale.",
     durationText: "30 seconds × 3 rounds",
@@ -462,7 +462,7 @@ export const PRACTICES: Practice[] = [
     // contraindication and a benefit that is not organ-specific, so no plan
     // should ever be built without a breath practice available.
     organs: ["heart", "brain", "immune", "liver", "kidney", "lungs", "blood", "pancreas", "reproductive", "thyroid", "bone"],
-    purpose: "Balances the autonomic nervous system and lowers the stress hormones that drive most markers.",
+    purpose: "Steadies the breath and may help lower stress.",
     howTo:
       "Close the right nostril with the thumb, inhale left for 4. Close both and hold for 4. Release the right and exhale for 4. Inhale right, hold, exhale left — that is one round.",
     durationText: "10–15 minutes",

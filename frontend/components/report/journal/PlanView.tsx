@@ -121,6 +121,23 @@ function exclusionCaution(reason: string): string {
   return `${caution.charAt(0).toUpperCase()}${caution.slice(1)}.`;
 }
 
+/** Poses done lying down or low to the floor: their photos keep the person, not the wall above. */
+const LOW_POSES = new Set([
+  "bhujangasana",
+  "dhanurasana",
+  "setu-bandhasana",
+  "sarvangasana",
+  "matsyasana",
+  "viparita-karani",
+  "supta-baddha-konasana",
+  "pawanmuktasana",
+  "makarasana",
+  "balasana",
+  "shavasana",
+  "yoga-nidra",
+  "mandukasana"
+]);
+
 function PracticeMedia({
   practice,
   image,
@@ -136,7 +153,10 @@ function PracticeMedia({
   const src = yogaImgSrc(image);
   if (src && !broken) {
     return (
-      <figure className={`hj-plan-media ${className}`.trim()} style={{ width: size, height: size }}>
+      <figure
+        className={`hj-plan-media${LOW_POSES.has(practice.id) ? " is-low" : ""} ${className}`.trim()}
+        style={{ width: size, height: size }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={`${practice.name} (${practice.english})`} onError={() => setBroken(true)} loading="lazy" />
       </figure>
@@ -212,6 +232,7 @@ function DayTimelineRow({
   images,
   done,
   open,
+  isToday = false,
   onOpen,
   onToggle
 }: {
@@ -220,6 +241,8 @@ function DayTimelineRow({
   images: Record<string, ImageEntry>;
   done: boolean;
   open: boolean;
+  /** Today's day: "Today's focus" above already has its complete button. */
+  isToday?: boolean;
   onOpen: () => void;
   onToggle: () => void;
 }) {
@@ -287,21 +310,23 @@ function DayTimelineRow({
           <div className="hj-pv2-day-body" id={bodyId}>
             <header className="hj-pv2-day-body-head">
               <p>{plainDashes(day.focus)}</p>
-              <div className="hj-pv2-day-actions">
-                <button
-                  type="button"
-                  className={`hj-pv2-complete-btn${done ? " done" : ""}`}
-                  onClick={onToggle}
-                >
-                  {done ? (
-                    <>
-                      <i className="ti ti-check" aria-hidden /> Day {day.day} complete
-                    </>
-                  ) : (
-                    `Mark Day ${day.day} complete`
-                  )}
-                </button>
-              </div>
+              {isToday ? null : (
+                <div className="hj-pv2-day-actions">
+                  <button
+                    type="button"
+                    className={`hj-pv2-complete-btn${done ? " done" : ""}`}
+                    onClick={onToggle}
+                  >
+                    {done ? (
+                      <>
+                        <i className="ti ti-check" aria-hidden /> Day {day.day} complete
+                      </>
+                    ) : (
+                      `Mark Day ${day.day} complete`
+                    )}
+                  </button>
+                </div>
+              )}
             </header>
 
             <div className="hj-pv2-parts">
@@ -657,6 +682,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
                 images={data.images}
                 done={done.has(d.day)}
                 open={openDay === d.day}
+                isToday={d.day === todayDay}
                 onOpen={() => setOpenDay((cur) => (cur === d.day ? -1 : d.day))}
                 onToggle={() => toggleDay(d.day)}
               />
@@ -678,8 +704,8 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
       ) : null}
 
       <p className="hj-nut-disclaimer">
-        Practices and descriptions come from classical texts (Hatha Yoga Pradipika, Gheranda Samhita, Ashtanga
-        Hridaya and related sources). <strong>The day-by-day schedule and durations are a structured training
+        The practices come from classical texts (Hatha Yoga Pradipika, Gheranda Samhita, Ashtanga Hridaya and
+        related sources); what each one is said to do is a modern summary. <strong>The day-by-day schedule and durations are a structured training
         plan, not a direct scripture quotation.</strong> Any photo from Wikimedia Commons is credited with its author
         and license under Photo credits. Educational support only: check with a doctor or qualified teacher before
         starting new practices.

@@ -347,7 +347,7 @@ export function inferDiseasesFromLabs(
   if (hb !== undefined && cutoff && hb < cutoff.below && belowChildPrinted) {
     const grade = hb < cutoff.severeBelow ? "severe" : hb < cutoff.moderateBelow ? "moderate" : "mild";
     const score = ANAEMIA_SCORE[grade];
-    add("anemia", "confirmed", score, `Haemoglobin ${hb} g/dL < ${cutoff.below} (${grade} anaemia, WHO 2024, ${cutoff.who})`);
+    add("anemia", "confirmed", score, `Hemoglobin ${hb} g/dL < ${cutoff.below} (${grade} anemia, WHO 2024, ${cutoff.who})`);
     const ferritin = get("ferritin");
     // WHO 2020: ferritin below 12 ng/mL under 5 years, below 15 from 5 years.
     const ferritinCut = days !== undefined && days < 5 * 365.25 ? 12 : 15;

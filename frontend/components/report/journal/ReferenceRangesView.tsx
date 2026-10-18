@@ -30,8 +30,10 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 function bandText(b: Band, bands: Band[], unit: string): string {
   const u = unit ? ` ${unit}` : "";
-  if (b.min !== undefined && b.max !== undefined) return `${b.min} to ${b.max}${u}`;
-  if (b.max !== undefined) return `below ${b.max}${u}`;
+  // An upper limit that belongs to the next band reads "under" (HbA1c 6.5 % is
+  // already the diabetes band, so "At risk" is 5.7 to under 6.5 %).
+  if (b.min !== undefined && b.max !== undefined) return `${b.min} to ${b.maxInclusive ? "" : "under "}${b.max}${u}`;
+  if (b.max !== undefined) return b.maxInclusive ? `${b.max}${u} or below` : `below ${b.max}${u}`;
   if (b.min !== undefined) {
     // When the band below includes its top value, this band starts just above it.
     const startsAbove = bands.some((o) => o !== b && o.max === b.min && o.maxInclusive);

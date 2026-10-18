@@ -3,7 +3,7 @@
  * keyed by organ slug (matches src/report/organPanels.ts) and disease slug
  * (matches src/diseases/registry.ts).
  *
- * This is the always-on, offline backbone for the "Foods that heal" cards.
+ * This is the always-on, offline backbone for the "Foods that may help" cards.
  * Each food carries `sourceRefs` (modern guidelines + classical Ayurveda texts)
  * so the card cites its sources even with no network. When the Ayurveda RAG
  * corpus is indexed, GET /api/nutrition/sources layers real quoted passages on
@@ -55,7 +55,7 @@ export type NutritionEntry = {
 /* ── source labels (modern guidelines + classical texts) ──────────────────── */
 export const SOURCE_LABELS: Record<string, string> = {
   ADA: "ADA",
-  "ICMR-NIN": "ICMR–NIN",
+  "ICMR-NIN": "ICMR-NIN",
   WHO: "WHO",
   HARVARD: "Harvard",
   NIH: "NIH",
@@ -114,7 +114,7 @@ export const FERTILITY_HERB_NOTE =
 /** Eating pattern shared by the male and the general fertility plans. */
 const FERTILITY_PATTERN_EAT: FoodItem[] = [
   { emoji: "🥗", name: "Vegetables and fruit at most meals", group: "vegetable", why: "the base of a Mediterranean-style pattern, which is linked with better sperm quality", sourceRefs: [HARV, NIH] },
-  { emoji: "🌾", name: "Whole grains (millets, brown rice, whole wheat)", group: "grain", why: "fibre and B vitamins in place of refined flour", sourceRefs: [HARV] },
+  { emoji: "🌾", name: "Whole grains (millets, brown rice, whole wheat)", group: "grain", why: "fiber and B vitamins in place of refined flour", sourceRefs: [HARV] },
   { emoji: "🫘", name: "Legumes and dals", group: "protein", why: "plant protein, folate and zinc", sourceRefs: [NIN] },
   { emoji: "🌰", name: "Walnuts and mixed nuts (a small handful a day)", group: "protein", why: "in trials, adding nuts to the usual diet improved sperm count, vitality and motility", sourceRefs: [NIH] },
   { emoji: "🐟", name: "Oily fish twice a week (sardine, mackerel, salmon)", group: "protein", why: "omega-3 DHA is part of the sperm cell membrane", sourceRefs: [HARV, NIH], diet: "nonveg" },
@@ -173,9 +173,9 @@ const ORGAN: Record<string, NutritionEntry> = {
       { emoji: "🥬", name: "Leafy greens (spinach, methi)", group: "vegetable", why: "antioxidants ease liver fat & inflammation", sourceRefs: [HARV, CHARAKA] },
       { emoji: "🫛", name: "Green gram / moong dal", group: "protein", why: "light, easy-to-digest protein the liver loves", sourceRefs: [CHARAKA] },
       { emoji: "🌾", name: "Barley (yava)", group: "grain", why: "classical kapha- & fat-reducing grain", sourceRefs: [CHARAKA, VAGBHATA] },
-      { emoji: "🫐", name: "Amla (Indian gooseberry)", group: "fruit", why: "vitamin C; supports liver detox", sourceRefs: [BHAVA] },
-      { emoji: "🟡", name: "Turmeric", group: "herb", why: "curcumin lowers liver inflammation", sourceRefs: [DHANV] },
-      { emoji: "🍵", name: "Green tea", group: "drink", why: "polyphenols reduce liver fat", sourceRefs: [HARV] }
+      { emoji: "🫐", name: "Amla (Indian gooseberry)", group: "fruit", why: "vitamin C; traditionally used for the liver", sourceRefs: [BHAVA] },
+      { emoji: "🟡", name: "Turmeric", group: "herb", why: "curcumin may ease liver inflammation", sourceRefs: [DHANV] },
+      { emoji: "🍵", name: "Green tea", group: "drink", why: "polyphenols may help lower liver fat", sourceRefs: [HARV] }
     ],
     goEasy: [
       { emoji: "🍬", name: "Refined sugar & sweets", group: "grain", why: "drives fatty liver", sourceRefs: [ADA] },
@@ -188,7 +188,7 @@ const ORGAN: Record<string, NutritionEntry> = {
     eat: [
       { emoji: "💧", name: "Adequate water", group: "drink", why: "keeps filtration smooth", sourceRefs: [WHO] },
       { emoji: "🥒", name: "Bottle gourd (lauki)", group: "vegetable", why: "cooling, gentle diuretic", sourceRefs: [BHAVA] },
-      { emoji: "🍎", name: "Apple", group: "fruit", why: "low-potassium, fibre", sourceRefs: [NIN] },
+      { emoji: "🍎", name: "Apple", group: "fruit", why: "low-potassium, fiber", sourceRefs: [NIN] },
       { emoji: "🫐", name: "Berries", group: "fruit", why: "antioxidants, low potassium", sourceRefs: [HARV] },
       { emoji: "🌾", name: "Barley water", group: "drink", why: "classical mutrala (diuretic)", sourceRefs: [SUSHRUTA] }
     ],
@@ -204,7 +204,7 @@ const ORGAN: Record<string, NutritionEntry> = {
       { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "lowers triglycerides", sourceRefs: [HARV], diet: "nonveg" },
       { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 (ALA) for vegetarians", sourceRefs: [HARV] },
       { emoji: "🥜", name: "Nuts (almond, walnut)", group: "protein", why: "good fats raise HDL", sourceRefs: [HARV] },
-      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "soluble fibre lowers LDL", sourceRefs: [HARV] },
+      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "soluble fiber can help lower LDL", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "nitrates & potassium for BP", sourceRefs: [NIN] },
       { emoji: "🧄", name: "Garlic", group: "herb", why: "supports cholesterol & BP", sourceRefs: [BHAVA] },
       { emoji: "🫒", name: "Olive oil", group: "protein", why: "unsaturated fat for the heart", sourceRefs: [HARV] }
@@ -218,12 +218,12 @@ const ORGAN: Record<string, NutritionEntry> = {
   },
   pancreas: {
     eat: [
-      { emoji: "🥒", name: "Bitter gourd (karela)", group: "vegetable", why: "classic blood-sugar lowering", sourceRefs: [CHARAKA, BHAVA] },
+      { emoji: "🥒", name: "Bitter gourd (karela)", group: "vegetable", why: "traditionally used to help steady blood sugar", sourceRefs: [CHARAKA, BHAVA] },
       { emoji: "🌱", name: "Fenugreek (methi)", group: "herb", why: "slows sugar absorption", sourceRefs: [CHARAKA] },
-      { emoji: "🫛", name: "Whole pulses / moong", group: "protein", why: "low-GI protein + fibre", sourceRefs: [NIN] },
+      { emoji: "🫛", name: "Whole pulses / moong", group: "protein", why: "low-GI protein and fiber", sourceRefs: [NIN] },
       { emoji: "🌾", name: "Barley & millets", group: "grain", why: "low-GI grains", sourceRefs: [CHARAKA] },
-      { emoji: "🫐", name: "Jamun (black plum)", group: "fruit", why: "classical anti-diabetic fruit", sourceRefs: [BHAVA, DHANV] },
-      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "fibre steadies sugar", sourceRefs: [ADA] }
+      { emoji: "🫐", name: "Jamun (black plum)", group: "fruit", why: "a classical fruit for steadier blood sugar", sourceRefs: [BHAVA, DHANV] },
+      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "fiber helps steady sugar", sourceRefs: [ADA] }
     ],
     goEasy: [
       { emoji: "🍚", name: "White rice & maida", group: "grain", why: "spikes blood sugar", sourceRefs: [ADA] },
@@ -264,7 +264,7 @@ const ORGAN: Record<string, NutritionEntry> = {
       { emoji: "🍯", name: "Honey + warm water", group: "drink", why: "soothes the airways (classical)", sourceRefs: [VAGBHATA] },
       { emoji: "🫚", name: "Ginger & tulsi", group: "herb", why: "support breathing & immunity", sourceRefs: [BHAVA] },
       { emoji: "🥛", name: "Turmeric milk", group: "drink", why: "anti-inflammatory", sourceRefs: [DHANV] },
-      { emoji: "🥬", name: "Colourful vegetables", group: "vegetable", why: "antioxidants for lung tissue", sourceRefs: [HARV] },
+      { emoji: "🥬", name: "Colorful vegetables", group: "vegetable", why: "antioxidants for lung tissue", sourceRefs: [HARV] },
       { emoji: "🍊", name: "Citrus (vitamin C)", group: "fruit", why: "antioxidant defence", sourceRefs: [HARV] }
     ],
     goEasy: [
@@ -292,7 +292,7 @@ const ORGAN: Record<string, NutritionEntry> = {
       { emoji: "🫐", name: "Amla & citrus", group: "fruit", why: "vitamin C boosts immunity", sourceRefs: [BHAVA] },
       { emoji: "🫚", name: "Ginger, garlic, tulsi", group: "herb", why: "classical immunity herbs", sourceRefs: [CHARAKA] },
       { emoji: "🟡", name: "Turmeric", group: "herb", why: "anti-inflammatory rasayana", sourceRefs: [DHANV] },
-      { emoji: "🥦", name: "Colourful vegetables", group: "vegetable", why: "antioxidants & zinc", sourceRefs: [HARV] },
+      { emoji: "🥦", name: "Colorful vegetables", group: "vegetable", why: "antioxidants and zinc", sourceRefs: [HARV] },
       { emoji: "🥛", name: "Curd (probiotic)", group: "protein", why: "gut immunity", sourceRefs: [NIN] },
       { emoji: "🥜", name: "Nuts & seeds (zinc)", group: "protein", why: "zinc for immune cells", sourceRefs: [HARV] }
     ],
@@ -332,7 +332,7 @@ const DISEASE: Record<string, NutritionEntry> = {
       { emoji: "🫘", name: "Beetroot", group: "vegetable", why: "dietary nitrates lower BP", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "nitrates relax vessels", sourceRefs: [HARV] },
       { emoji: "🧄", name: "Garlic", group: "herb", why: "mild BP-lowering", sourceRefs: [BHAVA] },
-      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "fibre supports BP", sourceRefs: [NIN] },
+      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "fiber supports blood pressure", sourceRefs: [NIN] },
       { emoji: "🥛", name: "Low-fat dairy", group: "protein", why: "part of the DASH pattern", sourceRefs: [HARV] }
     ],
     goEasy: [
@@ -348,7 +348,7 @@ const DISEASE: Record<string, NutritionEntry> = {
       { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 for vegetarians", sourceRefs: [HARV] },
       { emoji: "🥬", name: "Leafy greens & veg", group: "vegetable", why: "potassium & antioxidants", sourceRefs: [HARV] },
       { emoji: "🫐", name: "Berries & citrus", group: "fruit", why: "flavonoids protect arteries", sourceRefs: [HARV] },
-      { emoji: "🌾", name: "Whole grains", group: "grain", why: "fibre, steady sugar", sourceRefs: [HARV] },
+      { emoji: "🌾", name: "Whole grains", group: "grain", why: "fiber, steady sugar", sourceRefs: [HARV] },
       { emoji: "🧄", name: "Garlic", group: "herb", why: "supports BP & cholesterol", sourceRefs: [DHANV] }
     ],
     goEasy: [
@@ -557,7 +557,7 @@ export const NO_ORGAN_PLAN_NOTE =
 const NO_ORGAN_PLAN: NutritionEntry = {
   eat: [
     { emoji: "🥗", name: "Balanced plate, regular meals", group: "vegetable", why: "half vegetables and fruit, whole grains and protein, while the doctor reviews the result", sourceRefs: [HARV] },
-    { emoji: "🥬", name: "Vegetables and fruit", group: "vegetable", why: "vitamins, minerals and fibre", sourceRefs: [NIN] }
+    { emoji: "🥬", name: "Vegetables and fruit", group: "vegetable", why: "vitamins, minerals and fiber", sourceRefs: [NIN] }
   ],
   goEasy: [],
   note: NO_ORGAN_PLAN_NOTE
@@ -607,10 +607,15 @@ export function nutritionForDiseaseSlug(slug?: string | null): NutritionEntry | 
   return DISEASE[slug] ?? null;
 }
 
-/** A risk range (ADA prediabetes) is labelled as one, never shown as the disease. */
+/**
+ * A risk range (ADA prediabetes) is labelled as one, never shown as the disease.
+ * The analyzer's "(clinical)" tag (which rule set found it) is not shown, so a
+ * name never carries two brackets.
+ */
 export function diseaseDisplayName(d: Pick<DiseaseHit, "name" | "tier">): string {
-  if (d.tier !== "risk" || /risk range/i.test(d.name)) return d.name;
-  return `${d.name} (risk range, not a diagnosis)`;
+  const name = d.name.replace(/\s*\(clinical\)\s*$/i, "").trim() || d.name;
+  if (d.tier !== "risk" || /risk range/i.test(name)) return name;
+  return `${name} (risk range, not a diagnosis)`;
 }
 
 /** All distinct source ids referenced by an entry (for a citation strip). */

@@ -27,7 +27,8 @@ function parseRange(text?: string): { low?: number; high?: number; kind: "betwee
   if (!text) return null;
   let cleaned = text.replace(/,/g, "").trim();
   cleaned = cleaned.replace(/^-?\d+(?:\.\d+)?\s*[a-zµ/%²³^\d.]*\s*(?=(?:<=|≥|>=|≤|<|>))/i, "").trim();
-  const between = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(-?\d+(?:\.\d+)?)/i);
+  // "70 to under 100" is a range whose upper limit is not itself in range (fasting glucose).
+  const between = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to(?:\s+under)?)\s*(-?\d+(?:\.\d+)?)/i);
   if (between) {
     const low = Number(between[1]);
     const high = Number(between[2]);

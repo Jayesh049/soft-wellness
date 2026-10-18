@@ -33,32 +33,32 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   diabetes: {
     diseaseName: "Diabetes",
     intent:
-      "Yoga stimulates the pancreas and abdominal organs, improves insulin sensitivity, and reduces stress hormones that raise blood glucose.",
+      "Yoga may help insulin work better and lower the stress hormones that raise blood glucose. It supports diabetes care; it does not replace it.",
     asanas: [
       {
         name: "Mandukasana (Frog Pose)",
-        purpose: "Compresses the pancreas region, stimulating insulin secretion",
+        purpose: "Presses gently on the abdomen; traditionally used for diabetes",
         howTo: "Sit in Vajrasana. Make fists and press knuckles into the navel area. Exhale and bend forward. Hold 30 seconds.",
         duration: "30–60 seconds",
         frequency: "3 sets daily"
       },
       {
         name: "Paschimottanasana (Seated Forward Bend)",
-        purpose: "Stretches the spine and massages abdominal organs including the pancreas",
+        purpose: "Stretches the spine and the backs of the legs and gently compresses the abdomen",
         howTo: "Sit with legs extended. Inhale arms up, exhale and reach for feet. Hold for 60 seconds with normal breathing.",
         duration: "60 seconds",
         frequency: "Once daily, morning"
       },
       {
         name: "Ardha Matsyendrasana (Half Spinal Twist)",
-        purpose: "Tones the pancreas, liver, and kidneys; improves digestion",
+        purpose: "A seated twist that may support digestion",
         howTo: "Sit with right foot outside left knee. Twist right. Left elbow presses right knee. Hold each side 30–60 sec.",
         duration: "30–60 seconds each side",
         frequency: "Daily"
       },
       {
         name: "Dhanurasana (Bow Pose)",
-        purpose: "Massages the abdominal organs and stimulates the pancreas",
+        purpose: "Strengthens the back and opens the chest",
         howTo: "Lie face down. Bend knees, hold ankles. Inhale and lift chest and legs. Hold for 20 seconds.",
         duration: "20–30 seconds",
         frequency: "2–3 sets daily"
@@ -67,14 +67,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Kapalabhati (Skull-Shining Breath)",
-        purpose: "Energises the abdominal region, stimulates insulin production, burns visceral fat",
+        purpose: "Works the abdominal muscles; an energizing breath",
         howTo: "Sit comfortably. Rapid forceful exhalations through the nose with passive inhalation. 60 strokes per minute.",
         duration: "5 minutes",
         frequency: "Morning on empty stomach"
       },
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Balances the nervous system, reduces cortisol that raises blood sugar",
+        purpose: "Calming; may help lower the stress hormones that raise blood sugar",
         howTo: "Close right nostril with thumb, inhale left 4 counts. Close both 4 counts. Exhale right 4 counts. Repeat.",
         duration: "10 minutes",
         frequency: "Twice daily"
@@ -103,25 +103,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "heart-disease": {
     diseaseName: "Heart Disease",
     intent:
-      "Gentle yoga and pranayama reduce blood pressure, lower LDL cholesterol, decrease resting heart rate, and calm the sympathetic nervous system responsible for cardiac stress.",
+      "Gentle yoga and pranayama may help lower blood pressure and resting heart rate and calm the stress response. They support heart care; they do not replace it.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Activates parasympathetic response, lowers heart rate and blood pressure",
+        purpose: "Relaxes the whole body; may lower heart rate and blood pressure",
         howTo: "Lie flat on back, arms 15 cm from body, palms up. Consciously relax each body part. Breathe naturally.",
         duration: "10–20 minutes",
         frequency: "Daily, especially after exertion"
       },
       {
         name: "Tadasana (Mountain Pose)",
-        purpose: "Improves posture and circulation; gentle enough for cardiac patients",
+        purpose: "Improves posture and circulation; a gentle standing pose",
         howTo: "Stand feet together, arms at sides. Distribute weight evenly. Breathe deeply. Root through feet.",
         duration: "1–2 minutes",
         frequency: "Multiple times daily"
       },
       {
         name: "Viparita Karani (Legs-Up-the-Wall)",
-        purpose: "Reduces venous load on the heart, calms the nervous system",
+        purpose: "Rests the legs and calms the nervous system",
         howTo: "Lie with buttocks against a wall. Extend legs up the wall. Rest arms at sides. Close eyes.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -130,21 +130,21 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Slows heart rate, reduces blood pressure, calms cardiac arrhythmia",
+        purpose: "Calming; may slow the heart rate and ease blood pressure",
         howTo: "Inhale slowly. Close ears with thumbs. Hum on exhale like a bee. Feel vibration in chest.",
         duration: "5–10 minutes (10–15 rounds)",
         frequency: "Twice daily"
       },
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Balances autonomic nervous system, reduces systolic blood pressure",
+        purpose: "Steadies the breath; may help lower systolic blood pressure",
         howTo: "4-count inhale left, 4 retain, 8-count exhale right. Switch. This is a 1:1:2 ratio.",
         duration: "10 minutes",
         frequency: "Morning and evening"
       },
       {
         name: "Sitali (Cooling Breath)",
-        purpose: "Cools the body, lowers elevated blood pressure",
+        purpose: "A cooling breath; may help ease blood pressure",
         howTo: "Roll tongue into a tube. Inhale through rolled tongue. Close mouth, exhale through nose.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -172,25 +172,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   hypertension: {
     diseaseName: "Hypertension",
     intent:
-      "Yoga reduces sympathetic nervous system activity, lowers cortisol, and dilates peripheral blood vessels — all proven mechanisms for reducing blood pressure.",
+      "Yoga may calm the stress response and lower cortisol, which can help bring blood pressure down.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Immediate blood pressure reduction through deep relaxation",
+        purpose: "Deep relaxation; may help lower blood pressure",
         howTo: "Lie on back, arms slightly apart, palms up. Breathe naturally. Stay for 15–20 minutes.",
         duration: "15–20 minutes",
         frequency: "Daily"
       },
       {
         name: "Balasana (Child's Pose)",
-        purpose: "Gentle inversion that reduces blood pressure and calms the mind",
+        purpose: "A gentle resting pose that calms the mind",
         howTo: "Kneel, sit on heels. Fold forward, arms extended or at sides. Rest forehead on floor.",
         duration: "2–5 minutes",
         frequency: "Daily, or whenever stressed"
       },
       {
         name: "Paschimottanasana (Seated Forward Bend)",
-        purpose: "Calms nervous system, mild blood pressure reduction",
+        purpose: "Calming; may ease blood pressure a little",
         howTo: "Legs extended, fold forward. Hold feet or shins. Breathe normally. Do NOT strain.",
         duration: "60 seconds",
         frequency: "Daily"
@@ -199,21 +199,21 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Sitali / Sitkari (Cooling Breath)",
-        purpose: "Directly lowers blood pressure by cooling and calming the nervous system",
+        purpose: "A cooling, calming breath; may help lower blood pressure",
         howTo: "Roll tongue (Sitali) or inhale through clenched teeth (Sitkari). Exhale through nose. Gentle and slow.",
         duration: "5–10 minutes",
         frequency: "Daily, especially during high-BP episodes"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Balances blood pressure through autonomic nervous system regulation",
+        purpose: "Steadies the breath; may help balance blood pressure",
         howTo: "Inhale left 4 counts, hold 4, exhale right 8. Switch. Slow, no forced retention.",
         duration: "10–15 minutes",
         frequency: "Twice daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Lowers blood pressure within minutes via parasympathetic activation",
+        purpose: "Calming; may help lower blood pressure",
         howTo: "Slow deep inhale. Plug ears with thumbs. Long low hum on exhale. Repeat 10 times.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -241,25 +241,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "kidney-disease": {
     diseaseName: "Chronic Kidney Disease",
     intent:
-      "Gentle yoga improves circulation to the kidneys, reduces blood pressure (key driver of CKD progression), and manages stress without toxic exertion.",
+      "Gentle yoga may help circulation and blood pressure (a key driver of kidney disease) and eases stress without hard exertion.",
     asanas: [
       {
         name: "Pawanmuktasana (Wind-Relieving Pose)",
-        purpose: "Massages the lower abdomen and kidneys, improves local circulation",
+        purpose: "Gently works the lower abdomen and eases the lower back",
         howTo: "Lie on back. Bring both knees to chest. Clasp knees with arms. Rock gently side to side.",
         duration: "1–2 minutes",
         frequency: "Daily"
       },
       {
         name: "Ardha Matsyendrasana (Half Spinal Twist)",
-        purpose: "Stimulates the kidneys and adrenal glands through spinal twist",
+        purpose: "A gentle spinal twist for the back",
         howTo: "Seated twist. Keep spine long. Breathe into the kidneys on the side being stretched.",
         duration: "30 seconds each side",
         frequency: "Daily"
       },
       {
         name: "Setu Bandhasana (Bridge Pose)",
-        purpose: "Mild inversion beneficial for kidney blood flow and blood pressure",
+        purpose: "Strengthens the back and legs; a mild inversion",
         howTo: "Lie on back, knees bent feet flat. Press feet down, lift hips. Hold 30 seconds.",
         duration: "30 seconds",
         frequency: "3 times daily"
@@ -268,14 +268,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Sheetali / Sitkari (Cooling Breath)",
-        purpose: "Reduces blood pressure, cools the kidneys from inflammation",
+        purpose: "A cooling breath; may help ease blood pressure",
         howTo: "Inhale through rolled tongue or clenched teeth. Exhale through nose. Slow and gentle.",
         duration: "5 minutes",
         frequency: "Twice daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Lowers BP and reduces sympathetic drive that damages kidneys",
+        purpose: "Calming; may help lower blood pressure, which matters for the kidneys",
         howTo: "Slow deep inhale. Hum low on exhale for full exhale duration. Plug ears with thumbs.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -303,25 +303,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "liver-disease": {
     diseaseName: "Liver Disease",
     intent:
-      "Yoga stimulates liver detoxification, reduces hepatic fat, improves portal circulation, and calms the nervous system that drives metabolic syndrome.",
+      "Yoga may help with weight, blood sugar and stress, which all matter for a fatty liver, and supports digestion.",
     asanas: [
       {
         name: "Dhanurasana (Bow Pose)",
-        purpose: "Massages the liver and gallbladder; improves bile flow",
+        purpose: "Strengthens the back and stretches the front of the body",
         howTo: "Lie face down. Bend knees, hold ankles. Inhale and lift both chest and thighs. Hold 20 seconds.",
         duration: "20 seconds",
         frequency: "3 sets daily"
       },
       {
         name: "Ardha Matsyendrasana (Half Spinal Twist)",
-        purpose: "Detoxifies the liver through twisting compression",
+        purpose: "A seated twist that may support digestion",
         howTo: "Seated twist to right (liver side). Hold 45 seconds. Feel the compression on the right side.",
         duration: "45 seconds each side",
         frequency: "Daily"
       },
       {
         name: "Gomukhasana (Cow Face Pose)",
-        purpose: "Stimulates the liver meridian, reduces hepatic congestion",
+        purpose: "Opens the shoulders and hips; a calm seated pose",
         howTo: "Sit with right knee over left. Stack knees. Arms behind back in a clasp. Sit straight.",
         duration: "60 seconds each side",
         frequency: "Daily"
@@ -330,14 +330,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Kapalabhati (Skull-Shining Breath)",
-        purpose: "Detoxifies the liver, burns hepatic fat through abdominal pump action",
+        purpose: "Works the abdominal muscles; an energizing breath",
         howTo: "Rapid forceful exhalations with passive inhalation. 60/minute. Focus awareness on liver area.",
         duration: "5 minutes",
         frequency: "Morning on empty stomach (avoid with cirrhosis/varices)"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Reduces stress-induced cortisol that promotes liver fat accumulation",
+        purpose: "Calming; may help lower the stress hormones linked with liver fat",
         howTo: "Slow alternating nostril breathing with 4:4:8 ratio. 10 rounds.",
         duration: "10 minutes",
         frequency: "Twice daily"

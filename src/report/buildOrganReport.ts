@@ -143,18 +143,18 @@ function statusNoteFor(
   const direction = status === "high" ? "above" : "below";
   switch (status) {
     case "normal":
-      return `Perfect — your ${name} is within the healthy range (${normalText}).`;
+      return `Your ${name} is in range (${normalText}).`;
     case "high":
     case "low":
       if (severity === "critical") {
-        return `Your ${name} is far ${direction} the healthy range (${normalText}). Please speak to a clinician promptly.`;
+        return `Your ${name} is far ${direction} the range (${normalText}). Please speak to a doctor promptly.`;
       }
       if (severity === "borderline") {
-        return `Your ${name} is just ${direction} the healthy range (${normalText}). Worth keeping an eye on.`;
+        return `Your ${name} is just ${direction} the range (${normalText}). Worth keeping an eye on.`;
       }
-      return `Your ${name} is ${direction} the healthy range (${normalText}). Worth attention.`;
+      return `Your ${name} is ${direction} the range (${normalText}). Worth attention.`;
     default:
-      return `Healthy range is ${normalText}. Not found in this report.`;
+      return `The range is ${normalText}. Not found in this report.`;
   }
 }
 

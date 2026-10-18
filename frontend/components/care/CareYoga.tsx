@@ -212,7 +212,7 @@ function YogaCard({ y, index }: { y: YogaCardData; index: number }) {
         <span className="care-ico" aria-hidden>
           <Icon name={y.icon} size={22} />
         </span>
-        <div><h3 id={`${y.id}-h`}>{plainDashes(y.name)}</h3><span>{y.grounded ? "From the Ayurveda texts" : "Practice plan for your report"}</span></div>
+        <div><h2 id={`${y.id}-h`}>{plainDashes(y.name)}</h2><span>{y.grounded ? "Practices from the classical texts" : "Practice plan for your report"}</span></div>
       </div>
       <div className="yg-goal">
         <Icon name="target" size={16} />

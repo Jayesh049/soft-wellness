@@ -388,3 +388,44 @@ test.describe("report section with reduced motion", () => {
     });
   }
 });
+
+test.describe("body map keyboard focus at 1280 x 720", () => {
+  test.describe.configure({ timeout: 120_000 });
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("hiding the details keeps focus on the map, not the page", async ({ page, request }) => {
+    await openWithReport(page, request, "/report/results/bodymap");
+    await page.getByRole("button", { name: "Hide details" }).focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest(".hj-cinema-view"))), { message: "focus stays in the body map" })
+      .toBe(true);
+  });
+});
+
+test.describe("journal menu on a 375 px phone", () => {
+  test.describe.configure({ timeout: 120_000 });
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("with reduced motion, opening the menu moves focus into it, and Escape brings it back", async ({ page, request }) => {
+    // A near-zero transition on `visibility` used to land after focus() ran, so focus stayed on the menu button.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithReport(page, request, "/report/results/labs");
+    await page.locator(".hj-menu-btn").click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("#hj-sidebar")))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".hj-menu-btn")).toBeFocused();
+  });
+
+  test("a section opened from the menu starts at its title", async ({ page, request }) => {
+    // On phones the page itself scrolls; a section chosen deep in a page must not open below its h1.
+    await openWithReport(page, request, "/report/results/plan");
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" as ScrollBehavior }));
+    await page.locator(".hj-menu-btn").click();
+    await page.locator("#hj-sidebar").getByRole("link", { name: "Notes" }).click();
+    await expect(page).toHaveURL(/\/report\/results\/notes$/);
+    const h1 = page.getByRole("heading", { level: 1 });
+    await expect(h1).toBeVisible();
+    await expect.poll(async () => (await h1.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+  });
+});

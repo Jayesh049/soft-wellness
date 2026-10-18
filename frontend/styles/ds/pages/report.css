@@ -253,6 +253,14 @@
   text-underline-offset: 3px;
 }
 
+/* Touch screens: 44 px targets for the samples link and the small buttons. */
+@media (pointer: coarse) {
+  .ds-ra__all,
+  .ds-ra .ds-btn--sm {
+    min-height: 44px;
+  }
+}
+
 /* Pipeline card */
 .ds-ra__pipeline .ds-steps--vertical {
   padding: 4px 2px 0;
@@ -319,6 +327,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+/* The same gap above the info cards as between the cards above them. */
+.ds-section.ds-ra__info {
+  margin-top: 22px;
 }
 
 .ds-ra__info-card {

@@ -6,6 +6,11 @@ import type { ReportPatient } from "../../lib/types";
 import { Icon } from "../ds/icons";
 import { plainDashes } from "../care/plain-dashes";
 
+/** "Leafy greens (spinach, methi)" and "Leafy greens" are the same food: compare the base name. */
+function baseName(name: string): string {
+  return name.split(/[(/]/)[0]!.trim().toLowerCase();
+}
+
 function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
   return (
     <span className={`nutri-chip${easy ? " easy" : ""}`} title={plainDashes(f.why)}>
@@ -25,7 +30,8 @@ export function ElementFoods({
   elementKey,
   status,
   patient,
-  alreadyShown
+  alreadyShown,
+  alreadyCited
 }: {
   elementKey: string;
   status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
@@ -33,13 +39,17 @@ export function ElementFoods({
   patient?: ReportPatient | null;
   /** Food names already listed on the page for this organ: left out here so a list is shown once. */
   alreadyShown?: string[];
+  /** Source ids already cited just above: only new ones are listed here. */
+  alreadyCited?: string[];
 }) {
   const fix = nutritionForElement(elementKey, status, patient);
   if (!fix) return null;
   const outOfRange = status === "low" || status === "high" || status === "abnormal";
-  const shown = new Set(alreadyShown ?? []);
-  const eat = fix.eat.filter((f) => !shown.has(f.name));
-  const goEasy = (fix.goEasy ?? []).filter((f) => !shown.has(f.name));
+  const shown = new Set((alreadyShown ?? []).map(baseName));
+  const eat = fix.eat.filter((f) => !shown.has(baseName(f.name)));
+  const goEasy = (fix.goEasy ?? []).filter((f) => !shown.has(baseName(f.name)));
+  const cited = new Set(alreadyCited ?? []);
+  const sources = (fix.sources ?? []).filter((s) => !cited.has(s));
 
   // In range → one compact maintain line. An out-of-range marker with no plan
   // of its own is not "kept here": it shows its why and note below instead.
@@ -69,7 +79,7 @@ export function ElementFoods({
       {eat.length > 0 && (
         <>
           <span className="el-foods-lbl">
-            {shown.size && fix.direction !== "maintain" ? `Also ${verb.charAt(0).toLowerCase()}${verb.slice(1)}` : verb}
+            {shown.size && fix.direction !== "maintain" ? "Other foods that may help" : verb}
           </span>
           <div className="nutri-chiprow">
             {eat.map((f) => (
@@ -93,10 +103,10 @@ export function ElementFoods({
           <Icon name="info" size={13} /> {plainDashes(fix.note)}
         </div>
       )}
-      {fix.sources && fix.sources.length > 0 && (
+      {sources.length > 0 && (
         <div className="nutri-srcs">
-          <span className="nutri-srcs-lbl">Sources</span>
-          {fix.sources.map((s) => (
+          <span className="nutri-srcs-lbl">{cited.size ? "More sources" : "Sources"}</span>
+          {sources.map((s) => (
             <span className="nutri-src" key={s}>{plainDashes(sourceLabel(s))}</span>
           ))}
         </div>

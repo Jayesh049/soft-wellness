@@ -268,6 +268,11 @@ console.log("\n9) a risk range is labelled as one");
   check(food.byDisease[0]?.name === "Diabetes (risk range, not a diagnosis)", `risk-tier card labelled (${food.byDisease[0]?.name})`);
   check(diseaseDisplayName({ name: "Diabetes (risk range)", tier: "risk" }) === "Diabetes (risk range)", "an already-labelled name is not labelled twice");
   check(diseaseDisplayName({ name: "Diabetes" }) === "Diabetes", "a confirmed disease keeps its name");
+  check(diseaseDisplayName({ name: "Liver disease (clinical)" }) === "Liver disease", "the analyzer's (clinical) tag is not shown");
+  check(
+    diseaseDisplayName({ name: "Diabetes risk (clinical)", tier: "risk" }) === "Diabetes risk (risk range, not a diagnosis)",
+    "a risk-tier name has one bracket, not two"
+  );
 }
 
 console.log("\n10) an organ plan follows the direction of the abnormal value (Phase 5b review)");

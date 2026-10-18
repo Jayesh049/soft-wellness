@@ -8,7 +8,7 @@
  * Expandable parts (Blood: RBC, WBC; Reproductive: penis, uterus) nest under
  * their system but still open the detail sheet of that system.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BODY_VIEW_H,
   BODY_VIEW_W,
@@ -42,7 +42,23 @@ type Props = {
   onSelect: (slug: BodyMapSlug) => void;
   /** Opens Lab results (the typical-cycle note points there). */
   onOpenLabs?: () => void;
+  /** The detail sheet is open: the caption then names the system without repeating its overview. */
+  detailsOpen?: boolean;
 };
+
+/** "Mobility • Pain • Strength" as separate words, so a cut line never ends on a bullet. */
+function keywordParts(text: string) {
+  const words = text
+    .split("•")
+    .map((w) => w.trim())
+    .filter(Boolean);
+  return words.map((w, i) => (
+    <Fragment key={w}>
+      {i > 0 ? " " : null}
+      <span className="hj-cinema-kw">{i > 0 ? `• ${w}` : w}</span>
+    </Fragment>
+  ));
+}
 
 /**
  * What a typical cycle looks like, as general information. A lab report does
@@ -214,7 +230,7 @@ function buildCalloutRows(
   return rows;
 }
 
-export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }: Props) {
+export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, detailsOpen = false }: Props) {
   const [imgOk, setImgOk] = useState(true);
   const [geom, setGeom] = useState<Geom | null>(null);
   const [expanded, setExpanded] = useState<Set<BodyMapSlug>>(
@@ -463,7 +479,7 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }
             </span>
             <span className="hj-cinema-card-text">
               <span className="hj-cinema-card-name">
-                {row.label}
+                <span aria-hidden>{row.label}</span>
                 {row.expandable ? (
                   <button
                     type="button"
@@ -478,16 +494,26 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }
               </span>
               {!row.isChild ? (
                 <>
-                  {row.sub ? <span className="hj-cinema-card-sub">{row.sub}</span> : null}
-                  <span className="hj-cinema-card-status">{toneLabel(tone)}</span>
+                  {row.sub ? (
+                    <span className="hj-cinema-card-sub" aria-hidden>
+                      {keywordParts(row.sub)}
+                    </span>
+                  ) : null}
+                  <span className="hj-cinema-card-status" aria-hidden>
+                    {toneLabel(tone)}
+                  </span>
                 </>
               ) : (
-                <span className="hj-cinema-card-status">Part</span>
+                <span className="hj-cinema-card-status" aria-hidden>
+                  Part
+                </span>
               )}
             </span>
             <span className={`hj-cinema-card-dot t-${tone}`} aria-hidden />
           </span>
         );
+        // The row is a list item; a real button over it selects the system
+        // (with its pressed state), and the expand button sits beside it, not inside.
         return (
           <div
             key={row.key}
@@ -496,16 +522,14 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }
               active || childActive ? " is-active" : ""
             }${row.isChild ? " is-child" : ""}${row.expanded ? " is-expanded" : ""}`}
             style={{ top: `${pin.y}px` }}
-            tabIndex={0}
-            aria-pressed={active || childActive}
-            onClick={() => selectRow(row)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                selectRow(row);
-              }
-            }}
           >
+            <button
+              type="button"
+              className="hj-cinema-pin-hit"
+              aria-pressed={active || childActive}
+              aria-label={row.isChild ? `${row.label}, a part` : `${row.label}: ${toneLabel(tone)}`}
+              onClick={() => selectRow(row)}
+            />
             {side === "left" ? card : null}
             <i className="hj-cinema-leader-dot" />
             {side === "right" ? card : null}
@@ -524,7 +548,9 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }
   const captionBody = activeExpandPart
     ? `Part of ${selectedDef?.label ?? "this system"}. The details below list every related test.`
     : selectedDef
-      ? selectedDef.overview
+      ? detailsOpen
+        ? "Its details and results are below."
+        : selectedDef.overview
       : "Select any system, including blood cells and reproductive parts, to see its tests.";
 
   const showMaleHealth = gender === "male" && selected === "reproductive";
@@ -642,6 +668,9 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs }
                       : o.label
                   }
                   aria-pressed={active || Boolean(partActive)}
+                  // The callout rows and the strip below do the same job for
+                  // the keyboard, so these 16 px dots stay out of the Tab order.
+                  tabIndex={-1}
                   onClick={() => {
                     onSelect(o.slug);
                     setActivePart(partId ?? null);

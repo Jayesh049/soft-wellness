@@ -575,8 +575,13 @@ export async function analyzeReportTextAsync(text: string, pages?: number): Prom
   // but is named as a risk range wherever the yoga is shown.
   const yogaHit = hits.find((h) => h.kind !== "lab-defined");
   const yoga = yogaHit ? getInstantYogaRecommendation(yogaHit.slug, patient) : null;
-  const yogaRecommendation: AyurvedaYogaRecommendation | null =
-    yoga && yogaHit?.tier === "risk" ? { ...yoga, diseaseName: `${yoga.diseaseName} (risk range)` } : yoga;
+  // Named after what the report found ("Heart disease risk"), not the plan's
+  // disease ("Heart Disease"), and without the analyzer's "(clinical)" tag.
+  const finding = yogaHit?.name.replace(/\s*\(clinical\)\s*$/i, "").trim();
+  const yogaName = finding || yoga?.diseaseName || "";
+  const yogaRecommendation: AyurvedaYogaRecommendation | null = yoga
+    ? { ...yoga, diseaseName: yogaHit?.tier === "risk" && !/risk range/i.test(yogaName) ? `${yogaName} (risk range)` : yogaName }
+    : null;
 
   // Deterministic organ-element analysis — reference-range based, always available.
   const medicalAnalysis: ElementOrganAnalysis[] = base.labCatalog.length

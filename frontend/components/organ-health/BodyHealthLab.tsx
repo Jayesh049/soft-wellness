@@ -18,7 +18,7 @@ import { sessionFetch } from "../../lib/session-fetch";
 import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
 import { ElementFoods } from "../report/ElementFoods";
-import { nutritionForOrgan } from "../../lib/nutrition-kb";
+import { entrySourceRefs, nutritionForOrgan } from "../../lib/nutrition-kb";
 import { PageHeader } from "../ds/PageHeader";
 import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
@@ -52,7 +52,7 @@ const REGION_META: Record<string, { name: string; order: number }> = {
   skeleton: { name: "Bones and blood", order: 7 }
 };
 
-/* organ slug → pin position (% of the body stage) */
+/* organ slug → pin position, as % of the figure box (.lb-bodywrap has the figure's 600 x 880 shape) */
 const PIN_POS: Record<string, { px: number; py: number }> = {
   brain: { px: 50, py: 9 },
   thyroid: { px: 50, py: 19 },
@@ -67,8 +67,8 @@ const PIN_POS: Record<string, { px: number; py: number }> = {
 
 /** Bones pins only on both hands (viewer left / right). */
 const BONES_HAND_PINS = [
-  { px: 22, py: 52 }, // left hand
-  { px: 78, py: 52 } // right hand (also used for zoom card anchor)
+  { px: 26, py: 55 }, // left hand: the end of the left arm (x 154, y 486 of 600 x 880)
+  { px: 74, py: 55 } // right hand (also used for zoom card anchor)
 ] as const;
 const BONE_PRIMARY = BONES_HAND_PINS[1];
 
@@ -325,6 +325,8 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
   // Foods already in the organ's list are not repeated under each test.
   const organFoods = foodsEntry ? [...foodsEntry.eat, ...foodsEntry.goEasy].map((f) => f.name) : [];
+  // ...and the sources the organ's list already names are not listed again under each test.
+  const organCited = foodsEntry ? entrySourceRefs(foodsEntry) : [];
   const attention = counts.results;
   const inRangePct = counts.judged ? Math.round((counts.inRange / counts.judged) * 100) : 0;
 
@@ -356,6 +358,33 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
               <div className="lb-report-row"><span>Organ systems</span><b>{systems.length}</b></div>
               <div className="lb-report-row"><span>Results read</span><b>{counts.read}</b></div>
             </div>
+          </section>
+
+          {/* The whole report's summary sits with "Your report", near the top, not under the long organ detail. */}
+          <section className="lb-card lb-score" aria-labelledby="lb-score-h">
+            <h2 className="lb-score-h" id="lb-score-h">
+              <Icon name="clipboard-check" size={16} /> Results in range
+            </h2>
+            {counts.judged > 0 ? (
+              <div className="lb-score-row">
+                <div className="lb-donut" style={{ ["--p" as string]: inRangePct }} aria-hidden>
+                  <div className="lb-donut-in"><b>{counts.inRange}</b></div>
+                </div>
+                <div className="lb-score-tx">
+                  <div className="lb-score-big">
+                    {counts.inRange} of {counts.judged} results in range
+                  </div>
+                  <span className="lb-score-sub">
+                    {attention > 0
+                      ? `${attention} ${attention === 1 ? "needs" : "need"} attention. Open an organ to see which.`
+                      : "None of the results we could judge is out of range."}
+                    {counts.read > counts.judged ? ` ${counts.read - counts.judged} could not be judged against a range.` : ""}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="lb-score-sub">No result on this report could be judged against a range.</p>
+            )}
           </section>
 
           <section className="lb-card lb-systems" aria-labelledby="lb-systems-h">
@@ -455,29 +484,29 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                     </button>
                   );
                 })}
-
-              {organ && (
-                <div
-                  className="lb-zoom"
-                  style={{
-                    // Clamp zoom preview inside the stage for edge organs.
-                    left: `clamp(12px, calc(${pinFor(organ).px}% + ${pinFor(organ).px < 50 ? 64 : -246}px), calc(100% - 194px))`,
-                    top: `clamp(12px, calc(${pinFor(organ).py}% - 70px), calc(100% - 218px))`
-                  }}
-                >
-                  <div className="lb-zoom-box">
-                    {model ? (
-                      <iframe src={`/organs-3d/${model}`} title={`${organ.organName} 3D`} className="lb-zoom-iframe" />
-                    ) : (
-                      <div className="lb-zoom-empty">
-                        <OrganIconLarge organSlug={organ.organSlug} size={64} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="lb-zoom-label">{organ.organName}</div>
-                </div>
-              )}
             </div>
+            {organ && (
+              <div
+                className="lb-zoom"
+                style={{
+                  // The preview sits at the stage edge on the far side from the
+                  // organ, so it never covers the marker or the middle of the body.
+                  ...(pinFor(organ).px < 50 ? { right: "12px" } : { left: "12px" }),
+                  top: `clamp(12px, calc(${pinFor(organ).py}% - 70px), calc(100% - 218px))`
+                }}
+              >
+                <div className="lb-zoom-box">
+                  {model ? (
+                    <iframe src={`/organs-3d/${model}`} title={`${organ.organName} 3D`} className="lb-zoom-iframe" />
+                  ) : (
+                    <div className="lb-zoom-empty">
+                      <OrganIconLarge organSlug={organ.organSlug} size={64} />
+                    </div>
+                  )}
+                </div>
+                <div className="lb-zoom-label">{organ.organName}</div>
+              </div>
+            )}
           </div>
 
           <div className="lb-tools">
@@ -543,7 +572,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                   .filter((e) => e.status === "high" || e.status === "low")
                   .slice(0, 3)
                   .map((e) => (
-                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} alreadyShown={organFoods} />
+                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} alreadyShown={organFoods} alreadyCited={organCited} />
                   ))}
 
                 <AIAction organ={organ} />
@@ -551,32 +580,6 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                 <button type="button" className="lb-continue" onClick={() => router.push("/care/elements")}>
                   See all test details <Icon name="arrow-right" size={16} />
                 </button>
-              </section>
-
-              <section className="lb-card lb-score" aria-labelledby="lb-score-h">
-                <h2 className="lb-score-h" id="lb-score-h">
-                  <Icon name="clipboard-check" size={16} /> Results in range
-                </h2>
-                {counts.judged > 0 ? (
-                  <div className="lb-score-row">
-                    <div className="lb-donut" style={{ ["--p" as string]: inRangePct }} aria-hidden>
-                      <div className="lb-donut-in"><b>{counts.inRange}</b></div>
-                    </div>
-                    <div className="lb-score-tx">
-                      <div className="lb-score-big">
-                        {counts.inRange} of {counts.judged} results in range
-                      </div>
-                      <span className="lb-score-sub">
-                        {attention > 0
-                          ? `${attention} ${attention === 1 ? "needs" : "need"} attention. Open an organ to see which.`
-                          : "None of the results we could judge is out of range."}
-                        {counts.read > counts.judged ? ` ${counts.read - counts.judged} could not be judged against a range.` : ""}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="lb-score-sub">No result on this report could be judged against a range.</p>
-                )}
               </section>
 
               {next && (

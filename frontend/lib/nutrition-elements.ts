@@ -86,7 +86,7 @@ const HOW_TO_EAT: Record<string, string> = {
   "Warm milk + nuts": "Use unsweetened milk with a small portion of unsalted nuts if tolerated.",
   "Coconut water": "Use a moderate serving only when potassium and fluid intake are not medically restricted.",
   Banana: "Use one small fruit as a snack when potassium intake is not restricted.",
-  "Colourful vegetables": "Aim for a varied mix of lightly cooked vegetables across meals.",
+  "Colorful vegetables": "Aim for a varied mix of lightly cooked vegetables across meals.",
   "Curd (probiotic)": "Choose fresh, unsweetened curd as part of a meal if tolerated."
 };
 
@@ -170,9 +170,9 @@ const HDL_GOEASY: FoodItem[] = [
 ];
 
 const SUGAR_LOWER: FoodItem[] = [
-  F("🥒", "Bitter gourd (karela)", "vegetable", "classic blood-sugar lowering", [CHARAKA, BHAVA]),
+  F("🥒", "Bitter gourd (karela)", "vegetable", "traditionally used to help steady blood sugar", [CHARAKA, BHAVA]),
   F("🌱", "Fenugreek (methi)", "herb", "slows sugar absorption", [CHARAKA]),
-  F("🫐", "Jamun (black plum)", "fruit", "classical anti-diabetic fruit", [BHAVA, DHANV]),
+  F("🫐", "Jamun (black plum)", "fruit", "a classical fruit for steadier blood sugar", [BHAVA, DHANV]),
   F("🌾", "Barley & millets", "grain", "low-GI grains", [CHARAKA]),
   F("🫛", "Whole pulses", "protein", "low-GI protein + fiber", [NIN])
 ];
@@ -184,9 +184,9 @@ const SUGAR_GOEASY: FoodItem[] = [
 
 const LIVER_SOOTHE: FoodItem[] = [
   F("🥬", "Leafy greens", "vegetable", "ease liver fat & inflammation", [HARV]),
-  F("🟡", "Turmeric", "herb", "curcumin lowers liver inflammation", [DHANV]),
-  F("🫐", "Amla", "fruit", "supports liver detox", [BHAVA]),
-  F("🍵", "Green tea", "drink", "polyphenols reduce liver fat", [HARV]),
+  F("🟡", "Turmeric", "herb", "curcumin may ease liver inflammation", [DHANV]),
+  F("🫐", "Amla", "fruit", "vitamin C; traditionally used for the liver", [BHAVA]),
+  F("🍵", "Green tea", "drink", "polyphenols may help lower liver fat", [HARV]),
   F("🫛", "Moong dal", "protein", "light, easy on the liver", [CHARAKA])
 ];
 const LIVER_GOEASY: FoodItem[] = [
@@ -247,7 +247,7 @@ const IMMUNE_ANTI: FoodItem[] = [
   F("🫐", "Amla & citrus", "fruit", "vitamin C", [BHAVA]),
   F("🫚", "Ginger, garlic, tulsi", "herb", "classical immunity herbs", [CHARAKA]),
   F("🟡", "Turmeric", "herb", "anti-inflammatory", [DHANV]),
-  F("🥦", "Colourful vegetables", "vegetable", "antioxidants & zinc", [HARV]),
+  F("🥦", "Colorful vegetables", "vegetable", "antioxidants and zinc", [HARV]),
   F("🥛", "Curd (probiotic)", "protein", "gut immunity", [NIN])
 ];
 

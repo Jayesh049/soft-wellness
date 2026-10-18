@@ -562,7 +562,7 @@ export function LifestyleView({
         subtitle={heading.sub}
         analyzedAt={analyzedAt}
         actions={
-          <JournalButton variant="ghost" size="sm" icon="ti-calendar-check" onClick={() => onNav?.("plan")}>
+          <JournalButton variant="outline" size="sm" icon="ti-calendar-check" onClick={() => onNav?.("plan")}>
             {HJ_HEADINGS.plan.title}
           </JournalButton>
         }
@@ -779,7 +779,8 @@ export function LifestyleView({
       </div>
 
       <p className="hj-nut-disclaimer">
-        Yoga and pranayama come from classical texts (scanned books, so Sanskrit meanings may be machine-translated).
+        The practices come from classical texts (scanned books, so Sanskrit meanings may be machine-translated); what
+        each one is said to do is a modern summary.
         Educational support only: check with your doctor or a qualified teacher before starting a new practice.
       </p>
 

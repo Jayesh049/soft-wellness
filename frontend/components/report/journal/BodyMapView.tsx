@@ -40,8 +40,9 @@ const MAP_MODES = [
   { value: "atlas", label: "All systems", icon: "ti-layout-grid" }
 ] as const;
 
-/** The legend, in the order a reader scans it: good news first, then what needs a look. */
-const LEGEND_TONES: Tone[] = ["good", "attention", "high", "critical", "nodata"];
+/** The legend, in the order a reader scans it: good news first, then what needs a look.
+ *  "Needs attention" counts the slightly out of range systems too (one word for one status). */
+const LEGEND_TONES: Tone[] = ["good", "high", "critical", "nodata"];
 
 /** Prefer report patient.sex; fall back to male/female hints in reference text. */
 function genderFromReport(report: OrganReport | null): BodyMapGender | null {
@@ -85,9 +86,10 @@ export function BodyMapView({
   const [sheetOpen, setSheetOpen] = useState(true);
   const [mapMode, setMapMode] = useState<MapMode>("cinema");
   const sheetRef = useRef<HTMLElement | null>(null);
+  const viewRef = useRef<HTMLElement | null>(null);
   // Bring the sheet into view only after the reader picks a system, never on
   // first load (that jumped phones past the header and the figure).
-  const pickedByReader = useRef(false);
+  const [pickSeq, setPickSeq] = useState(0);
 
   const atlas = useMemo(() => organsForGender(gender), [gender]);
 
@@ -167,10 +169,23 @@ export function BodyMapView({
   }, [statusPayload]);
 
   const selectOrgan = (slug: BodyMapSlug) => {
-    pickedByReader.current = true;
     setSelSlug(slug);
     setSheetOpen(true);
     if (mapMode === "atlas") setMapMode("cinema");
+    setPickSeq((n) => n + 1);
+  };
+
+  // Hiding the details unmounts the focused button; keyboard focus goes to the
+  // control that shows the selected system instead of falling to the page.
+  const closeSheet = () => {
+    setSheetOpen(false);
+    window.requestAnimationFrame(() => {
+      viewRef.current
+        ?.querySelector<HTMLElement>(
+          '.hj-cinema-pin-hit[aria-pressed="true"], .hj-cinema-rail-item[aria-pressed="true"], .hj-vis-card[aria-pressed="true"]'
+        )
+        ?.focus();
+    });
   };
 
   const selectGender = (next: BodyMapGender) => {
@@ -179,12 +194,21 @@ export function BodyMapView({
   };
 
   useEffect(() => {
-    if (!sheetOpen || !selSlug || !pickedByReader.current) return;
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    sheetRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
-  }, [sheetOpen, selSlug]);
+    const sheet = sheetRef.current;
+    if (!pickSeq || !sheetOpen || !sheet) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const used = document.activeElement;
+    const usedBox =
+      used instanceof HTMLElement && used !== document.body && used.isConnected ? used.getBoundingClientRect() : null;
+    const sheetBox = sheet.getBoundingClientRect();
+    sheet.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+    // Focus follows the reader to the details when the control they used is
+    // gone (All systems switches to the body view) or sits above or below the
+    // details (the bottom strip, the phone list), where the scroll leaves it off screen.
+    if (!usedBox || sheetBox.top >= usedBox.bottom || sheetBox.bottom <= usedBox.top) {
+      sheet.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    }
+  }, [pickSeq, sheetOpen]);
 
   if (!ready) {
     return (
@@ -216,27 +240,25 @@ export function BodyMapView({
       <OrganDetailSheet
         def={def}
         gender={gender}
-        index={atlas.findIndex((o) => o.slug === def.slug) + 1}
         organEntry={organEntry}
         hasReport={Boolean(report)}
         measured={measured}
         tone={tone}
         factorRows={factorRows}
-        onClose={() => setSheetOpen(false)}
+        onClose={closeSheet}
         onOpenLabs={onOpenLabs}
         sheetRef={sheetRef}
       />
     ) : null;
 
   return (
-    <section className="hj-view hj-cinema-view">
+    <section className="hj-view hj-cinema-view" ref={viewRef}>
       <JournalHeader
         title={heading.title}
         subtitle={heading.sub}
-        kicker={`${genderLabel} body`}
         analyzedAt={analyzedAt}
       >
-        <div className="hj-bodymap-chips" aria-label="What the map assumes">
+        <div className="hj-bodymap-chips" role="group" aria-label="What the map assumes">
           {sexChip ? <span className="hj-bodymap-chip">{sexChip}</span> : null}
           <span className="hj-bodymap-chip">{ageChip}</span>
         </div>
@@ -281,7 +303,8 @@ export function BodyMapView({
           {LEGEND_TONES.filter((t) => t !== "critical" || counts.critical > 0).map((t) => (
             <li key={t} className={`t-${t}`}>
               <i aria-hidden />
-              {toneLabel(t)} <span className="hj-cinema-legend-count">{counts[t]}</span>
+              {toneLabel(t)}{" "}
+              <span className="hj-cinema-legend-count">{t === "high" ? counts.high + counts.attention : counts[t]}</span>
             </li>
           ))}
         </ul>
@@ -295,6 +318,7 @@ export function BodyMapView({
             selected={selSlug}
             onSelect={selectOrgan}
             onOpenLabs={onOpenLabs}
+            detailsOpen={Boolean(sheet)}
           />
           {sheet}
         </div>

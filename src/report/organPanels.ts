@@ -83,7 +83,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Liver",
     bodyRegion: "upper-abdomen",
     summary:
-      "The liver filters blood, processes nutrients and clears toxins. These enzymes and proteins reveal how well its cells are working.",
+      "The liver filters blood, processes nutrients and medicines, and makes bile. These enzymes and proteins show how well its cells are working.",
     elements: [
       {
         key: "alt",
@@ -95,7 +95,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 56,
         normalText: "7-56 U/L",
         whyNormalMatters:
-          "ALT lives inside liver cells. A normal level means cells aren't leaking enzymes, so the liver tissue is intact and not inflamed.",
+          "ALT lives inside liver cells. A level in range usually means liver cells are not leaking this enzyme, a sign the liver is not inflamed.",
         fixes: [
           "30 min brisk walking 5x/week to reduce liver fat",
           "Cut sugar and alcohol",
@@ -132,7 +132,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "ALP rises when bile ducts are blocked. A normal level means bile is draining freely from the liver.",
         fixes: [
           "Maintain a healthy weight",
-          "Eat fibre-rich foods to support bile flow",
+          "Eat fiber-rich foods to support bile flow",
           "Limit fatty/fried foods"
         ]
       },
@@ -198,7 +198,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 0.3,
         normalText: "0-0.3 mg/dL",
         whyNormalMatters:
-          "Direct bilirubin is processed by the liver. Elevated levels suggest bile-duct obstruction (stones, tumours).",
+          "Direct bilirubin is processed by the liver. Elevated levels suggest bile-duct obstruction (stones, tumors).",
         fixes: ["See a doctor if elevated — may indicate bile duct blockage", "Avoid fatty foods", "Ultrasound abdomen recommended"]
       },
       {
@@ -211,7 +211,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "0.1-0.8 mg/dL",
         whyNormalMatters:
           "Indirect bilirubin rises when red blood cells break down too fast. A normal level means red cell lifespan is intact.",
-        fixes: ["Check for haemolysis or Gilbert's syndrome if elevated", "Stay hydrated", "Eat iron-rich foods if associated with anaemia"]
+        fixes: ["Check for hemolysis or Gilbert's syndrome if elevated", "Stay hydrated", "Eat iron-rich foods if associated with anemia"]
       },
       {
         key: "total-protein",
@@ -232,7 +232,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Kidneys",
     bodyRegion: "mid-abdomen",
     summary:
-      "The kidneys filter waste and balance salts and water. These markers show how efficiently they are cleaning the blood.",
+      "The kidneys filter waste and balance salts and water. These tests show how well they are cleaning the blood.",
     elements: [
       {
         key: "creatinine",
@@ -363,7 +363,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "98-107 mEq/L",
         whyNormalMatters:
           "Chloride works with sodium to maintain fluid balance and acid-base equilibrium.",
-        fixes: ["Balance sodium intake", "Stay well hydrated", "Treat any vomiting or diarrhoea promptly"]
+        fixes: ["Balance sodium intake", "Stay well hydrated", "Treat any vomiting or diarrhea promptly"]
       },
       {
         key: "bicarbonate",
@@ -384,7 +384,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Heart & Blood Vessels",
     bodyRegion: "chest",
     summary:
-      "Cholesterol balance, blood pressure and cardiac proteins show how well the heart pumps and how clean the arteries are.",
+      "Cholesterol, blood pressure and heart proteins give clues about the heart and the arteries.",
     elements: [
       {
         key: "ldl",
@@ -398,7 +398,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "LDL is the 'bad' cholesterol that clogs arteries. A low level keeps arteries open and lowers heart-attack risk.",
         fixes: [
           "150 min/week aerobic exercise",
-          "Eat oats, nuts and soluble fibre",
+          "Eat oats, nuts and soluble fiber",
           "Cut trans/saturated fats"
         ]
       },
@@ -432,7 +432,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 150,
         normalText: "< 150 mg/dL",
         whyNormalMatters:
-          "Triglycerides are blood fats. A normal level means your body is burning fat well and not storing excess in blood.",
+          "Triglycerides are blood fats. A level in range usually means fat is not building up in the blood.",
         fixes: ["Reduce sugar and refined carbs", "Exercise regularly", "Limit alcohol"]
       },
       {
@@ -505,7 +505,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Pancreas & Blood Sugar",
     bodyRegion: "upper-abdomen",
     summary:
-      "The pancreas makes insulin to control blood sugar. These markers reveal how well sugar is being managed.",
+      "The pancreas makes insulin to control blood sugar. These tests show how well blood sugar is being managed.",
     elements: [
       {
         key: "fasting-glucose",
@@ -675,7 +675,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Blood & Bone Marrow",
     bodyRegion: "skeleton",
     summary:
-      "Blood counts (CBC) show oxygen-carrying capacity, immune strength and clotting — produced by the bone marrow.",
+      "Blood counts (CBC) show oxygen-carrying capacity, immune cells and clotting, all made in the bone marrow.",
     elements: [
       {
         key: "hemoglobin",
@@ -692,7 +692,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
           { sex: "F", low: 12, high: 15.5, text: "12-15.5 g/dL (female)" }
         ],
         whyNormalMatters:
-          "Hemoglobin carries oxygen. A normal level means tissues get enough oxygen, so no anemia or fatigue.",
+          "Hemoglobin carries oxygen. A level in range usually means the blood can carry enough oxygen to the tissues.",
         fixes: [
           "Eat iron-rich foods (spinach, legumes, lean meat)",
           "Pair iron with vitamin C",
@@ -772,7 +772,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 100,
         normalText: "80-100 fL",
         whyNormalMatters:
-          "MCV measures red cell size. Low = iron deficiency, high = B12/folate deficiency. Normal means red cells are the right size.",
+          "MCV measures red cell size. A low value often points to low iron, a high one to low B12 or folate. A value in range means the red cells are a typical size.",
         fixes: ["Low MCV: iron-rich foods, check for chronic bleeding", "High MCV: B12 and folate supplementation", "Recheck after 3 months of treatment"]
       },
       {
@@ -798,7 +798,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "11.5-14.5 %",
         whyNormalMatters:
           "RDW measures variation in red cell sizes. A normal RDW means red cells are uniform — high RDW suggests mixed nutritional deficiency.",
-        fixes: ["High RDW: check iron, B12, and folate levels", "Balanced nutrition with leafy greens and legumes", "See haematologist if persistently elevated"]
+        fixes: ["High RDW: check iron, B12, and folate levels", "Balanced nutrition with leafy greens and legumes", "See a hematologist if persistently elevated"]
       },
       {
         key: "neutrophils",
@@ -809,7 +809,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 80,
         normalText: "40-80 %",
         whyNormalMatters:
-          "Neutrophils are the first responders to bacterial infection. A normal percentage means your bacterial defence is balanced.",
+          "Neutrophils are the first responders to bacterial infection. A percentage in range usually means your defense against bacteria is balanced.",
         fixes: ["High: usually indicates bacterial infection — see a doctor", "Low (neutropenia): can indicate viral illness, medications, or bone marrow issue", "Avoid immunosuppressants unless prescribed"]
       },
       {
@@ -858,7 +858,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "0-2 %",
         whyNormalMatters:
           "Basophils release histamine during allergic reactions. A very low count is normal; elevated levels are rare and significant.",
-        fixes: ["Elevated basophils: rare — requires haematologist evaluation for myeloproliferative disorders", "Normal levels require no specific action", "Monitor in context of full WBC differential"]
+        fixes: ["Elevated basophils: rare; a hematologist checks for myeloproliferative disorders", "Normal levels require no specific action", "Monitor in context of full WBC differential"]
       },
       {
         key: "absolute-neutrophils",
@@ -913,7 +913,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 0.1,
         normalText: "0.02-0.1 10^3/µL",
         whyNormalMatters: "Absolute basophil count is rarely abnormal; elevated values need specialist review.",
-        fixes: ["Elevated ABC: haematology evaluation if persistent"]
+        fixes: ["Elevated ABC: hematology evaluation if persistent"]
       },
       {
         key: "pt-inr",
@@ -937,7 +937,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "25-35 seconds",
         whyNormalMatters:
           "APTT tests the intrinsic clotting pathway. A normal value means hemophilia factors (VIII, IX) are working correctly.",
-        fixes: ["Prolonged APTT: check for hemophilia, anticoagulants, or lupus anticoagulant", "Requires haematologist evaluation if persistently elevated", "Stop heparin if therapeutic cause confirmed"]
+        fixes: ["Prolonged APTT: check for hemophilia, anticoagulants, or lupus anticoagulant", "Needs a hematologist's evaluation if persistently elevated", "Stop heparin if therapeutic cause confirmed"]
       },
       {
         key: "fibrinogen",
@@ -984,7 +984,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Bones",
     bodyRegion: "skeleton",
     summary:
-      "Bones store minerals and support the body. Calcium, vitamin D and phosphorus show bone strength.",
+      "Bones store minerals and support the body. Calcium, vitamin D and phosphorus give clues about bone health.",
     elements: [
       {
         key: "calcium",
@@ -1045,7 +1045,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Immune System",
     bodyRegion: "skeleton",
     summary:
-      "Inflammatory markers and acute-phase proteins show how actively the immune system is fighting infection or inflammation.",
+      "Inflammation tests and acute-phase proteins show how active the immune system is against infection or inflammation.",
     elements: [
       {
         key: "crp",
@@ -1132,8 +1132,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
           { sex: "F", low: 11, high: 307, text: "11-307 ng/mL (female)" }
         ],
         whyNormalMatters:
-          "Ferritin is the body's iron storage protein. Low ferritin = iron-deficiency anaemia. High ferritin = inflammation or iron overload.",
-        fixes: ["Low ferritin: iron-rich diet; ask your doctor whether an iron supplement is needed", "High ferritin: check for liver disease, haemochromatosis, or active infection", "Ferritin is an acute-phase reactant: interpret with CRP"]
+          "Ferritin is the body's iron storage protein. Low ferritin often means low iron stores (iron-deficiency anemia). High ferritin can mean inflammation or iron overload.",
+        fixes: ["Low ferritin: iron-rich diet; ask your doctor whether an iron supplement is needed", "High ferritin: check for liver disease, hemochromatosis, or active infection", "Ferritin is an acute-phase reactant: interpret with CRP"]
       }
     ]
   },
@@ -1142,7 +1142,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Brain & Nervous System",
     bodyRegion: "head",
     summary:
-      "Vitamin B12 and folate are critical for nerve function, myelin production, and brain health. Deficiency causes neurological and psychiatric symptoms.",
+      "Vitamin B12 and folate matter for nerve function, myelin and brain health. A shortage can cause nerve and mood symptoms.",
     elements: [
       {
         key: "vitamin-b12",
@@ -1153,8 +1153,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 900,
         normalText: "200-900 pg/mL",
         whyNormalMatters:
-          "B12 is essential for myelin (nerve insulation) and red cell production. A normal level prevents neuropathy, memory loss, and megaloblastic anaemia.",
-        fixes: ["Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause", "Vegetarians are at high risk: B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anaemia, malabsorption, or strict vegan diet"]
+          "B12 is essential for myelin (nerve insulation) and red cell production. A level in range helps protect against nerve damage, memory problems and megaloblastic anemia.",
+        fixes: ["Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause", "Vegetarians are at high risk: B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anemia, malabsorption, or strict vegan diet"]
       },
       {
         key: "folate",
@@ -1164,7 +1164,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 5.38,
         normalText: "≥ 5.38 ng/mL (deficient <3.38; indeterminate 3.38–5.38)",
         whyNormalMatters:
-          "Folate is essential for DNA synthesis and neural tube development. Deficiency causes megaloblastic anaemia and birth defects.",
+          "Folate is essential for DNA synthesis and neural tube development. A shortage can cause megaloblastic anemia and, in pregnancy, birth defects.",
         fixes: ["Low folate: ask your doctor about a folic acid supplement and the right dose", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy: start 3 months before conception"]
       }
     ]
@@ -1174,7 +1174,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
     organName: "Reproductive System",
     bodyRegion: "lower-abdomen",
     summary:
-      "Fertility markers — semen parameters (male) and reproductive hormones (female). For most semen parameters, HIGHER is healthier, so a value BELOW the WHO reference limit is flagged.",
+      "Fertility tests: semen analysis for men and reproductive hormones for women. For most semen results a higher value is better, so a value below the WHO reference limit is flagged.",
     elements: [
       // ── Male / semen analysis (WHO 2021, 6th ed. lower reference limits) ──
       {
@@ -1197,7 +1197,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalLow: 16,
         normalText: "≥ 16 million/mL",
         whyNormalMatters:
-          "Concentration is how many sperm are packed into each millilitre. Below 16 million/mL (oligozoospermia) lowers the odds of natural conception.",
+          "Concentration is how many sperm are packed into each milliliter. Below 16 million/mL (oligozoospermia) lowers the odds of natural conception.",
         fixes: ["Avoid smoking, alcohol and heat (hot tubs, laptops on lap)", "Zinc, folate and antioxidant-rich diet", "Manage weight and treat varicocele/infection if present"]
       },
       {
@@ -1462,7 +1462,7 @@ const NOT_UNDER_5_YEARS = /\b(?:nuts?|walnuts?|almonds?|peanuts?|cashews?)\b/i;
 const NOT_UNDER_1_YEAR = /\b(?:walk\w*|exercise|aerobic|activity|training|sport|jog\w*)\b/i;
 /** Under 6 months a baby takes breast milk or infant formula only (WHO): no food, drink, water or sun advice. */
 const NOT_UNDER_6_MONTHS =
-  /\b(?:foods?|eat\w*|diet\w*|drinks?|water|hydrat\w*|fluids?|meals?|protein|fruits?|veg\w*|greens|dairy|fibre|fats?|fatty|oils?|salt\w*|sugar\w*|carb\w*|processed|portions?|calori\w*|nutrition|juice|snacks?|iron\w*|vitamin\w*|b12|folate|zinc|selenium|omega\w*|spinach|legumes|lentils|eggs?|oats|seeds?|sun\w*)\b/i;
+  /\b(?:foods?|eat\w*|diet\w*|drinks?|water|hydrat\w*|fluids?|meals?|protein|fruits?|veg\w*|greens|dairy|fibre|fiber|fats?|fatty|oils?|salt\w*|sugar\w*|carb\w*|processed|portions?|calori\w*|nutrition|juice|snacks?|iron\w*|vitamin\w*|b12|folate|zinc|selenium|omega\w*|spinach|legumes|lentils|eggs?|oats|seeds?|sun\w*)\b/i;
 
 /** Added to a child's advice in place of the adult lines. */
 export const CHILD_ADVICE_LINE =

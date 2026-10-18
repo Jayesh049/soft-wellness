@@ -243,7 +243,8 @@ test.describe("results pages after a report is analysed", () => {
     await expect(page.getByRole("heading", { name: /risk range, not a diagnosis/ })).toBeVisible();
 
     await page.goto("/care/yoga");
-    await expect(page.locator(".yg-card h3").filter({ hasText: /Diabetes/ }).first()).toContainText(/risk range/);
+    // Card titles are h2 (the page h1 sits above them; h1 to h3 skipped a level).
+    await expect(page.locator(".yg-card h2").filter({ hasText: /Diabetes/ }).first()).toContainText(/risk range/);
 
     await page.goto("/report/results/evidence");
     await expect(page.locator(".hj-evi-conditions")).toContainText(/risk range, not a diagnosis/);

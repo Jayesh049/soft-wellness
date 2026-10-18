@@ -45,15 +45,18 @@ export function BreathPacer({ pattern, name }: { pattern: BreathPattern; name: s
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [round, setRound] = useState(1);
+  // Said once when the exercise starts and once when it ends (not every round).
+  const [announce, setAnnounce] = useState("");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const phases = phasesOf(pattern);
   const strokes = pattern.style === "strokes";
   const phase = phases[phaseIdx] ?? phases[0]!;
 
-  const stop = () => {
+  const stop = (finished = false) => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
+    setAnnounce(`${name}: ${finished ? "finished" : "stopped"}`);
     setRunning(false);
     setPhaseIdx(0);
     setRound(1);
@@ -76,7 +79,7 @@ export function BreathPacer({ pattern, name }: { pattern: BreathPattern; name: s
           if (nextIdx === 0) {
             setRound((n) => {
               if (n >= pattern.rounds) {
-                setTimeout(stop, 0);
+                setTimeout(() => stop(true), 0);
                 return n;
               }
               return n + 1;
@@ -104,6 +107,7 @@ export function BreathPacer({ pattern, name }: { pattern: BreathPattern; name: s
     setPhaseIdx(0);
     setRound(1);
     setRemaining(phases[0]?.seconds ?? 0);
+    setAnnounce(`${name}: started, ${pattern.rounds} rounds`);
     setRunning(true);
   };
 
@@ -135,16 +139,19 @@ export function BreathPacer({ pattern, name }: { pattern: BreathPattern; name: s
 
       <div className="hj-pacer-side">
         <p className="hj-pacer-name">{name}</p>
-        <p className="hj-pacer-meta" role="status">
+        <p className="hj-pacer-meta">
           {running
             ? `Round ${round} / ${totalRounds}`
             : strokes
               ? `${totalRounds} strokes · ~1 per second`
               : `Ratio ${ratio} seconds · ${totalRounds} rounds`}
         </p>
-        <button type="button" className="hj-pacer-btn" onClick={running ? stop : start}>
-          {running ? "■ Stop" : "▶ Breathe with me"}
+        <button type="button" className="hj-pacer-btn" onClick={running ? () => stop() : start}>
+          <i className={`ti ${running ? "ti-player-stop" : "ti-player-play"}`} aria-hidden /> {running ? "Stop" : "Breathe with me"}
         </button>
+        <span className="sr-only" role="status">
+          {announce}
+        </span>
       </div>
     </div>
   );

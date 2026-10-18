@@ -60,7 +60,7 @@ export function Steps({
               <div className="ds-step__label">
                 {s.label}
                 <span className="ds-visually-hidden">
-                  {st === "done" ? " — complete" : st === "active" ? " — in progress" : st === "error" ? " — failed" : " — waiting"}
+                  {st === "done" ? ", complete" : st === "active" ? ", in progress" : st === "error" ? ", failed" : ", waiting"}
                 </span>
               </div>
               {s.description ? <div className="ds-step__desc">{s.description}</div> : null}

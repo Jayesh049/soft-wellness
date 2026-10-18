@@ -12,7 +12,8 @@
 /* ── Foods ── */
 .fd-card { scroll-margin-top: calc(var(--ds-topbar-h, 64px) + 16px); }
 .fd-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
-.fd-head h3 { margin: 0; font-size: 20px; font-weight: 600; color: var(--txt); }
+/* Card titles are h2 (the page h1 is the header); same look as before. */
+.fd-head h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--txt); }
 .fd-head span { font-size: 13px; color: var(--txt2); }
 .fd-head span a { color: var(--ds-primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .fd-card--same { padding-block: 16px; }
@@ -65,7 +66,7 @@
 /* ── Yoga ── */
 .yg-card { scroll-margin-top: calc(var(--ds-topbar-h, 64px) + 16px); }
 .yg-head { display: flex; align-items: center; gap: 14px; }
-.yg-head h3 { margin: 0; font-size: 20px; font-weight: 600; color: var(--txt); }
+.yg-head h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--txt); }
 .yg-head span { font-size: 13px; color: var(--txt2); }
 .yg-goal { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0 0; padding: 11px 15px; border-radius: 12px; background: var(--acc-soft); border: 1px solid var(--bdr2); font-size: 14px; line-height: 1.5; color: color-mix(in srgb, var(--acc) 55%, var(--txt)); }
 .yg-goal > .ds-icon { flex: none; margin-top: 2px; }
@@ -94,4 +95,24 @@
 @media (prefers-reduced-motion: reduce) {
   .el-body, .el-card, .el-chev { transition: none; }
   .el-card:hover { transform: none; }
+}
+
+/* The header's decorative ripple stays behind the title, faint enough not to cross the words. */
+html:not([data-theme="dark"]) .care-page .ds-page-header::before {
+  opacity: 0.45;
+}
+/* Phones: the jump links scroll sideways; the right edge fades to say there is more. */
+@media (max-width: 560px) {
+  .care-page .cp-jump {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  }
+}
+/* Touch screens: 44 px targets for the back link, jump links and filters. */
+@media (pointer: coarse) {
+  .care-page .cp-back,
+  .care-page .cp-jump a,
+  .care-page .el-fl {
+    min-height: 44px;
+  }
 }

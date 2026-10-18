@@ -50,12 +50,14 @@ export function toneFor(
 /**
  * The words a system's status shows, in the journal's glossary. "In range"
  * means every related test read is in range, never "optimal"; "Not tested"
- * means this report has no test for the system.
+ * means this report has no test for the system. A result only slightly out of
+ * range still "Needs attention", as on every other page; the lighter shade on
+ * the map is the only difference.
  */
 export function toneLabel(tone: Tone): string {
   if (tone === "critical") return "Far out of range";
   if (tone === "high") return "Needs attention";
-  if (tone === "attention") return "Slightly out of range";
+  if (tone === "attention") return "Needs attention";
   if (tone === "good") return "In range";
   return "Not tested";
 }
@@ -147,9 +149,15 @@ export function matchFactor(
 
 /**
  * Systems with no panel that still never take a status from other tests: no
- * lab test measures the eyes, and a high HbA1c or LDL is not an eye result.
+ * lab test measures the eyes or the breasts, so a high HbA1c or LDL is not an
+ * eye result, and a normal TSH or vitamin B12 does not mean the breasts were
+ * checked. The detail sheet still lists the related tests with their values.
  */
-export const NEVER_BORROWS: ReadonlySet<string> = new Set(["eyes"]);
+export const NEVER_BORROWS: ReadonlySet<string> = new Set(["eyes", "breasts"]);
+
+/** The note a system read from other sections' tests carries (the detail sheet shows it). */
+export const BORROWED_SUMMARY =
+  "Read from related tests elsewhere in your report, since it has no section for this system.";
 
 /**
  * The entry the UI renders for a system: its real backend panel when one
@@ -192,7 +200,7 @@ export function resolveEntry(
     organName: def.label,
     hasCritical: elements.some((el) => el.severity === "critical"),
     bodyRegion: "chest",
-    summary: "Read from related tests elsewhere in your report, since it has no section for this system.",
+    summary: BORROWED_SUMMARY,
     elements,
     hasData: true,
     overallStatus

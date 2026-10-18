@@ -327,6 +327,33 @@ console.log("\n17) The range is shown in the value's own unit (Part 2 report UI 
   check(/ U\/L$/.test(odd.range.text) && !/IU/.test(odd.range.text), "a unit that cannot be converted keeps the library's text", odd.range.text);
 }
 
+console.log("\n18) Red cell counts in M/µL, women's ranges and exclusive upper limits (report UI review)");
+{
+  const F = "Sex: Female  Age: 34\n";
+  const labsOf = (t: string) => {
+    const a = analyzeReportText(t);
+    return analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  };
+  // "M/µL" was read as "/µL", so 4.8 million per µL became 0.0000048 and read Low.
+  const printed = labsOf(F + "RBC Count: 4.8 M/µL Normal: 4.0–5.2 M/µL (female)\nHematocrit (PCV): 38 % Normal: 36–48% (female)");
+  const rbc = printed.find((m) => m.elementKey === "rbc");
+  check(rbc?.status === "normal" && rbc.measuredUnit === "M/µL", "RBC 4.8 M/µL in a woman is in range, in its own unit", [rbc?.status, rbc?.measuredUnit]);
+  const hct = printed.find((m) => m.elementKey === "hematocrit");
+  check(hct?.status === "normal" && /^36 . 48/.test(hct.referenceText ?? ""), "hematocrit 38 % in a woman uses her lab's range (36 to 48), not the men's 40 to 50", [hct?.status, hct?.referenceText]);
+  const bare = labsOf(F + "RBC Count: 3.8 M/µL\nHematocrit (PCV): 38 %");
+  check(bare.find((m) => m.elementKey === "hematocrit")?.status === "normal", "with no printed range, a woman's hematocrit is judged by the women's range");
+  check(bare.find((m) => m.elementKey === "rbc")?.status === "low", "and a low RBC still reads low");
+  const men = labsOf(M + "Hematocrit (PCV): 38 %");
+  check(men.find((m) => m.elementKey === "hematocrit")?.status === "low", "a man's hematocrit of 38 % still reads low (40 to 50)");
+
+  // The range text never calls a value in range that the verdict marks high.
+  const sugar = labsOf(M + "HbA1c 5.7 %\nFasting Glucose 100 mg/dL");
+  const a1c = sugar.find((m) => m.elementKey === "hba1c");
+  check(a1c?.status === "high" && a1c.referenceText === "< 5.7 %", "HbA1c 5.7 % is high and the range reads < 5.7 % (not ≤ 5.7)", [a1c?.status, a1c?.referenceText]);
+  const fbs = sugar.find((m) => m.elementKey === "fasting-glucose");
+  check(fbs?.status === "high" && fbs.referenceText === "70 to under 100 mg/dL", "fasting glucose 100 is high and the range reads 70 to under 100 mg/dL", [fbs?.status, fbs?.referenceText]);
+}
+
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);
   process.exit(1);

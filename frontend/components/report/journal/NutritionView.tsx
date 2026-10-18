@@ -52,7 +52,8 @@ function parseRange(text?: string): { low?: number; high?: number; kind: "betwee
     .replace(/^-?\d+(?:\.\d+)?\s*[a-zµ/%²³^\d.]*\s*(?=(?:<=|≥|>=|≤|<|>))/i, "")
     .trim();
 
-  const between = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(-?\d+(?:\.\d+)?)/i);
+  // "70 to under 100" is a range whose upper limit is not itself in range (fasting glucose).
+  const between = cleaned.match(/(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to(?:\s+under)?)\s*(-?\d+(?:\.\d+)?)/i);
   if (between) {
     const low = Number(between[1]);
     const high = Number(between[2]);
@@ -196,11 +197,13 @@ function PassageList({ items }: { items: Passage[] }) {
   );
 }
 
-function FoodCard({ food, passages }: { food: FoodItem; passages: Passage[] }) {
+function FoodCard({ food, passages, inTable = false }: { food: FoodItem; passages: Passage[]; inTable?: boolean }) {
   const diet = food.diet ?? "veg";
   const badge = diet === "veg" ? "Veg" : diet === "egg" ? "Egg" : "Non-veg";
+  // A food the table above already explains keeps a short card: its why and
+  // suggested use are not written out a second time on the same screen.
   return (
-    <article className="hj-foodcard hj-lift">
+    <article className={`hj-foodcard hj-lift${inTable ? " is-in-table" : ""}`}>
       <div className="hj-foodcard-head">
         <FoodIcon name={food.name} group={food.group} />
         <div>
@@ -208,8 +211,8 @@ function FoodCard({ food, passages }: { food: FoodItem; passages: Passage[] }) {
           <span className={`hj-diet-badge d-${diet}`}>{badge}</span>
         </div>
       </div>
-      <p className="hj-foodcard-why">{plainDashes(food.why)}</p>
-      {food.howToEat ? (
+      {inTable ? null : <p className="hj-foodcard-why">{plainDashes(food.why)}</p>}
+      {food.howToEat && !inTable ? (
         <p className="hj-howto">
           <span className="hj-howto-lbl">Suggested use</span>
           {plainDashes(food.howToEat)}
@@ -429,23 +432,26 @@ function MarkerScaleRail({ scale }: { scale: MarkerScale }) {
   const endVal = scale.bandEnd != null ? formatWithUnit(scale.bandEnd, scale.unit) : null;
 
   const LABEL_GAP = 14;
-  const youNearStart = Math.abs(scale.position - scale.lowPosition) < LABEL_GAP;
-  const youNearEnd = Math.abs(scale.position - scale.highPosition) < LABEL_GAP;
   const startNearEnd = Math.abs(scale.highPosition - scale.lowPosition) < LABEL_GAP;
 
-  const showStartTick =
-    scale.kind === "between" && startVal != null && !youNearStart && !startNearEnd;
+  // "You" sits above the rail and the range's ends below it, so a value just
+  // past one end (the common "slightly high") never hides that end's number.
+  const showStartTick = scale.kind === "between" && startVal != null && !startNearEnd;
   const showEndTick =
     (scale.kind === "between" || scale.kind === "atMost") &&
     endVal != null &&
-    !youNearEnd &&
     !(scale.kind === "between" && startNearEnd);
-  const showTargetTick = scale.kind === "atLeast" && startVal != null && !youNearStart;
+  const showTargetTick = scale.kind === "atLeast" && startVal != null;
 
   // The value itself is written once, in the "Your value" box above; the
   // scale only marks where it sits ("You") against the range's ends.
   return (
     <div className={`hj-mc-scale gap-${scale.gapSide ?? "none"}`} style={scale.styleVars} aria-hidden>
+      <div className="hj-mc-scale-labels is-above">
+        <div className="you" style={{ left: `calc(var(--marker-position) * 1%)` }}>
+          <strong>You</strong>
+        </div>
+      </div>
       <div className="hj-mc-rail">
         <span className="hj-mc-rail-base" />
         <span className="hj-mc-rail-you" />
@@ -459,9 +465,6 @@ function MarkerScaleRail({ scale }: { scale: MarkerScale }) {
       </div>
 
       <div className="hj-mc-scale-labels">
-        <div className="you" style={{ left: `calc(var(--marker-position) * 1%)` }}>
-          <strong>You</strong>
-        </div>
         {showStartTick || showTargetTick ? (
           <div className="start" style={{ left: `calc(var(--range-start) * 1%)` }}>
             <strong>{startVal}</strong>
@@ -794,6 +797,8 @@ export function NutritionView({
     if (!group) return [];
     return vegOnly ? group.eat.filter(isVegFood) : group.eat;
   }, [group, vegOnly]);
+  /** Foods the "Foods that may help" table already shows for the selected test. */
+  const tableNames = useMemo(() => new Set(selectedFoods.map((food) => food.name)), [selectedFoods]);
 
   useEffect(() => {
     if (!group) return;
@@ -897,9 +902,21 @@ export function NutritionView({
 
         {section === "foods" ? (
           <>
+            {allFoods.some((food) => tableNames.has(food.name)) ? (
+              <p className="hj-foodcard-ref">
+                <i className="ti ti-table" aria-hidden />
+                Foods already in the table above are shown in short here; the table says why each may help and how
+                to use it.
+              </p>
+            ) : null}
             <div className="hj-foodcards">
               {allFoods.map((food) => (
-                <FoodCard key={food.name} food={food} passages={matchPassages(food, pack?.food ?? []).slice(0, 3)} />
+                <FoodCard
+                  key={food.name}
+                  food={food}
+                  passages={matchPassages(food, pack?.food ?? []).slice(0, 3)}
+                  inTable={tableNames.has(food.name)}
+                />
               ))}
             </div>
             {group.limit.length ? (

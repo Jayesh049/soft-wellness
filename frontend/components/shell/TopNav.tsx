@@ -117,7 +117,7 @@ export function TopNav({ pathname }: { pathname: string }) {
           data-active={moreActive ? "true" : undefined}
           className="ds-topnav__pill ds-topnav__more"
           aria-expanded={open}
-          aria-controls="ds-topnav-more"
+          aria-controls={open ? "ds-topnav-more" : undefined}
           onClick={() => setOpen((v) => !v)}
           onPointerEnter={(e) => place("hover", e.currentTarget)}
           onFocus={(e) => place("hover", e.currentTarget)}
