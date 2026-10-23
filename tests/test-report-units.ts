@@ -354,6 +354,45 @@ console.log("\n18) Red cell counts in M/µL, women's ranges and exclusive upper 
   check(fbs?.status === "high" && fbs.referenceText === "70 to under 100 mg/dL", "fasting glucose 100 is high and the range reads 70 to under 100 mg/dL", [fbs?.status, fbs?.referenceText]);
 }
 
+console.log("\n19) A urine count never decides a blood count; cycle hormones use the whole-cycle range (round 3 review)");
+{
+  const labsOf = (t: string) => {
+    const a = analyzeReportText(t);
+    return analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  };
+  // The shipped kidney sample prints "RBC in Urine: 2–4/HPF [MILD] Normal: 0–2/HPF".
+  // After the women's RBC ranges were added, the misread "2 to 4 /HPF" range decided
+  // it as In range; a /HPF row is not a count per volume, so the library decides, as before.
+  const ckd = readFileSync(join(ROOT, "frontend", "public", "test-reports", "average", "average-ckd-stage2.txt"), "utf8");
+  const urineRbc = labsOf(ckd).find((m) => m.elementKey === "rbc");
+  check(urineRbc?.status === "low" && !/HPF/i.test(urineRbc.referenceText ?? ""), "a urine RBC in /HPF is not judged by a range read from its own line", [urineRbc?.status, urineRbc?.referenceText]);
+  // A blood count in a count unit still takes the lab's printed range (section 18).
+  const blood = labsOf("Sex: Female  Age: 34\nRBC Count: 4.1 x10^6/µL Normal: 4.0–5.2 x10^6/µL");
+  check(blood.find((m) => m.elementKey === "rbc")?.status === "normal", "a blood RBC with a printed range in a count unit still uses that range");
+  // As for testosterone, a sex-specific test with both limits printed is judged by the
+  // lab's range: a man's hematocrit of 52 % against 40 to 54 is in range.
+  const hct = labsOf(M + "Hematocrit (PCV): 52 % Normal: 40–54 %").find((m) => m.elementKey === "hematocrit");
+  check(hct?.status === "normal" && /^40 . 54/.test(hct.referenceText ?? ""), "a man's hematocrit 52 % with a printed 40 to 54 % uses the lab's range", [hct?.status, hct?.referenceText]);
+
+  // The report does not give the cycle day, so a woman's progesterone, FSH, LH and
+  // estradiol are read against the whole-cycle range, never the follicular one.
+  const W = "Sex: Female  Age: 30\n";
+  const prog = labsOf(W + "Progesterone: 12 ng/mL").find((m) => m.elementKey === "progesterone");
+  check(prog?.status === "normal", "a woman's progesterone of 12 ng/mL (a usual luteal value) is in range", [prog?.status, prog?.referenceText]);
+  const fsh = labsOf(W + "FSH: 15 mIU/mL").find((m) => m.elementKey === "fsh");
+  check(fsh?.status === "normal", "a woman's FSH of 15 mIU/mL (usual near ovulation) is in range", [fsh?.status, fsh?.referenceText]);
+  const prog55 = labsOf("Sex: Female  Age: 58\nProgesterone: 12 ng/mL").find((m) => m.elementKey === "progesterone");
+  check(prog55?.status === "high", "after 51 the postmenopausal range is still picked by age", [prog55?.status, prog55?.referenceText]);
+  const fshRange = resolveBands(referenceForKey("fsh")!, { sex: "F", age: 30 });
+  const normal = fshRange.bands.find((b) => b.status === "normal");
+  check(normal?.min === 1.7 && normal?.max === 21.5, "resolveBands gives a cycling woman the whole-cycle FSH range", normal);
+
+  // mIU/L and µIU/mL are the same unit: the range is written in the value's unit.
+  const tsh = interpretRow({ value: 6.8, unit: "mIU/L" }, els.get("tsh"), { sex: "F", age: 30 });
+  check(tsh.status === "high" && /mIU\/L$/.test(tsh.range.text) && !/µIU/.test(tsh.range.text), "a TSH in mIU/L is shown with its range in mIU/L", tsh.range.text);
+  check(convertUnit(2, "mIU/mL", "IU/L") === 2 && convertUnit(2, "U/L", "IU/L") === undefined, "mIU/mL is IU/L; enzyme U/L and IU/L are still not merged");
+}
+
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);
   process.exit(1);

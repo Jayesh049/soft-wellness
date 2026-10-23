@@ -273,6 +273,13 @@ console.log("\n9) a risk range is labelled as one");
     diseaseDisplayName({ name: "Diabetes risk (clinical)", tier: "risk" }) === "Diabetes risk (risk range, not a diagnosis)",
     "a risk-tier name has one bracket, not two"
   );
+  // Found from lab values alone (no report words, so no text snippets): a lab finding, not a disease.
+  check(
+    diseaseDisplayName({ name: "Liver disease (clinical)", evidenceSnippets: [] }) === "Liver disease (lab finding)",
+    "a lab-only liver finding is named a lab finding"
+  );
+  check(diseaseDisplayName({ name: "Liver disease (clinical)", evidenceSnippets: ["fatty liver"] }) === "Liver disease", "named in the report's words, it keeps its name");
+  check(diseaseDisplayName({ name: "Heart disease risk (clinical)", evidenceSnippets: [] }) === "Heart disease risk", "a name that already says risk is not relabelled");
 }
 
 console.log("\n10) an organ plan follows the direction of the abnormal value (Phase 5b review)");
@@ -311,6 +318,20 @@ console.log("\n10) an organ plan follows the direction of the abnormal value (Ph
   const report: OrganReport = { organs: [organ("pancreas", [element("fasting-glucose", "low")])], organsWithData: 1, totalMeasured: 1, patient: adult };
   const share = foodsSummaryText(nutritionForReport(report, []));
   check(!/karela|bitter gourd|methi|sugar & sweets|sugary drinks/i.test(share), "the consult share for a low glucose names no diabetes foods");
+
+  // A disease plan reuses its organ's plan, so it follows the same direction check:
+  // /care/foods showed the kidney plan under "Chronic kidney disease" while the
+  // Kidneys card said that plan did not fit this report.
+  const kidneyReport: OrganReport = {
+    organs: [organ("kidney", [element("creatinine", "high"), element("sodium", "low")])],
+    organsWithData: 1,
+    totalMeasured: 2,
+    patient: adult
+  };
+  const kidneyFood = nutritionForReport(kidneyReport, [{ slug: "kidney-disease", name: "Chronic kidney disease (clinical)", score: 0.9, evidence: [], evidenceSnippets: ["end-stage renal disease"] }]);
+  check(kidneyFood.byDisease[0]?.entry.note === NEUTRAL && kidneyFood.byOrgan[0]?.entry.note === NEUTRAL, "the kidney disease card and the Kidneys card show the same neutral entry");
+  const plainKidney = nutritionForReport({ ...kidneyReport, organs: [organ("kidney", [element("creatinine", "high")])] }, [{ slug: "kidney-disease", name: "Chronic kidney disease", score: 0.9, evidence: [], evidenceSnippets: ["ckd"] }]);
+  check(plainKidney.byDisease[0]?.entry.note !== NEUTRAL, "with every kidney result the way the plan was written for, the disease card keeps the plan");
 }
 
 console.log("\n11) a baby whose age is printed '0 Y' (infant band, no exact age) gets milk only");

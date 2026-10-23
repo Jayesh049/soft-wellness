@@ -21,9 +21,6 @@ import {
   type NavId
 } from "./shared";
 
-/** One neutral mark for every first step (an icon picked by position could contradict the step). */
-const ACTION_ICON = "ti-check";
-
 /** At most this many unclear scan lines are listed; the rest are counted. */
 const MAX_CHECK_LINES = 12;
 
@@ -98,7 +95,7 @@ export function plainNote(note: string): string | null {
     return `${name} was not worked out from this report${plainGapReason(gap[2]!)}`;
   }
   if (/^Lab values are judged against this app's sourced reference ranges/i.test(n)) {
-    return "Each result is compared with a standard range from a published source, and your lab's own range is shown beside it. For a child, and for troponin, your lab's range decides. Possible conditions come from your results and from words found in the report.";
+    return "Each result is compared with a standard range from a published source. When your lab printed a different range, the test's details in Lab results show it too. For a child, and for troponin, your lab's range decides. Possible conditions come from your results and from words found in the report.";
   }
   if (/^Educational only/i.test(n)) {
     return "A flagged result is not a diagnosis. For your privacy, remove names and other personal details from a report before you upload it.";
@@ -241,8 +238,9 @@ export function OverviewView({
             <ul className="hj-overview-action-list">
               {topActions.map((t, i) => (
                 <li key={`${t.marker}-${i}`}>
+                  {/* The step's number, as on Lifestyle: a check mark read as already done. */}
                   <span className="hj-overview-action-ico" aria-hidden>
-                    <i className={`ti ${ACTION_ICON}`} />
+                    {i + 1}
                   </span>
                   <p>
                     {plainText(t.step)}

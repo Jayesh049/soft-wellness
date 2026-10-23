@@ -227,7 +227,7 @@ export function buildOrganReport(text: string, patient?: Patient, labCatalog?: L
         statusNote:
           measured && graded.status === "not-found"
             ? graded.rangeText === NO_CHILD_RANGE_TEXT
-              ? `Your ${el.name} ${CHILD_NOT_JUDGED} (none is printed on the report). Ask the paediatrician what it means at the child's age.`
+              ? `Your ${el.name} ${CHILD_NOT_JUDGED} (none is printed on the report). Ask the pediatrician what it means at the child's age.`
               : `Your ${el.name} is on the report but is not marked high or low: ${graded.rangeText ?? el.normalText}.`
             : statusNoteFor(el.name, graded.status, graded.rangeText ?? el.normalText, graded.severity)
       };

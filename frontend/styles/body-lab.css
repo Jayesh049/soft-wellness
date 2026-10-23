@@ -56,6 +56,8 @@
 }
 .lb-sys.has-sel .lb-sys-head { background: transparent; border-color: transparent; }
 .lb-sys-head:hover { border-color: var(--bdr2); }
+/* The system box clips its overflow, so the focus ring is drawn inside the header. */
+.lb-sys .lb-sys-head:focus-visible { outline-offset: -3px; }
 .lb-sys-name { flex: 1; text-align: left; }
 .lb-sys-count { font-size: 12px; color: var(--txt2); background: var(--surface2); width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; }
 .lb-sys-caret { display: grid; place-items: center; color: var(--txt2); }
@@ -107,8 +109,9 @@
 .lb-pin.bone-hand .lb-pin-dot { width: 11px; height: 11px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 50%, transparent), 0 0 10px var(--c); }
 .lb-pin.bone-hand.on { opacity: 1; }
 
-.lb-zoom { position: absolute; z-index: 4; width: 182px; }
-.lb-zoom-box { position: relative; width: 182px; height: 182px; border-radius: 16px; overflow: hidden; border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), var(--ds-shadow-md, 0 18px 40px -18px #000); background: radial-gradient(circle, var(--c2), var(--c1)); display: grid; place-items: center; }
+/* 152 px: in its bottom corner it stays below the hands and beside the legs. */
+.lb-zoom { position: absolute; z-index: 4; width: 152px; }
+.lb-zoom-box { position: relative; width: 152px; height: 152px; border-radius: 16px; overflow: hidden; border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), var(--ds-shadow-md, 0 18px 40px -18px #000); background: radial-gradient(circle, var(--c2), var(--c1)); display: grid; place-items: center; }
 .lb-zoom-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
 .lb-zoom-empty { color: var(--acc); opacity: .8; }
 .lb-zoom-label { margin: 9px auto 0; width: fit-content; padding: 3px 10px; border-radius: 999px; background: var(--ds-surface, var(--c2)); border: 1px solid var(--bdr); text-align: center; font-size: 14px; font-weight: 600; color: var(--txt); }
@@ -117,7 +120,8 @@
 .lb-tools-l { display: flex; gap: 9px; }
 .lb-tool { width: 44px; height: 44px; border-radius: 11px; border: 1px solid var(--bdr); background: var(--c3); color: var(--txt2); display: grid; place-items: center; cursor: pointer; transition: .15s; }
 .lb-tool:hover { color: var(--acc); border-color: var(--acc3); }
-.lb-tool.on { background: var(--acc-soft); color: var(--acc); border-color: var(--acc3); }
+/* The "on" edge is 3:1 or more against the page (var(--acc3) alone measured 2.99:1). */
+.lb-tool.on { background: var(--acc-soft); color: var(--acc); border-color: color-mix(in srgb, var(--acc) 80%, var(--acc3)); }
 .lb-zoomctl { display: flex; align-items: center; gap: 4px; background: var(--c3); border: 1px solid var(--bdr); border-radius: 11px; padding: 4px; }
 .lb-zoomctl button { width: 40px; height: 40px; border-radius: 8px; border: 0; background: transparent; color: var(--txt2); font: inherit; font-size: 19px; cursor: pointer; line-height: 1; }
 .lb-zoomctl button:hover { background: var(--surface2); color: var(--acc); }
@@ -195,6 +199,9 @@
 .body-lab .el-foods-note, .organ-wizard-root .el-foods-note { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--txt2); }
 .body-lab .nutri-note > .ds-icon, .body-lab .el-foods-note > .ds-icon { flex: none; margin-top: 3px; }
 .body-lab .nutri-classics-btn, .organ-wizard-root .nutri-classics-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 600; }
+@media (pointer: coarse) {
+  .body-lab .nutri-classics-btn, .organ-wizard-root .nutri-classics-btn { min-height: 44px; }
+}
 .body-lab .nutri-quote, .organ-wizard-root .nutri-quote { font-size: 13px; }
 .body-lab .nutri-quote-src, .organ-wizard-root .nutri-quote-src { font-size: 12px; color: var(--txt2); }
 .body-lab .nutri-disclaimer, .organ-wizard-root .nutri-disclaimer { font-size: 12.5px; font-style: normal; color: var(--txt2); }

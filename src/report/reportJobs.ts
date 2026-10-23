@@ -289,7 +289,7 @@ function start(job: Job): void {
       else if (isClientFacingError(e)) finish(job, "failed", { error: { status: e.status, code: e.code, message: e.message } });
       else {
         finish(job, "failed", {
-          error: { status: 500, code: "internal_error", message: "The report could not be analysed because of a server error." }
+          error: { status: 500, code: "internal_error", message: "The report could not be analyzed because of a server error." }
         });
       }
     } finally {
@@ -313,7 +313,7 @@ function finish(job: Job, state: "done" | "failed" | "cancelled", extra?: { resu
     const skipped = pagesSkipped ? `, ${pagesSkipped} skipped (blank or unreadable)` : "";
     job.progress = { phase: "done", message: `Done: ${pagesRead} page${pagesRead === 1 ? "" : "s"} read${skipped}`, ...counts };
   } else if (state === "failed") {
-    job.progress = { phase: "failed", message: job.error?.message ?? "The report could not be analysed.", ...counts };
+    job.progress = { phase: "failed", message: job.error?.message ?? "The report could not be analyzed.", ...counts };
   } else {
     job.progress = { phase: "cancelled", message: "Cancelled. Nothing was saved.", ...counts };
   }

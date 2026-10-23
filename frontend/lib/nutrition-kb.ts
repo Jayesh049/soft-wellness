@@ -236,7 +236,7 @@ const ORGAN: Record<string, NutritionEntry> = {
     eat: [
       { emoji: "🥜", name: "Seeds & nuts (selenium)", group: "protein", why: "selenium supports the thyroid", sourceRefs: [HARV] },
       { emoji: "🐟", name: "Fish & seafood (iodine)", group: "protein", why: "iodine for hormone synthesis", sourceRefs: [NIN], diet: "nonveg" },
-      { emoji: "🧂", name: "Iodised salt (in moderation)", group: "herb", why: "vegetarian iodine source", sourceRefs: [NIN, WHO] },
+      { emoji: "🧂", name: "Iodized salt (in moderation)", group: "herb", why: "vegetarian iodine source", sourceRefs: [NIN, WHO] },
       { emoji: "🥛", name: "Dairy / curd", group: "protein", why: "iodine & vitamin D", sourceRefs: [NIN] },
       { emoji: "🫐", name: "Amla", group: "fruit", why: "vitamin C, rasayana", sourceRefs: [BHAVA] }
     ],
@@ -410,7 +410,7 @@ export const FIRST_FOODS_NOTE =
   "From 6 months, keep breastfeeding and add soft, mashed, iron-rich foods several times a day; no added salt, sugar or honey before 1 year (WHO).";
 export const CHOKING_NOTE =
   "For a child under 5, give nuts only ground or as a smooth paste, and cut grapes and other round foods small: whole nuts can cause choking (AAP).";
-export const CHILD_PORTION_NOTE = "For a child, portions and any supplement are set by the paediatrician.";
+export const CHILD_PORTION_NOTE = "For a child, portions and any supplement are set by the pediatrician.";
 
 /** Under 6 months: breast milk or infant formula only (WHO). */
 export const MILK_ONLY: NutritionEntry = {
@@ -423,7 +423,7 @@ export const MILK_ONLY: NutritionEntry = {
     { emoji: "🥛", name: "Cow's milk as a drink", group: "drink", why: "not suitable as the main drink before 1 year", sourceRefs: [WHO] }
   ],
   note:
-    "Under 6 months a baby needs only breast milk or infant formula (WHO). Food is not used to correct a lab value at this age: the paediatrician decides the next step."
+    "Under 6 months a baby needs only breast milk or infant formula (WHO). Food is not used to correct a lab value at this age: the pediatrician decides the next step."
 };
 
 /** 6 to 11 months: first foods alongside breast milk (WHO 2023 complementary feeding). */
@@ -552,7 +552,7 @@ const ORGAN_WRITTEN_FOR: Record<string, { high?: string[]; low?: string[] }> = {
 
 /** Shown in place of an organ plan written for the opposite result. */
 export const NO_ORGAN_PLAN_NOTE =
-  "This app's food plan for this organ is written for the opposite result, so it is not shown. Ask your doctor what to eat for this result; the food answer under each marker follows that marker's own direction.";
+  "Some of these results point in different directions, so one food list does not fit them all. Ask your doctor or a dietitian what to eat. The food tips for each test follow that test's own result.";
 
 const NO_ORGAN_PLAN: NutritionEntry = {
   eat: [
@@ -602,6 +602,14 @@ export function nutritionForOrgan(
   return entry ? entryForAge(entry, ageMonthsOf(patient)) : null;
 }
 
+/** The organ whose plan a disease reuses (DISEASE above), so both follow the same direction check. */
+const DISEASE_ORGAN: Record<string, string> = {
+  diabetes: "pancreas",
+  "liver-disease": "liver",
+  "kidney-disease": "kidney",
+  "heart-disease": "heart"
+};
+
 export function nutritionForDiseaseSlug(slug?: string | null): NutritionEntry | null {
   if (!slug) return null;
   return DISEASE[slug] ?? null;
@@ -610,12 +618,17 @@ export function nutritionForDiseaseSlug(slug?: string | null): NutritionEntry | 
 /**
  * A risk range (ADA prediabetes) is labelled as one, never shown as the disease.
  * The analyzer's "(clinical)" tag (which rule set found it) is not shown, so a
- * name never carries two brackets.
+ * name never carries two brackets. A condition found from lab values alone (no
+ * words in the report name it, so no text snippets) is a "lab finding", as
+ * anemia and thyroid already are: two raised liver enzymes are not "Liver disease".
  */
-export function diseaseDisplayName(d: Pick<DiseaseHit, "name" | "tier">): string {
+export function diseaseDisplayName(
+  d: Pick<DiseaseHit, "name" | "tier"> & Partial<Pick<DiseaseHit, "evidenceSnippets">>
+): string {
   const name = d.name.replace(/\s*\(clinical\)\s*$/i, "").trim() || d.name;
-  if (d.tier !== "risk" || /risk range/i.test(name)) return name;
-  return `${name} (risk range, not a diagnosis)`;
+  if (d.tier === "risk") return /risk range/i.test(name) ? name : `${name} (risk range, not a diagnosis)`;
+  if (d.evidenceSnippets?.length === 0 && !/\brisk\b|lab finding/i.test(name)) return `${name} (lab finding)`;
+  return name;
 }
 
 /** All distinct source ids referenced by an entry (for a citation strip). */
@@ -658,7 +671,11 @@ export function nutritionForReport(
   const byDisease: ReportFoods["byDisease"] = [];
   const seen = new Set<string>();
   for (const d of [...(detectedDiseases ?? [])].sort((a, b) => b.score - a.score)) {
-    const entry = DISEASE[d.slug];
+    let entry = DISEASE[d.slug];
+    // A disease plan is its organ's plan: when this report's results for that organ
+    // point the other way, it gets the same neutral entry the organ card shows.
+    const organ = organReport?.organs.find((o) => o.organSlug === DISEASE_ORGAN[d.slug]);
+    if (entry && organ && organPlanContradicted(organ)) entry = NO_ORGAN_PLAN;
     if (entry && !seen.has(d.slug)) {
       seen.add(d.slug);
       byDisease.push({ slug: d.slug, name: diseaseDisplayName(d), entry: entryForAge(entry, months) });

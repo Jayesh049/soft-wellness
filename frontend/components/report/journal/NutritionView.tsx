@@ -7,13 +7,16 @@ import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutri
 import { ageMonthsOf, isChildPatient, isVegFood, patientAgeText, sourceLabel, type FoodItem } from "../../../lib/nutrition-kb";
 import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
 import {
+  JournalBadge,
   JournalEmptyState,
   SegmentedControl,
   passageProvenance,
   statusPhrase,
+  statusTone,
   type ClassicalPassage
 } from "./shared";
 import { clipText, plainDashes } from "./plain-text";
+import { plainRange } from "./plain-copy";
 
 type Passage = ClassicalPassage & { kind?: "food" | "yoga" };
 type EvidencePack = { organ: string; label?: string; food: Passage[]; yoga: Passage[] };
@@ -417,7 +420,9 @@ function MarkerList({
           >
             <i className={`s-${analysis.status}`} aria-hidden />
             <strong className="hj-nut-marker-name">{analysis.elementName}</strong>
-            <b className={`s-${analysis.status}`}>{statusPhrase(analysis)}</b>
+            <JournalBadge tone={statusTone(analysis)} className="hj-nut-marker-badge">
+              {statusPhrase(analysis)}
+            </JournalBadge>
             <em>{formatValue(analysis)}</em>
           </button>
         ))}
@@ -494,7 +499,7 @@ function SelectedMarker({
   // One range is shown: the one the scale uses, named by where it came from.
   const shownRange = scale ? null : displayRangeText(analysis);
   const rangeLabel = scale?.rangeLabel ?? rangeName(analysis, shownRange ?? undefined);
-  const rangeValue = scale?.bandLabel ?? (shownRange ? plainDashes(shownRange) : "Not printed on the report");
+  const rangeValue = scale?.bandLabel ?? (shownRange ? plainRange(shownRange) : "Not printed on the report");
   const otherRange =
     rangeLabel === LAB_RANGE &&
     analysis.referenceText &&
@@ -517,10 +522,9 @@ function SelectedMarker({
             </p>
           </div>
         </div>
-        <b className={`hj-mc-badge s-${analysis.status}`}>
-          <i aria-hidden />
+        <JournalBadge tone={statusTone(analysis)} className="hj-mc-badge">
           {statusPhrase(analysis)}
-        </b>
+        </JournalBadge>
       </div>
 
       <div className="hj-mc-compare">
@@ -540,7 +544,7 @@ function SelectedMarker({
           <strong className="ok">{rangeValue}</strong>
           <small>
             {otherRange
-              ? `${STANDARD_RANGE}: ${plainDashes(otherRange)}`
+              ? `${STANDARD_RANGE}: ${plainRange(otherRange)}`
               : rangeLabel === LAB_RANGE
                 ? "As printed on your report"
                 : "Used because the report has no readable range"}
@@ -734,9 +738,11 @@ function NormalMarkers({ normals }: { normals: ElementOrganAnalysis[] }) {
               <strong>{a.elementName}</strong>
               <span>{formatValue(a)}</span>
               <small>
-                {range ? `${rangeName(a, range)}: ${plainDashes(range)}` : "—"}
+                {range ? `${rangeName(a, range)}: ${plainRange(range)}` : "—"}
               </small>
-              <b>{statusPhrase(a)}</b>
+              <JournalBadge tone={statusTone(a)} className="hj-nut-normal-badge">
+                {statusPhrase(a)}
+              </JournalBadge>
             </div>
           );
         })}

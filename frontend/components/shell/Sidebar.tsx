@@ -153,7 +153,8 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 className="ds-nav-item"
-                aria-current={on ? "page" : undefined}
+                // "page" only on the page itself; on a page inside the section (/report/organs) the item is the current section.
+                aria-current={on ? (pathname === item.href ? "page" : "true") : undefined}
                 data-ds-tip={item.label}
               >
                 <Icon name={item.icon} size={18} />

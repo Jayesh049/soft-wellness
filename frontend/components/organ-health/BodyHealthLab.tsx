@@ -34,6 +34,8 @@ function toneFor(s: ElementStatus): Tone {
   return "nodata";
 }
 const TONE_LABEL: Record<Tone, string> = { good: "In range", high: "High", low: "Low", nodata: "No data" };
+/** A body system's status in the journal's words: High and Low are for single tests. */
+const ORGAN_LABEL: Record<Tone, string> = { good: "In range", high: "Needs attention", low: "Needs attention", nodata: "Not tested" };
 const TONE_VAR: Record<Tone, string> = {
   good: "var(--ds-success-ink, var(--risk-low))",
   high: "var(--ds-danger-ink, var(--risk-high))",
@@ -97,10 +99,15 @@ const MODEL_FILE: Record<string, string> = {
 const BODY_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 880'><defs><linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#5f8f94' stop-opacity='.42'/><stop offset='100%' stop-color='#3d6a70' stop-opacity='.3'/></linearGradient></defs><g fill='url(#m)' stroke='#3d6a70' stroke-opacity='.28' stroke-width='1.4'><circle cx='300' cy='96' r='58'/><rect x='276' y='146' width='48' height='40' rx='18'/><circle cx='214' cy='236' r='44'/><circle cx='386' cy='236' r='44'/><path d='M214,240 Q210,206 252,202 L348,202 Q390,206 386,240 L374,470 Q368,556 318,562 L282,562 Q232,556 226,470 Z'/><rect x='150' y='238' width='48' height='250' rx='24' transform='rotate(9 174 363)'/><rect x='402' y='238' width='48' height='250' rx='24' transform='rotate(-9 426 363)'/><rect x='250' y='548' width='52' height='250' rx='26' transform='rotate(2 276 673)'/><rect x='298' y='548' width='52' height='250' rx='26' transform='rotate(-2 324 673)'/></g><g stroke='#3d6a70' stroke-opacity='.18' stroke-width='1.2' fill='none'><path d='M255,250 H345 M250,275 H350 M248,300 H352 M250,325 H350 M255,350 H345'/><path d='M300,205 V470'/></g></svg>`;
 const BODY_URI = "data:image/svg+xml;utf8," + encodeURIComponent(BODY_SVG.trim());
 
+/** A system that needs attention has one colour, whichever way its tests are out of range. */
+function organVar(tone: Tone): string {
+  return TONE_VAR[tone === "low" ? "high" : tone];
+}
+
 function Badge({ tone }: { tone: Tone }) {
   return (
-    <em className={`lb-badge t-${tone}`} style={{ ["--c" as string]: TONE_VAR[tone] }}>
-      <span className="lb-bdot" aria-hidden /> {TONE_LABEL[tone]}
+    <em className={`lb-badge t-${tone}`} style={{ ["--c" as string]: organVar(tone) }}>
+      <span className="lb-bdot" aria-hidden /> {ORGAN_LABEL[tone]}
     </em>
   );
 }
@@ -140,7 +147,7 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
       setActive(kind);
       if (kind === "notes") {
         // Nothing is stored anywhere: the summary goes to the clipboard, and the reply says exactly that.
-        const summary = `${organ.organName} (${TONE_LABEL[toneFor(organ.overallStatus)]})\n${findingsText || "No measured values."}`;
+        const summary = `${organ.organName} (${ORGAN_LABEL[toneFor(organ.overallStatus)]})\n${findingsText || "No measured values."}`;
         let copied = false;
         try {
           await navigator.clipboard.writeText(summary);
@@ -318,13 +325,19 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
 
   const reviewed = report.organs.filter((o) => o.hasData).length;
   const pct = Math.round((reviewed / report.organs.length) * 100);
-  const next = report.organs.find((o) => o.overallStatus === "high" || o.overallStatus === "low");
+  // The next system to review is never the one already open.
+  const next = report.organs.find(
+    (o) => o.organSlug !== organ?.organSlug && (o.overallStatus === "high" || o.overallStatus === "low")
+  );
   const model = organ ? MODEL_FILE[organ.organSlug] : undefined;
   // Foods follow the report's patient: the age rules, and the fertility plan that fits.
   const patient = report.patient ?? null;
   const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
-  // Foods already in the organ's list are not repeated under each test.
-  const organFoods = foodsEntry ? [...foodsEntry.eat, ...foodsEntry.goEasy].map((f) => f.name) : [];
+  // Foods already in the organ's list are not repeated under each test (each side on its own).
+  const organFoods = {
+    eat: foodsEntry ? foodsEntry.eat.map((f) => f.name) : [],
+    goEasy: foodsEntry ? foodsEntry.goEasy.map((f) => f.name) : []
+  };
   // ...and the sources the organ's list already names are not listed again under each test.
   const organCited = foodsEntry ? entrySourceRefs(foodsEntry) : [];
   const attention = counts.results;
@@ -424,7 +437,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                             onClick={() => setSelSlug(o.organSlug)}
                           >
                             <span className={`lb-orow-mark${sel ? " play" : ""}`} aria-hidden>
-                              {sel ? <Icon name="chevron-right" size={12} strokeWidth={2.5} /> : <span className="lb-orow-dot" style={{ background: TONE_VAR[tone] }} />}
+                              {sel ? <Icon name="chevron-right" size={12} strokeWidth={2.5} /> : <span className="lb-orow-dot" style={{ background: organVar(tone) }} />}
                             </span>
                             <span className="lb-orow-name">{o.organName}</span>
                             <Badge tone={tone} />
@@ -457,10 +470,10 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                             key={`bone-hand-${idx}`}
                             type="button"
                             className={`lb-pin bone-hand${sel ? " on" : ""}`}
-                            style={{ left: a.px + "%", top: a.py + "%", ["--c" as string]: TONE_VAR[tone] }}
+                            style={{ left: a.px + "%", top: a.py + "%", ["--c" as string]: organVar(tone) }}
                             onClick={() => setSelSlug("bone")}
                             title="Bones"
-                            aria-label={`Bones: ${TONE_LABEL[tone]}`}
+                            aria-label={`Bones: ${ORGAN_LABEL[tone]}`}
                           >
                             <span className="lb-pin-dot" />
                             {sel && <span className="lb-pin-ring" />}
@@ -474,10 +487,10 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                       key={o.organSlug}
                       type="button"
                       className={`lb-pin${sel ? " on" : ""}`}
-                      style={{ left: p.px + "%", top: p.py + "%", ["--c" as string]: TONE_VAR[tone] }}
+                      style={{ left: p.px + "%", top: p.py + "%", ["--c" as string]: organVar(tone) }}
                       onClick={() => setSelSlug(o.organSlug)}
                       title={o.organName}
-                      aria-label={`${o.organName}: ${TONE_LABEL[tone]}`}
+                      aria-label={`${o.organName}: ${ORGAN_LABEL[tone]}`}
                     >
                       <span className="lb-pin-dot" />
                       {sel && <span className="lb-pin-ring" />}
@@ -489,10 +502,11 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
               <div
                 className="lb-zoom"
                 style={{
-                  // The preview sits at the stage edge on the far side from the
-                  // organ, so it never covers the marker or the middle of the body.
+                  // The preview sits in a bottom corner on the far side from the
+                  // organ: below the hands and beside the legs, the figure leaves
+                  // that corner empty, so the card covers neither the body nor a pin.
                   ...(pinFor(organ).px < 50 ? { right: "12px" } : { left: "12px" }),
-                  top: `clamp(12px, calc(${pinFor(organ).py}% - 70px), calc(100% - 218px))`
+                  bottom: "12px"
                 }}
               >
                 <div className="lb-zoom-box">

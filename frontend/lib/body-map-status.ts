@@ -51,8 +51,7 @@ export function toneFor(
  * The words a system's status shows, in the journal's glossary. "In range"
  * means every related test read is in range, never "optimal"; "Not tested"
  * means this report has no test for the system. A result only slightly out of
- * range still "Needs attention", as on every other page; the lighter shade on
- * the map is the only difference.
+ * range still "Needs attention", as on every other page, in the same colour.
  */
 export function toneLabel(tone: Tone): string {
   if (tone === "critical") return "Far out of range";
@@ -64,7 +63,8 @@ export function toneLabel(tone: Tone): string {
 
 export function chipClass(tone: Tone): string {
   if (tone === "good") return "optimal";
-  if (tone === "attention") return "monitor";
+  // One status, one colour: the same words never show in amber on one row and red on the next.
+  if (tone === "attention") return "care";
   if (tone === "high") return "care";
   if (tone === "critical") return "critical";
   return "nodata";

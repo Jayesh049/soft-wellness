@@ -14,6 +14,8 @@
   --hj-card: #fffcf6;
   --hj-line: rgba(74, 93, 78, 0.14);
   --hj-line-strong: rgba(74, 93, 78, 0.26);
+  /* Text field and select edges: 3.38:1 or more on paper, cream and card (WCAG 1.4.11). */
+  --hj-field-line: #7f877c;
 
   /* Status: each passes 4.5:1 as text on paper, cream, card and its own soft tint. */
   --hj-good: #256b4a;
@@ -612,6 +614,8 @@ html:has(.hj-root) body {
   line-height: 1.15;
   color: var(--hj-ink);
   letter-spacing: -0.02em;
+  /* No single word left alone on a second line. */
+  text-wrap: balance;
 }
 
 .hj-jheader .hj-jheader-title .hj-title-leaf {
@@ -731,7 +735,8 @@ html:has(.hj-root) body {
      (.hj-seg comes later in the file, so this needs the extra class.) */
   .hj-seg.hj-labs-filter {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Each column starts at its label's width, so "Needs attention" stays on one line. */
+    grid-template-columns: repeat(3, auto);
     width: 100%;
     border-radius: var(--hj-radius-lg);
   }
@@ -775,6 +780,9 @@ html:has(.hj-root) body {
     "icon range range chev";
   gap: 4px var(--hj-space-3);
   align-items: start;
+  /* A card stretched to its row's height keeps its lines at the top, so the
+     values in one row share a baseline. */
+  align-content: start;
   width: 100%;
   min-width: 0;
   border: 1px solid var(--hj-line);
@@ -820,6 +828,8 @@ html:has(.hj-root) body {
   margin: 2px 0 0;
   color: var(--hj-ink);
   font: 700 22px/1.15 var(--hj-serif);
+  /* The shorthand resets the journal's lining figures; Playfair's old-style 1 reads as "I". */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .hj-lab-card-value.s-low,
 .hj-lab-card-value.s-high,
@@ -835,6 +845,7 @@ html:has(.hj-root) body {
   color: var(--hj-muted);
   font: 500 var(--hj-fs-caption)/1.4 var(--hj-sans);
   font-style: normal;
+  text-wrap: balance;
 }
 .hj-lab-card > .hj-lab-card-chev {
   grid-area: chev;
@@ -907,6 +918,7 @@ html:has(.hj-root) body {
 .hj-lab-modal-close:hover { background: color-mix(in srgb, var(--hj-olive) 18%, #fff); }
 @media (pointer: coarse) {
   .hj-lab-modal-close { width: 44px; height: 44px; }
+  .hj-lab-modal-block li button { min-height: 44px; }
 }
 .hj-lab-modal-head {
   display: flex;
@@ -956,6 +968,7 @@ html:has(.hj-root) body {
   margin: 8px 0 6px;
   color: var(--hj-ink);
   font: 700 36px/1.05 var(--hj-serif);
+  font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
 }
 .hj-lab-your strong.s-low,
@@ -2365,6 +2378,11 @@ details[open] > summary > .hj-classical-chev {
 .hj-overview-action-ico i {
   font-size: 18px;
 }
+/* The step number. */
+.hj-overview-action-ico {
+  font-size: var(--hj-fs-small);
+  font-weight: 700;
+}
 .hj-overview-action-list p {
   min-width: 0;
   margin: 0;
@@ -2931,7 +2949,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-note-form select {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--hj-line-strong);
+  border: 1px solid var(--hj-field-line);
   border-radius: var(--hj-radius);
   background: var(--hj-cream);
   font-size: var(--hj-fs-body-sm);
@@ -2948,7 +2966,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-note-form textarea::placeholder,
 .hj-note-form input[type="text"]::placeholder {
   color: var(--hj-muted);
-  opacity: 0.85;
+  opacity: 1;
 }
 .hj-note-form textarea:focus,
 .hj-note-form input[type="text"]:focus,
@@ -2967,6 +2985,10 @@ details[open] > summary > .hj-classical-chev {
   flex-wrap: wrap;
   gap: var(--hj-space-3);
   align-items: flex-end;
+}
+/* The Add button is as tall as the field beside it, so their top edges line up. */
+.hj-note-form-row > .hj-jbtn {
+  min-height: 44px;
 }
 .hj-note-field {
   flex: 0 1 260px;
@@ -3423,7 +3445,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-ref-search {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--hj-line-strong);
+  border: 1px solid var(--hj-field-line);
   border-radius: var(--hj-radius);
   background: var(--hj-card);
   color: var(--hj-ink);
@@ -3465,6 +3487,10 @@ details[open] > summary > .hj-classical-chev {
   background: var(--hj-olive);
   color: #fff;
 }
+/* The row scrolls sideways and clips anything outside it, so the ring sits inside. */
+.hj-ref-az > a:focus-visible {
+  outline-offset: -2px;
+}
 /* A letter with no panel: shown for the alphabet's shape, hidden from screen readers. */
 .hj-ref-az > span.off {
   color: rgba(94, 103, 92, 0.42);
@@ -3472,8 +3498,8 @@ details[open] > summary > .hj-classical-chev {
 @media (pointer: coarse) {
   .hj-ref-az > a,
   .hj-ref-az > span {
-    flex-basis: 40px;
-    min-width: 40px;
+    flex-basis: 44px;
+    min-width: 44px;
     height: 44px;
   }
 }
@@ -4443,7 +4469,8 @@ details[open] > summary > .hj-classical-chev {
   display: grid;
   grid-template-columns: minmax(210px, .75fr) minmax(290px, 1fr) minmax(420px, 1.5fr);
   gap: var(--hj-space-3);
-  align-items: stretch;
+  /* Each panel is as tall as its own content (a two-row list left a tall empty panel). */
+  align-items: start;
 }
 .hj-nut-panel {
   min-width: 0;
@@ -4495,6 +4522,11 @@ details[open] > summary > .hj-classical-chev {
   transition: background var(--hj-dur-fast) ease;
 }
 .hj-nut-marker-list button:hover { background: rgba(74, 93, 78, 0.04); }
+/* The list and the tab row clip anything outside them, so the focus ring sits inside. */
+.hj-nut-marker-list button:focus-visible,
+.hj-nut-organ-tabs button:focus-visible {
+  outline-offset: -3px;
+}
 .hj-nut-marker-list button.active {
   background: color-mix(in srgb, var(--hj-olive) 8%, transparent);
   box-shadow: inset 3px 0 var(--hj-olive);
@@ -4516,21 +4548,12 @@ details[open] > summary > .hj-classical-chev {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.hj-nut-marker-list button > b {
+/* The shared journal badge (same words and colours as Lab results), placed in the row. */
+.hj-nut-marker-list button > .hj-nut-marker-badge {
   grid-area: badge;
   justify-self: end;
   max-width: 9.5rem;
-  border-radius: var(--hj-radius-pill);
-  padding: 1px 8px;
-  background: var(--hj-crit-soft);
-  color: var(--hj-crit);
-  font-size: var(--hj-fs-caption);
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  white-space: nowrap;
 }
-.hj-nut-marker-list button > b.s-low { background: var(--hj-warn-soft); }
 .hj-nut-marker-list button > em {
   grid-area: value;
   color: var(--hj-ink);
@@ -4584,33 +4607,8 @@ details[open] > summary > .hj-classical-chev {
   font: var(--hj-fs-small) / 1.4 var(--hj-sans);
 }
 .hj-mc-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   flex: 0 0 auto;
   margin: 0;
-  border: 1px solid transparent;
-  border-radius: var(--hj-radius-pill);
-  padding: 4px 10px;
-  background: var(--hj-warn-soft);
-  color: var(--hj-warn);
-  font: 600 var(--hj-fs-caption) / 1.2 var(--hj-sans);
-}
-.hj-mc-badge i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.hj-marker-card.s-high .hj-mc-badge,
-.hj-marker-card.s-critical-high .hj-mc-badge,
-.hj-marker-card.s-abnormal .hj-mc-badge {
-  background: var(--hj-crit-soft);
-  color: var(--hj-crit);
-}
-.hj-marker-card.s-normal .hj-mc-badge {
-  background: var(--hj-good-soft);
-  color: var(--hj-good);
 }
 .hj-mc-compare {
   display: grid;
@@ -5054,7 +5052,9 @@ details[open] > summary > .hj-classical-chev {
   text-align: center;
 }
 
-@media (max-width: 1350px) {
+/* Below 1500px the foods table takes its own full-width row (at 1440 its third
+   column was too narrow: food names wrapped and one row grew to 125px). */
+@media (max-width: 1500px) {
   .hj-nut-primary {
     grid-template-columns: minmax(210px, .75fr) minmax(260px, 1fr);
   }
@@ -5207,7 +5207,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-nut-normal-row strong { font-family: var(--hj-sans); font-size: var(--hj-fs-small); color: var(--hj-ink); overflow-wrap: anywhere; }
 .hj-nut-normal-row > span { font-family: var(--hj-sans); font-size: var(--hj-fs-small); color: var(--hj-ink); text-align: right; font-weight: 600; }
 .hj-nut-normal-row small { grid-column: 1 / -1; font-size: var(--hj-fs-caption); color: var(--hj-muted); }
-.hj-nut-normal-row b { grid-column: 1 / -1; font-size: var(--hj-fs-caption); font-weight: 600; color: var(--hj-good); }
+.hj-nut-normal-row .hj-nut-normal-badge { grid-column: 1 / -1; justify-self: start; }
 
 /* ???????? Lifestyle ? practices from the books ???????? */
 .hj-life-section { margin-bottom: 26px; }
@@ -5800,6 +5800,8 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
 }
 .hj-pv2-day-summary:hover { background: rgba(74, 93, 78, 0.035); }
+/* The day card clips its overflow, so the focus ring is drawn inside the row. */
+.hj-pv2-day-summary:focus-visible { outline-offset: -3px; }
 .hj-pv2-day-summary > div {
   display: flex;
   flex-wrap: wrap;
@@ -6456,6 +6458,8 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
   cursor: pointer;
 }
+/* The card clips its overflow, so the focus ring is drawn inside the button. */
+.hj-lv2-card button:focus-visible { outline-offset: -3px; }
 .hj-lv2-card-foot > button i {
   display: grid;
   place-items: center;
@@ -6662,6 +6666,9 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
 }
 .hj-lv2-modal-x:hover { border-color: var(--hj-olive); color: var(--hj-olive); }
+@media (pointer: coarse) {
+  .hj-lv2-modal-x { width: 44px; height: 44px; }
+}
 .hj-lv2-modal-media {
   background: var(--hj-olive-soft);
   min-height: 220px;
@@ -7309,6 +7316,8 @@ details[open] > summary > .hj-classical-chev {
   color: #fff;
   box-shadow: 0 4px 10px rgba(68, 85, 63, 0.28);
 }
+/* Focus only: the chip row scrolls sideways and clipped the ring's top edge. */
+.hj-evi-chips button:focus-visible { outline-offset: -3px; }
 
 .hj-evi-shelves {
   display: flex;
@@ -7622,7 +7631,9 @@ details[open] > summary > .hj-classical-chev {
 .hj-cinema-view {
   --hj-art: invert(1) hue-rotate(180deg) saturate(1.2) contrast(1.15) brightness(1.08);
   --hj-tone-good: #2f7a55;
-  --hj-tone-attention: #a87618;
+  /* "Needs attention" is one status with one colour, slightly or clearly out of
+     range, as on Lab results (the lighter amber shade read as a calmer status). */
+  --hj-tone-attention: var(--hj-tone-high);
   --hj-tone-high: #b04a3b;
   --hj-tone-critical: #8c1d1d;
   --hj-tone-nodata: #8a9087;
@@ -7678,8 +7689,8 @@ details[open] > summary > .hj-classical-chev {
 }
 .hj-cinema-legend .t-good i { background: var(--hj-tone-good); }
 .hj-cinema-legend .t-attention i { background: var(--hj-tone-attention); }
-/* "Needs attention" covers both shades the map uses (slightly and clearly out of range). */
-.hj-cinema-legend .t-high i { background: linear-gradient(90deg, var(--hj-tone-attention) 0 50%, var(--hj-tone-high) 50% 100%); }
+/* "Needs attention" covers slightly and clearly out of range, in one colour. */
+.hj-cinema-legend .t-high i { background: var(--hj-tone-high); }
 .hj-cinema-legend .t-critical i { background: var(--hj-tone-critical); }
 .hj-cinema-legend .t-critical { color: var(--hj-tone-critical); font-weight: 600; }
 .hj-cinema-legend-count {
@@ -7938,7 +7949,7 @@ details[open] > summary > .hj-classical-chev {
     stroke-width var(--hj-dur-fast) ease;
 }
 .hj-cinema-leader.t-good { stroke: rgba(47, 122, 85, 0.4); }
-.hj-cinema-leader.t-attention { stroke: rgba(168, 118, 24, 0.45); }
+.hj-cinema-leader.t-attention { stroke: rgba(176, 74, 59, 0.45); }
 .hj-cinema-leader.t-high { stroke: rgba(176, 74, 59, 0.45); }
 .hj-cinema-leader.t-critical { stroke: rgba(140, 29, 29, 0.6); }
 .hj-cinema-leader.is-active {
@@ -8101,7 +8112,7 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-muted);
 }
 .hj-cinema-pin.t-good .hj-cinema-card-status { color: var(--hj-good); }
-.hj-cinema-pin.t-attention .hj-cinema-card-status { color: var(--hj-warn); }
+.hj-cinema-pin.t-attention .hj-cinema-card-status { color: var(--hj-crit); }
 .hj-cinema-pin.t-high .hj-cinema-card-status { color: var(--hj-crit); }
 .hj-cinema-pin.t-critical .hj-cinema-card-status { color: var(--hj-tone-critical); }
 .hj-cinema-card-dot {
@@ -8180,9 +8191,13 @@ details[open] > summary > .hj-classical-chev {
     gap: var(--hj-space-2);
     height: auto !important;
   }
+  /* Relative, not static: each row stays the box its select button covers (a
+     static row let every button stretch over the whole column, so a tap opened
+     the last system). The inline top that places a row beside the figure is reset. */
   .hj-cinema-pin,
   .hj-cinema-callouts.left .hj-cinema-pin {
-    position: static;
+    position: relative;
+    top: auto !important;
     justify-content: stretch;
     text-align: left;
     transform: none;
@@ -8742,6 +8757,21 @@ details[open] > summary > .hj-classical-chev {
 .hj-cinema-rail > .hj-cinema-rail-item {
   flex: 0 0 112px;
 }
+/* 19 tiles: nine (or six) to a row left "Skin" alone on the last row, so at
+   those widths the strip holds one tile fewer per row (8 or 5). A phone fits two
+   or three, which always leaves one; the list above the strip is the phone's view. */
+.hj-cinema-view {
+  container: hj-bmview / inline-size;
+}
+.hj-cinema-rail {
+  margin-inline: auto;
+}
+@container hj-bmview (min-width: 1072px) and (max-width: 1191.98px) {
+  .hj-cinema-rail { max-width: 952px; }
+}
+@container hj-bmview (min-width: 712px) and (max-width: 831.98px) {
+  .hj-cinema-rail { max-width: 592px; }
+}
 .hj-cinema-rail-item {
   display: flex;
   flex-direction: column;
@@ -8781,7 +8811,7 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-muted);
 }
 .hj-cinema-rail-item.t-good .hj-cinema-rail-status { color: var(--hj-good); }
-.hj-cinema-rail-item.t-attention .hj-cinema-rail-status { color: var(--hj-warn); }
+.hj-cinema-rail-item.t-attention .hj-cinema-rail-status { color: var(--hj-crit); }
 .hj-cinema-rail-item.t-high .hj-cinema-rail-status { color: var(--hj-crit); }
 .hj-cinema-rail-item.t-critical .hj-cinema-rail-status { color: var(--hj-tone-critical); font-weight: 600; }
 @media (hover: hover) {

@@ -18,7 +18,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { JournalHeader, LeafMark, PrintAllContext, formatJournalDate, type NavId } from "./journal/shared";
 import { HjModuleLoader } from "./journal/HjModuleLoader";
 import { HealthJournalSection } from "./HealthJournalSection";
-import { HJ_HEADINGS, HJ_NAME, HJ_NAV, hjPath, isHjSection } from "../../lib/health-journal-nav";
+import { HJ_CHILD_PLAN_SUB, HJ_HEADINGS, HJ_NAME, HJ_NAV, hjPath, isHjSection } from "../../lib/health-journal-nav";
+import { childActivityGuide } from "./journal/child-activity";
+import { isSignedInHint } from "../../lib/platform-client";
 import { JOURNAL_SECTION_LOADER_DELAY_MS } from "../../lib/min-loader";
 import { useModalA11y } from "../../lib/use-modal-a11y";
 import { HealthJournalProvider, useHealthJournal } from "../../lib/use-health-journal-session";
@@ -59,6 +61,12 @@ function JournalChrome({ children }: { children: ReactNode }) {
   const { analyzedAt, profileName, vegOnly, toggleVeg, session } = useHealthJournal();
   const { navSrc } = useDailyBotany();
   const heading = HJ_HEADINGS[nav];
+  // A child's plan is the activity for the age, not a day-by-day training plan.
+  const subtitle =
+    nav === "plan" && childActivityGuide(session?.organReport?.patient ?? null) ? HJ_CHILD_PLAN_SUB : heading.sub;
+  // Signed out, the profile link opens sign-in, so it says so (read after mount: it uses browser storage).
+  const [signedIn, setSignedIn] = useState(true);
+  useEffect(() => setSignedIn(isSignedInHint()), []);
   const showVegToggle = nav === "labs" || nav === "nutrition";
   const mainRef = useRef<HTMLElement | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -200,7 +208,7 @@ function JournalChrome({ children }: { children: ReactNode }) {
           </span>
           <span className="hj-profile-text">
             <strong>{profileName}</strong>
-            <em>View profile</em>
+            <em>{signedIn ? "View profile" : "Sign in"}</em>
           </span>
         </Link>
       </aside>
@@ -212,7 +220,7 @@ function JournalChrome({ children }: { children: ReactNode }) {
           <JournalHeader
             key={nav}
             title={heading.title}
-            subtitle={heading.sub}
+            subtitle={subtitle}
             analyzedAt={analyzedAt}
             actions={
               showVegToggle ? (

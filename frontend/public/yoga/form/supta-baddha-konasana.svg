@@ -11,40 +11,40 @@
     <path d="M36 92h28c2 0 2 3 0 3H36c-2 0-2-3 0-3z" fill="#5b7052"/>
   </g>
   
-    <line x1="144.8" y1="72.8" x2="320.0" y2="206.8"
+    <line x1="214.0" y1="72.8" x2="320.0" y2="206.8"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="320.0" cy="206.8" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="320.0" cy="206.8" r="2" fill="#5b7052"/>
-    <text x="140.8" y="72.8" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Crown long, jaw soft</tspan></text>
-    <line x1="495.2" y1="395.2" x2="320.0" y2="408.4"
+    <text x="210.0" y="72.8" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Crown long, jaw</tspan><tspan x="210.0" dy="1.15em">soft</tspan></text>
+    <line x1="426.0" y1="395.2" x2="320.0" y2="408.4"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="320.0" cy="408.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="320.0" cy="408.4" r="2" fill="#5b7052"/>
-    <text x="499.2" y="395.2" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Soles of the feet</tspan><tspan x="499.2" dy="1.15em">together</tspan></text>
-    <line x1="144.8" y1="301.6" x2="284.0" y2="372.4"
+    <text x="430.0" y="395.2" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Soles of the</tspan><tspan x="430.0" dy="1.15em">feet together</tspan></text>
+    <line x1="214.0" y1="301.6" x2="284.0" y2="372.4"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="284.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="284.0" cy="372.4" r="2" fill="#5b7052"/>
-    <text x="140.8" y="301.6" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Knees fall open gently</tspan></text>
-    <line x1="495.2" y1="301.6" x2="360.0" y2="372.4"
+    <text x="210.0" y="301.6" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Knees fall open</tspan><tspan x="210.0" dy="1.15em">gently</tspan></text>
+    <line x1="426.0" y1="301.6" x2="360.0" y2="372.4"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="360.0" cy="372.4" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="360.0" cy="372.4" r="2" fill="#5b7052"/>
-    <text x="499.2" y="301.6" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Support thighs if</tspan><tspan x="499.2" dy="1.15em">needed</tspan></text>
-    <line x1="144.8" y1="218.4" x2="316.0" y2="271.6"
+    <text x="430.0" y="301.6" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Support thighs</tspan><tspan x="430.0" dy="1.15em">if needed</tspan></text>
+    <line x1="214.0" y1="218.4" x2="316.0" y2="271.6"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="316.0" cy="271.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="316.0" cy="271.6" r="2" fill="#5b7052"/>
-    <text x="140.8" y="218.4" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Hands rest on belly or</tspan><tspan x="140.8" dy="1.15em">sides</tspan></text>
-    <line x1="495.2" y1="156.0" x2="320.0" y2="293.2"
+    <text x="210.0" y="218.4" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Hands rest on</tspan><tspan x="210.0" dy="1.15em">belly or sides</tspan></text>
+    <line x1="426.0" y1="156.0" x2="320.0" y2="293.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="320.0" cy="293.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="320.0" cy="293.2" r="2" fill="#5b7052"/>
-    <text x="499.2" y="156.0" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Breathe into the hips</tspan></text>
+    <text x="430.0" y="156.0" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Breathe into</tspan><tspan x="430.0" dy="1.15em">the hips</tspan></text>
 </svg>

@@ -537,7 +537,7 @@ export function ReportAnalyzer() {
     },
     {
       id: "map",
-      label: "Organ map",
+      label: "Body map",
       icon: "network",
       description:
         phase === "opening" || phase === "check"
@@ -743,7 +743,7 @@ export function ReportAnalyzer() {
                   : busy
                     ? "Working"
                     : phase === "nomap"
-                      ? "No organ map"
+                      ? "No body map"
                       : phase === "check"
                         ? "Check lines"
                         : phase === "cancelled"

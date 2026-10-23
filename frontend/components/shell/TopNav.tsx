@@ -58,7 +58,7 @@ export function TopNav({ pathname }: { pathname: string }) {
   const placeActive = useCallback(() => {
     const nav = navRef.current;
     if (!nav) return;
-    place("ink", nav.querySelector("[data-pill][aria-current='page'], [data-pill][data-active='true']"));
+    place("ink", nav.querySelector("[data-pill][aria-current], [data-pill][data-active='true']"));
   }, [place]);
 
   useLayoutEffect(() => {
@@ -101,7 +101,7 @@ export function TopNav({ pathname }: { pathname: string }) {
             href={p.href}
             data-pill=""
             className="ds-topnav__pill"
-            aria-current={on ? "page" : undefined}
+            aria-current={on ? (pathname === p.href ? "page" : "true") : undefined}
             onPointerEnter={(e) => place("hover", e.currentTarget)}
             onFocus={(e) => place("hover", e.currentTarget)}
             onBlur={() => place("hover", null)}

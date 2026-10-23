@@ -12,6 +12,7 @@ import type { ElementOrganAnalysis, ReportPatient, YogaRecommendation } from "..
 import { PoseFigure } from "../../../lib/pose-figure";
 import { FormGuide } from "../../../lib/form-guide";
 import { useModalA11y } from "../../../lib/use-modal-a11y";
+import { leftOutFor } from "../../../lib/practice-safety";
 import { HJ_HEADINGS } from "../../../lib/health-journal-nav";
 import {
   type ClassicalPassage,
@@ -144,11 +145,14 @@ function matchesPoseFilter(id: string, filter: PoseFilter): boolean {
 function PracticeMedia({
   practice,
   image,
-  className
+  className,
+  decorative = false
 }: {
   practice: RegistryPractice;
   image?: ImageEntry;
   className?: string;
+  /** Inside a button that already names the practice: the photo adds no words. */
+  decorative?: boolean;
 }) {
   const [broken, setBroken] = useState(false);
   return (
@@ -157,7 +161,7 @@ function PracticeMedia({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageSrc(image)}
-          alt={`${practice.name} (${practice.english})`}
+          alt={decorative ? "" : `${practice.name} (${practice.english})`}
           loading="lazy"
           onError={() => setBroken(true)}
         />
@@ -492,7 +496,11 @@ export function LifestyleView({
     return preferred.length ? preferred : registry.practices;
   }, [registry, flaggedOrgans]);
 
-  const yogaPicks = practicesForFlagged.filter((p) => p.kind === "asana").slice(0, 3);
+  // The same safety rule as the day plan: a practice it leaves out for a flagged
+  // organ (Dhanurasana with heart results) is never picked here.
+  const yogaPicks = practicesForFlagged
+    .filter((p) => p.kind === "asana" && !leftOutFor(p.name, flaggedOrgans))
+    .slice(0, 3);
 
   // A child's library keeps its tabs but lists only practices safe for the age.
   const forChild = childGuide !== null;
@@ -569,7 +577,7 @@ export function LifestyleView({
         subtitle={heading.sub}
         analyzedAt={analyzedAt}
         actions={
-          <JournalButton variant="outline" size="sm" icon="ti-calendar-check" onClick={() => onNav?.("plan")}>
+          <JournalButton variant="outline" icon="ti-calendar-check" onClick={() => onNav?.("plan")}>
             {HJ_HEADINGS.plan.title}
           </JournalButton>
         }
@@ -585,15 +593,13 @@ export function LifestyleView({
                   ? "All days done"
                   : actionDay === 0
                     ? "Do today"
-                    : `Day ${actionDay + 1} priorities`}
+                    : `Set ${actionDay + 1} of your priorities`}
               </span>
               <h2>Your priority actions</h2>
               {actions.length > ACTION_PAGE ? (
                 <p className="hj-lv2-day-meta">
-                  Day {actionDay + 1} of {actionDayCount}
-                  {prevDayComplete && !allActionsDone ? (
-                    <em> · Day {actionDay} done. Here are the next 5.</em>
-                  ) : null}
+                  {/* Sets of 5 actions, not the days of the 7, 14 or 21-day plan. */}
+                  Set {actionDay + 1} of {actionDayCount}
                   {allActionsDone ? <em> · Every action from this report is ticked.</em> : null}
                 </p>
               ) : null}
@@ -604,7 +610,7 @@ export function LifestyleView({
             {prevDayComplete && !allActionsDone ? (
               <div className="hj-lv2-day-banner" role="status">
                 <i className="ti ti-circle-check" aria-hidden />
-                Day {actionDay} done. Showing the next priorities.
+                Set {actionDay} done. Here are the next {ACTION_PAGE}.
               </div>
             ) : null}
             {todayActions.length === 0 ? (
@@ -680,6 +686,7 @@ export function LifestyleView({
                         practice={p}
                         image={registry?.images[p.id]}
                         className="hj-lv2-pick-img"
+                        decorative
                       />
                       <strong>{p.name}</strong>
                       <span>{p.minutes != null ? `${p.minutes} min · ${p.english}` : p.english}</span>
@@ -697,7 +704,7 @@ export function LifestyleView({
 
           {yoga && (yoga.asanas?.length || yoga.pranayama?.length) ? (
             <p className="hj-lv2-disease-hint">
-              Also suggested for {yoga.diseaseName || "this report"}. The day plan has the timings.
+              Also suggested for {yoga.diseaseName || "this report"}. The day plan has the timings for the practices it includes.
             </p>
           ) : null}
         </aside>

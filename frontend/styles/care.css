@@ -18,6 +18,8 @@
 .fd-head span a { color: var(--ds-primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .fd-card--same { padding-block: 16px; }
 .fd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 16px; }
+/* A plan with nothing to go easy on has one column, across the card. */
+.fd-cols > .fd-col:only-child { grid-column: 1 / -1; }
 .fd-col .lbl { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; margin-bottom: 11px; }
 .fd-col .lbl.eat { color: var(--ds-success-ink); }
 .fd-col .lbl.avoid { color: var(--ds-danger-ink); }
@@ -36,11 +38,14 @@
 .el-filter { display: flex; gap: 9px; margin: 0 0 6px; flex-wrap: wrap; }
 .el-fl { min-height: 40px; padding: 8px 15px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid var(--bdr2); background: var(--surface2); color: var(--txt2); cursor: pointer; transition: .14s; }
 .el-fl:hover { border-color: var(--ds-border-strong); color: var(--txt); }
-.el-fl.on { background: var(--acc-soft); color: color-mix(in srgb, var(--acc) 65%, var(--txt)); border-color: var(--acc3); }
+/* The "on" edge is 3:1 or more against the page (var(--acc3) alone measured 2.99:1). */
+.el-fl.on { background: var(--acc-soft); color: color-mix(in srgb, var(--acc) 65%, var(--txt)); border-color: color-mix(in srgb, var(--acc) 80%, var(--acc3)); }
 .el-list { display: flex; flex-direction: column; gap: 13px; margin-top: 8px; }
 .el-card { background: var(--ds-surface); border: 1px solid var(--bdr); border-radius: 16px; overflow: hidden; box-shadow: var(--ds-shadow-xs); transition: border-color .16s, box-shadow .16s, transform .16s; }
 .el-card:hover { border-color: var(--ds-border-strong); box-shadow: var(--ds-shadow-sm); transform: translateY(-1px); }
 .el-card.flagged { border-color: color-mix(in srgb, var(--risk-high) 30%, transparent); }
+/* The card clips its overflow, so the focus ring is drawn inside the row button. */
+.el-card .el-top:focus-visible { outline-offset: -3px; }
 .el-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "flag name vals chev"; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; width: 100%; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; }
 .el-flag { grid-area: flag; min-width: 92px; padding: 8px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
 .el-flag b { font-size: 12px; font-weight: 700; line-height: 1.2; }

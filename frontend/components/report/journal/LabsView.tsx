@@ -67,6 +67,19 @@ function rangeLine(a: ElementOrganAnalysis, child: boolean): string {
   return `${shown === printed ? "Your lab's range" : "Standard range"}: ${plainRange(shown)}`;
 }
 
+/**
+ * The range printed on the report, when the line above shows the standard range
+ * instead and the two differ: the lab may call a value normal that the standard
+ * range does not, and the patient should see both.
+ */
+function labRangeLine(a: ElementOrganAnalysis, child: boolean): string | null {
+  const printed = a.printedRange && a.printedRange !== "\u2014" ? a.printedRange : undefined;
+  const shown = rangeText(a, child);
+  if (!printed || !shown || shown === printed || !parseRange(printed)) return null;
+  if (plainRange(printed) === plainRange(shown)) return null;
+  return `Your lab's range: ${plainRange(printed)}`;
+}
+
 function formatNum(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 }
@@ -181,7 +194,8 @@ function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: b
         {value}
         {unit ? (
           <>
-            {" "}
+            {/* A no-break space keeps the unit on the value's line. */}
+            {"\u00a0"}
             <small>{unit}</small>
           </>
         ) : null}
@@ -260,6 +274,7 @@ function DetailModal({
             <span>Your result</span>
             <strong className={`s-${a.status}`}>{formatValue(a)}</strong>
             <small>{rangeLine(a, child)}</small>
+            {labRangeLine(a, child) ? <small>{labRangeLine(a, child)}</small> : null}
             {child ? (
               <small className="hj-lab-child-range">
                 For a child, the lab&apos;s printed range for the child&apos;s age is used, not an adult range.

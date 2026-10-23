@@ -16,6 +16,7 @@ import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
 import { Icon, type IconName } from "../ds/icons";
 import { plainDashes } from "./plain-dashes";
+import { plainRange } from "../report/journal/plain-copy";
 
 /** hi / lo / out: needs attention. ok: in range. ref: shown for reference, not judged against a range. */
 type Flag = "hi" | "lo" | "out" | "ok" | "ref";
@@ -42,6 +43,8 @@ type Row = {
   value: string;
   unit: string;
   ref: string;
+  /** The journal's words for the range: the one printed on the report, or the standard one. */
+  refLabel: "Your lab's range" | "Standard range";
   flag: Flag;
   /** Why a value was not judged (a child's value with no printed range). */
   notJudged?: string;
@@ -73,6 +76,7 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         value: a.measuredValue != null ? String(a.measuredValue) : "—",
         unit: a.measuredUnit ?? "",
         ref: a.referenceText ?? "—",
+        refLabel: a.referenceText && a.referenceText === a.printedRange ? "Your lab's range" : "Standard range",
         flag: toFlag(status),
         notJudged: a.notJudged,
         status,
@@ -95,6 +99,7 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         value: String(e.measuredValue),
         unit: e.measuredUnit ?? e.unit,
         ref: e.normalText,
+        refLabel: "Standard range",
         flag: toFlag(e.status),
         notJudged: e.status === "not-found" ? "no range to compare with" : undefined,
         status: e.status === "not-found" ? "normal" : e.status,
@@ -121,7 +126,7 @@ function ElCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => 
         <div className="el-name"><b>{plainDashes(r.name)}</b><span>{plainDashes(r.panel)}</span></div>
         <div className="el-vals">
           <div className="val" style={{ color: f.color }}>{r.value} <span className="unit">{r.unit}</span></div>
-          <div className="ref">Range {plainDashes(r.ref)}</div>
+          <div className="ref">{r.ref === "—" ? "No range on the report" : `${r.refLabel}: ${plainRange(r.ref)}`}</div>
         </div>
         <span className="el-chev" aria-hidden>
           <Icon name="chevron-right" size={16} />

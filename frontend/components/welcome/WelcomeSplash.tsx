@@ -89,8 +89,8 @@ export function WelcomeSplash() {
             </h1>
             <div className="ds-welcome__tag">Medical intelligence · for education</div>
             <p className="ds-welcome__sub">
-              Calm, accurate medical intelligence — analyze reports against real reference ranges, screen disease pipelines,
-              and follow nature-first care.
+              Analyze lab reports against published reference ranges, explore the disease screening models, and follow
+              nature-first care.
             </p>
             <ul className="ds-welcome__points">
               <li>
@@ -100,7 +100,7 @@ export function WelcomeSplash() {
                 <Icon name="file-search" size={15} /> Lab reports mapped organ by organ
               </li>
               <li>
-                <Icon name="shield-check" size={15} /> Educational support — never a diagnosis
+                <Icon name="shield-check" size={15} /> Educational support, never a diagnosis
               </li>
             </ul>
             <div className="ds-welcome__actions">

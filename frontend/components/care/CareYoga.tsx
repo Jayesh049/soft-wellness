@@ -47,7 +47,7 @@ const CURATED: Record<string, Omit<YogaCardData, "id">> = {
       { name: "Bhramari", dur: "6 rounds", note: "humming breath, calming" }
     ],
     exercise: [{ name: "Brisk walk", dur: "30 min a day", note: "moderate pace" }],
-    caution: "Avoid Kapalbhati, breath holding and full inversions if blood pressure is uncontrolled (above 160).",
+    caution: "Avoid Kapalabhati, breath holding and full inversions if blood pressure is uncontrolled (above 160).",
     src: ["Hatha Yoga Pradipika", "AYUSH · Yoga for HTN"]
   },
   "heart-disease": {
@@ -71,9 +71,9 @@ const CURATED: Record<string, Omit<YogaCardData, "id">> = {
       { name: "Setu Bandha", dur: "1 min", note: "gentle backbend" },
       { name: "Ardha Matsyendrasana", dur: "30 s each side", note: "spinal twist" }
     ],
-    pranayama: [{ name: "Kapalbhati (gentle)", dur: "3 min", note: "only without high blood pressure" }],
+    pranayama: [{ name: "Kapalabhati (gentle)", dur: "3 min", note: "only without high blood pressure" }],
     exercise: [{ name: "Walk after meals", dur: "10 to 15 min, 3 times a day", note: "helps blood sugar after eating" }],
-    caution: "Carry a snack in case of low blood sugar; skip Kapalbhati if you also have high blood pressure.",
+    caution: "Carry a snack in case of low blood sugar; skip Kapalabhati if you also have high blood pressure.",
     src: ["AYUSH · Yoga for diabetes", "ADA activity"]
   },
   "kidney-disease": {
@@ -93,7 +93,7 @@ const CURATED: Record<string, Omit<YogaCardData, "id">> = {
       { name: "Ardha Matsyendrasana", dur: "30 s each side", note: "abdominal twist" },
       { name: "Bhujangasana", dur: "20 s, 3 times", note: "core tone" }
     ],
-    pranayama: [{ name: "Kapalbhati (gentle)", dur: "3 min", note: "abdominal" }],
+    pranayama: [{ name: "Kapalabhati (gentle)", dur: "3 min", note: "abdominal" }],
     exercise: [{ name: "Brisk walk", dur: "30 min a day", note: "regular activity helps with liver fat" }],
     caution: "Avoid deep twists right after meals; stop if you feel nausea or pain.",
     src: ["AASLD lifestyle", "Charaka"]
@@ -296,9 +296,10 @@ export function CareYoga() {
         src: ["Your care plan"]
       });
     }
-    // A risk range (ADA prediabetes) is labelled as one, never shown as the disease.
-    const tierBySlug = new Map((diseases ?? []).map((d) => [d.slug, d.tier] as const));
-    const label = (slug: string, name: string) => diseaseDisplayName({ name, tier: tierBySlug.get(slug) });
+    // One name per finding, as on /care/foods and Evidence: the detected condition's
+    // own name, a risk range labelled as one and a lab-only finding as a lab finding.
+    const hitBySlug = new Map((diseases ?? []).map((d) => [d.slug, d] as const));
+    const label = (slug: string, name: string) => diseaseDisplayName(hitBySlug.get(slug) ?? { name });
     if (rec && (rec.asanas.length || rec.pranayama.length)) {
       // For a child the analyzer sends the age's activity (no breathing practice).
       // An adult-shaped plan reaching a child is replaced by the WHO guide.

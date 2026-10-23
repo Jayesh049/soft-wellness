@@ -11,6 +11,25 @@ function baseName(name: string): string {
   return name.split(/[(/]/)[0]!.trim().toLowerCase();
 }
 
+/**
+ * True when a list above already names this food, in any of its parts: "Moong dal"
+ * is in "Green gram / moong dal", and "Sugar" in "Refined sugar & sweets". Each
+ * side is compared only with the same side, so a food to go easy on is never
+ * hidden because a food to eat has a similar name.
+ */
+function listedIn(name: string, shown: readonly string[]): boolean {
+  const base = baseName(name);
+  if (!base) return false;
+  const word = new RegExp(`\\b${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+  return shown.some((s) =>
+    s
+      .toLowerCase()
+      .split(/[()/&,]/)
+      .map((part) => part.trim())
+      .some((part) => part === base || word.test(part))
+  );
+}
+
 function Chip({ f, easy }: { f: FoodItem; easy?: boolean }) {
   return (
     <span className={`nutri-chip${easy ? " easy" : ""}`} title={plainDashes(f.why)}>
@@ -37,17 +56,19 @@ export function ElementFoods({
   status: "low" | "normal" | "high" | "abnormal" | "informational" | "not-found";
   /** The report's patient: the foods follow the age (milk only under 6 months). */
   patient?: ReportPatient | null;
-  /** Food names already listed on the page for this organ: left out here so a list is shown once. */
-  alreadyShown?: string[];
+  /** Food names already listed on the page for this organ, by side: left out here so a list is shown once. */
+  alreadyShown?: { eat: string[]; goEasy: string[] };
   /** Source ids already cited just above: only new ones are listed here. */
   alreadyCited?: string[];
 }) {
   const fix = nutritionForElement(elementKey, status, patient);
   if (!fix) return null;
   const outOfRange = status === "low" || status === "high" || status === "abnormal";
-  const shown = new Set((alreadyShown ?? []).map(baseName));
-  const eat = fix.eat.filter((f) => !shown.has(baseName(f.name)));
-  const goEasy = (fix.goEasy ?? []).filter((f) => !shown.has(baseName(f.name)));
+  const shownEat = alreadyShown?.eat ?? [];
+  const shownEasy = alreadyShown?.goEasy ?? [];
+  const anyShown = shownEat.length + shownEasy.length > 0;
+  const eat = fix.eat.filter((f) => !listedIn(f.name, shownEat));
+  const goEasy = (fix.goEasy ?? []).filter((f) => !listedIn(f.name, shownEasy));
   const cited = new Set(alreadyCited ?? []);
   const sources = (fix.sources ?? []).filter((s) => !cited.has(s));
 
@@ -79,7 +100,7 @@ export function ElementFoods({
       {eat.length > 0 && (
         <>
           <span className="el-foods-lbl">
-            {shown.size && fix.direction !== "maintain" ? "Other foods that may help" : verb}
+            {anyShown && fix.direction !== "maintain" ? "Other foods that may help" : verb}
           </span>
           <div className="nutri-chiprow">
             {eat.map((f) => (
@@ -90,7 +111,7 @@ export function ElementFoods({
       )}
       {goEasy.length > 0 && (
         <>
-          <span className="el-foods-lbl">{shown.size ? "Also go easy on" : "Go easy on"}</span>
+          <span className="el-foods-lbl">{anyShown ? "Also go easy on" : "Go easy on"}</span>
           <div className="nutri-chiprow">
             {goEasy.map((f) => (
               <Chip key={f.name} f={f} easy />

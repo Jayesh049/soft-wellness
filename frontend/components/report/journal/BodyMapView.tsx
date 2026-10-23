@@ -157,8 +157,8 @@ export function BodyMapView({
   const factorRows = useMemo(() => {
     if (!def) return [];
     return def.factors.map((f) => {
-      const { value, tone: factorTone } = matchFactor(organEntry, elementPool, f);
-      return { ...f, value, tone: factorTone };
+      const { value, tone: factorTone, element } = matchFactor(organEntry, elementPool, f);
+      return { ...f, value, tone: factorTone, test: element?.name };
     });
   }, [def, organEntry, elementPool]);
 

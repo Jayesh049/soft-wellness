@@ -320,7 +320,8 @@ export function EvidenceView({
                     <div className="hj-evi-body">
                       <div className="hj-evi-match-row">
                         <span className="hj-evi-match-label">
-                          {it.matchPct != null ? `Match ${it.matchPct}%` : "Matched passage"}
+                          {/* Words in common, not proof: the footer says it does not measure how well anything works. */}
+                          {it.matchPct != null ? `Word match ${it.matchPct}%` : "Matched passage"}
                         </span>
                         <span className="hj-evi-match-bar" aria-hidden>
                           <i style={{ width: `${Math.max(8, it.matchPct ?? 40)}%` }} />

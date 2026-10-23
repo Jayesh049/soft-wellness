@@ -15,6 +15,7 @@ import {
   ageMonthsOf,
   isChildPatient,
   patientAgeText,
+  CHILD_PORTION_NOTE,
   type NutritionEntry
 } from "../../lib/nutrition-kb";
 import type { OrganReport, DiseaseHit } from "../../lib/types";
@@ -60,8 +61,10 @@ function CareHeader({ count }: { count?: number }) {
   );
 }
 
-function FoodCard({ c, index }: { c: Card; index: number }) {
+function FoodCard({ c, index, child }: { c: Card; index: number; child: boolean }) {
   const srcs = entrySourceRefs(c.entry);
+  // For a child the page says once, above the cards, that the pediatrician sets portions.
+  const note = child ? c.entry.note?.replace(CHILD_PORTION_NOTE, "").trim() : c.entry.note;
   return (
     <Reveal as="article" className="aa-card fd-card" id={c.id} index={index % 3} aria-labelledby={`${c.id}-h`}>
       <div className="fd-head">
@@ -87,24 +90,27 @@ function FoodCard({ c, index }: { c: Card; index: number }) {
             ))}
           </div>
         </div>
-        <div className="fd-col">
-          <div className="lbl avoid">
-            <Icon name="triangle-alert" size={16} /> Go easy on
+        {/* No "Go easy on" heading over an empty column. */}
+        {c.entry.goEasy.length ? (
+          <div className="fd-col">
+            <div className="lbl avoid">
+              <Icon name="triangle-alert" size={16} /> Go easy on
+            </div>
+            <div className="fd-items">
+              {c.entry.goEasy.map((it) => (
+                <div className="fd-item avoid" key={it.name}>
+                  <span className="em" aria-hidden>{it.emoji}</span>
+                  <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="fd-items">
-            {c.entry.goEasy.map((it) => (
-              <div className="fd-item avoid" key={it.name}>
-                <span className="em" aria-hidden>{it.emoji}</span>
-                <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
-              </div>
-            ))}
-          </div>
-        </div>
+        ) : null}
       </div>
-      {c.entry.note && (
+      {note && (
         <div className="fd-tip">
           <Icon name="lightbulb" size={17} />
-          <div>{plainDashes(c.entry.note)}</div>
+          <div>{plainDashes(note)}</div>
         </div>
       )}
       {srcs.length > 0 && (
@@ -243,7 +249,8 @@ export function CareFoods() {
 
   return (
     <div className="aa-wrap care-page">
-      <CareHeader count={cards.length} />
+      {/* Plans that repeat another's foods are not counted twice. */}
+      <CareHeader count={sameAs.filter((same) => !same).length} />
       {ageCaption ? (
         <p className="care-note fd-age-note">
           <Icon name="info" size={16} />
@@ -259,7 +266,11 @@ export function CareFoods() {
       </nav>
       {cards.map((c, i) => {
         const same = sameAs[i];
-        return same ? <SameFoodsCard key={c.id} c={c} same={same} index={i} /> : <FoodCard key={c.id} c={c} index={i} />;
+        return same ? (
+          <SameFoodsCard key={c.id} c={c} same={same} index={i} />
+        ) : (
+          <FoodCard key={c.id} c={c} index={i} child={isChildPatient(patient)} />
+        );
       })}
       <p className="aa-disc">
         Educational guidance only. Check any major change to what you eat with your doctor or dietitian, especially if you have

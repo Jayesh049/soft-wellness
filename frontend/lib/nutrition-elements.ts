@@ -190,7 +190,7 @@ const LIVER_SOOTHE: FoodItem[] = [
   F("🫛", "Moong dal", "protein", "light, easy on the liver", [CHARAKA])
 ];
 const LIVER_GOEASY: FoodItem[] = [
-  F("🍺", "Alcohol", "drink", "direct liver toxin", [WHO]),
+  F("🍺", "Alcohol", "drink", "harms liver cells", [WHO]),
   F("🍟", "Fried & oily food", "protein", "adds liver fat", [HARV]),
   F("🍬", "Sugar", "grain", "drives fatty liver", [ADA])
 ];
@@ -207,7 +207,7 @@ const KIDNEY_GOEASY: FoodItem[] = [
 ];
 
 const URIC_LOWER: FoodItem[] = [
-  F("💧", "Plenty of water", "drink", "flushes out urate", [WHO]),
+  F("💧", "Plenty of water", "drink", "helps the kidneys clear uric acid", [WHO]),
   F("🍒", "Cherries & berries", "fruit", "lower uric acid", [HARV]),
   F("🍋", "Citrus / amla", "fruit", "vitamin C lowers urate", [NIH]),
   F("🥬", "Vegetables", "vegetable", "alkalizing, low purine", [NIN])
@@ -220,7 +220,7 @@ const URIC_GOEASY: FoodItem[] = [
 
 const THYROID_HYPO: FoodItem[] = [
   F("🐟", "Fish & seafood (iodine)", "protein", "iodine for hormone synthesis", [NIN], "nonveg"),
-  F("🧂", "Iodised salt (in moderation)", "herb", "vegetarian iodine source", [NIN, WHO]),
+  F("🧂", "Iodized salt (in moderation)", "herb", "vegetarian iodine source", [NIN, WHO]),
   F("🥜", "Brazil nuts & seeds (selenium)", "protein", "selenium supports thyroid", [HARV]),
   F("🥛", "Dairy / curd", "protein", "iodine & vitamin D", [NIN]),
   F("🫐", "Amla", "fruit", "vitamin C, rasayana", [BHAVA])

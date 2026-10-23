@@ -395,7 +395,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 100,
         normalText: "< 100 mg/dL",
         whyNormalMatters:
-          "LDL is the 'bad' cholesterol that clogs arteries. A low level keeps arteries open and lowers heart-attack risk.",
+          "LDL is the cholesterol that can build up in artery walls. A level in range is linked with a lower risk of heart attack.",
         fixes: [
           "150 min/week aerobic exercise",
           "Eat oats, nuts and soluble fiber",
@@ -517,7 +517,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 99,
         normalText: "70-99 mg/dL",
         whyNormalMatters:
-          "Fasting glucose shows your baseline sugar. A normal level means insulin is keeping sugar controlled overnight.",
+          "Fasting glucose shows your baseline sugar. A value in range usually means insulin is keeping sugar steady overnight.",
         fixes: [
           "Walk 10-15 min after meals",
           "Reduce sugary drinks and refined carbs",
@@ -534,7 +534,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 5.7,
         normalText: "< 5.7 %",
         whyNormalMatters:
-          "HbA1c reflects average sugar over ~3 months. A normal value means good long-term sugar control and low diabetes risk.",
+          "HbA1c reflects average sugar over about 3 months. A value in range usually means sugar has been well controlled over that time.",
         fixes: [
           "Consistent aerobic + resistance exercise",
           "Portion-controlled, low-GI diet",
@@ -597,7 +597,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 4.0,
         normalText: "0.4-4.0 mIU/L",
         whyNormalMatters:
-          "TSH is the brain's signal to the thyroid. A normal level means the thyroid is producing just the right amount of hormone.",
+          "TSH is the brain's signal to the thyroid. A value in range usually means the thyroid is making enough hormone.",
         fixes: [
           "Regular exercise to support metabolism",
           "Ensure adequate iodine/selenium in diet",
@@ -743,7 +743,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 450000,
         normalText: "150,000-450,000 /µL",
         whyNormalMatters:
-          "Platelets help blood clot. A normal count means you can stop bleeding without forming dangerous clots.",
+          "Platelets help blood clot. A count in range usually means clotting works as it should.",
         fixes: ["Balanced nutrition", "Avoid excess alcohol", "Treat underlying causes"]
       },
       {
@@ -1315,7 +1315,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "lh",
-        name: "LH (Luteinising Hormone)",
+        name: "LH (Luteinizing Hormone)",
         aliases: ["lh", "luteinizing hormone", "luteinising hormone"],
         unit: "mIU/mL",
         normalLow: 2.4,
@@ -1466,7 +1466,7 @@ const NOT_UNDER_6_MONTHS =
 
 /** Added to a child's advice in place of the adult lines. */
 export const CHILD_ADVICE_LINE =
-  "For a child, the paediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
+  "For a child, the pediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
 
 export type FixOptions = {
   /** The element's `fixesFor`: the direction its unprefixed lines are written for. */

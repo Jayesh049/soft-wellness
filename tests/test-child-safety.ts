@@ -159,7 +159,7 @@ console.log("\n7) 15-year-old with diabetes: a child's care plan");
   check(!ADULT_ONLY.test(adviceJson(a)), "no adult medicine, dose, habit or Kapalabhati anywhere in the advice");
   const howToFix = (a.medicalAnalysis ?? []).flatMap((m) => m.howToFix);
   check(!howToFix.some((l) => /alcohol|smok|fasting|supplement|\bmg\b|weight/i.test(l)), "Lab Results advice has no adult habits or doses", howToFix);
-  check(howToFix.some((l) => /paediatrician decides the next step/.test(l)), "and points to the paediatrician");
+  check(howToFix.some((l) => /pediatrician decides the next step/.test(l)), "and points to the pediatrician (US spelling, as in the rest of the report copy)");
   const organFixes = a.organReport.organs.flatMap((o) => o.elements).flatMap((e) => e.fixes);
   check(!organFixes.some((l) => /alcohol|smok|intermittent fasting|lose \d/i.test(l)), "the Body Map advice has none either");
 }

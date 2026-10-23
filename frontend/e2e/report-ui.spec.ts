@@ -403,6 +403,25 @@ test.describe("body map keyboard focus at 1280 x 720", () => {
   });
 });
 
+test.describe("body map list on a 375 px touch phone", () => {
+  test.describe.configure({ timeout: 120_000 });
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+  test("tapping a system in the list opens that system", async ({ page, request }) => {
+    // Each select button covered the whole column on phones, so every tap opened the last system.
+    await openWithReport(page, request, "/report/results/bodymap");
+    for (const name of ["Brain", "Blood"]) {
+      const card = page.locator(".hj-cinema-pin-hit").and(page.getByRole("button", { name: new RegExp(`^${name}:`) })).first();
+      await card.scrollIntoViewIfNeeded();
+      const box = await card.boundingBox();
+      expect(box, `${name} card`).not.toBeNull();
+      expect(box!.height, `${name} card is one row, not the whole column`).toBeLessThan(120);
+      await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await expect(page.locator(".hj-org-sheet h2")).toHaveText(name);
+    }
+  });
+});
+
 test.describe("journal menu on a 375 px phone", () => {
   test.describe.configure({ timeout: 120_000 });
   test.use({ viewport: { width: 375, height: 812 } });

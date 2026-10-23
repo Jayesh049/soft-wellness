@@ -342,6 +342,16 @@ const MASS_IN_NG_PER_ML: Record<string, number> = {
   "g/dl": 1e7
 };
 
+/**
+ * International units per volume that are the same quantity under two names:
+ * 1 µIU/mL is 1 mIU/L (TSH, insulin) and 1 mIU/mL is 1 IU/L (FSH, LH). A TSH of
+ * 6.8 mIU/L stood next to a range written in µIU/mL, as if 1000 times apart.
+ */
+const SAME_IU: string[][] = [
+  ["µiu/ml", "uiu/ml", "miu/l"],
+  ["miu/ml", "iu/l"]
+];
+
 /** Monovalent ions, for which one mmol/L is one mEq/L. */
 const MONOVALENT = new Set(["sodium", "potassium", "chloride", "bicarbonate"]);
 
@@ -405,6 +415,7 @@ export function convertUnit(
   const m = normUnit(measuredUnit ?? "");
   const k = normUnit(kbUnit);
   if (!m || !k || m === k) return value;
+  if (SAME_IU.some((g) => g.includes(m) && g.includes(k))) return value;
 
   const mCount = countScale(m);
   const kCount = countScale(k);
@@ -606,9 +617,16 @@ export function interpretRow(
     // range made hemoglobin 16.88 in a female read Normal, because nothing could
     // ever exceed an absent upper bound.
     const hasFullPrintedBounds = row.refLow != null && row.refHigh != null;
+    // A blood count (red cells) is only the same test when the row is a count per
+    // volume too: "2 /HPF" is a urine microscopy field, and its printed range must
+    // not decide a blood red cell count, so the library keeps the verdict there.
+    const notACount =
+      countScale(normUnit(trained.unit)) !== undefined &&
+      Boolean(row.unit?.trim()) &&
+      countScale(normUnit(row.unit ?? "")) === undefined;
     // An enzyme's interval is the lab's method's own: its printed upper limit decides.
     const methodLimitPrinted = METHOD_DEPENDENT.has(trained.key) && row.refHigh != null;
-    if ((needsSex && hasFullPrintedBounds) || methodLimitPrinted) {
+    if ((needsSex && hasFullPrintedBounds && !notACount) || methodLimitPrinted) {
       // fall through to printed-range path below
     } else {
       const { bands, source } = resolveBands(trained, patient);
