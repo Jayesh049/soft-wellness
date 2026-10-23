@@ -63,10 +63,11 @@ function auditEntry(label: string, entry: ReturnType<Kb["nutritionForOrganSlug"]
   const unknown = entrySourceRefs(entry).filter((s) => !SOURCE_LABELS[s]);
   check(unknown.length === 0, `${label}: all source ids have labels${unknown.length ? " — unknown: " + unknown.join(", ") : ""}`);
   // Diet integrity: meat/fish must be tagged nonveg, eggs tagged egg, and a
-  // vegetarian must always have ≥2 healing foods to eat.
-  const untagged = all.filter((f) => NONVEG_NAME.test(f.name) && foodDiet(f) !== "nonveg").map((f) => f.name);
+  // vegetarian must always have ≥2 healing foods to eat. The name checks read eat items only
+  // (DESIGN 8.6): a go-easy limit such as "herbal liver tonics" names liver but is not a food.
+  const untagged = entry.eat.filter((f) => NONVEG_NAME.test(f.name) && foodDiet(f) !== "nonveg").map((f) => f.name);
   check(untagged.length === 0, `${label}: meat/fish tagged nonveg${untagged.length ? " — " + untagged.join(", ") : ""}`);
-  const badEgg = all.filter((f) => EGG_NAME.test(f.name) && foodDiet(f) === "veg").map((f) => f.name);
+  const badEgg = entry.eat.filter((f) => EGG_NAME.test(f.name) && foodDiet(f) === "veg").map((f) => f.name);
   check(badEgg.length === 0, `${label}: egg foods tagged egg${badEgg.length ? " — " + badEgg.join(", ") : ""}`);
   const vegCount = entry.eat.filter((f) => foodDiet(f) === "veg").length;
   check(vegCount >= 2, `${label}: ≥2 veg "eat" foods (${vegCount})`);
@@ -213,6 +214,25 @@ console.log("\n6) male fertility plan: foods only, herbs only as 'talk to your d
   );
   auditEntry("MALE_FERTILITY", MALE_FERTILITY);
 }
+{
+  // DESIGN 8.6: the same checks on the plan a low semen analysis actually gets (buildOrganPlan).
+  const plan = nutritionForOrgan(
+    { organSlug: "reproductive", elements: [element("sperm-concentration", "low"), element("total-motility", "low")] },
+    { sex: "M", age: 30 }
+  );
+  const text = JSON.stringify(plan);
+  check(!!plan && !plan.eat.some((f) => /ashwagandha|shatavari|kaunch|mucuna|safed musli/i.test(f.name)), "semen plan: no herbal preparation as a food");
+  check(/ashwagandha/i.test(plan?.note ?? "") && /talk to your doctor/i.test(plan?.note ?? ""), "semen plan: herbs named only in the note, with 'talk to your doctor'");
+  check(!/\d\s*(mg|mcg|µg|iu)\b/i.test(text), "semen plan: no dose anywhere");
+  check(/walnut/i.test(plan?.eat.map((f) => f.name).join(" ") ?? ""), "semen plan: walnuts and nuts");
+  check(!!plan?.eat.some((f) => /fish/i.test(f.name) && foodDiet(f) === "nonveg"), "semen plan: oily fish, tagged non-veg");
+  check(/zinc/i.test(text) && /selenium/i.test(text), "semen plan: zinc and selenium food sources named");
+  check(
+    !!plan?.goEasy.some((f) => /processed/i.test(f.name)) && !!plan?.goEasy.some((f) => /alcohol/i.test(f.name)),
+    "semen plan: limits processed meat and alcohol"
+  );
+  check(plan?.results?.length === 2 && plan.results.every((r) => r.help.level === "a-little"), "semen plan: both results with their help level (EAU 2025: diet can help a little)");
+}
 
 console.log("\n7) the reproductive organ drives a food card (the /care/foods and Nutrition plans agree)");
 {
@@ -226,14 +246,16 @@ console.log("\n7) the reproductive organ drives a food card (the /care/foods and
     elements: [element("sperm-concentration", "low"), element("total-motility", "low")]
   };
   const semenReport = (patient?: ReportPatient): OrganReport => ({ organs: [semenOrgan], organsWithData: 1, totalMeasured: 2, patient });
+  // DESIGN 8.6: the card is built by buildOrganPlan now, so compare food ids, not the object.
+  const maleIds = MALE_FERTILITY.eat.map((f) => f.id).join(",");
   const food = nutritionForReport(semenReport({ sex: "M", age: 30 }), []);
-  check(food.byOrgan.length === 1 && food.byOrgan[0].entry === MALE_FERTILITY, "a low semen analysis gets the male fertility card");
+  check(food.byOrgan.length === 1 && food.byOrgan[0].entry.eat.map((f) => f.id).join(",") === maleIds, "a low semen analysis gets the male fertility foods");
   const noSex = nutritionForReport(semenReport(), []);
-  check(noSex.byOrgan[0]?.entry === MALE_FERTILITY, "sex not printed but a semen analysis: still the male plan");
+  check(noSex.byOrgan[0]?.entry.eat.map((f) => f.id).join(",") === maleIds, "sex not printed but a semen analysis: still the male plan");
   const female = nutritionForOrgan({ organSlug: "reproductive", elements: [element("testosterone", "high")] }, { sex: "F", age: 27 });
   check(
-    !!female && !/testes/i.test(JSON.stringify(female)) && /talk to your doctor/i.test(female.note ?? ""),
-    "a woman's reproductive markers get the general plan (no male-only lines)"
+    !!female && !/testes|sperm|father/i.test(JSON.stringify(female)) && !!female.results?.[0]?.doctor,
+    "a woman's reproductive markers: no male-only lines, and the result carries a doctor line"
   );
   check(foodsSummaryText(food).includes("Walnuts"), "the consult share carries the fertility foods");
   const normalOrgan: OrganReportEntry = {
@@ -294,34 +316,42 @@ console.log("\n10) an organ plan follows the direction of the abnormal value (Ph
     elements
   });
   const adult: ReportPatient = { age: 45, ageBand: "adult", sex: "M" };
-  const NEUTRAL = kb.NO_ORGAN_PLAN_NOTE;
+  // DESIGN 8.6: the neutral "one list does not fit" entry is gone. Every organ plan is built from
+  // each result's own list (buildOrganPlan), so each result follows its own direction; the checks
+  // keep their intent without the removed note.
+  const eatNames = (e: NutritionEntry | null) => (e?.eat ?? []).map((f) => f.name).join(" | ");
 
   const hypo = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "low")]), adult);
-  check(!!hypo && hypo.note === NEUTRAL, "low glucose: the neutral entry, not the diabetes plan");
+  check(!!hypo && hypo.eat.length >= 4 && hypo.results?.[0]?.direction === "low", "low glucose: a plan for the low result, not the diabetes plan");
   check(!/karela|bitter gourd|methi|fenugreek|jamun/i.test(JSON.stringify(hypo)) && !hypo?.goEasy.some((f) => /sugar/i.test(f.name)), "no sugar-lowering foods and no 'go easy on sugar' for a low glucose");
   const high = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "high")]), adult);
   check(/bitter gourd/i.test(JSON.stringify(high)), "a high glucose keeps the pancreas plan");
 
   const hyper = nutritionForOrgan(organ("thyroid", [element("tsh", "low"), element("free-t4", "high")]), adult);
-  check(!!hyper && hyper.note === NEUTRAL && !/iodine|iodised|thyroid medicine/i.test(JSON.stringify(hyper)), "hyperthyroid (TSH low, FT4 high): no iodine foods and no thyroid-medicine note");
+  check(
+    !!hyper && !/iodine|iodised|iodized/i.test(eatNames(hyper)) && !/levothyroxine|thyroid medicine/i.test(hyper.note ?? ""),
+    "hyperthyroid (TSH low, FT4 high): no iodine food and no levothyroxine note (a go-easy limit may name iodine supplements)"
+  );
   const hypoT = nutritionForOrgan(organ("thyroid", [element("tsh", "high")]), adult);
   check(/iodine/i.test(JSON.stringify(hypoT)), "a high TSH keeps the thyroid plan");
 
   const poly = nutritionForOrgan(organ("blood", [element("hemoglobin", "high")]), adult);
-  check(poly?.note === NEUTRAL, "a high haemoglobin does not get the iron-building plan");
+  check(!!poly && !poly.eat.some((f) => f.tags?.includes("ironBoost")), "a high haemoglobin does not get iron-boosting foods");
   const lowNa = nutritionForOrgan(organ("kidney", [element("sodium", "low")]), adult);
-  check(lowNa?.note === NEUTRAL && !/adequate water/i.test(JSON.stringify(lowNa)), "a low sodium does not get 'adequate water'");
+  check(!!lowNa && !lowNa.eat.some((f) => f.tags?.includes("fluidPush")) && !/adequate water/i.test(JSON.stringify(lowNa)), "a low sodium gets no water-pushing item and no 'adequate water'");
   const kid = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "low")]), { age: 6, ageBand: "child" });
-  check(kid?.note?.startsWith(NEUTRAL) === true && !/karela|bitter gourd/i.test(JSON.stringify(kid)), "a child's low glucose: the neutral entry too, with the child notes");
+  check(
+    !!kid && !/karela|bitter gourd/i.test(JSON.stringify(kid)) && !/\b15 g\b/.test(JSON.stringify(kid)) && /pediatrician/i.test(kid.note ?? ""),
+    "a child's low glucose: no diabetes foods, no adult sugar amount, with the child notes"
+  );
 
   // The consult share and /care/foods read the whole report.
   const report: OrganReport = { organs: [organ("pancreas", [element("fasting-glucose", "low")])], organsWithData: 1, totalMeasured: 1, patient: adult };
   const share = foodsSummaryText(nutritionForReport(report, []));
   check(!/karela|bitter gourd|methi|sugar & sweets|sugary drinks/i.test(share), "the consult share for a low glucose names no diabetes foods");
 
-  // A disease plan reuses its organ's plan, so it follows the same direction check:
-  // /care/foods showed the kidney plan under "Chronic kidney disease" while the
-  // Kidneys card said that plan did not fit this report.
+  // A disease plan goes through the same report context as the organ card (DESIGN 4.3): with a
+  // low sodium on the report, neither the kidney disease card nor the Kidneys card pushes water.
   const kidneyReport: OrganReport = {
     organs: [organ("kidney", [element("creatinine", "high"), element("sodium", "low")])],
     organsWithData: 1,
@@ -329,9 +359,14 @@ console.log("\n10) an organ plan follows the direction of the abnormal value (Ph
     patient: adult
   };
   const kidneyFood = nutritionForReport(kidneyReport, [{ slug: "kidney-disease", name: "Chronic kidney disease (clinical)", score: 0.9, evidence: [], evidenceSnippets: ["end-stage renal disease"] }]);
-  check(kidneyFood.byDisease[0]?.entry.note === NEUTRAL && kidneyFood.byOrgan[0]?.entry.note === NEUTRAL, "the kidney disease card and the Kidneys card show the same neutral entry");
+  const pushesWater = (e?: NutritionEntry) => !e || e.eat.some((f) => f.tags?.includes("fluidPush")) || /adequate water/i.test(JSON.stringify(e));
+  check(
+    !!kidneyFood.byDisease[0] && !!kidneyFood.byOrgan[0] && !pushesWater(kidneyFood.byDisease[0].entry) && !pushesWater(kidneyFood.byOrgan[0].entry),
+    "with a low sodium, the kidney disease card and the Kidneys card push no water"
+  );
+  check(/kidney results need care/i.test(kidneyFood.byOrgan[0]?.entry.note ?? ""), "weak kidneys: the Kidneys card carries the KDIGO line (decision D4)");
   const plainKidney = nutritionForReport({ ...kidneyReport, organs: [organ("kidney", [element("creatinine", "high")])] }, [{ slug: "kidney-disease", name: "Chronic kidney disease", score: 0.9, evidence: [], evidenceSnippets: ["ckd"] }]);
-  check(plainKidney.byDisease[0]?.entry.note !== NEUTRAL, "with every kidney result the way the plan was written for, the disease card keeps the plan");
+  check((plainKidney.byDisease[0]?.entry.eat.length ?? 0) >= 3, "with only a high creatinine, the disease card keeps the kidney plan");
 }
 
 console.log("\n11) a baby whose age is printed '0 Y' (infant band, no exact age) gets milk only");

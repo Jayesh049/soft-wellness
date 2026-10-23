@@ -1,39 +1,159 @@
 /**
- * Healing-foods knowledge base — curated, evidence-grounded nutrition guidance
- * keyed by organ slug (matches src/report/organPanels.ts) and disease slug
- * (matches src/diseases/registry.ts).
+ * Healing-foods knowledge base: the nutrition data contract every food surface reads, the
+ * sources, and the organ and report plans.
  *
- * This is the always-on, offline backbone for the "Foods that may help" cards.
- * Each food carries `sourceRefs` (modern guidelines + classical Ayurveda texts)
- * so the card cites its sources even with no network. When the Ayurveda RAG
- * corpus is indexed, GET /api/nutrition/sources layers real quoted passages on
- * top — see frontend usage.
+ * Module layout (DESIGN sections 2 and 3):
+ *   nutrition-bundles.ts   food data: evidence bundles, baby lists, everyday foods per body system
+ *   nutrition-context.ts   the report context (age, pregnancy, kidneys, potassium, sodium, iron,
+ *                          warfarin, diabetes), the age rules and the safety pipeline (applyContext)
+ *   nutrition-elements.ts  the entry per test and direction (ELEMENT_FIX) and nutritionForElement,
+ *                          the one resolution function every surface calls
+ *   nutrition-kb.ts        this file: the types, help levels, sources, organ plans (buildOrganPlan)
+ *                          and report plans; it re-exports the names that used to live here
  *
- * Principle, not prescription: this is educational. Always review with a doctor.
- *
- * Every list passes through one age rule set (see "age rules" below) before a
- * surface shows it, so a child never sees honey under 1, whole nuts under 5,
- * tea or coffee, alcohol, or herbal preparations.
+ * Every list a surface shows has passed the same pipeline, so a child never sees honey under 1,
+ * whole nuts under 5, tea or coffee, alcohol or herbal preparations, and a report with weak
+ * kidneys, high potassium, low sodium, high iron stores, warfarin, diabetes or a pregnancy gets
+ * the same limits on every page. Educational, not a prescription: always review with a doctor.
  */
-import type { OrganReport, OrganReportEntry, DiseaseHit, ReportPatient, AgeBand } from "./types";
+import type { OrganReport, OrganReportEntry, DiseaseHit, ReportPatient } from "./types";
+import {
+  MILK_ONLY,
+  FIRST_FOODS,
+  ORGAN_SUPPORT,
+  organSupportFor,
+  SUGAR,
+  SUGAR_GOEASY,
+  LIVER,
+  LIVER_GOEASY,
+  KIDNEY,
+  KIDNEY_GOEASY,
+  HEART,
+  HEART_GOEASY,
+  LIPID,
+  LIPID_GOEASY
+} from "./nutrition-bundles";
+import {
+  ageMonthsOf,
+  ADULT_MONTHS,
+  foodsForAge,
+  noteForAge,
+  childNotes,
+  ageNoteFor,
+  nutritionContextFor,
+  entryForContext,
+  foodsForContext,
+  contextLinesFor,
+  reportNutritionNotes,
+  type NutritionContext,
+  type NutritionContextRow
+} from "./nutrition-context";
+import { nutritionForElement, type DoctorLine } from "./nutrition-elements";
 
+/* ── re-exports: these names moved to the files above; importers keep using nutrition-kb ── */
+export {
+  MILK_ONLY,
+  FIRST_FOODS,
+  FIRST_FOODS_NOTE,
+  CHOKING_NOTE,
+  CHILD_PORTION_NOTE,
+  FERTILITY_HERB_NOTE,
+  SEMEN_SHARED_NOTE,
+  MALE_FERTILITY,
+  ORGAN_SUPPORT,
+  ORGAN_SYSTEM_NAME,
+  organSupportFor
+} from "./nutrition-bundles";
+export {
+  ADULT_MONTHS,
+  AGE_RULES,
+  HERBAL_PREPARATION,
+  ageRuleHits,
+  ageMonthsOf,
+  foodsForAge,
+  noteForAge,
+  childNotes,
+  ageNoteFor
+} from "./nutrition-context";
+export type { AgeRule } from "./nutrition-context";
+
+/* ── foods ───────────────────────────────────────────────────────────────── */
 export type FoodGroup = "fruit" | "vegetable" | "grain" | "protein" | "drink" | "herb";
 
 /** Indian convention: dairy counts as veg; eggs are their own class. */
 export type FoodDiet = "veg" | "egg" | "nonveg";
 
+/** Where a food may appear in a meal plan. Only main, breakfast and snack fill meal slots. */
+export type FoodRole = "main" | "breakfast" | "snack" | "drink" | "habit" | "action";
+
+/** Safety tags read by the context rules in nutrition-context.ts. */
+export type FoodTag =
+  | "kHigh" // names a concentrated-potassium food: banana, orange or mosambi, potato, coconut water, juice, dried fruit
+  | "kRich"
+  | "pRich"
+  | "highProtein"
+  | "vitK"
+  | "vitCWithMeal"
+  | "ironBoost"
+  | "liver"
+  | "fish"
+  | "nut"
+  | "seed"
+  | "juice"
+  | "fluidPush"
+  | "addedSugar"
+  | "caffeine"
+  | "herbal"
+  | "adultOnly";
+
+/**
+ * A child rule on one food: hide it below an age, or show it adapted below an age (an adapted
+ * text never carries an amount). Applies to eat and go-easy items. Rules are listed with the
+ * smallest age first; for each field the first rule that applies wins.
+ */
+export type KidsRule = {
+  underMonths: number;
+  action: "hide" | "adapt";
+  childName?: string;
+  childHow?: string;
+  childWhy?: string;
+  rule: string;
+  sourceRefs: string[];
+};
+
+/** A short "Traditional use" line from a classical text, shown under the guideline reason (decision D8). */
+export type TraditionalUse = { text: string; sourceRefs: string[] };
+
 export type FoodItem = {
+  /** Canonical id ("coconut-water", "nuts-handful"): dedupe and clash checks use it, never the name. */
+  id: string;
   emoji: string;
   name: string;
   group: FoodGroup;
-  /** One short line on why it helps (modern + Ayurvedic). */
+  /** One short line on why it helps (the guideline reason). */
   why: string;
-  /** Source ids (see SOURCE_LABELS) backing this recommendation. */
+  /** Source ids (see SOURCES) backing this recommendation. */
   sourceRefs: string[];
-  /** Dietary class — omitted means "veg" (plant/dairy). */
+  /** Dietary class: omitted means "veg" (plant or dairy). */
   diet?: FoodDiet;
-  /** How to eat it — preparation, quantity, timing, anupana (Ayurvedic pairing). */
+  /** How to eat it: preparation, amount, timing. */
   howToEat?: string;
+  /** Required on eat items; absent on go-easy items. */
+  role?: FoodRole;
+  tags?: FoodTag[];
+  kids?: KidsRule[];
+  /** Pregnancy: hide the food, or show a note with it. */
+  pregnancy?: { action: "hide" | "note"; text: string; sourceRefs: string[] };
+  /** Shown only when the report says the kidneys are weak, or phosphorus or potassium is high. */
+  ckdNote?: string;
+  /** Shown only when the report has a PT/INR row. */
+  warfarinNote?: string;
+  /** Go-easy items only: ids of eat foods this limit covers (the cross-result clash rule). */
+  limits?: string[];
+  /** Single food words for the classical passage match; absent on habit and action items. */
+  searchTerms?: string[];
+  /** Decision D8: a short classical "Traditional use" line, after the guideline reason. */
+  traditionalUse?: TraditionalUse;
 };
 
 /** Resolved dietary class of a food (default veg). */
@@ -41,37 +161,148 @@ export function foodDiet(f: FoodItem): FoodDiet {
   return f.diet ?? "veg";
 }
 
-/** True when the food fits a vegetarian plate (dairy yes, eggs/meat no). */
+/** True when the food fits a vegetarian plate (dairy yes, eggs and meat no). */
 export function isVegFood(f: FoodItem): boolean {
   return foodDiet(f) === "veg";
 }
+
+/* ── how much diet can help (decision D1: four labels) ───────────────────── */
+export type HelpLevel = "a-lot" | "a-little" | "little-effect" | "not-a-concern";
+
+export const HELP_LEVEL_TEXT: Record<HelpLevel, string> = {
+  "a-lot": "Diet can help a lot",
+  "a-little": "Diet can help a little",
+  "little-effect": "Diet has little effect on this result; it is treated by your doctor",
+  "not-a-concern": "Diet has little effect on this result; it is usually not a concern on its own"
+};
+
+/** Sort order for lists (a-lot first, not-a-concern last). */
+export const HELP_LEVEL_RANK: Record<HelpLevel, number> = { "a-lot": 0, "a-little": 1, "little-effect": 2, "not-a-concern": 3 };
+
+/** `text` replaces HELP_LEVEL_TEXT[level] where the result can be a normal body change (DESIGN 4.2). */
+export type HelpInfo = { level: HelpLevel; sourceRefs: string[]; text?: string };
+
+/** The words of a help level as shown: the entry's own text, else the label of its level. */
+export function helpText(help: HelpInfo): string {
+  return help.text ?? HELP_LEVEL_TEXT[help.level];
+}
+
+/** True for "little effect" and "not a concern": the list is everyday foods that support the body system. */
+export function isSupportOnly(help: HelpInfo | null | undefined): boolean {
+  return help?.level === "little-effect" || help?.level === "not-a-concern";
+}
+
+/* ── sources (DESIGN Appendix C, decision D9) ────────────────────────────── */
+/**
+ * read: the page was fetched and read; partly: landing page read, wording from a search snippet;
+ * search: search snippet only; unreachable: could not be opened; clinical: clinical reasoning,
+ * no source checked; classical: a classical Ayurveda text; general: a general reference with no
+ * specific page checked (the ids used before the evidence audit).
+ */
+export type SourceStatus = "read" | "partly" | "search" | "unreachable" | "clinical" | "classical" | "general";
+export type SourceMeta = { label: string; title?: string; url?: string; status: SourceStatus };
+
+export const CLINICAL_SOURCE_LABEL = "Clinical reasoning, not yet checked against a guideline";
+
+export const SOURCE_STATUS_TEXT: Record<SourceStatus, string> = {
+  read: "Read from the source",
+  partly: "Partly read; some wording comes from a search summary",
+  search: "From a search summary only, not the full source",
+  unreachable: "The source could not be opened; not yet checked",
+  clinical: CLINICAL_SOURCE_LABEL,
+  classical: "Classical Ayurveda text",
+  general: "General reference; no specific page was checked"
+};
+
+export const SOURCES: Record<string, SourceMeta> = {
+  // Evidence audit, 2026-10-18 (evidence.json sources).
+  WHO_HD: { label: "WHO healthy diet", title: "WHO Healthy diet fact sheet", url: "https://www.who.int/news-room/fact-sheets/detail/healthy-diet", status: "read" },
+  WHO_IYCF: { label: "WHO infant feeding", title: "WHO Infant and young child feeding fact sheet", url: "https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding", status: "read" },
+  WHO_CF2023: { label: "WHO complementary feeding 2023", title: "WHO guideline for complementary feeding of infants and young children 6 to 23 months (2023)", url: "https://www.who.int/publications/i/item/9789240081864", status: "partly" },
+  NIN_DGI2024: { label: "ICMR-NIN guidelines 2024", title: "ICMR-NIN Dietary Guidelines for Indians 2024", url: "https://www.nin.res.in/dietaryguidelines/pdfjs/locale/DGI24thJune2024fin.pdf", status: "unreachable" },
+  IJMR_DGI: { label: "ICMR-NIN 2024 (IJMR review)", title: "IJMR review: Dietary guidelines across countries compared to the Dietary Guidelines for Indians 2024", url: "https://ijmr.org.in/dietary-guidelines-across-different-countries-comparisons-to-dietary-guidelines-for-indians-2024/", status: "read" },
+  NIN_TEA: { label: "ICMR-NIN tea advice (press report)", title: "Press report of ICMR-NIN 2024 advice on tea and coffee (Onmanorama, 17 May 2024)", url: "https://onmanorama.com/lifestyle/health/2024/05/17/coffee-before-after-food-icmr.html", status: "search" },
+  NIN_IFCT: { label: "Indian food composition tables", title: "ICMR-NIN Indian Food Composition Tables 2017", url: "https://www.nin.res.in/", status: "unreachable" },
+  NIH_ODS: { label: "NIH supplement fact sheets", title: "NIH Office of Dietary Supplements fact sheets", url: "https://ods.od.nih.gov/factsheets/list-all/", status: "unreachable" },
+  MLP_IRON: { label: "MedlinePlus: iron", title: "NIH MedlinePlus: Iron in diet", url: "https://medlineplus.gov/ency/article/002422.htm", status: "read" },
+  MLP_B12: { label: "MedlinePlus: vitamin B12", title: "NIH MedlinePlus: Vitamin B12", url: "https://medlineplus.gov/ency/article/002403.htm", status: "read" },
+  MLP_FOLATE: { label: "MedlinePlus: folic acid", title: "NIH MedlinePlus: Folic acid in diet", url: "https://medlineplus.gov/ency/article/002408.htm", status: "read" },
+  MLP_VITD: { label: "MedlinePlus: vitamin D", title: "NIH MedlinePlus: Vitamin D", url: "https://medlineplus.gov/ency/article/002405.htm", status: "read" },
+  MLP_WARFARIN: { label: "MedlinePlus: warfarin", title: "NIH MedlinePlus: Taking warfarin", url: "https://medlineplus.gov/ency/patientinstructions/000292.htm", status: "read" },
+  MLP_HYPONA: { label: "MedlinePlus: low sodium", title: "NIH MedlinePlus: Hyponatremia (low blood sodium)", url: "https://medlineplus.gov/ency/article/000394.htm", status: "read" },
+  MLP_HEMOCHROM: { label: "MedlinePlus: hemochromatosis", title: "NIH MedlinePlus Genetics: Hereditary hemochromatosis", url: "https://medlineplus.gov/genetics/condition/hereditary-hemochromatosis/", status: "read" },
+  NHLBI_DASH: { label: "NHLBI DASH plan", title: "NIH NHLBI: DASH eating plan", url: "https://www.nhlbi.nih.gov/education/dash-eating-plan", status: "read" },
+  AHA2021: { label: "AHA 2021", title: "AHA 2021 Dietary Guidance to Improve Cardiovascular Health (Circulation 2021;144:e472), via the ACC Ten Points to Remember summary", url: "https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2021/11/23/19/45/2021-dietary-guidance-to-improve", status: "read" },
+  ADA_SOC: { label: "ADA Standards of Care 2026", title: "ADA Standards of Care in Diabetes 2026, Section 5 (Diabetes Care 2026;49 Suppl 1)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12690188/", status: "read" },
+  ADA_HYPO: { label: "ADA low blood sugar", title: "ADA hypoglycemia infographic based on the Standards of Care 2025", url: "https://professional.diabetes.org/sites/dpro/files/2025-05/hypoglycemia-hcp-5-27-25.pdf", status: "read" },
+  KDIGO2024: { label: "KDIGO 2024", title: "KDIGO 2024 Clinical Practice Guideline for CKD (Kidney Int 2024;105 Suppl 4S)", url: "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2024-CKD-Guideline.pdf", status: "read" },
+  EASL2024: { label: "EASL 2024", title: "EASL-EASD-EASO 2024 Clinical Practice Guidelines on MASLD (J Hepatol 2024)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11519095/", status: "read" },
+  ATA_IODINE: { label: "ATA: excess iodine", title: "American Thyroid Association statement on the potential risks of excess iodine", url: "https://www.thyroid.org/ata-statement-on-the-potential-risks-of-excess-iodine-ingestion-and-exposure/", status: "read" },
+  ATA_HYPO: { label: "ATA: hypothyroidism", title: "American Thyroid Association: Hypothyroidism", url: "https://www.thyroid.org/hypothyroidism/", status: "read" },
+  ATA_BROCHURE: { label: "ATA: iodine deficiency", title: "American Thyroid Association: Iodine deficiency brochure", url: "https://www.thyroid.org/iodine-deficiency/", status: "unreachable" },
+  AAP_SOLIDS: { label: "AAP: starting solids", title: "AAP HealthyChildren: Starting solid foods", url: "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx", status: "read" },
+  AAP_HONEY_NUTS: { label: "AAP: honey and nuts", title: "AAP HealthyChildren: Botulism and toddler snack pages (search snippets)", url: "https://www.healthychildren.org/English/health-issues/conditions/infections/Pages/Botulism.aspx", status: "search" },
+  EAU2025: { label: "EAU 2025", title: "EAU Guidelines on Sexual and Reproductive Health, Male infertility chapter", url: "https://uroweb.org/guidelines/sexual-and-reproductive-health/chapter/male-infertility", status: "read" },
+  AUA_ASRM: { label: "AUA/ASRM", title: "AUA/ASRM Guideline: Diagnosis and Treatment of Infertility in Men", url: "https://www.auanet.org/guidelines-and-quality/guidelines/male-infertility", status: "partly" },
+  FDA_GRAPEFRUIT: { label: "FDA: grapefruit and medicines", title: "US FDA: Grapefruit juice and some drugs don't mix", url: "https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix", status: "read" },
+  FDA_FISH: { label: "FDA: eating fish", title: "US FDA/EPA: Advice about eating fish", url: "https://www.fda.gov/food/consumers/advice-about-eating-fish", status: "read" },
+  ACR_GOUT2020: { label: "ACR gout 2020", title: "2020 ACR Guideline for the Management of Gout (via search snippets and RheumNow)", url: "https://rheumnow.com/content/new-acr-guidelines-gout-management", status: "search" },
+  PCOS2023: { label: "PCOS guideline 2023", title: "2023 International Evidence-based Guideline for PCOS (search snippets)", url: "https://pubmed.ncbi.nlm.nih.gov/37983875/", status: "search" },
+  PAPAYA_SR: { label: "Papaya extract review 2019", title: "Carica papaya extract in dengue: systematic review and meta-analysis (2019)", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6788024/", status: "search" },
+  OCC_SPO2: { label: "Open Critical Care: SpO2", title: "Open Critical Care: Does anemia interfere with pulse oximeter accuracy?", url: "https://opencriticalcare.org/faq/does-anemia-interfere-with-pulse-oximeter-accuracy/", status: "search" },
+  USDA_MIRROR: { label: "USDA food data (via a mirror)", title: "USDA FoodData Central values seen through third-party mirrors (not verified on fdc.nal.usda.gov)", url: "https://getfoodfacts.com/food/beets-raw-2685576", status: "search" },
+  CLINICAL: { label: CLINICAL_SOURCE_LABEL, title: "Clinical reasoning; a clinician should confirm it before release", status: "clinical" },
+  // The ids used before the evidence audit (legacy content and the Resources page).
+  ADA: { label: "ADA", status: "general" },
+  "ICMR-NIN": { label: "ICMR-NIN", status: "general" },
+  WHO: { label: "WHO", status: "general" },
+  HARVARD: { label: "Harvard", status: "general" },
+  NIH: { label: "NIH", status: "general" },
+  MAYO: { label: "Mayo Clinic", status: "general" },
+  AAP: { label: "AAP", status: "general" },
+  charaka_samhita_sharma_1949: { label: "Charaka Samhita", status: "classical" },
+  sushruta_samhita_bhishagratna_1907: { label: "Sushruta Samhita", status: "classical" },
+  ashtanga_hridaya_vagbhata_sanskrit_1939: { label: "Ashtanga Hridaya (Vagbhata)", status: "classical" },
+  bhavaprakasha_nighantu_1933: { label: "Bhavaprakasha Nighantu", status: "classical" },
+  dhanvantari_nighantu_1896: { label: "Dhanvantari Nighantu", status: "classical" },
+  raja_nighantu_1896: { label: "Raja Nighantu", status: "classical" }
+};
+
+/** id to label, built from SOURCES (ResourcesView and the nutrition tests read it). */
+export const SOURCE_LABELS: Record<string, string> = Object.fromEntries(Object.entries(SOURCES).map(([id, m]) => [id, m.label]));
+
+export function sourceLabel(id: string): string {
+  return SOURCE_LABELS[id] ?? id;
+}
+
+export function sourceMeta(id: string): SourceMeta | undefined {
+  return SOURCES[id];
+}
+
+/** The plain words for a source's status ("Clinical reasoning, not yet checked against a guideline"). */
+export function sourceStatusText(id: string): string | undefined {
+  const m = SOURCES[id];
+  return m ? SOURCE_STATUS_TEXT[m.status] : undefined;
+}
+
+/** True when every source is clinical reasoning: never show such a claim as guideline-backed (D9). */
+export function isClinicalOnly(sourceRefs: readonly string[]): boolean {
+  return sourceRefs.length > 0 && sourceRefs.every((s) => SOURCES[s]?.status === "clinical");
+}
+
+/* ── organ and report plans ──────────────────────────────────────────────── */
+/** One result behind an organ plan: what the "How much diet can help" rows show. */
+export type OrganPlanResult = { key: string; name: string; direction: "low" | "high"; help: HelpInfo; doctor?: DoctorLine };
 
 export type NutritionEntry = {
   eat: FoodItem[];
   goEasy: FoodItem[];
   note?: string;
+  /** The out-of-range results this plan was built for (organ plans only). */
+  results?: OrganPlanResult[];
+  /** True when every result is "little effect" or "not a concern": word the list as support. */
+  supportOnly?: boolean;
 };
-
-/* ── source labels (modern guidelines + classical texts) ──────────────────── */
-export const SOURCE_LABELS: Record<string, string> = {
-  ADA: "ADA",
-  "ICMR-NIN": "ICMR-NIN",
-  WHO: "WHO",
-  HARVARD: "Harvard",
-  NIH: "NIH",
-  MAYO: "Mayo Clinic",
-  AAP: "AAP",
-  charaka_samhita_sharma_1949: "Charaka Samhita",
-  sushruta_samhita_bhishagratna_1907: "Sushruta Samhita",
-  ashtanga_hridaya_vagbhata_sanskrit_1939: "Ashtanga Hridaya (Vagbhata)",
-  bhavaprakasha_nighantu_1933: "Bhavaprakasha Nighantu",
-  dhanvantari_nighantu_1896: "Dhanvantari Nighantu",
-  raja_nighantu_1896: "Raja Nighantu"
-};
-
-export function sourceLabel(id: string): string {
-  return SOURCE_LABELS[id] ?? id;
-}
 
 /** Display names for the organ slugs used in the report. */
 export const ORGAN_NAME: Record<string, string> = {
@@ -88,384 +319,37 @@ export const ORGAN_NAME: Record<string, string> = {
   reproductive: "Reproductive health"
 };
 
-const ADA = "ADA";
-const NIN = "ICMR-NIN";
-const WHO = "WHO";
-const HARV = "HARVARD";
-const NIH = "NIH";
-const AAP = "AAP";
-const CHARAKA = "charaka_samhita_sharma_1949";
-const SUSHRUTA = "sushruta_samhita_bhishagratna_1907";
-const VAGBHATA = "ashtanga_hridaya_vagbhata_sanskrit_1939";
-const BHAVA = "bhavaprakasha_nighantu_1933";
-const DHANV = "dhanvantari_nighantu_1896";
-
-/* ── fertility ────────────────────────────────────────────────────────────
- * Food patterns with evidence for semen quality: a Mediterranean-style diet
- * (vegetables, fruit, whole grains, legumes, nuts, fish) is linked with better
- * sperm counts and motility; processed meat, trans fats, sugary drinks, alcohol,
- * smoking and heat to the testes are linked with worse ones; zinc and selenium
- * are needed to make sperm. Herbal preparations are not foods: they appear only
- * in the note, as something to raise with a doctor, never as a meal and never
- * with a dose.                                                                */
-export const FERTILITY_HERB_NOTE =
-  "Herbal preparations such as ashwagandha, shatavari, kaunch beej (Mucuna, which contains L-DOPA) and safed musli are not foods and are not part of this plan: talk to your doctor before taking any of them.";
-
-/** Eating pattern shared by the male and the general fertility plans. */
-const FERTILITY_PATTERN_EAT: FoodItem[] = [
-  { emoji: "🥗", name: "Vegetables and fruit at most meals", group: "vegetable", why: "the base of a Mediterranean-style pattern, which is linked with better sperm quality", sourceRefs: [HARV, NIH] },
-  { emoji: "🌾", name: "Whole grains (millets, brown rice, whole wheat)", group: "grain", why: "fiber and B vitamins in place of refined flour", sourceRefs: [HARV] },
-  { emoji: "🫘", name: "Legumes and dals", group: "protein", why: "plant protein, folate and zinc", sourceRefs: [NIN] },
-  { emoji: "🌰", name: "Walnuts and mixed nuts (a small handful a day)", group: "protein", why: "in trials, adding nuts to the usual diet improved sperm count, vitality and motility", sourceRefs: [NIH] },
-  { emoji: "🐟", name: "Oily fish twice a week (sardine, mackerel, salmon)", group: "protein", why: "omega-3 DHA is part of the sperm cell membrane", sourceRefs: [HARV, NIH], diet: "nonveg" },
-  { emoji: "🌱", name: "Flax and chia seeds", group: "protein", why: "plant omega-3 for vegetarians", sourceRefs: [HARV] },
-  { emoji: "🥬", name: "Dark leafy greens", group: "vegetable", why: "folate, which sperm production needs", sourceRefs: [NIN, NIH] },
-  { emoji: "🍅", name: "Tomato, cooked", group: "vegetable", why: "lycopene, an antioxidant studied for semen quality", sourceRefs: [HARV, NIH] }
-];
-
-const FERTILITY_PATTERN_LIMIT: FoodItem[] = [
-  { emoji: "🌭", name: "Processed and red meat (sausage, salami, bacon)", group: "protein", why: "processed meat is linked with lower sperm quality", sourceRefs: [HARV], diet: "nonveg" },
-  { emoji: "🍟", name: "Trans fats and deep-fried food", group: "protein", why: "trans fat tracks with lower sperm count", sourceRefs: [HARV] },
-  { emoji: "🥤", name: "Sugary drinks", group: "drink", why: "linked with poorer sperm motility", sourceRefs: [HARV] },
-  { emoji: "🍺", name: "Alcohol", group: "drink", why: "lowers testosterone and sperm quality", sourceRefs: [WHO] },
-  { emoji: "🚭", name: "Smoking and tobacco", group: "herb", why: "lowers sperm count, motility and normal forms", sourceRefs: [WHO] }
-];
-
-/** Male fertility (semen analysis): the pattern above plus zinc and selenium food sources. */
-export const MALE_FERTILITY: NutritionEntry = {
-  eat: [
-    ...FERTILITY_PATTERN_EAT,
-    { emoji: "🎃", name: "Pumpkin and sesame seeds", group: "protein", why: "among the richest plant sources of zinc, which is needed to make sperm", sourceRefs: [NIH] },
-    { emoji: "🥛", name: "Milk and curd (low fat)", group: "protein", why: "zinc, protein and vitamin B12", sourceRefs: [NIN] },
-    { emoji: "🥚", name: "Eggs", group: "protein", why: "zinc, selenium and vitamin D", sourceRefs: [NIH], diet: "egg" },
-    { emoji: "🍄", name: "Mushrooms and sunflower seeds", group: "vegetable", why: "selenium, which protects sperm from oxidative damage", sourceRefs: [NIH] },
-    { emoji: "🍊", name: "Citrus and amla", group: "fruit", why: "vitamin C protects sperm DNA from oxidative damage", sourceRefs: [NIN, NIH] }
-  ],
-  goEasy: [
-    ...FERTILITY_PATTERN_LIMIT,
-    { emoji: "🔥", name: "Heat to the testes (hot tubs, laptop on the lap, tight underwear)", group: "herb", why: "the testes work best a little cooler than the body", sourceRefs: [WHO] }
-  ],
-  note:
-    "Aim for a healthy weight and regular activity. Sperm take about 3 months to mature, so a repeat test after about 3 months shows the effect of a change. " +
-    FERTILITY_HERB_NOTE
-};
-
-/** Reproductive markers that are not a semen analysis (female or unknown sex): the same pattern, no male-only lines. */
-const REPRODUCTIVE_HEALTH: NutritionEntry = {
-  eat: [
-    ...FERTILITY_PATTERN_EAT,
-    { emoji: "🥛", name: "Milk and curd", group: "protein", why: "protein, calcium and vitamin B12", sourceRefs: [NIN] },
-    { emoji: "🍊", name: "Citrus and amla", group: "fruit", why: "vitamin C and antioxidants", sourceRefs: [NIN] }
-  ],
-  goEasy: FERTILITY_PATTERN_LIMIT,
-  note:
-    "Aim for a healthy weight and regular activity. If you are planning a pregnancy, ask your doctor about folic acid. " +
-    FERTILITY_HERB_NOTE
-};
-
-/** Semen-analysis markers (organPanels.ts reproductive panel). */
-const SEMEN_KEY = /^(semen-|sperm-|total-sperm-count|total-motility|progressive-motility|non-progressive-motility|non-motile)/;
-
-/* ── per-organ foods (all organ slugs) ────────────────────────────────────── */
-const ORGAN: Record<string, NutritionEntry> = {
-  liver: {
-    eat: [
-      { emoji: "🥬", name: "Leafy greens (spinach, methi)", group: "vegetable", why: "antioxidants ease liver fat & inflammation", sourceRefs: [HARV, CHARAKA] },
-      { emoji: "🫛", name: "Green gram / moong dal", group: "protein", why: "light, easy-to-digest protein the liver loves", sourceRefs: [CHARAKA] },
-      { emoji: "🌾", name: "Barley (yava)", group: "grain", why: "classical kapha- & fat-reducing grain", sourceRefs: [CHARAKA, VAGBHATA] },
-      { emoji: "🫐", name: "Amla (Indian gooseberry)", group: "fruit", why: "vitamin C; traditionally used for the liver", sourceRefs: [BHAVA] },
-      { emoji: "🟡", name: "Turmeric", group: "herb", why: "curcumin may ease liver inflammation", sourceRefs: [DHANV] },
-      { emoji: "🍵", name: "Green tea", group: "drink", why: "polyphenols may help lower liver fat", sourceRefs: [HARV] }
-    ],
-    goEasy: [
-      { emoji: "🍬", name: "Refined sugar & sweets", group: "grain", why: "drives fatty liver", sourceRefs: [ADA] },
-      { emoji: "🍟", name: "Fried & oily food", group: "protein", why: "adds liver fat", sourceRefs: [HARV] },
-      { emoji: "🍺", name: "Alcohol", group: "drink", why: "direct liver toxin", sourceRefs: [WHO] }
-    ],
-    note: "Liver loves bitter, astringent, light foods."
-  },
-  kidney: {
-    eat: [
-      { emoji: "💧", name: "Adequate water", group: "drink", why: "keeps filtration smooth", sourceRefs: [WHO] },
-      { emoji: "🥒", name: "Bottle gourd (lauki)", group: "vegetable", why: "cooling, gentle diuretic", sourceRefs: [BHAVA] },
-      { emoji: "🍎", name: "Apple", group: "fruit", why: "low-potassium, fiber", sourceRefs: [NIN] },
-      { emoji: "🫐", name: "Berries", group: "fruit", why: "antioxidants, low potassium", sourceRefs: [HARV] },
-      { emoji: "🌾", name: "Barley water", group: "drink", why: "classical mutrala (diuretic)", sourceRefs: [SUSHRUTA] }
-    ],
-    goEasy: [
-      { emoji: "🧂", name: "Salt & pickles", group: "vegetable", why: "raises BP, strains kidney", sourceRefs: [WHO] },
-      { emoji: "🥩", name: "Excess red meat/protein", group: "protein", why: "raises creatinine load", sourceRefs: [NIN], diet: "nonveg" },
-      { emoji: "🥤", name: "Cola / phosphate drinks", group: "drink", why: "hard on kidneys", sourceRefs: [HARV] }
-    ],
-    note: "If your eGFR is low, ask your doctor about high-potassium foods."
-  },
-  heart: {
-    eat: [
-      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "lowers triglycerides", sourceRefs: [HARV], diet: "nonveg" },
-      { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 (ALA) for vegetarians", sourceRefs: [HARV] },
-      { emoji: "🥜", name: "Nuts (almond, walnut)", group: "protein", why: "good fats raise HDL", sourceRefs: [HARV] },
-      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "soluble fiber can help lower LDL", sourceRefs: [HARV] },
-      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "nitrates & potassium for BP", sourceRefs: [NIN] },
-      { emoji: "🧄", name: "Garlic", group: "herb", why: "supports cholesterol & BP", sourceRefs: [BHAVA] },
-      { emoji: "🫒", name: "Olive oil", group: "protein", why: "unsaturated fat for the heart", sourceRefs: [HARV] }
-    ],
-    goEasy: [
-      { emoji: "🍟", name: "Trans / fried fats", group: "protein", why: "raise LDL", sourceRefs: [WHO] },
-      { emoji: "🧂", name: "Salt", group: "vegetable", why: "raises BP", sourceRefs: [WHO] },
-      { emoji: "🍩", name: "Refined carbs & sweets", group: "grain", why: "raise triglycerides", sourceRefs: [ADA] }
-    ],
-    note: "Arjuna bark is a classical heart tonic — check with a vaidya/doctor first."
-  },
-  pancreas: {
-    eat: [
-      { emoji: "🥒", name: "Bitter gourd (karela)", group: "vegetable", why: "traditionally used to help steady blood sugar", sourceRefs: [CHARAKA, BHAVA] },
-      { emoji: "🌱", name: "Fenugreek (methi)", group: "herb", why: "slows sugar absorption", sourceRefs: [CHARAKA] },
-      { emoji: "🫛", name: "Whole pulses / moong", group: "protein", why: "low-GI protein and fiber", sourceRefs: [NIN] },
-      { emoji: "🌾", name: "Barley & millets", group: "grain", why: "low-GI grains", sourceRefs: [CHARAKA] },
-      { emoji: "🫐", name: "Jamun (black plum)", group: "fruit", why: "a classical fruit for steadier blood sugar", sourceRefs: [BHAVA, DHANV] },
-      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "fiber helps steady sugar", sourceRefs: [ADA] }
-    ],
-    goEasy: [
-      { emoji: "🍚", name: "White rice & maida", group: "grain", why: "spikes blood sugar", sourceRefs: [ADA] },
-      { emoji: "🍬", name: "Sugar & sweets", group: "grain", why: "raises HbA1c", sourceRefs: [ADA] },
-      { emoji: "🥤", name: "Sugary drinks", group: "drink", why: "rapid glucose spike", sourceRefs: [WHO] }
-    ],
-    note: "Madhumeha care: bitter & astringent foods plus daily movement."
-  },
-  thyroid: {
-    eat: [
-      { emoji: "🥜", name: "Seeds & nuts (selenium)", group: "protein", why: "selenium supports the thyroid", sourceRefs: [HARV] },
-      { emoji: "🐟", name: "Fish & seafood (iodine)", group: "protein", why: "iodine for hormone synthesis", sourceRefs: [NIN], diet: "nonveg" },
-      { emoji: "🧂", name: "Iodized salt (in moderation)", group: "herb", why: "vegetarian iodine source", sourceRefs: [NIN, WHO] },
-      { emoji: "🥛", name: "Dairy / curd", group: "protein", why: "iodine & vitamin D", sourceRefs: [NIN] },
-      { emoji: "🫐", name: "Amla", group: "fruit", why: "vitamin C, rasayana", sourceRefs: [BHAVA] }
-    ],
-    goEasy: [
-      { emoji: "🥦", name: "Excess raw cruciferous", group: "vegetable", why: "goitrogens — cook them well", sourceRefs: [HARV] },
-      { emoji: "🧂", name: "Highly processed soy", group: "protein", why: "may affect absorption", sourceRefs: [HARV] }
-    ],
-    note: "Take thyroid medicine on an empty stomach, away from calcium/iron."
-  },
-  blood: {
-    eat: [
-      { emoji: "🥬", name: "Spinach & greens", group: "vegetable", why: "plant iron + folate", sourceRefs: [NIN] },
-      { emoji: "🫘", name: "Beetroot", group: "vegetable", why: "folate & iron support", sourceRefs: [DHANV] },
-      { emoji: "🍋", name: "Citrus / amla (vitamin C)", group: "fruit", why: "boosts iron absorption", sourceRefs: [NIN] },
-      { emoji: "🌰", name: "Dates & jaggery", group: "fruit", why: "iron-rich classical foods", sourceRefs: [BHAVA] },
-      { emoji: "🍎", name: "Pomegranate", group: "fruit", why: "classical raktavardhaka (blood-building)", sourceRefs: [BHAVA] }
-    ],
-    goEasy: [
-      { emoji: "☕", name: "Tea/coffee with meals", group: "drink", why: "blocks iron absorption", sourceRefs: [NIN] }
-    ],
-    note: "Pair iron foods with vitamin C; don't drink tea right after meals."
-  },
-  lungs: {
-    eat: [
-      { emoji: "🍯", name: "Honey + warm water", group: "drink", why: "soothes the airways (classical)", sourceRefs: [VAGBHATA] },
-      { emoji: "🫚", name: "Ginger & tulsi", group: "herb", why: "support breathing & immunity", sourceRefs: [BHAVA] },
-      { emoji: "🥛", name: "Turmeric milk", group: "drink", why: "anti-inflammatory", sourceRefs: [DHANV] },
-      { emoji: "🥬", name: "Colorful vegetables", group: "vegetable", why: "antioxidants for lung tissue", sourceRefs: [HARV] },
-      { emoji: "🍊", name: "Citrus (vitamin C)", group: "fruit", why: "antioxidant defence", sourceRefs: [HARV] }
-    ],
-    goEasy: [
-      { emoji: "🚬", name: "Smoking & smoke", group: "herb", why: "direct lung damage", sourceRefs: [WHO] },
-      { emoji: "🧊", name: "Cold, mucus-forming food", group: "drink", why: "can aggravate kapha", sourceRefs: [VAGBHATA] }
-    ],
-    note: "Steam inhalation + pranayama help; avoid smoke exposure."
-  },
-  bone: {
-    eat: [
-      { emoji: "🥛", name: "Milk & curd", group: "protein", why: "calcium for bones", sourceRefs: [NIN] },
-      { emoji: "🧀", name: "Paneer / cheese", group: "protein", why: "calcium + protein", sourceRefs: [NIN] },
-      { emoji: "🌰", name: "Sesame (til) & ragi", group: "grain", why: "very calcium-rich (classical)", sourceRefs: [BHAVA] },
-      { emoji: "🥬", name: "Greens (methi, drumstick)", group: "vegetable", why: "calcium & vitamin K", sourceRefs: [NIN] },
-      { emoji: "🌞", name: "Sunlight + vitamin-D foods", group: "protein", why: "helps calcium absorption", sourceRefs: [WHO] }
-    ],
-    goEasy: [
-      { emoji: "🥤", name: "Cola / phosphoric drinks", group: "drink", why: "leach calcium", sourceRefs: [HARV] },
-      { emoji: "🧂", name: "Excess salt", group: "vegetable", why: "increases calcium loss", sourceRefs: [WHO] }
-    ],
-    note: "Weight-bearing exercise builds bone too."
-  },
-  immune: {
-    eat: [
-      { emoji: "🫐", name: "Amla & citrus", group: "fruit", why: "vitamin C boosts immunity", sourceRefs: [BHAVA] },
-      { emoji: "🫚", name: "Ginger, garlic, tulsi", group: "herb", why: "classical immunity herbs", sourceRefs: [CHARAKA] },
-      { emoji: "🟡", name: "Turmeric", group: "herb", why: "anti-inflammatory rasayana", sourceRefs: [DHANV] },
-      { emoji: "🥦", name: "Colorful vegetables", group: "vegetable", why: "antioxidants and zinc", sourceRefs: [HARV] },
-      { emoji: "🥛", name: "Curd (probiotic)", group: "protein", why: "gut immunity", sourceRefs: [NIN] },
-      { emoji: "🥜", name: "Nuts & seeds (zinc)", group: "protein", why: "zinc for immune cells", sourceRefs: [HARV] }
-    ],
-    goEasy: [
-      { emoji: "🍬", name: "Excess sugar", group: "grain", why: "blunts immune response", sourceRefs: [WHO] },
-      { emoji: "🍟", name: "Ultra-processed food", group: "protein", why: "pro-inflammatory", sourceRefs: [HARV] }
-    ],
-    note: "Sleep + a rasayana (e.g. chyawanprash) support ojas (immunity)."
-  },
-  brain: {
-    eat: [
-      { emoji: "🐟", name: "Fatty fish (omega-3)", group: "protein", why: "DHA for brain & nerves", sourceRefs: [HARV], diet: "nonveg" },
-      { emoji: "🌰", name: "Walnuts & almonds", group: "protein", why: "good fats, vitamin E", sourceRefs: [HARV] },
-      { emoji: "🫐", name: "Berries", group: "fruit", why: "antioxidants protect neurons", sourceRefs: [HARV] },
-      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "folate & vitamin K", sourceRefs: [HARV] },
-      { emoji: "🟢", name: "Brahmi & turmeric", group: "herb", why: "classical medhya (brain) herbs", sourceRefs: [CHARAKA] },
-      { emoji: "🥛", name: "Warm milk + nuts", group: "drink", why: "classical nervine tonic", sourceRefs: [VAGBHATA] }
-    ],
-    goEasy: [
-      { emoji: "🍬", name: "Sugar spikes", group: "grain", why: "harm focus & mood", sourceRefs: [HARV] },
-      { emoji: "🍺", name: "Alcohol", group: "drink", why: "neurotoxin", sourceRefs: [WHO] }
-    ],
-    note: "Brahmi & shankhpushpi are classical medhya rasayanas — consult first."
-  },
-  reproductive: MALE_FERTILITY
-};
-
-/* ── per-disease foods (food-relevant registry slugs) ─────────────────────── */
-const DISEASE: Record<string, NutritionEntry> = {
-  diabetes: ORGAN.pancreas,
-  "liver-disease": ORGAN.liver,
-  "kidney-disease": ORGAN.kidney,
-  "heart-disease": ORGAN.heart,
-  hypertension: {
-    eat: [
-      { emoji: "🍌", name: "Banana & potassium fruits", group: "fruit", why: "potassium lowers BP", sourceRefs: [HARV] },
-      { emoji: "🫘", name: "Beetroot", group: "vegetable", why: "dietary nitrates lower BP", sourceRefs: [HARV] },
-      { emoji: "🥬", name: "Leafy greens", group: "vegetable", why: "nitrates relax vessels", sourceRefs: [HARV] },
-      { emoji: "🧄", name: "Garlic", group: "herb", why: "mild BP-lowering", sourceRefs: [BHAVA] },
-      { emoji: "🌾", name: "Oats / whole grains", group: "grain", why: "fiber supports blood pressure", sourceRefs: [NIN] },
-      { emoji: "🥛", name: "Low-fat dairy", group: "protein", why: "part of the DASH pattern", sourceRefs: [HARV] }
-    ],
-    goEasy: [
-      { emoji: "🧂", name: "Salt / pickles / papad", group: "vegetable", why: "raises BP", sourceRefs: [WHO] },
-      { emoji: "🍟", name: "Fried & processed food", group: "protein", why: "sodium + bad fat", sourceRefs: [WHO] },
-      { emoji: "☕", name: "Excess caffeine", group: "drink", why: "transient BP rise", sourceRefs: [HARV] }
-    ],
-    note: "DASH diet + keep salt under ~5 g/day (WHO)."
-  },
-  stroke: {
-    eat: [
-      { emoji: "🐟", name: "Fatty fish", group: "protein", why: "omega-3 protects vessels", sourceRefs: [HARV], diet: "nonveg" },
-      { emoji: "🌱", name: "Flax & chia seeds", group: "protein", why: "plant omega-3 for vegetarians", sourceRefs: [HARV] },
-      { emoji: "🥬", name: "Leafy greens & veg", group: "vegetable", why: "potassium & antioxidants", sourceRefs: [HARV] },
-      { emoji: "🫐", name: "Berries & citrus", group: "fruit", why: "flavonoids protect arteries", sourceRefs: [HARV] },
-      { emoji: "🌾", name: "Whole grains", group: "grain", why: "fiber, steady sugar", sourceRefs: [HARV] },
-      { emoji: "🧄", name: "Garlic", group: "herb", why: "supports BP & cholesterol", sourceRefs: [DHANV] }
-    ],
-    goEasy: [
-      { emoji: "🧂", name: "Salt", group: "vegetable", why: "raises BP & stroke risk", sourceRefs: [WHO] },
-      { emoji: "🍟", name: "Trans fats", group: "protein", why: "clog arteries", sourceRefs: [WHO] },
-      { emoji: "🍺", name: "Heavy alcohol", group: "drink", why: "raises stroke risk", sourceRefs: [WHO] }
-    ],
-    note: "A Mediterranean/DASH eating pattern lowers stroke risk."
+/** Foods of several lists in order, each id once (the first one wins). */
+function unionById(...lists: ReadonlyArray<readonly FoodItem[]>): FoodItem[] {
+  const seen = new Set<string>();
+  const out: FoodItem[] = [];
+  for (const list of lists) for (const f of list) if (!seen.has(f.id)) {
+    seen.add(f.id);
+    out.push(f);
   }
-};
-
-/* ── age rules ─────────────────────────────────────────────────────────────
- * One rule set for every diet surface (journal Nutrition and Lab Results,
- * /care/foods and /care/elements, Body Health Lab, the consult share). A rule
- * hides a food, by name, below an age: "both" hides it from the eat and the
- * limit lists, "eat" only from the eat list (a child may still be told to go
- * easy on salt).
- *   WHO: breast milk or infant formula only to 6 months; from 6 months soft,
- *        iron-rich first foods with no added salt, sugar or honey (WHO 2023
- *        guideline on complementary feeding).
- *   AAP: no honey before 1 year (infant botulism); whole nuts are a choking
- *        risk under 5; caffeine is not for young children.
- *   Alcohol, tobacco and herbal preparations never appear under 18.
- * A report with no age keeps the adult lists, and the surfaces say so.        */
-export const ADULT_MONTHS = 216;
-
-export type AgeRule = { label: string; pattern: RegExp; hiddenUnderMonths: number; side: "both" | "eat" };
-
-const WHOLE_NUT = /\b(nuts?|almonds?|walnuts?|cashews?|peanuts?|pistachios?)\b/i;
-const GROUND_NUT = /\b(butter|ground|powder|paste)\b/i;
-export const HERBAL_PREPARATION =
-  /ashwagandha|shatavari|kaunch|mucuna|safed musli|brahmi|shankhpushpi|arjuna|chyawanprash|leaf juice/i;
-
-export const AGE_RULES: readonly AgeRule[] = [
-  { label: "honey", pattern: /\bhoney\b/i, hiddenUnderMonths: 12, side: "both" },
-  { label: "whole nuts", pattern: WHOLE_NUT, hiddenUnderMonths: 60, side: "both" },
-  { label: "tea or coffee", pattern: /\b(tea|coffee|caffeine)\b/i, hiddenUnderMonths: 144, side: "both" },
-  { label: "alcohol or tobacco", pattern: /\b(alcohol|beer|wine|tobacco)\b/i, hiddenUnderMonths: ADULT_MONTHS, side: "both" },
-  { label: "herbal preparation", pattern: HERBAL_PREPARATION, hiddenUnderMonths: ADULT_MONTHS, side: "both" },
-  { label: "added salt or jaggery", pattern: /\b(salt|jaggery)\b/i, hiddenUnderMonths: 12, side: "eat" },
-  // Liver is not gated: well cooked and mashed, it is an iron-rich first food from 6 months (WHO 2023).
-  // Cow's milk is not a main drink before 1 year (curd and milk in cooking are fine).
-  { label: "milk drink", pattern: /\b(turmeric|warm|fortified)\s+milk\b/i, hiddenUnderMonths: 12, side: "eat" },
-  // No herbal drinks for a baby: only breast milk or formula, and water from 6 months.
-  { label: "herbal infusion", pattern: /\btulsi\b/i, hiddenUnderMonths: 12, side: "both" }
-];
-
-/** True when the rule matches this text (ground nuts and nut butters are the safe way to give nuts). */
-export function ageRuleHits(rule: AgeRule, text: string): boolean {
-  if (!rule.pattern.test(text)) return false;
-  if (rule.pattern === WHOLE_NUT && GROUND_NUT.test(text)) return false;
-  return true;
+  return out;
 }
 
-/** Adult notes that do not fit a child: steam inhalation (scald risk) and adult amounts. */
-const ADULT_ONLY_NOTE = /\bsteam\b|\d\s*g\/day|\bmg\b/i;
-
-export const FIRST_FOODS_NOTE =
-  "From 6 months, keep breastfeeding and add soft, mashed, iron-rich foods several times a day; no added salt, sugar or honey before 1 year (WHO).";
-export const CHOKING_NOTE =
-  "For a child under 5, give nuts only ground or as a smooth paste, and cut grapes and other round foods small: whole nuts can cause choking (AAP).";
-export const CHILD_PORTION_NOTE = "For a child, portions and any supplement are set by the pediatrician.";
-
-/** Under 6 months: breast milk or infant formula only (WHO). */
-export const MILK_ONLY: NutritionEntry = {
-  eat: [
-    { emoji: "🍼", name: "Breast milk or infant formula only", group: "drink", why: "all the food and drink a baby needs for the first 6 months", sourceRefs: [WHO] }
-  ],
-  goEasy: [
-    { emoji: "🍯", name: "Honey, in any amount", group: "drink", why: "never before 1 year: it can cause infant botulism", sourceRefs: [AAP] },
-    { emoji: "💧", name: "Water, juice or other drinks", group: "drink", why: "not needed under 6 months, and they take the place of milk", sourceRefs: [WHO] },
-    { emoji: "🥛", name: "Cow's milk as a drink", group: "drink", why: "not suitable as the main drink before 1 year", sourceRefs: [WHO] }
-  ],
-  note:
-    "Under 6 months a baby needs only breast milk or infant formula (WHO). Food is not used to correct a lab value at this age: the pediatrician decides the next step."
+/* ── per-disease foods (food-relevant registry slugs), DESIGN 4.3 ── */
+const HEART_DISEASE: NutritionEntry = { eat: unionById(HEART, LIPID), goEasy: unionById(HEART_GOEASY, LIPID_GOEASY) };
+const DISEASE: Record<string, NutritionEntry> = {
+  diabetes: { eat: SUGAR, goEasy: SUGAR_GOEASY },
+  "liver-disease": { eat: LIVER, goEasy: LIVER_GOEASY },
+  "kidney-disease": { eat: KIDNEY, goEasy: KIDNEY_GOEASY },
+  "heart-disease": HEART_DISEASE,
+  hypertension: { eat: HEART, goEasy: HEART_GOEASY, note: "The DASH eating plan (NHLBI) and less salt lower blood pressure." },
+  stroke: HEART_DISEASE
 };
 
-/** 6 to 11 months: first foods alongside breast milk (WHO 2023 complementary feeding). */
-export const FIRST_FOODS: NutritionEntry = {
-  eat: [
-    { emoji: "🤱", name: "Breast milk, still the main drink", group: "drink", why: "keep breastfeeding alongside first foods", sourceRefs: [WHO] },
-    { emoji: "🫛", name: "Mashed dal and legumes", group: "protein", why: "iron and protein in a soft texture", sourceRefs: [WHO] },
-    { emoji: "🥣", name: "Soft cereal porridge (ragi, rice, oats)", group: "grain", why: "energy in a texture a baby can manage", sourceRefs: [WHO, NIN] },
-    { emoji: "🥕", name: "Mashed vegetables and fruit", group: "vegetable", why: "vitamins and new tastes every day", sourceRefs: [WHO] },
-    { emoji: "🥚", name: "Well-cooked mashed egg", group: "protein", why: "iron, protein and choline", sourceRefs: [WHO], diet: "egg" },
-    { emoji: "🍗", name: "Finely minced meat or fish, well cooked", group: "protein", why: "the best-absorbed iron", sourceRefs: [WHO], diet: "nonveg" }
-  ],
-  goEasy: [
-    { emoji: "🍯", name: "Honey", group: "drink", why: "never before 1 year: it can cause infant botulism", sourceRefs: [AAP] },
-    { emoji: "🧂", name: "Added salt and sugar", group: "vegetable", why: "not needed before 1 year", sourceRefs: [WHO] },
-    { emoji: "🥤", name: "Juice and sugary drinks", group: "drink", why: "they fill a small stomach without nutrition", sourceRefs: [WHO] },
-    { emoji: "🥜", name: "Whole nuts and hard round foods", group: "protein", why: "a choking risk: give nuts ground or as a smooth paste", sourceRefs: [AAP] }
-  ],
-  note: FIRST_FOODS_NOTE
+/** The organ whose everyday foods top up a disease plan. */
+const DISEASE_ORGAN: Record<string, string> = {
+  diabetes: "pancreas",
+  "liver-disease": "liver",
+  "kidney-disease": "kidney",
+  "heart-disease": "heart",
+  hypertension: "heart",
+  stroke: "heart"
 };
-
-const BAND_FLOOR_MONTHS: Record<AgeBand, number> = {
-  newborn: 0,
-  infant: 1,
-  toddler: 12,
-  child: 36,
-  adolescent: 120,
-  adult: ADULT_MONTHS
-};
-
-/**
- * Age in months from the report header: days when printed, else years, else the
- * lower edge of the age band (the safer side). Null when the report shows no age.
- */
-export function ageMonthsOf(patient?: ReportPatient | null): number | null {
-  if (!patient) return null;
-  const { ageDays, age, ageBand } = patient;
-  if (typeof ageDays === "number" && Number.isFinite(ageDays) && ageDays >= 0) return ageDays / 30.4375;
-  if (typeof age === "number" && Number.isFinite(age) && age >= 0) return age * 12;
-  if (ageBand && ageBand in BAND_FLOOR_MONTHS) return BAND_FLOOR_MONTHS[ageBand];
-  return null;
-}
 
 /** True for anyone under 18 by the report's printed age. */
 export function isChildPatient(patient?: ReportPatient | null): boolean {
@@ -490,35 +374,6 @@ export function patientAgeText(patient?: ReportPatient | null): string | null {
   return `${Math.floor(months / 12)} years`;
 }
 
-/** Drop the foods a child of this age should not be offered. Adults and unknown ages pass through. */
-export function foodsForAge(items: FoodItem[], months: number | null, side: "eat" | "goEasy"): FoodItem[] {
-  if (months === null || months >= ADULT_MONTHS) return items;
-  return items.filter(
-    (f) =>
-      !AGE_RULES.some(
-        (r) => months < r.hiddenUnderMonths && (r.side === "both" || side === "eat") && ageRuleHits(r, f.name)
-      )
-  );
-}
-
-/** Keep a note only when nothing in it is off limits for this age. */
-export function noteForAge(note: string | undefined, months: number | null): string | undefined {
-  if (!note || months === null || months >= ADULT_MONTHS) return note;
-  if (ADULT_ONLY_NOTE.test(note)) return undefined;
-  const blocked = AGE_RULES.some((r) => r.side === "both" && months < r.hiddenUnderMonths && ageRuleHits(r, note));
-  return blocked ? undefined : note;
-}
-
-/** The notes every list for a child carries. */
-export function childNotes(months: number | null): string[] {
-  if (months === null || months >= ADULT_MONTHS) return [];
-  const out: string[] = [];
-  if (months < 12) out.push(FIRST_FOODS_NOTE);
-  if (months < 60) out.push(CHOKING_NOTE);
-  out.push(CHILD_PORTION_NOTE);
-  return out;
-}
-
 /** An entry made fit for the age: milk only under 6 months, filtered lists and child notes under 18. */
 export function entryForAge(entry: NutritionEntry, months: number | null): NutritionEntry {
   if (months === null || months >= ADULT_MONTHS) return entry;
@@ -531,84 +386,104 @@ export function entryForAge(entry: NutritionEntry, months: number | null): Nutri
   };
 }
 
-/* ── which results each organ plan is written for ────────────────────────────
- * The organ plans above are written for one direction of their markers: the
- * pancreas plan lowers a high sugar, the thyroid plan supports an underactive
- * thyroid (high TSH, low T4/T3), the blood plan builds iron for anaemia. Given
- * a result in the other direction (low glucose, a low TSH with a high FT4, a
- * high haemoglobin) the plan would advise the opposite of what the value
- * needs, so the neutral entry below is shown instead. Markers not listed are
- * not judged by direction here; the per-marker answers (nutrition-elements.ts)
- * always follow the value's own direction.                                    */
-const ORGAN_WRITTEN_FOR: Record<string, { high?: string[]; low?: string[] }> = {
-  liver: { high: ["alt", "ast", "alp", "ggt", "bilirubin", "direct-bilirubin", "indirect-bilirubin"] },
-  kidney: { high: ["creatinine", "urea", "bun", "uric-acid", "potassium", "sodium"], low: ["egfr"] },
-  heart: { high: ["ldl", "triglycerides", "total-cholesterol", "lipoprotein-a", "homocysteine"], low: ["hdl"] },
-  pancreas: { high: ["fasting-glucose", "hba1c", "post-prandial-glucose", "fasting-insulin", "c-peptide"] },
-  thyroid: { high: ["tsh"], low: ["t4", "t3", "free-t4", "free-t3"] },
-  blood: { low: ["hemoglobin", "rbc", "hematocrit", "mcv", "mch"] },
-  bone: { low: ["calcium", "vitamin-d", "phosphorus"] }
-};
+function isOutOfRange(status: string): boolean {
+  return status === "low" || status === "high" || status === "abnormal";
+}
 
-/** Shown in place of an organ plan written for the opposite result. */
-export const NO_ORGAN_PLAN_NOTE =
-  "Some of these results point in different directions, so one food list does not fit them all. Ask your doctor or a dietitian what to eat. The food tips for each test follow that test's own result.";
+export type OrganPlanOptions = { ctx?: NutritionContext; vegOnly?: boolean };
 
-const NO_ORGAN_PLAN: NutritionEntry = {
-  eat: [
-    { emoji: "🥗", name: "Balanced plate, regular meals", group: "vegetable", why: "half vegetables and fruit, whole grains and protein, while the doctor reviews the result", sourceRefs: [HARV] },
-    { emoji: "🥬", name: "Vegetables and fruit", group: "vegetable", why: "vitamins, minerals and fiber", sourceRefs: [NIN] }
-  ],
-  goEasy: [],
-  note: NO_ORGAN_PLAN_NOTE
-};
-
-/** True when an out-of-range marker of the organ is in the direction its plan was not written for. */
-function organPlanContradicted(organ: Pick<OrganReportEntry, "organSlug" | "elements">): boolean {
-  const written = ORGAN_WRITTEN_FOR[organ.organSlug];
-  if (!written) return false;
-  return organ.elements.some(
-    (e) => (e.status === "low" && written.high?.includes(e.key)) || (e.status === "high" && written.low?.includes(e.key))
-  );
+/**
+ * The one organ-plan builder (DESIGN 4.3). Resolves each out-of-range result with
+ * nutritionForElement and the same context, so the group foods obey the same limits as each
+ * result's own list: eat is the union of the resolved lists by id in result order (the first
+ * wins); from 6 months it is topped up to at least 4 foods from the body system's everyday foods
+ * (FIRST_FOODS from 6 to 11 months) through the same safety steps; under 6 months it is exactly
+ * the milk item and is never topped up. go-easy is the union by id; `note` holds the distinct
+ * shared notes, the report's context lines and the child's age note, each once.
+ */
+export function buildOrganPlan(
+  results: ReadonlyArray<NutritionContextRow>,
+  organSlug: string,
+  patient?: ReportPatient | null,
+  opts: OrganPlanOptions = {}
+): NutritionEntry {
+  const ctx = opts.ctx ?? nutritionContextFor(results, patient);
+  const months = ctx.months;
+  const planResults: OrganPlanResult[] = [];
+  const eatLists: FoodItem[][] = [];
+  const goEasyLists: FoodItem[][] = [];
+  const notes: string[] = [];
+  const addNote = (n?: string) => {
+    if (n && !notes.includes(n)) notes.push(n);
+  };
+  for (const r of results) {
+    const key = r.elementKey ?? r.key;
+    if (!key || !isOutOfRange(r.status)) continue;
+    const fix = nutritionForElement(key, r.status as "low" | "high" | "abnormal", patient, { ctx, vegOnly: opts.vegOnly, organSlug });
+    if (!fix || !fix.help || fix.informational) continue;
+    planResults.push({
+      key,
+      name: r.elementName ?? r.name ?? key,
+      direction: fix.direction === "low" ? "low" : "high",
+      help: fix.help,
+      ...(fix.doctor ? { doctor: fix.doctor } : {})
+    });
+    eatLists.push(fix.eat);
+    goEasyLists.push(fix.goEasy);
+    addNote(fix.sharedNote);
+    for (const w of fix.warnings) addNote(w);
+  }
+  const supportOnly = planResults.length === 0 || planResults.every((r) => isSupportOnly(r.help));
+  if (months !== null && months < 6) {
+    return { eat: MILK_ONLY.eat, goEasy: MILK_ONLY.goEasy, note: MILK_ONLY.note, results: planResults, supportOnly };
+  }
+  let eat = unionById(...eatLists);
+  let goEasy = unionById(...goEasyLists);
+  if (planResults.length === 0) {
+    const support = organSupportFor(organSlug, ctx.sex);
+    eat = foodsForContext(support.eat, "eat", ctx, { vegOnly: opts.vegOnly });
+    goEasy = foodsForContext(support.goEasy, "goEasy", ctx, { vegOnly: opts.vegOnly });
+    for (const line of contextLinesFor(ctx, eat)) addNote(line);
+  }
+  if (eat.length < 4) {
+    const candidates = months !== null && months < 12 ? FIRST_FOODS.eat : organSupportFor(organSlug, ctx.sex).eat;
+    const seen = new Set(eat.map((f) => f.id));
+    for (const f of foodsForContext(candidates, "eat", ctx, { vegOnly: opts.vegOnly })) {
+      if (eat.length >= 4) break;
+      if (seen.has(f.id)) continue;
+      seen.add(f.id);
+      eat = [...eat, f];
+    }
+  }
+  addNote(ageNoteFor(months));
+  return { eat, goEasy, ...(notes.length ? { note: notes.join(" ") } : {}), results: planResults, supportOnly };
 }
 
 /* ── lookups ──────────────────────────────────────────────────────────────── */
-/** The organ's foods; with a patient, made fit for the patient's age. */
+/**
+ * The everyday foods of a body system (ORGAN_SUPPORT; REPRO for the reproductive slug whatever the
+ * sex), made fit for the patient's age. An adult or an unknown age gets the very same object.
+ */
 export function nutritionForOrganSlug(slug?: string | null, patient?: ReportPatient | null): NutritionEntry | null {
   if (!slug) return null;
-  const entry = ORGAN[slug] ?? null;
+  const entry = ORGAN_SUPPORT[slug] ?? null;
   return entry ? entryForAge(entry, ageMonthsOf(patient)) : null;
 }
 
 /**
- * The foods for one organ of a report. The reproductive panel holds both a
- * semen analysis and female hormones, so the male plan is chosen only for a
- * man or a semen analysis; anyone else gets the general fertility plan. An
- * organ plan written for the opposite result (low glucose, hyperthyroidism) is
- * replaced by a neutral entry. Every surface that shows an organ's foods
- * (/care/foods, the consult share, Body Health Lab, the organ steps) reads
- * this, so they all follow the direction of the abnormal value.
+ * The foods for one organ of a report: buildOrganPlan over the organ's out-of-range values. The
+ * reproductive system follows the sex (a semen analysis with no sex printed counts as male).
+ * Every surface that shows an organ's foods (/care/foods, the consult share, Body Health Lab, the
+ * organ steps) reads this, so they all follow the direction of each result.
  */
 export function nutritionForOrgan(
   organ: Pick<OrganReportEntry, "organSlug" | "elements">,
-  patient?: ReportPatient | null
+  patient?: ReportPatient | null,
+  opts: OrganPlanOptions = {}
 ): NutritionEntry | null {
-  let entry = ORGAN[organ.organSlug] ?? null;
-  if (entry && organPlanContradicted(organ)) entry = NO_ORGAN_PLAN;
-  if (organ.organSlug === "reproductive") {
-    const semen = organ.elements.some((e) => SEMEN_KEY.test(e.key) && e.status !== "not-found");
-    entry = patient?.sex === "M" || (semen && patient?.sex !== "F") ? MALE_FERTILITY : REPRODUCTIVE_HEALTH;
-  }
-  return entry ? entryForAge(entry, ageMonthsOf(patient)) : null;
+  if (!organ.organSlug) return null;
+  return buildOrganPlan(organ.elements, organ.organSlug, patient, opts);
 }
-
-/** The organ whose plan a disease reuses (DISEASE above), so both follow the same direction check. */
-const DISEASE_ORGAN: Record<string, string> = {
-  diabetes: "pancreas",
-  "liver-disease": "liver",
-  "kidney-disease": "kidney",
-  "heart-disease": "heart"
-};
 
 export function nutritionForDiseaseSlug(slug?: string | null): NutritionEntry | null {
   if (!slug) return null;
@@ -635,6 +510,7 @@ export function diseaseDisplayName(
 export function entrySourceRefs(entry: NutritionEntry): string[] {
   const set = new Set<string>();
   for (const f of [...entry.eat, ...entry.goEasy]) f.sourceRefs.forEach((s) => set.add(s));
+  for (const r of entry.results ?? []) r.help.sourceRefs.forEach((s) => set.add(s));
   return [...set];
 }
 
@@ -643,52 +519,61 @@ export type ReportFoods = {
   byOrgan: Array<{ organSlug: string; organName: string; entry: NutritionEntry }>;
   /** Feeding for a baby's age, shown first: milk only under 6 months, first foods from 6 to 11 months. */
   forAge?: { title: string; entry: NutritionEntry } | null;
+  /** Report-level lines shown once (pregnancy, warfarin), from reportNutritionNotes. */
+  notes?: string[];
 };
 
 /** An organ drives a food plan only when one of its values is out of range (as the journal Nutrition tab does). */
-function organNeedsCare(o: OrganReportEntry): boolean {
+export function organNeedsCare(o: OrganReportEntry): boolean {
   if (!o.hasData) return false;
   if (o.overallStatus === "low" || o.overallStatus === "high") return true;
   return o.elements.some((e) => e.status === "low" || e.status === "high");
 }
 
+export type ReportPlanOptions = { ctx?: NutritionContext; vegOnly?: boolean };
+
 /**
- * Build the food plan for a whole report: the top food-relevant diseases and
- * the organs with an out-of-range value, every list fit for the patient's age.
+ * Build the food plan for a whole report: the top food-relevant diseases and the organs with an
+ * out-of-range value, every list passed through the report's context (built from the organ
+ * report when not given).
  */
 export function nutritionForReport(
   organReport?: OrganReport | null,
-  detectedDiseases?: DiseaseHit[] | null
+  detectedDiseases?: DiseaseHit[] | null,
+  opts: ReportPlanOptions = {}
 ): ReportFoods {
   const patient = organReport?.patient ?? null;
-  const months = ageMonthsOf(patient);
+  const rows = (organReport?.organs ?? []).flatMap((o) => o.elements);
+  const ctx = opts.ctx ?? nutritionContextFor(rows, patient);
+  const months = ctx.months;
+  const notes = reportNutritionNotes(ctx);
   // A baby under 6 months has one plan whatever the report says: milk only.
   if (months !== null && months < 6) {
-    return { byDisease: [], byOrgan: [], forAge: { title: "Feeding under 6 months", entry: MILK_ONLY } };
+    return { byDisease: [], byOrgan: [], forAge: { title: "Feeding under 6 months", entry: MILK_ONLY }, notes };
   }
   const forAge = months !== null && months < 12 ? { title: "First foods, 6 to 11 months", entry: FIRST_FOODS } : null;
 
   const byDisease: ReportFoods["byDisease"] = [];
   const seen = new Set<string>();
   for (const d of [...(detectedDiseases ?? [])].sort((a, b) => b.score - a.score)) {
-    let entry = DISEASE[d.slug];
-    // A disease plan is its organ's plan: when this report's results for that organ
-    // point the other way, it gets the same neutral entry the organ card shows.
-    const organ = organReport?.organs.find((o) => o.organSlug === DISEASE_ORGAN[d.slug]);
-    if (entry && organ && organPlanContradicted(organ)) entry = NO_ORGAN_PLAN;
+    const entry = DISEASE[d.slug];
     if (entry && !seen.has(d.slug)) {
       seen.add(d.slug);
-      byDisease.push({ slug: d.slug, name: diseaseDisplayName(d), entry: entryForAge(entry, months) });
+      byDisease.push({
+        slug: d.slug,
+        name: diseaseDisplayName(d),
+        entry: entryForContext(entry, ctx, { vegOnly: opts.vegOnly, organSlug: DISEASE_ORGAN[d.slug] })
+      });
     }
     if (byDisease.length >= 3) break;
   }
   const byOrgan: ReportFoods["byOrgan"] = [];
   for (const o of organReport?.organs ?? []) {
     if (!organNeedsCare(o)) continue;
-    const entry = nutritionForOrgan(o, patient);
+    const entry = nutritionForOrgan(o, patient, { ctx, vegOnly: opts.vegOnly });
     if (entry) byOrgan.push({ organSlug: o.organSlug, organName: o.organName || ORGAN_NAME[o.organSlug] || o.organSlug, entry });
   }
-  return { byDisease, byOrgan, forAge };
+  return { byDisease, byOrgan, forAge, notes };
 }
 
 /** Compact text summary of the top foods, used in the consult "share report" message. */
@@ -704,5 +589,8 @@ export function foodsSummaryText(food: ReportFoods): string {
   const lines = [`🍎 Foods that help (${label}):`, `Eat more: ${eat}`];
   if (easy) lines.push(`Go easy on: ${easy}`);
   if (entry.note) lines.push(entry.note);
+  for (const o of food.byOrgan) {
+    for (const r of o.entry.results ?? []) lines.push(`How much diet can help: ${r.name} (${helpText(r.help)})`);
+  }
   return lines.join("\n");
 }

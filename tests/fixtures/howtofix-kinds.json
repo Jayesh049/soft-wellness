@@ -1,0 +1,1265 @@
+{
+  "about": "Hand-reviewed kind of every howToFix line in src/report/organPanels.ts (read through indexElementsByKey), for splitHowToFix in frontend/lib/nutrition-context.ts and for the analyzer clean-up that removes the food, drink and supplement lines. food, drink and supplement lines are set aside on pages that show the app's own foods; medical and lifestyle lines stay. careText is the care part of a mixed line, kept when the food part is set aside, and is itself a medical line. Reviewed by nut:contract on 2026-10-23 from DESIGN section 2.",
+  "matching": "A line matches after normalizing both sides: trimmed, an en or em dash read as a spaced hyphen, spaces collapsed, a final full stop dropped and case ignored (normalizeHowToFixLine). The lines below are stored in that dash form.",
+  "kinds": {
+    "food": "names a food, a diet or a food pattern (eat, avoid or limit a food)",
+    "drink": "names water, fluids or hydration",
+    "supplement": "names a supplement, a vitamin or mineral pill, or a nutrient to take as a product",
+    "medical": "names a doctor, specialist, test, check, cause to rule out, medicine or treatment, or explains the result; the low-sugar first-aid line is medical",
+    "lifestyle": "activity, weight, sleep, stress, smoking, alcohol or heat"
+  },
+  "counts": {
+    "lines": 248,
+    "lifestyle": 55,
+    "food": 58,
+    "drink": 17,
+    "medical": 110,
+    "supplement": 8
+  },
+  "lines": [
+    {
+      "key": "alt",
+      "line": "30 min brisk walking 5x/week to reduce liver fat",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "alt",
+      "line": "Cut sugar and alcohol",
+      "kind": "food"
+    },
+    {
+      "key": "alt",
+      "line": "Lose 5-10% body weight if overweight",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "ast",
+      "line": "Aerobic exercise 150 min/week",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "ast",
+      "line": "Avoid alcohol and unnecessary painkillers",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "ast",
+      "line": "Stay well hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "alp",
+      "line": "Maintain a healthy weight",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "alp",
+      "line": "Eat fiber-rich foods to support bile flow",
+      "kind": "food"
+    },
+    {
+      "key": "alp",
+      "line": "Limit fatty/fried foods",
+      "kind": "food"
+    },
+    {
+      "key": "ggt",
+      "line": "Stop alcohol for a few weeks",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "ggt",
+      "line": "Hydrate well",
+      "kind": "drink"
+    },
+    {
+      "key": "ggt",
+      "line": "Avoid processed foods",
+      "kind": "food"
+    },
+    {
+      "key": "bilirubin",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "bilirubin",
+      "line": "Eat liver-friendly foods (leafy greens, beetroot)",
+      "kind": "food"
+    },
+    {
+      "key": "bilirubin",
+      "line": "Avoid alcohol",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "albumin",
+      "line": "Eat adequate protein (eggs, dal, fish)",
+      "kind": "food"
+    },
+    {
+      "key": "albumin",
+      "line": "Resistance/strength training 2x/week",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "albumin",
+      "line": "Treat any underlying infection",
+      "kind": "medical"
+    },
+    {
+      "key": "direct-bilirubin",
+      "line": "See a doctor if elevated - may indicate bile duct blockage",
+      "kind": "medical"
+    },
+    {
+      "key": "direct-bilirubin",
+      "line": "Avoid fatty foods",
+      "kind": "food"
+    },
+    {
+      "key": "direct-bilirubin",
+      "line": "Ultrasound abdomen recommended",
+      "kind": "medical"
+    },
+    {
+      "key": "indirect-bilirubin",
+      "line": "Check for hemolysis or Gilbert's syndrome if elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "indirect-bilirubin",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "indirect-bilirubin",
+      "line": "Eat iron-rich foods if associated with anemia",
+      "kind": "food"
+    },
+    {
+      "key": "total-protein",
+      "line": "Increase dietary protein if low",
+      "kind": "food"
+    },
+    {
+      "key": "total-protein",
+      "line": "Rule out liver or kidney disease",
+      "kind": "medical"
+    },
+    {
+      "key": "total-protein",
+      "line": "Check for infection/inflammation if high",
+      "kind": "medical"
+    },
+    {
+      "key": "creatinine",
+      "line": "Drink enough water through the day",
+      "kind": "drink"
+    },
+    {
+      "key": "creatinine",
+      "line": "Limit very high-protein/creatine supplements",
+      "kind": "supplement"
+    },
+    {
+      "key": "creatinine",
+      "line": "Control blood pressure and sugar",
+      "kind": "medical"
+    },
+    {
+      "key": "egfr",
+      "line": "Keep blood pressure < 130/80",
+      "kind": "medical"
+    },
+    {
+      "key": "egfr",
+      "line": "Reduce salt intake",
+      "kind": "food"
+    },
+    {
+      "key": "egfr",
+      "line": "Moderate aerobic exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "urea",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "urea",
+      "line": "Balance protein intake",
+      "kind": "food"
+    },
+    {
+      "key": "urea",
+      "line": "Avoid dehydration during exercise",
+      "kind": "drink"
+    },
+    {
+      "key": "bun",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "bun",
+      "line": "Balance protein intake",
+      "kind": "food"
+    },
+    {
+      "key": "bun",
+      "line": "Correlate with creatinine and eGFR",
+      "kind": "medical"
+    },
+    {
+      "key": "uric-acid",
+      "line": "Limit red meat, organ meat and alcohol",
+      "kind": "food"
+    },
+    {
+      "key": "uric-acid",
+      "line": "Drink more water",
+      "kind": "drink"
+    },
+    {
+      "key": "uric-acid",
+      "line": "Maintain a healthy weight",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "sodium",
+      "line": "Balance fluid intake",
+      "kind": "drink"
+    },
+    {
+      "key": "sodium",
+      "line": "Avoid excess salty/processed food",
+      "kind": "food"
+    },
+    {
+      "key": "sodium",
+      "line": "Treat underlying causes",
+      "kind": "medical"
+    },
+    {
+      "key": "potassium",
+      "line": "Eat balanced fruits/veg (banana, spinach)",
+      "kind": "food"
+    },
+    {
+      "key": "potassium",
+      "line": "Follow your doctor on supplements",
+      "kind": "medical"
+    },
+    {
+      "key": "potassium",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "chloride",
+      "line": "Balance sodium intake",
+      "kind": "food"
+    },
+    {
+      "key": "chloride",
+      "line": "Stay well hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "chloride",
+      "line": "Treat any vomiting or diarrhea promptly",
+      "kind": "medical"
+    },
+    {
+      "key": "bicarbonate",
+      "line": "Ensure adequate hydration",
+      "kind": "drink"
+    },
+    {
+      "key": "bicarbonate",
+      "line": "Treat underlying respiratory or kidney causes if abnormal",
+      "kind": "medical"
+    },
+    {
+      "key": "bicarbonate",
+      "line": "Avoid extreme diets that affect acid-base balance",
+      "kind": "food"
+    },
+    {
+      "key": "ldl",
+      "line": "150 min/week aerobic exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "ldl",
+      "line": "Eat oats, nuts and soluble fiber",
+      "kind": "food"
+    },
+    {
+      "key": "ldl",
+      "line": "Cut trans/saturated fats",
+      "kind": "food"
+    },
+    {
+      "key": "hdl",
+      "line": "Regular aerobic exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "hdl",
+      "line": "Use healthy fats (olive oil, nuts)",
+      "kind": "food"
+    },
+    {
+      "key": "hdl",
+      "line": "Quit smoking",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "triglycerides",
+      "line": "Reduce sugar and refined carbs",
+      "kind": "food"
+    },
+    {
+      "key": "triglycerides",
+      "line": "Exercise regularly",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "triglycerides",
+      "line": "Limit alcohol",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "total-cholesterol",
+      "line": "Heart-healthy diet",
+      "kind": "food"
+    },
+    {
+      "key": "total-cholesterol",
+      "line": "Daily physical activity",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "total-cholesterol",
+      "line": "Maintain healthy weight",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "troponin",
+      "line": "Emergency marker - seek care if elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "troponin",
+      "line": "Control BP, sugar and cholesterol long-term",
+      "kind": "medical"
+    },
+    {
+      "key": "homocysteine",
+      "line": "Increase B6, B12 and folate (leafy greens, legumes)",
+      "kind": "food"
+    },
+    {
+      "key": "homocysteine",
+      "line": "Reduce red meat and alcohol",
+      "kind": "food"
+    },
+    {
+      "key": "homocysteine",
+      "line": "Quit smoking",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "lipoprotein-a",
+      "line": "Mainly genetic - inform your cardiologist",
+      "kind": "medical"
+    },
+    {
+      "key": "lipoprotein-a",
+      "line": "Manage all other modifiable risk factors aggressively",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "lipoprotein-a",
+      "line": "Niacin therapy in discussion with cardiologist",
+      "kind": "medical"
+    },
+    {
+      "key": "bnp",
+      "line": "Elevated BNP requires urgent cardiac evaluation",
+      "kind": "medical"
+    },
+    {
+      "key": "bnp",
+      "line": "Reduce salt and fluid intake as directed",
+      "kind": "food"
+    },
+    {
+      "key": "bnp",
+      "line": "Diuretics and ACE inhibitors per cardiologist",
+      "kind": "medical"
+    },
+    {
+      "key": "fasting-glucose",
+      "line": "Walk 10-15 min after meals",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "fasting-glucose",
+      "line": "Reduce sugary drinks and refined carbs",
+      "kind": "food"
+    },
+    {
+      "key": "fasting-glucose",
+      "line": "Strength training 2-3x/week",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "fasting-glucose",
+      "line": "Low blood sugar needs prompt medical advice: if there is shaking, sweating, confusion or drowsiness, take a sugary drink or food and get help now.",
+      "kind": "medical"
+    },
+    {
+      "key": "hba1c",
+      "line": "Consistent aerobic + resistance exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "hba1c",
+      "line": "Portion-controlled, low-GI diet",
+      "kind": "food"
+    },
+    {
+      "key": "hba1c",
+      "line": "Lose excess weight gradually",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "post-prandial-glucose",
+      "line": "Walk 10-15 min after every meal",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "post-prandial-glucose",
+      "line": "Choose low-GI foods (oats, pulses, vegetables)",
+      "kind": "food"
+    },
+    {
+      "key": "post-prandial-glucose",
+      "line": "Avoid sugary drinks with meals",
+      "kind": "drink"
+    },
+    {
+      "key": "post-prandial-glucose",
+      "line": "Low blood sugar needs prompt medical advice: if there is shaking, sweating, confusion or drowsiness, take a sugary drink or food and get help now.",
+      "kind": "medical"
+    },
+    {
+      "key": "fasting-insulin",
+      "line": "Ask your doctor whether a structured eating plan suits you",
+      "kind": "medical"
+    },
+    {
+      "key": "fasting-insulin",
+      "line": "Reduce processed carbohydrates",
+      "kind": "food"
+    },
+    {
+      "key": "fasting-insulin",
+      "line": "30+ min exercise 5 days/week",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "c-peptide",
+      "line": "Protect beta cell function with weight management",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "c-peptide",
+      "line": "See endocrinologist if low (may indicate Type 1 diabetes)",
+      "kind": "medical"
+    },
+    {
+      "key": "c-peptide",
+      "line": "High C-Peptide with high sugar suggests Type 2 insulin resistance",
+      "kind": "medical"
+    },
+    {
+      "key": "tsh",
+      "line": "Regular exercise to support metabolism",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "tsh",
+      "line": "Ensure adequate iodine/selenium in diet",
+      "kind": "food"
+    },
+    {
+      "key": "tsh",
+      "line": "Manage stress and sleep",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "t4",
+      "line": "Balanced diet",
+      "kind": "food"
+    },
+    {
+      "key": "t4",
+      "line": "Consistent sleep schedule",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "t4",
+      "line": "Follow thyroid medication if prescribed",
+      "kind": "medical"
+    },
+    {
+      "key": "t3",
+      "line": "Regular activity",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "t3",
+      "line": "Adequate protein and micronutrients",
+      "kind": "food"
+    },
+    {
+      "key": "t3",
+      "line": "Reduce chronic stress",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "free-t4",
+      "line": "Follow prescribed levothyroxine dose if on treatment",
+      "kind": "medical"
+    },
+    {
+      "key": "free-t4",
+      "line": "Consistent medication timing on empty stomach",
+      "kind": "medical"
+    },
+    {
+      "key": "free-t4",
+      "line": "Recheck 6 weeks after any dose change",
+      "kind": "medical"
+    },
+    {
+      "key": "free-t3",
+      "line": "Ensure adequate selenium and zinc",
+      "kind": "food"
+    },
+    {
+      "key": "free-t3",
+      "line": "Reduce stress (cortisol suppresses T3 conversion)",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "free-t3",
+      "line": "Discuss T3 supplementation with endocrinologist if symptomatic",
+      "kind": "medical"
+    },
+    {
+      "key": "anti-tpo",
+      "line": "Gluten-free diet may reduce antibodies in sensitive individuals",
+      "kind": "food"
+    },
+    {
+      "key": "anti-tpo",
+      "line": "Ask your endocrinologist before taking selenium",
+      "kind": "medical"
+    },
+    {
+      "key": "anti-tpo",
+      "line": "Regular TSH monitoring annually if elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "hemoglobin",
+      "line": "Eat iron-rich foods (spinach, legumes, lean meat)",
+      "kind": "food"
+    },
+    {
+      "key": "hemoglobin",
+      "line": "Pair iron with vitamin C",
+      "kind": "food"
+    },
+    {
+      "key": "hemoglobin",
+      "line": "Treat any source of blood loss",
+      "kind": "medical"
+    },
+    {
+      "key": "wbc",
+      "line": "Sleep 7-8 hrs",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "wbc",
+      "line": "Balanced diet with vitamins",
+      "kind": "food"
+    },
+    {
+      "key": "wbc",
+      "line": "Manage stress; treat infections",
+      "kind": "medical"
+    },
+    {
+      "key": "rbc",
+      "line": "Iron, B12 and folate-rich foods",
+      "kind": "food"
+    },
+    {
+      "key": "rbc",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "rbc",
+      "line": "Regular moderate exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "platelets",
+      "line": "Balanced nutrition",
+      "kind": "food"
+    },
+    {
+      "key": "platelets",
+      "line": "Avoid excess alcohol",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "platelets",
+      "line": "Treat underlying causes",
+      "kind": "medical"
+    },
+    {
+      "key": "hematocrit",
+      "line": "Stay hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "hematocrit",
+      "line": "Iron-rich diet if low",
+      "kind": "food"
+    },
+    {
+      "key": "hematocrit",
+      "line": "Regular exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "mcv",
+      "line": "Low MCV: iron-rich foods, check for chronic bleeding",
+      "kind": "food",
+      "careText": "Low MCV: check for chronic bleeding"
+    },
+    {
+      "key": "mcv",
+      "line": "High MCV: B12 and folate supplementation",
+      "kind": "supplement"
+    },
+    {
+      "key": "mcv",
+      "line": "Recheck after 3 months of treatment",
+      "kind": "medical"
+    },
+    {
+      "key": "mch",
+      "line": "Iron-rich diet: spinach, jaggery, lentils",
+      "kind": "food"
+    },
+    {
+      "key": "mch",
+      "line": "Vitamin C helps iron absorption",
+      "kind": "food"
+    },
+    {
+      "key": "mch",
+      "line": "Rule out thalassaemia if persistently low",
+      "kind": "medical"
+    },
+    {
+      "key": "rdw-cv",
+      "line": "High RDW: check iron, B12, and folate levels",
+      "kind": "medical"
+    },
+    {
+      "key": "rdw-cv",
+      "line": "Balanced nutrition with leafy greens and legumes",
+      "kind": "food"
+    },
+    {
+      "key": "rdw-cv",
+      "line": "See a hematologist if persistently elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "neutrophils",
+      "line": "High: usually indicates bacterial infection - see a doctor",
+      "kind": "medical"
+    },
+    {
+      "key": "neutrophils",
+      "line": "Low (neutropenia): can indicate viral illness, medications, or bone marrow issue",
+      "kind": "medical"
+    },
+    {
+      "key": "neutrophils",
+      "line": "Avoid immunosuppressants unless prescribed",
+      "kind": "medical"
+    },
+    {
+      "key": "lymphocytes",
+      "line": "Low: may indicate steroid use, HIV, or post-infection - investigate",
+      "kind": "medical"
+    },
+    {
+      "key": "lymphocytes",
+      "line": "High: common in viral infections (COVID, dengue, EBV)",
+      "kind": "medical"
+    },
+    {
+      "key": "lymphocytes",
+      "line": "Sleep, nutrition and stress management support lymphocyte health",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "monocytes",
+      "line": "Elevated monocytes can signal chronic infection or inflammation",
+      "kind": "medical"
+    },
+    {
+      "key": "monocytes",
+      "line": "Anti-inflammatory diet (omega-3, turmeric)",
+      "kind": "food"
+    },
+    {
+      "key": "monocytes",
+      "line": "Investigate TB or autoimmune conditions if persistently elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "eosinophils",
+      "line": "High eosinophils: check for allergies, asthma, or parasites",
+      "kind": "medical"
+    },
+    {
+      "key": "eosinophils",
+      "line": "Deworm if parasitic infection suspected",
+      "kind": "medical"
+    },
+    {
+      "key": "eosinophils",
+      "line": "Antihistamines for allergic causes per doctor guidance",
+      "kind": "medical"
+    },
+    {
+      "key": "basophils",
+      "line": "Elevated basophils: rare; a hematologist checks for myeloproliferative disorders",
+      "kind": "medical"
+    },
+    {
+      "key": "basophils",
+      "line": "Normal levels require no specific action",
+      "kind": "medical"
+    },
+    {
+      "key": "basophils",
+      "line": "Monitor in context of full WBC differential",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-neutrophils",
+      "line": "Low ANC: infection risk - seek care if febrile",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-neutrophils",
+      "line": "High ANC: often bacterial infection or stress response",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-lymphocytes",
+      "line": "Interpret with the differential % and clinical context",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-monocytes",
+      "line": "Persistently high values warrant investigation for chronic inflammation",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-eosinophils",
+      "line": "High AEC: check allergies, asthma, or parasites",
+      "kind": "medical"
+    },
+    {
+      "key": "absolute-basophils",
+      "line": "Elevated ABC: hematology evaluation if persistent",
+      "kind": "medical"
+    },
+    {
+      "key": "pt-inr",
+      "line": "Elevated INR: check liver function, vitamin K intake, and warfarin dose",
+      "kind": "medical"
+    },
+    {
+      "key": "pt-inr",
+      "line": "Vitamin K (green leafy vegetables) for low INR",
+      "kind": "food"
+    },
+    {
+      "key": "pt-inr",
+      "line": "Urgent evaluation if INR > 4.0",
+      "kind": "medical"
+    },
+    {
+      "key": "aptt",
+      "line": "Prolonged APTT: check for hemophilia, anticoagulants, or lupus anticoagulant",
+      "kind": "medical"
+    },
+    {
+      "key": "aptt",
+      "line": "Needs a hematologist's evaluation if persistently elevated",
+      "kind": "medical"
+    },
+    {
+      "key": "aptt",
+      "line": "Stop heparin if therapeutic cause confirmed",
+      "kind": "medical"
+    },
+    {
+      "key": "fibrinogen",
+      "line": "Elevated: anti-inflammatory diet, address underlying infection/inflammation",
+      "kind": "food",
+      "careText": "Elevated: address underlying infection/inflammation"
+    },
+    {
+      "key": "fibrinogen",
+      "line": "Low: urgent evaluation for DIC or severe liver disease",
+      "kind": "medical"
+    },
+    {
+      "key": "fibrinogen",
+      "line": "Omega-3 fatty acids reduce fibrinogen levels",
+      "kind": "supplement"
+    },
+    {
+      "key": "spo2",
+      "line": "Deep-breathing / pranayama exercises",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "spo2",
+      "line": "Aerobic activity to build lung capacity",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "spo2",
+      "line": "Avoid smoking and polluted air",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "calcium",
+      "line": "Weight-bearing exercise (walking, jogging)",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "calcium",
+      "line": "Dairy / fortified foods",
+      "kind": "food"
+    },
+    {
+      "key": "calcium",
+      "line": "Get enough vitamin D",
+      "kind": "supplement"
+    },
+    {
+      "key": "vitamin-d",
+      "line": "15-20 min sunlight several times a week",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "vitamin-d",
+      "line": "Vitamin-D rich foods or supplements",
+      "kind": "food"
+    },
+    {
+      "key": "vitamin-d",
+      "line": "Regular outdoor activity",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "phosphorus",
+      "line": "Balanced diet",
+      "kind": "food"
+    },
+    {
+      "key": "phosphorus",
+      "line": "Manage kidney health",
+      "kind": "medical"
+    },
+    {
+      "key": "phosphorus",
+      "line": "Avoid excess phosphate additives",
+      "kind": "food"
+    },
+    {
+      "key": "crp",
+      "line": "Elevated CRP: identify source of inflammation or infection",
+      "kind": "medical"
+    },
+    {
+      "key": "crp",
+      "line": "Anti-inflammatory diet (omega-3, turmeric, berries)",
+      "kind": "food"
+    },
+    {
+      "key": "crp",
+      "line": "Treat any underlying infection with antibiotics as directed",
+      "kind": "medical"
+    },
+    {
+      "key": "esr",
+      "line": "Chronically elevated ESR: investigate for TB, autoimmune disease, or malignancy",
+      "kind": "medical"
+    },
+    {
+      "key": "esr",
+      "line": "Treat identified infection or inflammatory condition",
+      "kind": "medical"
+    },
+    {
+      "key": "esr",
+      "line": "Recheck after treatment to confirm resolution",
+      "kind": "medical"
+    },
+    {
+      "key": "procalcitonin",
+      "line": "Elevated PCT > 0.5: likely bacterial infection - antibiotic treatment needed urgently",
+      "kind": "medical"
+    },
+    {
+      "key": "procalcitonin",
+      "line": "PCT-guided therapy helps determine antibiotic duration",
+      "kind": "medical"
+    },
+    {
+      "key": "procalcitonin",
+      "line": "ICU monitoring required if PCT > 10 ng/mL (sepsis)",
+      "kind": "medical"
+    },
+    {
+      "key": "iron-serum",
+      "line": "Low: iron-rich diet and investigate blood loss",
+      "kind": "food",
+      "careText": "Low: investigate blood loss"
+    },
+    {
+      "key": "iron-serum",
+      "line": "High: check ferritin and transferrin saturation",
+      "kind": "medical"
+    },
+    {
+      "key": "uibc",
+      "line": "High UIBC often accompanies iron deficiency",
+      "kind": "medical"
+    },
+    {
+      "key": "uibc",
+      "line": "Interpret with serum iron, TIBC and ferritin",
+      "kind": "medical"
+    },
+    {
+      "key": "tibc",
+      "line": "Correlate with ferritin and transferrin saturation",
+      "kind": "medical"
+    },
+    {
+      "key": "ferritin",
+      "line": "Low ferritin: iron-rich diet; ask your doctor whether an iron supplement is needed",
+      "kind": "food",
+      "careText": "Low ferritin: ask your doctor whether an iron supplement is needed"
+    },
+    {
+      "key": "ferritin",
+      "line": "High ferritin: check for liver disease, hemochromatosis, or active infection",
+      "kind": "medical"
+    },
+    {
+      "key": "ferritin",
+      "line": "Ferritin is an acute-phase reactant: interpret with CRP",
+      "kind": "medical"
+    },
+    {
+      "key": "vitamin-b12",
+      "line": "Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause",
+      "kind": "medical"
+    },
+    {
+      "key": "vitamin-b12",
+      "line": "Vegetarians are at high risk: B12-fortified foods or supplements are essential",
+      "kind": "food"
+    },
+    {
+      "key": "vitamin-b12",
+      "line": "Treat underlying cause: pernicious anemia, malabsorption, or strict vegan diet",
+      "kind": "medical"
+    },
+    {
+      "key": "folate",
+      "line": "Low folate: ask your doctor about a folic acid supplement and the right dose",
+      "kind": "medical"
+    },
+    {
+      "key": "folate",
+      "line": "Eat leafy greens, legumes, fortified cereals",
+      "kind": "food"
+    },
+    {
+      "key": "folate",
+      "line": "Critical for women planning pregnancy: start 3 months before conception",
+      "kind": "supplement"
+    },
+    {
+      "key": "semen-volume",
+      "line": "Stay well hydrated",
+      "kind": "drink"
+    },
+    {
+      "key": "semen-volume",
+      "line": "2-5 days of abstinence before the test for an accurate reading",
+      "kind": "medical"
+    },
+    {
+      "key": "semen-volume",
+      "line": "See a urologist/andrologist if persistently low",
+      "kind": "medical"
+    },
+    {
+      "key": "sperm-concentration",
+      "line": "Avoid smoking, alcohol and heat (hot tubs, laptops on lap)",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "sperm-concentration",
+      "line": "Zinc, folate and antioxidant-rich diet",
+      "kind": "food"
+    },
+    {
+      "key": "sperm-concentration",
+      "line": "Manage weight and treat varicocele/infection if present",
+      "kind": "medical"
+    },
+    {
+      "key": "total-sperm-count",
+      "line": "Same lifestyle steps as concentration",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "total-sperm-count",
+      "line": "Adequate sleep and stress control support hormone levels",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "total-sperm-count",
+      "line": "Retest after 3 months (a full sperm cycle)",
+      "kind": "medical"
+    },
+    {
+      "key": "total-motility",
+      "line": "Antioxidants (CoQ10, vitamin C/E) under guidance",
+      "kind": "supplement"
+    },
+    {
+      "key": "total-motility",
+      "line": "Avoid heat and toxins",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "total-motility",
+      "line": "Treat any genital-tract infection",
+      "kind": "medical"
+    },
+    {
+      "key": "progressive-motility",
+      "line": "CoQ10 and L-carnitine may help (clinician-guided)",
+      "kind": "supplement"
+    },
+    {
+      "key": "progressive-motility",
+      "line": "Stop smoking/alcohol",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "progressive-motility",
+      "line": "Regular moderate exercise",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "sperm-morphology",
+      "line": "Antioxidant-rich diet",
+      "kind": "food"
+    },
+    {
+      "key": "sperm-morphology",
+      "line": "Avoid heat, smoking and environmental toxins",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "sperm-morphology",
+      "line": "Consider ICSI if trying assisted conception",
+      "kind": "medical"
+    },
+    {
+      "key": "semen-round-cells",
+      "line": "See a doctor to check for genital-tract infection",
+      "kind": "medical"
+    },
+    {
+      "key": "semen-round-cells",
+      "line": "A course of antibiotics may be prescribed if infection is confirmed",
+      "kind": "medical"
+    },
+    {
+      "key": "semen-round-cells",
+      "line": "Antioxidants to counter oxidative stress",
+      "kind": "supplement"
+    },
+    {
+      "key": "semen-ph",
+      "line": "Usually corrects once an underlying infection/blockage is treated",
+      "kind": "medical"
+    },
+    {
+      "key": "semen-ph",
+      "line": "Discuss persistent abnormalities with a urologist",
+      "kind": "medical"
+    },
+    {
+      "key": "amh",
+      "line": "AMH mostly reflects biology/age and can't be raised much",
+      "kind": "medical"
+    },
+    {
+      "key": "amh",
+      "line": "If low and planning a family, discuss timing/fertility preservation early",
+      "kind": "medical"
+    },
+    {
+      "key": "amh",
+      "line": "Overall health, no smoking, healthy weight support ovarian function",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "fsh",
+      "line": "Interpretation depends on cycle day - test on day 2-4",
+      "kind": "medical"
+    },
+    {
+      "key": "fsh",
+      "line": "High FSH: discuss ovarian reserve with a fertility specialist",
+      "kind": "medical"
+    },
+    {
+      "key": "fsh",
+      "line": "Treat thyroid/prolactin issues that disturb the axis",
+      "kind": "medical"
+    },
+    {
+      "key": "lh",
+      "line": "Test on the right cycle day for meaning",
+      "kind": "medical"
+    },
+    {
+      "key": "lh",
+      "line": "PCOS pattern: weight, diet and a specialist review",
+      "kind": "medical"
+    },
+    {
+      "key": "lh",
+      "line": "Treat underlying thyroid/prolactin problems",
+      "kind": "medical"
+    },
+    {
+      "key": "estradiol",
+      "line": "Interpret with cycle day and FSH together",
+      "kind": "medical"
+    },
+    {
+      "key": "estradiol",
+      "line": "Discuss abnormal levels with a fertility specialist",
+      "kind": "medical"
+    },
+    {
+      "key": "estradiol",
+      "line": "Support with healthy weight and no smoking",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "progesterone",
+      "line": "Time the test to ~7 days after ovulation",
+      "kind": "medical"
+    },
+    {
+      "key": "progesterone",
+      "line": "Low mid-luteal value: discuss ovulation support with a specialist",
+      "kind": "medical"
+    },
+    {
+      "key": "progesterone",
+      "line": "Manage stress and thyroid health",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "prolactin",
+      "line": "Recheck fasting and rested (stress raises prolactin)",
+      "kind": "medical"
+    },
+    {
+      "key": "prolactin",
+      "line": "High levels: check for medication cause or pituitary adenoma",
+      "kind": "medical"
+    },
+    {
+      "key": "prolactin",
+      "line": "Dopamine-agonist medication is very effective when treatment is needed",
+      "kind": "medical"
+    },
+    {
+      "key": "testosterone",
+      "line": "Women with high levels: evaluate for PCOS (weight, diet, specialist)",
+      "kind": "medical"
+    },
+    {
+      "key": "testosterone",
+      "line": "Men with low levels: check LH/FSH and see an endocrinologist",
+      "kind": "medical"
+    },
+    {
+      "key": "testosterone",
+      "line": "Sleep, exercise and healthy weight support balance",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "dheas",
+      "line": "High levels: evaluate adrenal vs ovarian source with a specialist",
+      "kind": "medical"
+    },
+    {
+      "key": "dheas",
+      "line": "Manage insulin resistance and weight",
+      "kind": "lifestyle"
+    },
+    {
+      "key": "dheas",
+      "line": "Follow endocrinology guidance",
+      "kind": "medical"
+    }
+  ]
+}
