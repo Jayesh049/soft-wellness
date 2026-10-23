@@ -24,7 +24,7 @@ import { sessionFetch } from "./session-fetch";
 import { platformApi } from "../components/platform/platform-api";
 import type { ElementOrganAnalysis, ReportAnalysisResult } from "./types";
 import { isAbnormal } from "../components/report/journal/shared";
-import { CalmLoader } from "../components/ui/CalmLoader";
+import { HjModuleLoader } from "../components/report/journal/HjModuleLoader";
 
 const VEG_KEY = "hj_veg_only";
 const PROFILE_CACHE_KEY = "hj_profile_name_v1";
@@ -245,7 +245,8 @@ export function HealthJournalProvider({ children }: { children: ReactNode }) {
   if (!ready || !session || !result) {
     return (
       <div className="hj-root hj-loading">
-        <CalmLoader overlay label="Opening your lab journal…" />
+        {/* The journal's own loader (as on a section change): no app brand words. */}
+        <HjModuleLoader fill label="Opening your Health Journal" />
       </div>
     );
   }

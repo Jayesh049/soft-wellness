@@ -25,6 +25,8 @@ import { API } from "./platform-session";
  *  - the shipped sample: a count's range in the count's own unit, no Lungs or
  *    Eyes status from a blood panel, and /care/yoga leaves out what the plan
  *    leaves out for the heart results;
+ *  - the journal's first paint is its own loader, without the app's brand
+ *    words (Willow, settle);
  *  - "Download Report" prints every section, not only the open one.
  */
 
@@ -287,6 +289,21 @@ test.describe("results pages after a report is analysed", () => {
     const practices = await texts(page, ".yg-item b");
     expect(practices.length).toBeGreaterThan(0);
     expect(practices.filter((p) => /kapal|viparita/i.test(p))).toEqual([]);
+  });
+
+  test("the journal's first paint is its own loader, with no app brand words", async ({ browser, baseURL }) => {
+    // What a reader sees before the saved report is read: the server-rendered page, scripts off.
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto("/report/results/overview");
+      const root = page.locator(".hj-root.hj-loading");
+      await expect(root.locator(".hj-module-loader--fill")).toBeVisible();
+      await expect(root).toContainText("Opening your Health Journal");
+      expect(await root.innerText()).not.toMatch(/\bWillow\b|\bsettle\b|lab journal/i);
+    } finally {
+      await context.close();
+    }
   });
 
   test("Download Report prints every journal section", async ({ page, request }) => {
