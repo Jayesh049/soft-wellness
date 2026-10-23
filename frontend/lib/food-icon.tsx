@@ -356,6 +356,49 @@ const friedFood: IconFn = () => (
   </svg>
 );
 
+/* ── limits and habits that are not foods (tablets, salt, timing, oil, exercise) ── */
+const pill: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <g transform="rotate(-35 24 24)">
+      <rect x="10" y="18" width="28" height="12" rx="6" fill={C.white} stroke={C.grey} strokeWidth="1.4" />
+      <path d="M24 18h-8a6 6 0 000 12h8z" fill={C.orange} opacity=".85" />
+    </g>
+  </svg>
+);
+const saltShaker: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <path d="M17 18c0-5 3-8 7-8s7 3 7 8l2 20a3 3 0 01-3 3H18a3 3 0 01-3-3z" fill={C.milk} stroke={C.grey} strokeWidth="1.4" />
+    <path d="M17 18h14" stroke={C.grey} strokeWidth="1.4" />
+    <g fill={C.grey}><circle cx="21" cy="14" r="1" /><circle cx="24" cy="12.5" r="1" /><circle cx="27" cy="14" r="1" /></g>
+  </svg>
+);
+const clock: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <circle cx="24" cy="25" r="14" fill={C.cream} stroke={C.brown} strokeWidth="1.6" />
+    <path d="M24 17v8l6 4" stroke={C.brownDark} strokeWidth="2" fill="none" strokeLinecap="round" />
+  </svg>
+);
+const oilBottle: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <path d="M21 8h6v6l4 5v19a3 3 0 01-3 3h-8a3 3 0 01-3-3V19l4-5z" fill={C.yellow} opacity=".85" stroke={C.brown} strokeWidth="1.2" />
+    <path d="M17 26h14" stroke={C.white} strokeWidth="1.4" opacity=".7" />
+  </svg>
+);
+const sugarCubes: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <rect x="11" y="24" width="12" height="12" rx="2" fill={C.white} stroke={C.grey} strokeWidth="1.4" />
+    <rect x="25" y="24" width="12" height="12" rx="2" fill={C.white} stroke={C.grey} strokeWidth="1.4" />
+    <rect x="18" y="11" width="12" height="12" rx="2" fill={C.white} stroke={C.grey} strokeWidth="1.4" />
+  </svg>
+);
+const dumbbell: IconFn = () => (
+  <svg viewBox="0 0 48 48" aria-hidden focusable="false">
+    <path d="M14 24h20" stroke={C.grey} strokeWidth="3" strokeLinecap="round" />
+    <rect x="8" y="16" width="6" height="16" rx="2" fill={C.teal} />
+    <rect x="34" y="16" width="6" height="16" rx="2" fill={C.teal} />
+  </svg>
+);
+
 /* ── name → icon resolution ─────────────────────────────────────────────────── */
 const NAME_ICONS: Array<{ re: RegExp; icon: IconFn }> = [
   // Vajikarana herbs + apathya items first — they must beat the broader
@@ -364,30 +407,45 @@ const NAME_ICONS: Array<{ re: RegExp; icon: IconFn }> = [
   { re: /shatavari/i, icon: shatavari },
   { re: /kaunch|mucuna|kapikacchu/i, icon: kaunchBeej },
   { re: /musli|musali/i, icon: safedMusli },
-  { re: /excess heat|hot tub|tight wear|sauna/i, icon: noHeat },
+  // The low-sugar first-aid step (sugar or glucose powder in water) is not a tablet.
+  { re: /fast sugar|glucose/i, icon: sugarCubes },
+  // Tablets, supplements and remedies are limits, not foods: before /garlic/, /fish/ and /seed/.
+  {
+    re: /\b(tablets?|pills?|capsules?|supplements?|antacids?|tonics?|powders?|steroids?|painkillers?|injections?|remed(?:y|ies)|laxatives?|extracts?|creatine|products)\b/i,
+    icon: pill
+  },
+  { re: /skipping|delaying|holding urine/i, icon: clock },
+  { re: /\bexercise\b/i, icon: dumbbell },
+  { re: /excess heat|hot tub|tight wear|sauna|heat to the/i, icon: noHeat },
   { re: /ati-ushna|tikshna|pungent|chilli|chili|mirch/i, icon: chilli },
-  { re: /tobacco|smok|alcohol|cigarette/i, icon: noSmoke },
-  { re: /sugary drink|soft drink|cola|soda/i, icon: sodaCan },
-  { re: /fried|ultra-processed|processed food/i, icon: friedFood },
-  { re: /balanced plate|colourful|colorful|vegetables & fruit|whole foods/i, icon: plate },
-  { re: /spinach|leafy|greens|palak|drumstick|methi green/i, icon: leafyGreens },
+  { re: /water.*beyond thirst/i, icon: water },
+  { re: /tobacco|smok|alcohol|cigarette|\bbeer\b|spirits|\bwine\b/i, icon: noSmoke },
+  { re: /sugary drink|sweet drink|soft drink|cola|soda/i, icon: sodaCan },
+  // "Fish, not fried" is a food to eat: only fried food itself gets the fried icon.
+  { re: /(?<!not )fried|ultra-processed|processed food/i, icon: friedFood },
+  { re: /balanced plate|colourful|colorful|vegetables & fruit|vegetables and fruit|fruit and vegetables|whole foods/i, icon: plate },
+  { re: /spinach|leafy|greens|palak|drumstick|methi green|cabbage|cauliflower|broccoli/i, icon: leafyGreens },
   { re: /beet/i, icon: beetroot },
   { re: /pomegranate|anaar/i, icon: pomegranate },
-  { re: /date|jaggery|khajoor/i, icon: dates },
+  { re: /\bdates?\b|jaggery|khajoor/i, icon: dates },
   { re: /amla|gooseberry/i, icon: amla },
-  { re: /citrus|orange|lemon|lime|nimbu/i, icon: citrus },
+  // A tomato is red, not a citrus fruit ("red or orange vegetables" names a colour).
+  { re: /tomato/i, icon: veg },
+  { re: /citrus|orange|lemon|lime|nimbu|mosambi/i, icon: citrus },
   { re: /garlic|lehsun/i, icon: garlic },
   { re: /turmeric|haldi/i, icon: turmeric },
   { re: /ginger|adrak|tulsi/i, icon: ginger },
   { re: /bitter gourd|karela/i, icon: bitterGourd },
   { re: /jamun|black plum/i, icon: jamun },
   { re: /bottle gourd|lauki/i, icon: bottleGourd },
+  { re: /(?<!little )\boils?\b|vanaspati/i, icon: oilBottle },
+  { re: /coconut water/i, icon: water },
   { re: /oats|porridge/i, icon: oats },
-  { re: /grain|barley|millet|ragi|rice|dalia/i, icon: grainBowl },
+  { re: /grain|barley|millet|ragi|\brice\b|dalia|\broti\b|poha|sooji|idli/i, icon: grainBowl },
   { re: /moong|dal|pulse|bean|legume|lentil/i, icon: grainBowl },
-  { re: /nut|almond|walnut|cashew/i, icon: nuts },
-  { re: /flax|chia|sesame|til|seed/i, icon: seeds },
-  { re: /paneer|cheese/i, icon: cheese },
+  { re: /\bnuts?\b|almond|walnut|cashew|peanut|groundnut/i, icon: nuts },
+  { re: /flax|chia|sesame|\btil\b|seed/i, icon: seeds },
+  { re: /paneer|cheese|tofu/i, icon: cheese },
   { re: /milk|curd|dairy|buttermilk|yogurt/i, icon: milk },
   { re: /egg/i, icon: egg },
   { re: /fish|salmon|sardine|meat|liver|chicken/i, icon: fish },
@@ -395,10 +453,11 @@ const NAME_ICONS: Array<{ re: RegExp; icon: IconFn }> = [
   { re: /banana|kela/i, icon: banana },
   { re: /apple/i, icon: apple },
   { re: /berr|blueberr/i, icon: berries },
-  { re: /coconut water|water|fluid/i, icon: water },
-  { re: /tea/i, icon: tea },
+  { re: /water|fluid/i, icon: water },
+  { re: /\btea\b|coffee/i, icon: tea },
   { re: /honey/i, icon: honey },
   { re: /sunlight|sun /i, icon: sun },
+  { re: /\bsalt(y|ed)?\b|pickles?|papad/i, icon: saltShaker },
   { re: /pumpkin|papaya|fortified cereal|nutritional yeast/i, icon: grainBowl }
 ];
 
@@ -419,15 +478,25 @@ export function FoodIcon({
   name,
   group,
   size = 44,
-  className
+  className,
+  decorative = false
 }: {
   name: string;
   group: FoodGroup;
   size?: number;
   className?: string;
+  /** True when the food's name is written next to the icon: the picture is then hidden from screen readers. */
+  decorative?: boolean;
 }) {
   const Icon = resolveFoodIcon(name, group);
   const style: CSSProperties = { width: size, height: size };
+  if (decorative) {
+    return (
+      <span className={`hj-food-icon${className ? " " + className : ""}`} style={style} aria-hidden>
+        <Icon />
+      </span>
+    );
+  }
   return (
     <span className={`hj-food-icon${className ? " " + className : ""}`} style={style} role="img" aria-label={name}>
       <Icon />
