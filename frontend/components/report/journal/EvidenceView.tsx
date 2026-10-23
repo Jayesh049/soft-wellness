@@ -121,7 +121,7 @@ export function EvidenceView({
       const els = needs.slice(0, 8).map((a) => {
         const foods = (nutritionForElement(a.elementKey, a.status, patient)?.eat ?? [])
           .slice(0, 4)
-          .map((f) => f.name.split(/[/(]/)[0]!.trim())
+          .flatMap((f) => f.searchTerms ?? [])
           .join(";");
         return `${a.elementKey}|${a.elementName}|${foods}`.replaceAll(",", ";");
       });

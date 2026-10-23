@@ -1,0 +1,16 @@
+PAEDIATRIC LABORATORY REPORT (synthetic)
+Patient ID: SYN-0124 | Age: 8 Years | Gender: Male
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+
+===========================================================
+RENAL PROFILE AND BLOOD COUNT
+===========================================================
+
+Serum Creatinine:                      1.9 mg/dL    [HIGH]           Normal: 0.3-0.7 mg/dL
+eGFR:                                  38 mL/min/1.73m2 [LOW]        Normal: >90 mL/min/1.73m2
+Serum Potassium:                       5.8 mmol/L   [HIGH]           Normal: 3.4-4.7 mmol/L
+Serum Phosphorus:                      6.4 mg/dL    [HIGH]           Normal: 3.7-5.6 mg/dL
+Hemoglobin (Hb):                       9.6 g/dL     [LOW]            Normal: 11.5-14.5 g/dL
+
+IMPRESSION:
+- Reduced kidney function with raised potassium and phosphorus; anaemia.

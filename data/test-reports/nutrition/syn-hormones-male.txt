@@ -1,0 +1,16 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0122 | Age: 38 | Gender: Male
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+
+===========================================================
+MALE HORMONE PROFILE
+===========================================================
+
+Testosterone (Total):                  182 ng/dL    [LOW]            Normal: 264-916 ng/dL
+FSH (Follicle Stimulating Hormone):    16.8 mIU/mL  [HIGH]           Normal: 1.5-12.4 mIU/mL
+LH (Luteinizing Hormone):              13.9 mIU/mL  [HIGH]           Normal: 1.7-8.6 mIU/mL
+Prolactin:                             31.2 ng/mL   [HIGH]           Normal: 4.0-15.2 ng/mL
+Estradiol (E2):                        172 pg/mL    [HIGH]           Normal: 11-44 pg/mL
+
+IMPRESSION:
+- Low testosterone with raised FSH, LH, prolactin and estradiol.

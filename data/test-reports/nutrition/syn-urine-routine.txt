@@ -1,0 +1,36 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0101 | Age: 34 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+URINE ROUTINE AND MICROSCOPY
+===========================================================
+
+PHYSICAL EXAMINATION
+---------------------
+Colour:                                Dark yellow
+Appearance:                            Turbid       [ABNORMAL]       Normal: Clear
+Specific Gravity:                      1.032        [HIGH]           Normal: 1.005-1.030
+Urine pH:                              8.0          [HIGH]           Normal: 4.6-8.0
+
+CHEMICAL EXAMINATION
+---------------------
+Urine Protein (Albumin):               2+           [ABNORMAL]       Normal: Nil
+Urine Glucose (Sugar):                 Trace        [ABNORMAL]       Normal: Nil
+Urine Ketones:                         Negative                      Normal: Negative
+Urine Bilirubin:                       Negative                      Normal: Negative
+Urobilinogen:                          Normal                        Normal: Normal
+Nitrite:                               Positive     [ABNORMAL]       Normal: Negative
+Leukocyte Esterase:                    2+           [ABNORMAL]       Normal: Negative
+
+MICROSCOPIC EXAMINATION
+------------------------
+Pus Cells (WBC):                       25-30 /hpf   [HIGH]           Normal: 0-5 /hpf
+Red Blood Cells (Urine):               8-10 /hpf    [HIGH]           Normal: 0-2 /hpf
+Epithelial Cells:                      6-8 /hpf     [HIGH]           Normal: 0-5 /hpf
+Casts:                                 Nil                           Normal: Nil
+Crystals:                              Calcium oxalate present  [ABNORMAL]  Normal: Nil
+Bacteria:                              Present      [ABNORMAL]       Normal: Absent
+
+IMPRESSION:
+- Findings suggest a urinary tract infection; urine culture advised.

@@ -1,0 +1,18 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0107 | Age: 33 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+Sample: Day 3 of cycle
+
+===========================================================
+REPRODUCTIVE HORMONE PROFILE
+===========================================================
+
+FSH (Follicle Stimulating Hormone):    14.2 mIU/mL  [HIGH]           Normal: 3.5-12.5 mIU/mL (follicular)
+LH (Luteinizing Hormone):              18.6 mIU/mL  [HIGH]           Normal: 2.4-12.6 mIU/mL (follicular)
+Estradiol (E2):                        18 pg/mL     [LOW]            Normal: 27-122 pg/mL (follicular)
+Prolactin:                             38.4 ng/mL   [HIGH]           Normal: 4.8-23.3 ng/mL
+Testosterone (Total):                  0.92 ng/mL   [HIGH]           Normal: 0.08-0.48 ng/mL
+AMH (Anti-Mullerian Hormone):          0.62 ng/mL   [LOW]            Normal: 1.0-3.5 ng/mL
+
+IMPRESSION:
+- Raised FSH and LH with low AMH; raised prolactin and testosterone. Clinical correlation advised.

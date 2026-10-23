@@ -9,8 +9,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForElement } from "../../lib/nutrition-elements";
-import { sourceLabel } from "../../lib/nutrition-kb";
+import { isSupportOnly, sourceLabel } from "../../lib/nutrition-kb";
 import type { OrganReport, ElementOrganAnalysis, ElementStatus, ReportPatient } from "../../lib/types";
+import { reportNutritionContext, resultFixText, systemNameOf } from "../report/ElementFoods";
 import { PageHeader } from "../ds/PageHeader";
 import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
@@ -51,24 +52,34 @@ type Row = {
   status: "low" | "normal" | "high" | "abnormal" | "informational";
   why: string;
   fix: string;
+  /** Diet has little effect on this result: the fix is titled "What may help", never "How to lower it". */
+  supportOnly: boolean;
   src: string[];
 };
 
+/** Each step reads as its own sentence (the steps come without closing stops). */
+const asSentences = (steps: readonly string[]) =>
+  steps.map((s) => s.trim()).filter(Boolean).map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(" ");
+
+/** An in-range or reference-only result with no steps of its own: the entry's why and its first foods. */
+const keepText = (n: NonNullable<ReturnType<typeof nutritionForElement>>) => {
+  const foods = n.eat.slice(0, 4).map((f) => f.name).join(", ");
+  return `${n.why}${foods ? ` Try: ${foods}.` : ""}`;
+};
+
 function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[]): Row[] {
-  // Foods follow the report's patient (milk only under 6 months; no honey, nuts, tea for young children).
+  // Foods follow the report's patient and its context (age, pregnancy, kidneys, potassium and the
+  // rest), built from the same rows as the Health Journal's, so a result has the same foods,
+  // help level and doctor line on every page.
   const patient: ReportPatient | null = report.patient ?? null;
-  const fix = (key: string, status: Row["status"], fallback: string) => {
-    const n = nutritionForElement(key, status, patient);
-    if (!n) return fallback;
-    const foods = n.eat.slice(0, 4).map((f) => f.name).join(", ");
-    return `${n.why}${foods ? ` Try: ${foods}.` : ""}`;
-  };
-  const srcOf = (key: string, status: Row["status"]) =>
-    (nutritionForElement(key, status, patient)?.sources ?? []).map(sourceLabel);
+  const ctx = reportNutritionContext({ organReport: report, medicalAnalysis: analysis });
+  const resolve = (key: string, status: Row["status"]) => nutritionForElement(key, status, patient, { ctx });
+  const needs = (status: Row["status"]) => status === "low" || status === "high" || status === "abnormal";
 
   if (analysis && analysis.length) {
     return analysis.map((a) => {
       const status = a.status;
+      const n = resolve(a.elementKey, status);
       return {
         id: a.elementKey,
         name: a.elementName,
@@ -81,9 +92,18 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         notJudged: a.notJudged,
         status,
         why: a.whatItMeans,
-        // Each step reads as its own sentence (the steps come without closing stops).
-        fix: a.howToFix.length ? a.howToFix.map((s) => s.trim()).filter(Boolean).map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(" ") : fix(a.elementKey, status, ""),
-        src: srcOf(a.elementKey, status)
+        // A result that needs attention: the analyzer's care steps, how much diet can help, the
+        // app's foods and one doctor message; the analyzer's food lines are never printed here.
+        // In range and reference-only results keep the analyzer's own words.
+        fix: needs(status)
+          ? resultFixText(a.howToFix, n, a.urgency, systemNameOf(a.elementKey, a.organSlug))
+          : a.howToFix.length
+            ? asSentences(a.howToFix)
+            : n
+              ? keepText(n)
+              : "",
+        supportOnly: isSupportOnly(n?.help),
+        src: (n?.sources ?? []).map(sourceLabel)
       };
     });
   }
@@ -92,6 +112,8 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
   for (const o of report.organs) {
     for (const e of o.elements) {
       if (e.measuredValue === undefined) continue;
+      const status: Row["status"] = e.status === "not-found" ? "normal" : e.status;
+      const n = resolve(e.key, status);
       out.push({
         id: `${o.organSlug}-${e.key}`,
         name: e.name,
@@ -102,10 +124,11 @@ function rowsFromSession(report: OrganReport, analysis?: ElementOrganAnalysis[])
         refLabel: "Standard range",
         flag: toFlag(e.status),
         notJudged: e.status === "not-found" ? "no range to compare with" : undefined,
-        status: e.status === "not-found" ? "normal" : e.status,
+        status,
         why: e.whyNormalMatters,
-        fix: fix(e.key, e.status === "not-found" ? "normal" : e.status, e.fixes.join(" ")),
-        src: srcOf(e.key, e.status === "not-found" ? "normal" : e.status)
+        fix: needs(status) ? resultFixText(e.fixes, n, undefined, systemNameOf(e.key, o.organSlug)) : n ? keepText(n) : asSentences(e.fixes),
+        supportOnly: isSupportOnly(n?.help),
+        src: (n?.sources ?? []).map(sourceLabel)
       });
     }
   }
@@ -143,7 +166,17 @@ function ElCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => 
               <div className="el-row">
                 <span className="ic" aria-hidden><Icon name={r.flag === "ok" ? "circle-check" : "sprout"} size={15} /></span>
                 <div className="tx">
-                  <b>{r.flag === "hi" ? "How to lower it" : r.flag === "lo" ? "How to raise it" : r.flag === "ok" ? "Keep it here" : "What may help"}</b>
+                  <b>
+                    {r.flag === "ok"
+                      ? "Keep it here"
+                      : r.supportOnly
+                        ? "What may help"
+                        : r.flag === "hi"
+                          ? "How to lower it"
+                          : r.flag === "lo"
+                            ? "How to raise it"
+                            : "What may help"}
+                  </b>
                   <span>{plainDashes(r.fix)}</span>
                 </div>
               </div>

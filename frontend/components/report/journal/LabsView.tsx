@@ -6,8 +6,10 @@
  */
 import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutrition-elements";
-import { isChildPatient, isVegFood, patientAgeText } from "../../../lib/nutrition-kb";
+import { isChildPatient, patientAgeText } from "../../../lib/nutrition-kb";
+import { nutritionContextFor, type NutritionContext } from "../../../lib/nutrition-context";
 import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
+import { HelpChip, resultSteps, systemNameOf } from "../ElementFoods";
 import { useModalA11y } from "../../../lib/use-modal-a11y";
 import { noDashes, plainRange } from "./plain-copy";
 import {
@@ -212,7 +214,8 @@ function DetailModal({
   onToggle,
   vegOnly,
   onClose,
-  patient
+  patient,
+  ctx
 }: {
   a: ElementOrganAnalysis;
   checked: Set<string>;
@@ -220,18 +223,29 @@ function DetailModal({
   vegOnly: boolean;
   onClose: () => void;
   patient?: ReportPatient | null;
+  /** The report's food context, built once by LabsView: the same foods as the Nutrition page. */
+  ctx: NutritionContext;
 }) {
   const phrase = statusPhrase(a);
   const tone = statusTone(a);
   const child = isChildPatient(patient);
-  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient);
-  const actions = (a.howToFix?.length
-    ? a.howToFix
-    : fix?.note
-      ? [fix.note]
-      : ["Eat foods that support this result", "Stay hydrated", "Talk to your doctor about this result"]
-  ).slice(0, 4);
-  const helpFoods = (fix?.eat ?? []).filter((f) => (vegOnly ? isVegFood(f) : true)).slice(0, 6);
+  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient, { ctx, vegOnly });
+  const helpFoods = (fix?.eat ?? []).slice(0, 6);
+  const inRange = fix?.direction === "maintain";
+  // The analyzer's care steps (at most 3), a pointer to the app's foods in place of its own food
+  // lines, then ONE doctor message (its timing and the app's doctor line). The checklist keys stay
+  // `elementKey:index`.
+  const steps = resultSteps(a.howToFix, fix, a.urgency);
+  const hasSteps = (a.howToFix?.length ?? 0) > 0;
+  const actions = [
+    ...steps.care.slice(0, 3),
+    ...(steps.setAside.length && helpFoods.length
+      ? [inRange ? "Keep eating the foods listed below" : "Eat the foods listed below for this result"]
+      : []),
+    ...(!hasSteps && fix?.note ? [fix.note] : []),
+    ...(steps.doctor ? [steps.doctor] : [])
+  ];
+  if (actions.length === 0) actions.push("Talk to your doctor about this result");
   const why =
     a.whatItMeans ||
     fix?.why ||
@@ -314,16 +328,34 @@ function DetailModal({
         {helpFoods.length ? (
           <section className="hj-lab-modal-block foods">
             <h3>
-              <i className="ti ti-leaf" aria-hidden /> Foods that may help
+              <i className="ti ti-leaf" aria-hidden />{" "}
+              {fix?.supportOnly && !inRange ? `Everyday foods for your ${systemNameOf(a.elementKey, a.organSlug)}` : "Foods that may help"}
             </h3>
+            {/* How much diet can help, right above the foods (in-range results carry no level). */}
+            {fix?.help && !inRange ? <HelpChip help={fix.help} /> : null}
             <div className="hj-lab-modal-foods">
               {helpFoods.map((food) => (
-                <figure key={food.name}>
+                <figure key={food.id}>
                   <span aria-hidden>{food.emoji || "🥗"}</span>
                   <figcaption>{noDashes(food.name)}</figcaption>
                 </figure>
               ))}
             </div>
+            {fix && !inRange
+              ? [
+                  ...(fix.supportOnly ? [`They support your ${systemNameOf(a.elementKey, a.organSlug)}; they do not treat this result.`] : []),
+                  ...(vegOnly && fix.vegHidden > 0
+                    ? [`${fix.vegHidden} egg or non-vegetarian ${fix.vegHidden === 1 ? "food is" : "foods are"} hidden (Veg only is on).`]
+                    : []),
+                  ...(fix.vegNote ? [fix.vegNote] : []),
+                  ...fix.warnings,
+                  ...(child && fix.ageNote ? [fix.ageNote] : [])
+                ].map((line) => (
+                  <div className="nutri-foodnote" key={line}>
+                    {noDashes(line)}
+                  </div>
+                ))
+              : null}
           </section>
         ) : null}
 
@@ -352,6 +384,8 @@ export function LabsView({
   const child = isChildPatient(patient);
   const ageText = patientAgeText(patient);
   const [tab, setTab] = useState<TabId>("needs");
+  // One food context for the report (every row, in range or not), the one the Nutrition page uses.
+  const foodCtx = useMemo(() => nutritionContextFor(analyses, patient), [analyses, patient]);
   const needs = useMemo(() => analyses.filter(isAbnormal), [analyses]);
   // "In range" holds only results judged in range; a test with no range to
   // judge it by ("Reference only", "Not judged") shows under "All results".
@@ -423,6 +457,7 @@ export function LabsView({
           vegOnly={vegOnly}
           onClose={() => setSelectedKey(null)}
           patient={patient}
+          ctx={foodCtx}
         />
       ) : null}
     </section>

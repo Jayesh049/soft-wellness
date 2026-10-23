@@ -1,0 +1,17 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0102 | Age: 31 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+IRON STUDIES
+===========================================================
+
+Hemoglobin (Hb):                       11.1 g/dL    [LOW]            Normal: 12-15 g/dL (female)
+Serum Iron:                            38 ug/dL     [LOW]            Normal: 60-170 ug/dL
+TIBC (Total Iron Binding Capacity):    452 ug/dL    [HIGH]           Normal: 250-370 ug/dL
+UIBC:                                  414 ug/dL    [HIGH]           Normal: 120-330 ug/dL
+Transferrin Saturation:                8.4 %        [LOW]            Normal: 15-50 %
+Serum Ferritin:                        7.9 ng/mL    [LOW]            Normal: 13-150 ng/mL
+
+IMPRESSION:
+- Picture of iron deficiency.

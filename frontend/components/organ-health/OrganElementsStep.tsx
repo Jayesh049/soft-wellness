@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import type { OrganReportEntry, ReportPatient } from "../../lib/types";
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
-import { ElementFoods } from "../report/ElementFoods";
+import { ElementFoods, reportNutritionContext } from "../report/ElementFoods";
+import { nutritionContextFor, splitHowToFix, type NutritionContext } from "../../lib/nutrition-context";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { Icon } from "../ds/icons";
 import { plainDashes } from "../care/plain-dashes";
@@ -17,7 +18,18 @@ type Props = {
   patient?: ReportPatient | null;
 };
 
-function ElementRow({ el, patient }: { el: OrganReportEntry["elements"][number]; patient: ReportPatient | null }) {
+function ElementRow({
+  el,
+  patient,
+  ctx
+}: {
+  el: OrganReportEntry["elements"][number];
+  patient: ReportPatient | null;
+  ctx: NutritionContext;
+}) {
+  // The app's own foods are listed below (ElementFoods), so the analyzer's food, drink and
+  // supplement lines are set aside here and only its care steps show (DESIGN 7, A11).
+  const careSteps = [...new Set(splitHowToFix(el.fixes).care)];
   return (
     <div className={`organ-el organ-el-${el.status}`}>
       <div className="organ-el-head">
@@ -35,17 +47,19 @@ function ElementRow({ el, patient }: { el: OrganReportEntry["elements"][number];
       <p className="organ-el-why">
         <strong>Why it matters:</strong> {plainDashes(el.whyNormalMatters)}
       </p>
-      <div className="organ-el-fixes">
-        <span className="organ-el-fixes-label">What may help:</span>
-        <div className="organ-el-chips">
-          {el.fixes.map((f) => (
-            <span key={f} className="organ-chip">
-              {plainDashes(f)}
-            </span>
-          ))}
+      {careSteps.length > 0 && (
+        <div className="organ-el-fixes">
+          <span className="organ-el-fixes-label">What may help:</span>
+          <div className="organ-el-chips">
+            {careSteps.map((f) => (
+              <span key={f} className="organ-chip">
+                {plainDashes(f)}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
-      <ElementFoods elementKey={el.key} status={el.status} patient={patient} />
+      )}
+      <ElementFoods elementKey={el.key} status={el.status} patient={patient} ctx={ctx} />
     </div>
   );
 }
@@ -55,6 +69,13 @@ export function OrganElementsStep({ organ, onBackOrgan, onBackBody, patient: pat
     () => patientProp ?? loadReportOrganSession()?.organReport?.patient ?? null,
     [patientProp]
   );
+  // The report's food context, the same one every page builds; without a stored report, this organ's values.
+  const ctx = useMemo(() => {
+    const session = loadReportOrganSession();
+    return session
+      ? reportNutritionContext(session)
+      : nutritionContextFor(organ.elements.filter((el) => el.measuredValue !== undefined), patient);
+  }, [organ, patient]);
   return (
     <div className="oh-step oh-step-elements">
       <div className="oh-step-nav">
@@ -78,7 +99,7 @@ export function OrganElementsStep({ organ, onBackOrgan, onBackBody, patient: pat
 
       <div className="organ-el-list oh-elements-list">
         {organ.elements.map((el) => (
-          <ElementRow key={el.key} el={el} patient={patient} />
+          <ElementRow key={el.key} el={el} patient={patient} ctx={ctx} />
         ))}
       </div>
 

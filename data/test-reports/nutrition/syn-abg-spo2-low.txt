@@ -1,0 +1,15 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0119 | Age: 66 | Gender: Male
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+
+===========================================================
+ARTERIAL BLOOD GAS
+===========================================================
+
+pH:                                    7.38                          Normal: 7.35-7.45
+pO2:                                   58 mmHg      [LOW]            Normal: 80-100 mmHg
+HCO3:                                  26 mmol/L                     Normal: 22-29 mmol/L
+Oxygen Saturation (SpO2):              89 %         [LOW]            Normal: 95-100 %
+
+IMPRESSION:
+- Low oxygen saturation on room air.

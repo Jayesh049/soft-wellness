@@ -1,0 +1,15 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0121 | Age: 29 | Gender: Female
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+Sample: Day 21 of cycle
+
+===========================================================
+FEMALE HORMONE PROFILE
+===========================================================
+
+Progesterone:                          1.2 ng/mL    [LOW]            Normal: 5.0-20.0 ng/mL (mid-luteal, day 21)
+DHEA-S:                                640 ug/dL    [HIGH]           Normal: 35-430 ug/dL
+Testosterone (Total):                  112 ng/dL    [HIGH]           Normal: 17-99 ng/dL (female)
+
+IMPRESSION:
+- Low day 21 progesterone with raised DHEA-S and testosterone.

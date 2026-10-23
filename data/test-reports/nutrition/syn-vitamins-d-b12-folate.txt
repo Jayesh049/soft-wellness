@@ -1,0 +1,16 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0103 | Age: 46 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+VITAMIN PROFILE
+===========================================================
+
+25-Hydroxy Vitamin D (Total):          11.6 ng/mL   [LOW]            Normal: 30-100 ng/mL
+Vitamin B12 (Cyanocobalamin):          148 pg/mL    [LOW]            Normal: 211-911 pg/mL
+Serum Folate (Folic Acid):             2.6 ng/mL    [LOW]            Normal: 3.1-20.5 ng/mL
+Homocysteine:                          24.8 umol/L  [HIGH]           Normal: 5-15 umol/L
+MCV (Mean Corpuscular Volume):         104 fL       [HIGH]           Normal: 80-100 fL
+
+IMPRESSION:
+- Vitamin D deficiency. Low B12 and folate with raised homocysteine and macrocytosis.

@@ -71,6 +71,7 @@ import {
 } from "../../lib/consult-socket";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForReport, foodsSummaryText } from "../../lib/nutrition-kb";
+import { reportNutritionContext } from "../report/ElementFoods";
 import { MARKETPLACE_ENABLED, PLATFORM_LABEL } from "../../lib/features";
 import type { NotifRow, DashStats, EarningsAgg, RenderMsg, ConsultStatus, ConsultApiRow, ConsultDetail, ConsultState } from "./views/types";
 import { PtShell, type PtNavItem } from "./pt/PtShell";
@@ -1247,7 +1248,10 @@ function PlatformAppInner() {
       `${r.organsWithData} organ system(s) measured · ${r.totalMeasured} values.`,
       flagged.length ? `Flagged: ${flagged.join(", ")}` : "No out-of-range organ systems.",
     ];
-    const foods = foodsSummaryText(nutritionForReport(r, null));
+    // The same foods, help levels and context (age, pregnancy, kidneys and the rest) as the Health Journal.
+    const foods = foodsSummaryText(
+      nutritionForReport(r, session.detectedDiseases ?? null, { ctx: reportNutritionContext(session) })
+    );
     if (foods) lines.push("", foods);
     const text = lines.join("\n");
     const clientId =

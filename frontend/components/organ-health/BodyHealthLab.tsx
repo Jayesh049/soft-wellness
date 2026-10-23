@@ -17,8 +17,9 @@ import { apiUrl } from "../../lib/api-base";
 import { sessionFetch } from "../../lib/session-fetch";
 import { OrganIconLarge } from "./organIcons";
 import { NutritionCard } from "../report/NutritionCard";
-import { ElementFoods } from "../report/ElementFoods";
+import { ElementFoods, reportNutritionContext } from "../report/ElementFoods";
 import { entrySourceRefs, nutritionForOrgan } from "../../lib/nutrition-kb";
+import type { NutritionContext } from "../../lib/nutrition-context";
 import { PageHeader } from "../ds/PageHeader";
 import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
@@ -260,11 +261,16 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   const [showPins, setShowPins] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [name, setName] = useState<string | undefined>(filename);
+  // The report's food context, built once from the same rows the Health Journal reads.
+  const [foodCtx, setFoodCtx] = useState<NutritionContext | undefined>(undefined);
+  // The organ whose every per-result food strip is open ("Show N more").
+  const [allStripsFor, setAllStripsFor] = useState<string | null>(null);
 
   useEffect(() => {
     const session = loadReportOrganSession();
     if (session?.organReport?.organs?.length) {
       setReport(session.organReport);
+      setFoodCtx(reportNutritionContext(session));
       setName(session.filename ?? filename);
       const withData = session.organReport.organs.filter((o) => o.hasData);
       const first = (withData[0] ?? session.organReport.organs[0])?.organSlug ?? null;
@@ -332,14 +338,18 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   const model = organ ? MODEL_FILE[organ.organSlug] : undefined;
   // Foods follow the report's patient: the age rules, and the fertility plan that fits.
   const patient = report.patient ?? null;
-  const foodsEntry = organ ? nutritionForOrgan(organ, patient) : null;
-  // Foods already in the organ's list are not repeated under each test (each side on its own).
+  const foodsEntry = organ ? nutritionForOrgan(organ, patient, { ctx: foodCtx }) : null;
+  // Foods already in the organ's list are not repeated under each test (each side on its own, by id).
   const organFoods = {
-    eat: foodsEntry ? foodsEntry.eat.map((f) => f.name) : [],
-    goEasy: foodsEntry ? foodsEntry.goEasy.map((f) => f.name) : []
+    eat: foodsEntry ? foodsEntry.eat.map((f) => f.id) : [],
+    goEasy: foodsEntry ? foodsEntry.goEasy.map((f) => f.id) : []
   };
   // ...and the sources the organ's list already names are not listed again under each test.
   const organCited = foodsEntry ? entrySourceRefs(foodsEntry) : [];
+  // Every result that needs attention gets its strip: the first 3, then "Show N more".
+  const flaggedEls = organ ? organ.elements.filter((e) => e.status === "high" || e.status === "low") : [];
+  const showAllStrips = organ !== null && allStripsFor === organ.organSlug;
+  const strips = showAllStrips ? flaggedEls : flaggedEls.slice(0, 3);
   const attention = counts.results;
   const inRangePct = counts.judged ? Math.round((counts.inRange / counts.judged) * 100) : 0;
 
@@ -582,12 +592,24 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                 {foodsEntry && (
                   <NutritionCard title={`Foods that may help your ${organ.organName.toLowerCase()}`} entry={foodsEntry} organSlug={organ.organSlug} />
                 )}
-                {organ.elements
-                  .filter((e) => e.status === "high" || e.status === "low")
-                  .slice(0, 3)
-                  .map((e) => (
-                    <ElementFoods key={e.key} elementKey={e.key} status={e.status} patient={patient} alreadyShown={organFoods} alreadyCited={organCited} />
-                  ))}
+                {strips.map((e) => (
+                  <ElementFoods
+                    key={e.key}
+                    elementKey={e.key}
+                    status={e.status}
+                    patient={patient}
+                    ctx={foodCtx}
+                    alreadyShown={organFoods}
+                    alreadyCited={organCited}
+                    alreadyNoted={foodsEntry?.note}
+                  />
+                ))}
+                {flaggedEls.length > strips.length && (
+                  <button type="button" className="nutri-more" onClick={() => setAllStripsFor(organ.organSlug)}>
+                    Show {flaggedEls.length - strips.length} more {flaggedEls.length - strips.length === 1 ? "result" : "results"}
+                    <Icon name="chevron-down" size={14} />
+                  </button>
+                )}
 
                 <AIAction organ={organ} />
 

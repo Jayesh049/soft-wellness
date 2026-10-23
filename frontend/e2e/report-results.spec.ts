@@ -165,7 +165,9 @@ test.describe("results pages after a report is analysed", () => {
     expect(foods.join(" | ")).toMatch(/fish/i);
     expect(foods.filter((n) => HERBS.test(n))).toEqual([]);
     expect(await texts(page, ".hj-nut-food-row strong")).not.toContainEqual(expect.stringMatching(HERBS));
-    await expect(page.locator(".hj-nut-medical-note")).toContainText(/talk to your doctor/i);
+    // The herb line is the semen results' shared note, shown once for the group (it was the
+    // removed medical-note box, DESIGN 5.2); herbs are still never a food.
+    await expect(page.locator(".hj-nut-group-note").filter({ hasText: /talk to your doctor/i }).first()).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/bromelain/i);
 
     await page.getByRole("button", { name: "7-day plan" }).click();

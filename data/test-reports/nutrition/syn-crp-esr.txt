@@ -1,0 +1,16 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0109 | Age: 52 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+INFLAMMATION MARKERS
+===========================================================
+
+C-Reactive Protein (CRP):              24.6 mg/L    [HIGH]           Normal: <5 mg/L
+ESR (Westergren):                      48 mm/hr     [HIGH]           Normal: 0-20 mm/hr
+Total Leucocyte Count (WBC):           12800 /uL    [HIGH]           Normal: 4000-11000 /uL
+Neutrophils:                           79 %         [HIGH]           Normal: 40-75 %
+Lymphocytes:                           15 %         [LOW]            Normal: 20-40 %
+
+IMPRESSION:
+- Raised inflammatory markers with neutrophilia.

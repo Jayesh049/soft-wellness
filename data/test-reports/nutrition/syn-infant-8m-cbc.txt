@@ -1,0 +1,19 @@
+PAEDIATRIC LABORATORY REPORT (synthetic)
+Patient ID: SYN-0112 | Age: 8 Months | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+COMPLETE BLOOD COUNT
+===========================================================
+
+Hemoglobin (Hb):                       9.0 g/dL     [LOW]            Normal: 10.5-13.5 g/dL
+Hematocrit (PCV):                      28.5 %       [LOW]            Normal: 33-39 %
+MCV (Mean Corpuscular Volume):         64 fL        [LOW]            Normal: 70-86 fL
+MCH (Mean Corpuscular Hemoglobin):     19 pg        [LOW]            Normal: 23-31 pg
+RDW-CV:                                18.2 %       [HIGH]           Normal: 11.5-14.5 %
+Total Leucocyte Count (WBC):           10400 /uL    [NORMAL]         Normal: 6000-17500 /uL
+Platelet Count:                        520000 /uL   [HIGH]           Normal: 150000-450000 /uL
+Serum Ferritin:                        5.0 ng/mL    [LOW]            Normal: 12-150 ng/mL
+
+IMPRESSION:
+- Microcytic anaemia, likely iron deficiency, with reactive thrombocytosis.

@@ -1,0 +1,16 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0110 | Age: 67 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+Clinical: On warfarin for atrial fibrillation
+
+===========================================================
+COAGULATION PROFILE
+===========================================================
+
+Prothrombin Time (PT):                 31.5 sec     [HIGH]           Normal: 11-13.5 sec
+PT INR:                                3.6          [HIGH]           Normal: 0.8-1.2 (target on warfarin 2.0-3.0)
+aPTT:                                  41 sec       [HIGH]           Normal: 25-35 sec
+Fibrinogen:                            310 mg/dL    [NORMAL]         Normal: 200-400 mg/dL
+
+IMPRESSION:
+- INR above the warfarin target range.
