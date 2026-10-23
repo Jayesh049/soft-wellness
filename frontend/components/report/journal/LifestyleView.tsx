@@ -515,7 +515,14 @@ export function LifestyleView({
       // Breathing passages from the classical texts are not shown for a child.
       for (const k of (forChild ? ["asana", "exercise"] : ["asana", "pranayama", "exercise"]) as PracticeKind[]) {
         for (const p of pack.practices[k] ?? []) {
-          const key = `${p.sourceTitle}:${p.lineStart}:${(p.english ?? p.quote).slice(0, 40)}`;
+          // Two scans of one book can carry the same passage under different
+          // titles or lines: it is shown once, keyed on its first letters.
+          const letters = cleanEvidenceText(p.english ?? p.quote)
+            .toLowerCase()
+            .replace(/[^\p{L}]/gu, "")
+            .slice(0, 48);
+          const key =
+            letters.length >= 24 ? letters : `${p.sourceTitle}:${p.lineStart}:${(p.english ?? p.quote).slice(0, 40)}`;
           if (seen.has(key)) continue;
           seen.add(key);
           out.push(p);
