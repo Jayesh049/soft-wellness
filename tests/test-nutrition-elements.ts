@@ -318,8 +318,13 @@ console.log("\n9) the data contract and the pipeline");
 }
 {
   const kHigh = ctxOf([{ key: "potassium", status: "high" }]);
+  // The evidence port took coconut water out of the low-sodium list itself (E02, E18), so the clash
+  // rule is checked on a list that still names a concentrated-potassium food: vitamin B6 low (VITB
+  // "Banana and potato") with potassium high on the same report.
+  const lowB6 = nutritionForElement("vitamin-b6", "low", null, { ctx: ctxOf([{ key: "potassium", status: "high" }, { key: "vitamin-b6", status: "low" }]) });
+  check(!/banana/i.test(names(lowB6)) && lowB6!.leftOut.some((l) => /banana/i.test(l.foodName)), "potassium high: banana and potato left out of the vitamin B6 list, with a reason");
   const lowNa = nutritionForElement("sodium", "low", null, { ctx: ctxOf([{ key: "potassium", status: "high" }, { key: "sodium", status: "low" }]) });
-  check(!/coconut water/i.test(names(lowNa)) && lowNa!.leftOut.some((l) => /coconut water/i.test(l.foodName)), "potassium high: coconut water left out of the low-sodium list, with a reason");
+  check(!/coconut water|light salt/i.test(names(lowNa)), "potassium high and sodium low: no coconut water or light salt on the low-sodium list");
   const kLow = nutritionForElement("potassium", "low", null, { ctx: kHigh });
   check(!!kLow && kLow.eat.length >= 3 && !kLow.eat.some((f) => f.tags?.includes("kHigh")), "potassium high: no concentrated-potassium food on any list, and the list is still filled");
   const kidneyTop = ctxOf([{ key: "egfr", status: "low", measuredValue: 40 }, { key: "potassium", status: "normal", measuredValue: 4.9 }]);
@@ -336,13 +341,16 @@ console.log("\n9) the data contract and the pipeline");
   check(/lean meat/i.test(names(hb)) && hb!.warnings.some((w: string) => /iron stores are high/i.test(w)), "high iron stores: iron foods kept, with the warning line (decision D3)");
   const warf = ctxOf([{ key: "pt-inr", status: "normal" }]);
   const greens = nutritionForElement("hemoglobin", "low", null, { ctx: warf });
-  check(greens!.eat.some((f) => /greens/i.test(f.name) && (f.contextNotes ?? []).some((n: string) => /warfarin/i.test(n))), "warfarin on the report: greens carry the keep-steady note");
+  // The evidence names the item "Green leafy vegetables (palak, methi, ...)", so the name check reads both forms.
+  check(greens!.eat.some((f) => /green leafy|greens/i.test(f.name) && (f.contextNotes ?? []).some((n: string) => /warfarin/i.test(n))), "warfarin on the report: greens carry the keep-steady note");
   check(C.reportNutritionNotes(warf).some((n: string) => /warfarin/i.test(n)), "warfarin with PT/INR in range: one report-level note");
   const diab = ctxOf([{ key: "hba1c", status: "high" }, { key: "hemoglobin", status: "low" }]);
   const hb2 = nutritionForElement("hemoglobin", "low", null, { ctx: diab });
-  check(!/jaggery/i.test(names(hb2)) && hb2!.leftOut.length > 0, "diabetes: added sugar (dates and jaggery) left out of the anaemia list");
+  // The evidence IRON list has no dates or jaggery (E22), so the check is that no added-sugar food is offered.
+  check(!/jaggery/i.test(names(hb2)) && !hb2!.eat.some((f) => f.tags?.includes("addedSugar")), "diabetes: no added sugar (dates, jaggery) on the anemia list");
   const hypo = nutritionForElement("fasting-glucose", "low", { age: 40 }, { ctx: diab });
-  check(/15 g of fast sugar/i.test(names(hypo)), "diabetes: the low-sugar first-aid step stays (role action)");
+  // Decision D12: the adult first aid is worded as ADA words it ("fast-acting").
+  check(/15 g of fast-acting sugar/i.test(names(hypo)), "diabetes: the low-sugar first-aid step stays (role action)");
   const kid = nutritionForElement("fasting-glucose", "low", { age: 8 });
   check(!/\b15 g\b/.test(JSON.stringify(kid)) && /pediatrician/i.test(kid?.doctor?.text ?? "") && kid!.variants.includes("child"), "a child's low sugar: no adult amount, the pediatrician line (decision D12)");
   const preg = nutritionForElement("iron-serum", "low", { age: 28, sex: "F", pregnant: true, trimester: 3 });

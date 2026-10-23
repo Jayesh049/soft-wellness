@@ -324,8 +324,11 @@ console.log("\n10) an organ plan follows the direction of the abnormal value (Ph
   const hypo = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "low")]), adult);
   check(!!hypo && hypo.eat.length >= 4 && hypo.results?.[0]?.direction === "low", "low glucose: a plan for the low result, not the diabetes plan");
   check(!/karela|bitter gourd|methi|fenugreek|jamun/i.test(JSON.stringify(hypo)) && !hypo?.goEasy.some((f) => /sugar/i.test(f.name)), "no sugar-lowering foods and no 'go easy on sugar' for a low glucose");
+  // The evidence SUGAR list names karela only in its note ("fine as vegetables"), so the check
+  // compares the plan's foods with the pancreas plan itself.
   const high = nutritionForOrgan(organ("pancreas", [element("fasting-glucose", "high")]), adult);
-  check(/bitter gourd/i.test(JSON.stringify(high)), "a high glucose keeps the pancreas plan");
+  const sugarIds = (nutritionForOrganSlug("pancreas")?.eat ?? []).map((f) => f.id).join(",");
+  check(!!high && high.eat.map((f) => f.id).join(",") === sugarIds && high.results?.[0]?.direction === "high", "a high glucose keeps the pancreas plan");
 
   const hyper = nutritionForOrgan(organ("thyroid", [element("tsh", "low"), element("free-t4", "high")]), adult);
   check(

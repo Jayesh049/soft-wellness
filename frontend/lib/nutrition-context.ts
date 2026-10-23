@@ -316,14 +316,16 @@ function forChild(
   item: FoodItem,
   months: number,
   side: "eat" | "goEasy"
-): { food: ResolvedFood } | { hiddenBy: string; sourceRefs: string[] } {
+): { food: ResolvedFood } | { hiddenBy: string; sourceRefs: string[]; shownName: string } {
   let name = item.name;
   let how = item.howToEat;
   let why = item.why;
   const set = { name: false, how: false, why: false };
+  // A hidden food is still named in "Left out for your safety": in its child wording, never an adult amount.
+  const childName = (item.kids ?? []).find((r) => months < r.underMonths && r.childName)?.childName ?? item.name;
   for (const r of item.kids ?? []) {
     if (months >= r.underMonths) continue;
-    if (r.action === "hide") return { hiddenBy: lowerFirst(r.rule), sourceRefs: r.sourceRefs };
+    if (r.action === "hide") return { hiddenBy: lowerFirst(r.rule), sourceRefs: r.sourceRefs, shownName: childName };
     if (r.childName && !set.name) {
       name = r.childName;
       set.name = true;
@@ -339,7 +341,7 @@ function forChild(
   }
   const changed = set.name || set.how || set.why;
   const hit = AGE_RULES.find((r) => months < r.hiddenUnderMonths && (r.side === "both" || side === "eat") && ageRuleHits(r, name));
-  if (hit) return { hiddenBy: hit.label, sourceRefs: ["WHO_IYCF", "AAP_SOLIDS"] };
+  if (hit) return { hiddenBy: hit.label, sourceRefs: ["WHO_IYCF", "AAP_SOLIDS"], shownName: name };
   return { food: changed ? { ...item, name, howToEat: how, why } : item };
 }
 
@@ -366,8 +368,8 @@ function passFoods(
   const seen = new Set<string>();
   const months = ctx.months;
   const child = months !== null && months < ADULT_MONTHS;
-  const leave = (f: FoodItem, reason: LeftOut["reason"], text: string, sourceRefs: string[]) => {
-    if (run.record && side === "eat") run.leftOut.push({ foodName: f.name, reason, text, sourceRefs });
+  const leave = (f: FoodItem, reason: LeftOut["reason"], text: string, sourceRefs: string[], foodName = f.name) => {
+    if (run.record && side === "eat") run.leftOut.push({ foodName, reason, text, sourceRefs });
   };
   for (const item of items) {
     if (seen.has(item.id)) continue;
@@ -376,7 +378,7 @@ function passFoods(
     if (child && months !== null) {
       const r = forChild(item, months, side);
       if ("hiddenBy" in r) {
-        leave(item, "age", `${item.name}: left out for a child of this age (${r.hiddenBy}).`, r.sourceRefs);
+        leave(item, "age", `${r.shownName}: left out for a child of this age (${r.hiddenBy}).`, r.sourceRefs, r.shownName);
         continue;
       }
       f = r.food;

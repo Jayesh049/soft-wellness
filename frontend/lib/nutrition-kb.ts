@@ -265,7 +265,10 @@ export const SOURCES: Record<string, SourceMeta> = {
   ashtanga_hridaya_vagbhata_sanskrit_1939: { label: "Ashtanga Hridaya (Vagbhata)", status: "classical" },
   bhavaprakasha_nighantu_1933: { label: "Bhavaprakasha Nighantu", status: "classical" },
   dhanvantari_nighantu_1896: { label: "Dhanvantari Nighantu", status: "classical" },
-  raja_nighantu_1896: { label: "Raja Nighantu", status: "classical" }
+  raja_nighantu_1896: { label: "Raja Nighantu", status: "classical" },
+  // The classical books behind the "Traditional use" lines (decision D8; data/organ-evidence passages).
+  ayurvedic_system_sengupta_1901: { label: "The Ayurvedic System of Medicine (Sen Gupta, 1901)", status: "classical" },
+  sushruta_samhita_vol3_bhishagratna_1916: { label: "Sushruta Samhita, volume 3 (Bhishagratna, 1916)", status: "classical" }
 };
 
 /** id to label, built from SOURCES (ResourcesView and the nutrition tests read it). */
