@@ -279,10 +279,12 @@ test.describe("results pages after a report is analysed", () => {
     await page.getByRole("button", { name: /^All results/ }).click();
     await expect(page.getByText(/4000 to 10000 cells\/cu\.mm/).first()).toBeVisible();
 
-    // A low haemoglobin is not a lung result, a high HbA1c is not an eye result.
+    // A low haemoglobin is not a lung result, a high HbA1c is not an eye result, and a
+    // system with no test of its own (the gallbladder, from bilirubin or the lipids) is
+    // not marked from loosely related tests: each reads "Not tested in this report".
     await page.goto("/report/results/bodymap");
-    for (const name of ["Lungs", "Eyes"]) {
-      await expect(page.locator(".hj-cinema-rail-item").filter({ hasText: name }).locator(".hj-cinema-rail-status")).toHaveText("Not tested");
+    for (const name of ["Lungs", "Eyes", "Gallbladder", "Stomach", "Muscles", "Joints", "Skin"]) {
+      await expect(page.locator(".hj-cinema-rail-item").filter({ hasText: name }).locator(".hj-cinema-rail-status")).toHaveText("Not tested in this report");
     }
 
     // The heart results need attention, so the plan leaves Kapalabhati and Viparita Karani out; so does /care/yoga.

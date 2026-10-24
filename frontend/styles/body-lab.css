@@ -109,12 +109,17 @@
 .lb-pin.bone-hand .lb-pin-dot { width: 11px; height: 11px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 50%, transparent), 0 0 10px var(--c); }
 .lb-pin.bone-hand.on { opacity: 1; }
 
-/* 152 px: in its bottom corner it stays below the hands and beside the legs. */
-.lb-zoom { position: absolute; z-index: 4; width: 152px; }
-.lb-zoom-box { position: relative; width: 152px; height: 152px; border-radius: 16px; overflow: hidden; border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), var(--ds-shadow-md, 0 18px 40px -18px #000); background: radial-gradient(circle, var(--c2), var(--c1)); display: grid; place-items: center; }
+/* In its bottom corner the preview stays below the hand pins (55% down the figure) at every width:
+   a 144 px box (104 px on phones) over a one-line name. A long name ("Brain & Nervous System") runs
+   inward under the box, below the feet, instead of wrapping to two or three lines and pushing the
+   box up over a hand pin. */
+.lb-zoom { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; width: max-content; }
+.lb-zoom[data-side="left"] .lb-zoom-box { align-self: flex-start; }
+.lb-zoom[data-side="right"] .lb-zoom-box { align-self: flex-end; }
+.lb-zoom-box { position: relative; width: 144px; height: 144px; border-radius: 16px; overflow: hidden; border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), var(--ds-shadow-md, 0 18px 40px -18px #000); background: radial-gradient(circle, var(--c2), var(--c1)); display: grid; place-items: center; }
 .lb-zoom-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
 .lb-zoom-empty { color: var(--acc); opacity: .8; }
-.lb-zoom-label { margin: 9px auto 0; width: fit-content; padding: 3px 10px; border-radius: 999px; background: var(--ds-surface, var(--c2)); border: 1px solid var(--bdr); text-align: center; font-size: 14px; font-weight: 600; color: var(--txt); }
+.lb-zoom-label { margin: 6px 0 0; width: fit-content; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: var(--ds-surface, var(--c2)); border: 1px solid var(--bdr); text-align: center; font-size: 14px; font-weight: 600; color: var(--txt); }
 
 .lb-tools { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-top: 1px solid var(--bdr); background: color-mix(in srgb, var(--c1) 60%, transparent); backdrop-filter: blur(8px); z-index: 5; }
 .lb-tools-l { display: flex; gap: 9px; }
@@ -133,8 +138,7 @@
 }
 /* Phones: a smaller preview, so most of the figure stays visible. */
 @media (max-width: 700px) {
-  .lb-zoom { width: 116px; }
-  .lb-zoom-box { width: 116px; height: 116px; }
+  .lb-zoom-box { width: 104px; height: 104px; }
 }
 .lb-zoomctl span { font-size: 13px; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; color: var(--txt); }
 

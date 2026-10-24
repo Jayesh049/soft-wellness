@@ -68,6 +68,10 @@ async function looksLikePdf(file: Blob): Promise<boolean> {
   return String.fromCharCode(...head) === "%PDF-";
 }
 
+/** One plain message each: a file that is not a PDF, and a file with nothing in it (it used to read "not a PDF"). */
+const NOT_PDF_MESSAGE = "Only PDF files can be uploaded.";
+const EMPTY_FILE_MESSAGE = "This file is empty. Choose your lab report PDF.";
+
 /** Organs with at least one value: the organ list itself always names every organ. */
 function organsWithData(data: ReportAnalysisResult): number {
   return data.organReport?.organsWithData ?? data.organReport?.organs?.filter((o) => o.hasData).length ?? 0;
@@ -250,7 +254,7 @@ export function ReportAnalyzer() {
           return;
         }
         setFileOk(false);
-        throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+        throw new Error(f.size === 0 ? EMPTY_FILE_MESSAGE : NOT_PDF_MESSAGE);
       }
       setFileOk(true);
       startTimer();
@@ -392,7 +396,8 @@ export function ReportAnalyzer() {
     setResult(null);
     setPhase("reading");
     try {
-      if (!(await looksLikePdf(f))) throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+      if (f.size === 0) throw new Error(EMPTY_FILE_MESSAGE);
+      if (!(await looksLikePdf(f))) throw new Error(NOT_PDF_MESSAGE);
       setFileOk(true);
       setPhase("idle");
     } catch (e) {

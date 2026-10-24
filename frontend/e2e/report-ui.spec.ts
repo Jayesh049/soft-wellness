@@ -448,3 +448,26 @@ test.describe("journal menu on a 375 px phone", () => {
     await expect.poll(async () => (await h1.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
   });
 });
+
+test.describe("welcome pop-up on a report page", () => {
+  test("the first visit in a session shows it: a labelled dialog, still one h1, plain words", async ({ browser, baseURL }) => {
+    // The fixture marks the pop-up as seen; a fresh context opens /report as a first visit does.
+    const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+    try {
+      const page = await context.newPage();
+      await page.goto("/report");
+      const dialog = page.getByRole("dialog", { name: "Agents Assemble" });
+      await expect(dialog).toBeVisible({ timeout: 30_000 });
+      // Its title used to be a second h1 over the page's own.
+      await expect(dialog.getByRole("heading", { name: "Agents Assemble" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      const words = await dialog.innerText();
+      expect(words, "em or en dashes").not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
+      expect(words, "developer words").not.toMatch(/pipeline|\bmodels?\b|workspace|intelligence/i);
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+});

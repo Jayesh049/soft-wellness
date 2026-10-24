@@ -16,10 +16,13 @@ import {
   type BodyMapSlug
 } from "../../../lib/body-map-data";
 import {
+  BORROWED_SUMMARY,
   buildElementPool,
   matchFactor,
   measuredCount,
+  measuredText,
   resolveEntry,
+  toneFor,
   toneForEntry,
   toneLabel,
   type Tone
@@ -156,10 +159,26 @@ export function BodyMapView({
 
   const factorRows = useMemo(() => {
     if (!def) return [];
-    return def.factors.map((f) => {
+    const rows = def.factors.map((f) => {
       const { value, tone: factorTone, element } = matchFactor(organEntry, elementPool, f);
-      return { ...f, value, tone: factorTone, test: element?.name };
+      return { ...f, value, tone: factorTone, test: element?.name, testKey: element?.key };
     });
+    // A system read from its own tests in other sections (the hormones from a
+    // TSH, the muscles from creatine kinase) also lists each of those tests, so
+    // the sheet always shows the results its status comes from.
+    if (organEntry?.summary !== BORROWED_SUMMARY) return rows;
+    const shown = new Set(rows.map((r) => r.testKey));
+    const own = organEntry.elements
+      .filter((el) => !shown.has(el.key))
+      .map((el) => ({
+        id: el.key,
+        label: el.name,
+        value: measuredText(el),
+        tone: toneFor(el.status, true, el.severity),
+        test: undefined,
+        testKey: el.key
+      }));
+    return [...rows, ...own];
   }, [def, organEntry, elementPool]);
 
   const counts = useMemo(() => {

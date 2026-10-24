@@ -4,7 +4,10 @@
  *
  * Before: one report read 4 organs on Overview, 7 systems "Needs care" on the
  * Body map and its own count on Body Health Lab; the Lungs showed "Needs care"
- * from a low haemoglobin and the Eyes from a high HbA1c.
+ * from a low haemoglobin and the Eyes from a high HbA1c. Later the gallbladder
+ * read "Needs attention" from triglycerides and the stomach from vitamin B12:
+ * a system with no section of its own now reads "Not tested in this report"
+ * unless the report has a test really about it.
  *
  * No DB, no browser. Run: npx tsx tests/test-needs-attention.ts
  */
@@ -23,8 +26,8 @@ const load = async (p: string) => {
   const m = (await import(p)) as Record<string, unknown>;
   return (m.default ?? m) as Record<string, any>;
 };
-const { countNeedsAttention } = await load("../frontend/lib/needs-attention.js");
-const { buildElementPool, resolveEntry, toneForEntry } = await load("../frontend/lib/body-map-status.js");
+const { countNeedsAttention, isOutOfRange } = await load("../frontend/lib/needs-attention.js");
+const { buildElementPool, resolveEntry, toneForEntry, toneLabel, OWN_TESTS } = await load("../frontend/lib/body-map-status.js");
 const { organsForGender } = await load("../frontend/lib/body-map-data.js");
 
 let failed = 0;
@@ -130,10 +133,78 @@ for (const [label, text] of REPORTS) {
     if (!count.organs.some((o: { slug: string }) => o.slug === "brain")) {
       check(tones.get("brain") === "nodata", `${gender} body map: the brain is not marked from another panel's tests`, tones.get("brain"));
     }
+    // A system with no section of its own takes a status only from a test about
+    // it, and only from a result the shared count already counts: no extra result
+    // needs attention on the Body map than on Overview and Body Health Lab.
+    const outKeys = new Set(
+      organs.flatMap((o) => o.elements.filter((e) => e.measuredValue !== undefined && isOutOfRange(e.status)).map((e) => e.key))
+    );
+    for (const def of organsForGender(gender)) {
+      if (PANEL_SLUGS.has(def.slug)) continue;
+      const entry = resolveEntry(def, null, pool) as OrganReportEntry | null;
+      const own: Set<string> | undefined = OWN_TESTS[def.slug];
+      const keys = entry?.elements.map((e) => e.key) ?? [];
+      check(keys.every((k) => own?.has(k)), `${gender} body map: ${def.slug} reads only tests about it`, keys);
+      const flaggedBy = entry?.elements.filter((e) => isOutOfRange(e.status)).map((e) => e.key) ?? [];
+      check(flaggedBy.every((k) => outKeys.has(k)), `${gender} body map: ${def.slug} needs attention only from a counted result`, flaggedBy);
+    }
   }
 }
 
-console.log("\n3) a system is still marked by its own test");
+console.log("\n3) a system with no test of its own reads Not tested in this report");
+{
+  const NO_PANEL = ["gallbladder", "stomach", "intestines", "hormones", "muscles", "joints", "skin"];
+  const tonesFor = (text: string, gender: string) => {
+    const organs = analyzeReportText(text).organReport.organs as unknown as OrganReportEntry[];
+    const pool = buildElementPool(organs);
+    const tones = new Map<string, string>();
+    for (const def of organsForGender(gender)) tones.set(def.slug, toneForEntry(resolveEntry(def, null, pool)));
+    return tones;
+  };
+
+  check(toneLabel("nodata") === "Not tested in this report", "the grey status reads Not tested in this report", toneLabel("nodata"));
+
+  // The shipped sample and the male blood panel have no test about any of these systems.
+  for (const [label, text] of REPORTS.slice(0, 2)) {
+    const tones = tonesFor(text, "male");
+    const marked = NO_PANEL.filter((slug) => tones.get(slug) !== "nodata");
+    check(marked.length === 0, `${label}: gallbladder, stomach, digestive system, hormones, muscles, joints and skin are not tested`, marked);
+  }
+
+  // Loosely related tests out of range: bilirubin and triglycerides (not gallbladder tests), albumin
+  // (not a muscle test), hs-CRP (inflammation anywhere, not a joint test), iron and vitamin D.
+  const loose = [
+    "Age/Sex: 45 Years / Male",
+    "Total Bilirubin 2.6 mg/dL 0.3 - 1.2",
+    "Triglycerides 280 mg/dL < 150",
+    "Albumin 2.9 g/dL 3.5 - 5.2",
+    "hs-CRP 12 mg/L < 3",
+    "Serum Iron 40 ug/dL 60 - 170",
+    "Vitamin D 12 ng/mL 30 - 100",
+    "Vitamin B12 150 pg/mL 200 - 900"
+  ].join("\n");
+  const looseTones = tonesFor(loose, "male");
+  const marked = NO_PANEL.filter((slug) => looseTones.get(slug) !== "nodata");
+  check(marked.length === 0, "loosely related results out of range give none of these systems a status", marked);
+
+  // A test really about the system still marks it: thyroid tests the hormones,
+  // creatine kinase the muscles, uric acid the joints.
+  const real = [
+    "Age/Sex: 45 Years / Male",
+    "TSH 8.2 uIU/mL 0.55 - 4.78",
+    "Creatine Kinase (CK) 620 U/L 39 - 308",
+    "Uric Acid 9.1 mg/dL 3.5 - 7.2",
+    "Albumin 4.2 g/dL 3.5 - 5.2"
+  ].join("\n");
+  const realTones = tonesFor(real, "male");
+  for (const slug of ["hormones", "muscles", "joints"]) {
+    const t = realTones.get(slug);
+    check(t !== "nodata" && t !== "good", `${slug}: marked by a test about it`, t);
+  }
+  check(realTones.get("stomach") === "nodata" && realTones.get("skin") === "nodata", "stomach and skin stay not tested (a TSH is not a skin test)", [realTones.get("stomach"), realTones.get("skin")]);
+}
+
+console.log("\n4) a system is still marked by its own test");
 {
   const a = analyzeReportText("Age/Sex: 52 Years / Male\nOxygen Saturation (SpO2) 88 % 95 - 100\nHemoglobin 14.5 g/dL 13 - 17");
   const organs = a.organReport.organs as unknown as OrganReportEntry[];

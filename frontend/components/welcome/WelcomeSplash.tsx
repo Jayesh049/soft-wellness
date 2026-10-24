@@ -15,8 +15,8 @@ const AUTH_PATHS = ["/login", "/signup", "/verify-2fa"];
  * Uses the illustration in /public/welcome when present, luminous organ art otherwise.
  * Skipped on sign-in routes so it cannot cover the login form, and on the
  * public home page "/", which is the welcome itself (a modal there would sit
- * over the hero and add a second h1). It still shows once per session on the
- * Medical Hub routes.
+ * over the hero). It still shows once per session on the Medical Hub and
+ * report routes; its title is an h2, so the page keeps its one h1.
  */
 export function WelcomeSplash() {
   const pathname = usePathname() ?? "";
@@ -76,7 +76,7 @@ export function WelcomeSplash() {
               <img src="/ds/organs/glow/heart.webp" alt="" className="ds-welcome__organ" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={WELCOME_IMAGE} alt="A doctor examining a child in a calm clinic" onError={() => setBroken(true)} />
+              <img src={WELCOME_IMAGE} alt="A doctor listening to a child's heartbeat outdoors" onError={() => setBroken(true)} />
             )}
           </div>
           <div className="ds-welcome__body">
@@ -84,20 +84,21 @@ export function WelcomeSplash() {
               <BrandGlyph size={22} />
             </span>
             <div className="ds-welcome__kick">Welcome to</div>
-            <h1 id="ds-welcome-title" className="ds-welcome__title">
+            {/* An h2, not an h1: the page under the dialog keeps the only h1. The dialog is labelled by this title. */}
+            <h2 id="ds-welcome-title" className="ds-welcome__title">
               Agents Assemble
-            </h1>
-            <div className="ds-welcome__tag">Medical intelligence · for education</div>
+            </h2>
+            <div className="ds-welcome__tag">Health information · for education</div>
             <p className="ds-welcome__sub">
-              Analyze lab reports against published reference ranges, explore the disease screening models, and follow
-              nature-first care.
+              Read your lab report against published reference ranges, learn about common health conditions, and find
+              gentle, nature-first care ideas.
             </p>
             <ul className="ds-welcome__points">
               <li>
-                <Icon name="scan-line" size={15} /> Imaging, clinical and signal models that show only what was measured
+                <Icon name="scan-line" size={15} /> Health checks for scans, ECGs and health details, showing only what was measured
               </li>
               <li>
-                <Icon name="file-search" size={15} /> Lab reports mapped organ by organ
+                <Icon name="file-search" size={15} /> Your lab report explained organ by organ
               </li>
               <li>
                 <Icon name="shield-check" size={15} /> Educational support, never a diagnosis
@@ -106,7 +107,7 @@ export function WelcomeSplash() {
             <div className="ds-welcome__actions">
               <button ref={ctaRef} type="button" className="ds-btn ds-btn--primary ds-btn--lg" onClick={dismiss}>
                 <span className="ds-btn__label">
-                  Enter the workspace <Icon name="arrow-right" size={18} />
+                  Continue <Icon name="arrow-right" size={18} />
                 </span>
               </button>
               <button type="button" className="ds-btn ds-btn--ghost" onClick={dismiss}>

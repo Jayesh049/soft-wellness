@@ -365,25 +365,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   tuberculosis: {
     diseaseName: "Tuberculosis",
     intent:
-      "Pranayama strengthens lung capacity, improves oxygenation, and enhances immunity — crucial adjuncts to TB antibiotic treatment.",
+      "Gentle breathing practice may help with comfort, breathing and stress while you recover. It does not treat tuberculosis: take every dose of your TB medicine and follow your doctor's plan.",
     asanas: [
       {
         name: "Matsyasana (Fish Pose)",
-        purpose: "Opens the chest, expands lung capacity, improves respiratory function",
+        purpose: "Opens the chest; may make deep breathing feel easier",
         howTo: "Lie on back. Arch chest up, head back resting on crown. Arms under body. Breathe deeply.",
         duration: "30–60 seconds",
         frequency: "Daily"
       },
       {
         name: "Viparita Karani (Legs-Up-the-Wall)",
-        purpose: "Boosts lymphatic drainage and immunity; gentle recovery pose",
+        purpose: "A restful pose that may help you relax during recovery",
         howTo: "Lie with legs resting up against wall. Arms at sides. Rest for 10 minutes.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Bhujangasana (Cobra Pose)",
-        purpose: "Expands the chest, clears lung congestion, strengthens respiratory muscles",
+        purpose: "A gentle back bend that opens the chest",
         howTo: "Lie face down. Hands under shoulders. Lift chest on inhale. Elbows slightly bent.",
         duration: "30 seconds",
         frequency: "3 sets daily"
@@ -392,14 +392,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Ujjayi (Ocean/Victorious Breath)",
-        purpose: "Strengthens respiratory muscles, warms and humidifies airways",
+        purpose: "A slow, steady breath that may help you relax",
         howTo: "Constrict back of throat slightly. Breathe through nose creating an ocean-like sound. Slow and deep.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Improves lung function, clears airways, balances left-right lung capacity",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Slow alternating nostril breathing. 4:4:8 ratio. 15 rounds.",
         duration: "10–15 minutes",
         frequency: "Twice daily"
@@ -427,18 +427,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   pneumonia: {
     diseaseName: "Pneumonia",
     intent:
-      "Post-pneumonia yoga rehabilitates lung capacity, clears residual congestion, and restores full breathing function.",
+      "Once your doctor says you are recovering, gentle breathing and chest-opening poses may help with comfort, breathing and stress. Yoga does not treat pneumonia; finish the treatment your doctor prescribed.",
     asanas: [
       {
         name: "Bhujangasana (Cobra Pose)",
-        purpose: "Opens the chest and clears lung fields",
+        purpose: "Opens the chest; may make deep breathing feel easier",
         howTo: "Lie face down, hands under shoulders. Lift chest on inhale. Hold 20 seconds.",
         duration: "20 seconds",
         frequency: "3 times daily"
       },
       {
         name: "Matsyasana (Fish Pose)",
-        purpose: "Maximum chest expansion, improves tidal volume",
+        purpose: "Opens the chest for slower, deeper breaths",
         howTo: "Lie on back. Arch chest up, resting on crown of head. Breathe deeply into the chest.",
         duration: "30 seconds",
         frequency: "Daily"
@@ -447,14 +447,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Bhastrika (Bellows Breath)",
-        purpose: "Forceful breathing clears mucus, strengthens diaphragm and intercostal muscles",
+        purpose: "A strong, quick breath that works the breathing muscles; for later recovery only",
         howTo: "Rapid deep forceful inhale then forceful exhale. Bellows-like. 20 breaths, rest, repeat.",
         duration: "3–5 minutes",
         frequency: "Morning (only during recovery, not acute phase)"
       },
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Restores balanced lung function after infection",
+        purpose: "Slow, calming breathing; may help you feel steadier as you recover",
         howTo: "Slow alternate nostril breathing, 4:4:8 ratio. 10 rounds.",
         duration: "10 minutes",
         frequency: "Twice daily"
@@ -482,18 +482,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "covid-19": {
     diseaseName: "COVID-19",
     intent:
-      "Yoga aids post-COVID recovery by restoring lung capacity, reducing long-COVID fatigue, and calming the neurological effects of the infection.",
+      "After the infection, gentle yoga and breathing may help with tiredness, breathing and stress. It does not treat COVID-19 or long COVID; talk to your doctor about your recovery.",
     asanas: [
       {
         name: "Anjaneyasana (Low Lunge / Crescent Moon)",
-        purpose: "Opens chest and hip flexors; rebuilds strength post-COVID fatigue",
+        purpose: "Opens the chest and hips; a gentle way back to movement after illness",
         howTo: "Step right foot forward, left knee on ground. Raise arms. Breathe deeply. 30 seconds each side.",
         duration: "30 seconds each side",
         frequency: "Daily"
       },
       {
         name: "Ardha Matsyendrasana (Half Spinal Twist)",
-        purpose: "Helps restore gut microbiome health affected by COVID",
+        purpose: "A seated twist that may support digestion",
         howTo: "Seated twist. Hold 45 seconds each side. Breathe deeply.",
         duration: "45 seconds",
         frequency: "Daily"
@@ -502,14 +502,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Restores sense of smell, improves lung capacity, calms long-COVID anxiety",
+        purpose: "Slow, calming breathing; may ease anxiety during recovery",
         howTo: "Alternate nostril breathing 4:4:8 ratio. Begin gently with 5 rounds, build to 15.",
         duration: "10 minutes",
         frequency: "Twice daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Vibration therapy — helps restore neurological function and smell",
+        purpose: "A humming breath that may help you relax",
         howTo: "Slow inhale. Plug ears. Long low hum on exhale. Feel vibrations in sinuses.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -537,18 +537,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "brain-tumor": {
     diseaseName: "Brain Tumor",
     intent:
-      "Gentle restorative yoga reduces treatment-related fatigue, anxiety, and improves quality of life during brain tumor treatment — always under oncologist guidance.",
+      "Gentle, restful yoga may help with tiredness, anxiety and comfort during treatment. It does not treat a brain tumor; ask your care team before you start.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Deep rest and nervous system recovery during chemotherapy/radiation",
+        purpose: "Deep rest; may help you relax during treatment",
         howTo: "Lie flat. Arms at sides, palms up. Breathe naturally. 20 minutes deep relaxation.",
         duration: "20 minutes",
         frequency: "Daily"
       },
       {
         name: "Balasana (Child's Pose)",
-        purpose: "Gentle decompression, calming for the nervous system",
+        purpose: "A gentle resting pose that may feel calming",
         howTo: "Kneel, fold forward, arms extended. Rest forehead on floor. Breathe deeply.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -557,14 +557,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Balances brain hemispheres, reduces anxiety and treatment-related stress",
+        purpose: "Slow, calming breathing; may ease anxiety and stress",
         howTo: "Very gentle alternate nostril breathing, 4:4:8 ratio. No forceful retention.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Calms the nervous system, reduces headache and anxiety",
+        purpose: "A humming breath that may help you relax",
         howTo: "Slow inhale. Gentle low hum on exhale. Do NOT plug ears with pressure if ICP is elevated.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -580,7 +580,7 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
       "Yoga is supportive care only — surgery/radiation/chemotherapy are primary treatments",
       "Seizure precautions: avoid postures with risk of fall if seizure-prone",
       "Steroid-induced hyperglycemia: monitor glucose",
-      "Cognitive effects of treatment: yoga nidra can help",
+      "Cognitive effects of treatment: yoga nidra may help some people feel calmer",
       "Palliative care team should be involved in severe cases"
     ],
     sources: [
@@ -592,18 +592,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   alzheimers: {
     diseaseName: "Alzheimer's Disease",
     intent:
-      "Yoga and pranayama increase cerebral blood flow, reduce cortisol (which accelerates neurodegeneration), and improve memory, attention and mood in Alzheimer's patients.",
+      "Gentle yoga and breathing may help with mood, stress, sleep and balance, and give a calm daily routine. They do not treat Alzheimer's disease; keep to the plan from the doctor.",
     asanas: [
       {
         name: "Tadasana (Mountain Pose)",
-        purpose: "Improves balance and proprioception, reduces fall risk in dementia",
+        purpose: "A steady standing pose that may help balance",
         howTo: "Stand with feet together. Distribute weight evenly. Focus gaze on a point. Hold 1 minute.",
         duration: "1 minute",
         frequency: "3 times daily"
       },
       {
         name: "Vrikshasana (Tree Pose)",
-        purpose: "Balance and concentration training — activates prefrontal cortex",
+        purpose: "Balance practice with support nearby; may help focus",
         howTo: "Stand on one leg. Bring other foot to inner thigh. Hands in prayer or extended. Focus.",
         duration: "30 seconds each side",
         frequency: "Daily (near wall for safety)"
@@ -612,21 +612,21 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Brahma Mudra (Four-Direction Neck Movement with Breath)",
-        purpose: "Improves blood flow to brain stem and memory centres",
+        purpose: "Slow neck movements with the breath; may ease neck stiffness",
         howTo: "Inhale, look right. Exhale, look left. Inhale, look up. Exhale, look down. Repeat 5 rounds.",
         duration: "5 minutes",
         frequency: "Daily"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Activates both brain hemispheres, improves memory and cognitive function",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Slow gentle alternate nostril breathing, 4:4:8 ratio. 10 rounds.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Increases gamma brain waves associated with memory and learning",
+        purpose: "A humming breath that may feel calming",
         howTo: "Slow inhale. Low gentle hum on exhale. Feel vibration in skull. 10 rounds.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -639,7 +639,7 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
       "Avoid over-stimulation — yoga should be calming, not agitating"
     ],
     doctorAdvice: [
-      "Yoga slows cognitive decline but does NOT reverse established Alzheimer's",
+      "Yoga does not slow or reverse Alzheimer's; it can be a calm, shared routine",
       "Combine with cognitive training (memory games, music therapy)",
       "Medications: donepezil, memantine under neurologist guidance",
       "Caregiver involvement in yoga sessions recommended",
@@ -654,18 +654,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   stroke: {
     diseaseName: "Stroke",
     intent:
-      "Post-stroke yoga improves motor function, balance, and reduces depression through gentle movement, mindfulness, and breathing exercises.",
+      "With your stroke team's approval, gentle movement, relaxation and breathing may help with balance, mood and stress. Yoga does not replace stroke rehabilitation.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Foundation of post-stroke rehabilitation — promotes neuroplasticity through relaxation",
+        purpose: "Deep relaxation; a calm start to each session",
         howTo: "Lie flat. Progressive muscle relaxation from toes to head. 20 minutes.",
         duration: "20 minutes",
         frequency: "Daily"
       },
       {
         name: "Yoga Nidra (Yogic Sleep)",
-        purpose: "Guided relaxation that promotes neural rewiring and reduces post-stroke depression",
+        purpose: "Guided relaxation; may help with low mood and sleep",
         howTo: "Lie down. Follow audio guide for body scanning and breath awareness.",
         duration: "20–40 minutes",
         frequency: "Daily"
@@ -674,14 +674,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Balances brain hemispheres, improves neural connectivity post-stroke",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Gentle alternate nostril breathing. Only if arms are functional. Use adapted technique if needed.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Promotes neuroplasticity through vibration, reduces anxiety",
+        purpose: "A humming breath that may ease anxiety",
         howTo: "Slow deep inhale. Long gentle hum on exhale. 10 rounds.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -709,25 +709,25 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   parkinsons: {
     diseaseName: "Parkinson's Disease",
     intent:
-      "Yoga improves balance, gait, flexibility and reduces tremor amplitude in Parkinson's patients through proprioceptive training and mindful movement.",
+      "Gentle, supported yoga may help with balance, flexibility, posture and stress. It does not treat Parkinson's disease; keep to the plan from your neurologist.",
     asanas: [
       {
         name: "Tadasana (Mountain Pose)",
-        purpose: "Postural training — reduces Parkinsonian stooped posture",
+        purpose: "Standing tall; practices an upright posture",
         howTo: "Stand tall, feet hip-width. Roll shoulders back. Lift sternum. Hold 1–2 minutes.",
         duration: "1–2 minutes",
         frequency: "Multiple times daily"
       },
       {
         name: "Vrikshasana (Tree Pose)",
-        purpose: "Balance training — reduces fall risk in Parkinson's",
+        purpose: "Balance practice near a wall; may help steadiness",
         howTo: "Near a wall. One leg balance. Hold wall if needed. 20 seconds each side.",
         duration: "20 seconds each side",
         frequency: "Daily with support"
       },
       {
         name: "Virabhadrasana (Warrior I)",
-        purpose: "Builds leg strength and improves gait",
+        purpose: "Builds leg strength; may help steadier walking",
         howTo: "Step right foot forward, knee bent. Arms raised. Warrior stance. Hold 30 seconds.",
         duration: "30 seconds each side",
         frequency: "Daily"
@@ -736,14 +736,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Calms the nervous system, may reduce tremor via parasympathetic activation",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Slow gentle alternate nostril breathing. Sit securely. 10 rounds.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Vocal vibration training — helps with hypophonia (soft voice) in Parkinson's",
+        purpose: "A humming breath that also practices using the voice",
         howTo: "Produce a sustained low hum. Gradually increase volume. Focus on vibration in chest.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -771,18 +771,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "sleep-apnea": {
     diseaseName: "Sleep Apnea",
     intent:
-      "Yoga strengthens the pharyngeal muscles, reduces obesity (the main risk factor), and promotes deep restorative sleep through pranayama and relaxation.",
+      "Yoga and breathing practice may help with relaxation, sleep and weight, which matters for sleep apnea. They do not treat sleep apnea; use the treatment your doctor prescribed, such as CPAP.",
     asanas: [
       {
         name: "Suptabaddhakonasana (Reclined Bound Angle Pose)",
-        purpose: "Opens chest and throat, promotes deep relaxed breathing",
+        purpose: "Opens the chest; may help relaxed breathing before sleep",
         howTo: "Lie on back. Soles of feet together, knees dropping. Bolster under spine if needed. Rest 5 min.",
         duration: "5 minutes",
         frequency: "Before sleep daily"
       },
       {
         name: "Setubandhasana (Bridge Pose)",
-        purpose: "Strengthens neck and throat muscles, opens the airway",
+        purpose: "Strengthens the back and legs; a gentle back bend",
         howTo: "Lie on back, knees bent. Lift hips. Hold 30 seconds. Repeat 5 times.",
         duration: "30 seconds each",
         frequency: "Daily"
@@ -791,14 +791,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Ujjayi (Ocean Breath)",
-        purpose: "Strengthens pharyngeal muscles that collapse during apnea episodes",
+        purpose: "A slow breath with a soft throat sound; may help you relax before bed",
         howTo: "Constrict the back of the throat. Breathe in and out through nose with ocean sound.",
         duration: "10 minutes",
         frequency: "Daily, especially before bed"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Clears nasal passages, improves nasal airflow to reduce mouth breathing",
+        purpose: "Slow breathing through the nose; may help you relax",
         howTo: "Slow alternate nostril breathing, 4:4:8 ratio. 15 rounds.",
         duration: "15 minutes",
         frequency: "Before sleep"
@@ -826,18 +826,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "skin-cancer": {
     diseaseName: "Skin Cancer",
     intent:
-      "Yoga supports oncology treatment by reducing anxiety, boosting immunity, and promoting the healing response during and after skin cancer treatment.",
+      "Gentle yoga may help with stress, sleep and comfort during and after treatment. It does not treat skin cancer; follow your doctor's treatment plan.",
     asanas: [
       {
         name: "Viparita Karani (Legs-Up-the-Wall)",
-        purpose: "Boosts lymphatic drainage and immune function",
+        purpose: "A restful pose that may help you relax",
         howTo: "Lie with legs up a wall. Rest 10 minutes. Deep slow breathing.",
         duration: "10 minutes",
         frequency: "Daily"
       },
       {
         name: "Sarvangasana (Shoulder Stand — modified)",
-        purpose: "Stimulates thyroid and immune system",
+        purpose: "A supported upside-down pose; check with your doctor first",
         howTo: "With blanket support, lift legs overhead, support back with hands. Gentle and supported version.",
         duration: "2–5 minutes",
         frequency: "Daily (avoid if skin lesions are in areas under pressure)"
@@ -846,14 +846,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Sitali / Sitkari (Cooling Breath)",
-        purpose: "Reduces inflammatory heat in the body associated with cancer treatment",
+        purpose: "A cooling breath that may feel soothing",
         howTo: "Cool breath through rolled tongue or clenched teeth. Exhale through nose.",
         duration: "5 minutes",
         frequency: "Daily"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Reduces treatment anxiety and balances immune function",
+        purpose: "Slow, calming breathing; may ease anxiety",
         howTo: "Gentle alternate nostril breathing. 10 rounds.",
         duration: "10 minutes",
         frequency: "Daily"
@@ -881,18 +881,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "lung-cancer": {
     diseaseName: "Lung Cancer",
     intent:
-      "Pranayama rebuilds lung capacity, reduces treatment-related fatigue, and improves quality of life during lung cancer therapy.",
+      "With your doctor's approval, gentle breathing and movement may help with breathlessness, tiredness and stress. They do not treat lung cancer; follow your treatment plan.",
     asanas: [
       {
         name: "Ardha Chandrasana (Half Moon Pose — seated modification)",
-        purpose: "Gently expands the chest and remaining lung tissue",
+        purpose: "A gentle side stretch that opens the chest",
         howTo: "Seated modification: sit tall, raise right arm over head leaning left. Hold 20 seconds.",
         duration: "20 seconds each side",
         frequency: "Daily"
       },
       {
         name: "Bhujangasana (Cobra Pose — gentle)",
-        purpose: "Opens the chest and improves breathing depth",
+        purpose: "Opens the chest; may make deeper breaths easier",
         howTo: "Lie face down, hands under shoulders. Gentle lift — elbows bent. Hold 20 seconds.",
         duration: "20 seconds",
         frequency: "Daily (if tolerated)"
@@ -901,14 +901,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Bhastrika (Bellows Breath — gentle version)",
-        purpose: "Strengthens remaining lung tissue, improves oxygenation",
+        purpose: "A stronger breathing exercise; only after your doctor agrees",
         howTo: "Gentle bellows breathing. Start with 10 breaths. Build slowly over weeks.",
         duration: "3 minutes",
         frequency: "Daily (only after oncologist clearance)"
       },
       {
         name: "Anulom Vilom (Alternate Nostril Breathing)",
-        purpose: "Balances lung function, reduces anxiety around breathing difficulty",
+        purpose: "Slow, calming breathing; may ease worry about breathlessness",
         howTo: "Slow alternate nostril breathing, 4:4:8 ratio. 10 rounds. Focus on expanding both sides.",
         duration: "10 minutes",
         frequency: "Twice daily"
@@ -936,18 +936,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "breast-cancer": {
     diseaseName: "Breast Cancer",
     intent:
-      "Yoga reduces treatment-related fatigue, lymphedema, anxiety and depression in breast cancer patients and survivors.",
+      "Gentle yoga may help with tiredness, stress, mood and sleep during and after treatment. It does not treat breast cancer; follow your care team's plan.",
     asanas: [
       {
         name: "Gomukhasana (Cow Face Pose)",
-        purpose: "Stretches pectoral muscles and lymphatic channels in axilla after mastectomy",
+        purpose: "Stretches the chest and shoulders, within the range your surgeon allows",
         howTo: "Arms behind back in clasp. Start with gentle arm stretches if post-surgery range is limited.",
         duration: "30–60 seconds",
         frequency: "Daily"
       },
       {
         name: "Dhanurasana (Bow Pose — modified)",
-        purpose: "Strengthens back muscles weakened after mastectomy",
+        purpose: "Strengthens the back; a gentle version once your surgeon agrees",
         howTo: "Modified version: only lift chest or only lift legs, not both. Gentle progression.",
         duration: "20 seconds",
         frequency: "3 times, when cleared by surgeon"
@@ -956,14 +956,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Sitali (Cooling Breath)",
-        purpose: "Reduces hot flashes caused by hormonal therapy (tamoxifen/aromatase inhibitors)",
+        purpose: "A cooling breath that may feel soothing during hot flashes",
         howTo: "Cool breath through rolled tongue. Slow and gentle. Exhale through nose.",
         duration: "5 minutes",
         frequency: "During hot flash episodes or daily"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Reduces anxiety and fear associated with cancer diagnosis",
+        purpose: "Slow, calming breathing; may ease anxiety",
         howTo: "Slow alternate nostril breathing, 4:4:8 ratio. 15 rounds.",
         duration: "10–15 minutes",
         frequency: "Daily"
@@ -991,18 +991,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "diabetic-retinopathy": {
     diseaseName: "Diabetic Retinopathy",
     intent:
-      "Gentle yoga and pranayama improve blood glucose control (the root cause) and reduce intraocular pressure, protecting retinal vessels.",
+      "Gentle yoga and breathing may help with stress, blood sugar and blood pressure, which matter for the eyes. Yoga does not treat retinopathy; keep your eye checks and your doctor's treatment.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Reduces blood pressure — a key risk factor for retinopathy progression",
+        purpose: "Deep relaxation; may help lower blood pressure",
         howTo: "Lie flat. Complete relaxation. 15–20 minutes. Avoid all inversions.",
         duration: "15–20 minutes",
         frequency: "Daily"
       },
       {
         name: "Tratak (Candle Gazing — Drishti)",
-        purpose: "Strengthens eye muscles and improves concentration without physical exertion",
+        purpose: "A gentle focusing practice with no physical strain",
         howTo: "Gaze at a candle flame at eye level 50 cm away without blinking. 2–5 minutes.",
         duration: "2–5 minutes",
         frequency: "Daily"
@@ -1011,7 +1011,7 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Lowers blood sugar and reduces intraocular pressure",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Slow gentle alternate nostril breathing, 4:4:8. 15 rounds. NO forceful retention.",
         duration: "10 minutes",
         frequency: "Daily"
@@ -1040,18 +1040,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   glaucoma: {
     diseaseName: "Glaucoma",
     intent:
-      "Only gentle, non-inverted yoga is safe for glaucoma. Relaxation and careful pranayama can reduce systemic blood pressure without raising intraocular pressure.",
+      "Only gentle yoga with no head-down poses suits glaucoma. Relaxation and slow breathing may help with stress. Yoga does not treat glaucoma; keep using your eye drops as your doctor prescribed.",
     asanas: [
       {
         name: "Shavasana (Corpse Pose)",
-        purpose: "Reduces IOP through deep relaxation and lowered blood pressure",
+        purpose: "Deep relaxation with the head level",
         howTo: "Lie flat. Complete muscle relaxation. Head in neutral position (no chin tuck).",
         duration: "15–20 minutes",
         frequency: "Daily"
       },
       {
         name: "Makarasana (Crocodile Pose)",
-        purpose: "Prone relaxation — does NOT raise IOP unlike full inversions",
+        purpose: "Rest lying face down; the head stays level, not below the heart",
         howTo: "Lie face down. Arms folded under forehead. Relax completely. Breathe naturally.",
         duration: "10 minutes",
         frequency: "Daily"
@@ -1060,14 +1060,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Bhramari (Humming Bee Breath)",
-        purpose: "Reduces anxiety and systemic blood pressure without raising IOP",
+        purpose: "A humming breath that may ease anxiety; do not strain",
         howTo: "Slow gentle inhale. Plug ears with thumbs. Low gentle hum on exhale. Do not strain.",
         duration: "5 minutes",
         frequency: "Daily"
       },
       {
         name: "Sitali (Cooling Breath)",
-        purpose: "Lowers blood pressure and IOP",
+        purpose: "A cooling, calming breath",
         howTo: "Cool breath through rolled tongue. Slow and gentle. Exhale through nose.",
         duration: "5 minutes",
         frequency: "Daily"
@@ -1096,18 +1096,18 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   cataract: {
     diseaseName: "Cataract",
     intent:
-      "Yoga can slow cataract progression by improving antioxidant status, reducing blood sugar (a risk factor), and providing eye exercise — though surgery is the cure.",
+      "Gentle yoga may help with relaxation and general fitness. It does not slow or treat a cataract; surgery is the treatment when your eye doctor advises it.",
     asanas: [
       {
         name: "Tratak (Candle Gazing)",
-        purpose: "Strengthens eye muscles and lacrimal glands; traditional eye purification",
+        purpose: "A traditional gazing practice for focus",
         howTo: "Gaze at a candle or bright dot at eye level 50 cm away. Blink when needed. 2–5 minutes.",
         duration: "2–5 minutes",
         frequency: "Daily"
       },
       {
         name: "Chandra Namaskar (Moon Salutation — gentle version)",
-        purpose: "Full body gentle exercise improving circulation and antioxidant delivery",
+        purpose: "A gentle, slow sequence for the whole body",
         howTo: "Gentle flowing sequence. Slower and more meditative than Sun Salutation.",
         duration: "5–10 minutes",
         frequency: "Daily"
@@ -1116,7 +1116,7 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Improves overall antioxidant status and systemic circulation",
+        purpose: "Slow, calming breathing; may ease stress",
         howTo: "Slow alternate nostril breathing. 15 rounds.",
         duration: "10 minutes",
         frequency: "Daily"
@@ -1144,11 +1144,11 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
   "bone-fracture": {
     diseaseName: "Bone Fracture",
     intent:
-      "Post-fracture yoga improves circulation to healing bone, prevents muscle wasting during immobilisation, and rebuilds strength safely after cast removal.",
+      "Once your doctor clears you, gentle yoga may help you regain strength, balance and confidence, and slow breathing may ease stress. It does not replace your doctor's and physiotherapist's plan.",
     asanas: [
       {
         name: "Tadasana (Mountain Pose)",
-        purpose: "Weight-bearing for lower-limb fractures (after fracture healing confirmed by X-ray)",
+        purpose: "Standing on both legs after a leg fracture, only once an X-ray shows the bone has joined",
         howTo: "Stand tall. Even weight distribution. Begin with partial weight-bearing progression.",
         duration: "1–2 minutes",
         frequency: "Daily (once cleared by orthopaedic surgeon)"
@@ -1164,14 +1164,14 @@ export const DISEASE_YOGA_MAP: Record<string, DiseaseYogaEntry> = {
     pranayama: [
       {
         name: "Ujjayi (Ocean Breath)",
-        purpose: "Maintains mental calmness during painful fracture recovery; supports healing",
+        purpose: "A slow, steady breath that may help you stay calm during recovery",
         howTo: "Slow deep breathing through nose with gentle throat constriction. Smooth in and out.",
         duration: "10 minutes",
         frequency: "Daily, especially during immobilisation"
       },
       {
         name: "Nadi Shodhana (Alternate Nostril Breathing)",
-        purpose: "Reduces pain perception and improves sleep during fracture recovery",
+        purpose: "Slow, calming breathing; may help with sleep and discomfort",
         howTo: "Slow gentle alternate nostril breathing. 10 rounds. No retention.",
         duration: "10 minutes",
         frequency: "Daily"

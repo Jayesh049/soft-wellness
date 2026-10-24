@@ -511,6 +511,8 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
             {organ && (
               <div
                 className="lb-zoom"
+                // The side lets a long organ name run inward under the box (body-lab.css).
+                data-side={pinFor(organ).px < 50 ? "right" : "left"}
                 style={{
                   // The preview sits in a bottom corner on the far side from the
                   // organ: below the hands and beside the legs, the figure leaves

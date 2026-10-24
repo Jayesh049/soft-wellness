@@ -435,12 +435,16 @@ check(boundaryMatch("Platelets", "platelet"), '"platelet" matches "Platelets"');
 check(boundaryMatch("Triglycerides", "triglyceride"), '"triglyceride" matches "Triglycerides"');
 check(!boundaryMatch("Packed Cell Volume", "ck"), 'plural allowance did not loosen the leading boundary');
 
+// The B12 row is listed on the stomach's sheet, but a loosely related test
+// gives the stomach no status: it reads "Not tested in this report".
 const stomachEntry = resolveEntry(stomach, null, pool);
-check(stomachEntry?.hasData === true, "Stomach is no longer stuck on 'No matching labs'");
+check(stomachEntry === null, "Stomach takes no status from a vitamin B12 in another section");
 check(
-  toneFor(stomachEntry?.overallStatus, Boolean(stomachEntry?.hasData)) !== "nodata",
-  "Stomach reports a real tone on the body map"
+  toneFor(stomachEntry?.overallStatus, Boolean(stomachEntry?.hasData)) === "nodata",
+  "Stomach reads Not tested on the body map"
 );
+const jointsDef = ORGANS.find((o) => o.slug === "joints")!;
+check(resolveEntry(jointsDef, null, pool) === null, "Joints take no status from a high hs-CRP (inflammation anywhere)");
 
 // Muscles must read protein status, not latch onto an unrelated CBC row.
 const protein = muscles.factors.find((f: any) => f.id === "protein") as any;

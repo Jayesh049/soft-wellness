@@ -182,7 +182,15 @@ test.describe("report uploads as background jobs", () => {
 
   test("a file that is not a PDF is refused in the browser", async ({ page }) => {
     await upload(page, "notes.pdf", Buffer.from("these are notes, not a PDF"));
-    await expect(page.getByText("This file is not a PDF. Choose the lab report as a PDF file.")).toBeVisible();
+    // One plain message (it read "This file is not a PDF. Choose the lab report as a PDF file.").
+    await expect(page.getByText("Only PDF files can be uploaded.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Analyze report" })).toBeDisabled();
+  });
+
+  test("an empty file is called empty, not a non-PDF", async ({ page }) => {
+    await upload(page, "empty.pdf", Buffer.alloc(0));
+    await expect(page.getByText("This file is empty. Choose your lab report PDF.")).toBeVisible();
+    await expect(page.getByText("Only PDF files can be uploaded.")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Analyze report" })).toBeDisabled();
   });
 });
