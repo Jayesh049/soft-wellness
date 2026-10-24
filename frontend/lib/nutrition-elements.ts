@@ -125,6 +125,11 @@ const CHILD_LIVER_SHARED_NOTE = "For a child, the pediatrician sets any weight g
 const CHILD_KIDNEY_SHARED_NOTE =
   "Children with kidney disease are not put on a protein limit (KDIGO); the pediatric kidney team sets salt, potassium and phosphorus.";
 const CHILD_SUGAR_SHARED_NOTE = "For a child, the pediatrician sets the plan; healthy family meals and daily play help.";
+/** In pregnancy a shared note never advises weight loss (review 2026-10-24, ADA Standards of Care section 15). */
+const PREG_SUGAR_SHARED_NOTE =
+  "In pregnancy, your obstetrician or diabetes team sets the eating plan; do not try to lose weight (ADA). Methi and karela are fine as vegetables; herb or spice supplements are not recommended for sugar (ADA 5.16).";
+const PREG_LIVER_SHARED_NOTE =
+  "In pregnancy, do not try to lose weight; your obstetrician looks for the cause of a liver result, and food does not fix a virus or a medicine effect.";
 /** A man's hormone result that is rarely measured in men (DESIGN 4.2, clinical reasoning). */
 const NC_MALE_HELP = H("not-a-concern", ["CLINICAL"], "Diet has little effect on this result; ask your doctor why it was measured");
 /** Non-motile or non-progressive high while total and progressive motility are in range (DESIGN 4.2). */
@@ -149,7 +154,10 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Is this fatty liver, or do I need tests for hepatitis or a medicine effect?", "How much weight should I aim to lose?"],
       noteSources: ["EASL2024"],
       sharedNote: LIVER_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_LIVER_SHARED_NOTE, askDoctor: ["Is this fatty liver, or does my child need other tests?"] } }
+      variants: {
+        pregnancy: { sharedNote: PREG_LIVER_SHARED_NOTE },
+        child: { sharedNote: CHILD_LIVER_SHARED_NOTE, askDoctor: ["Is this fatty liver, or does my child need other tests?"] }
+      }
     },
     low: {
       why: "A low ALT is usually not a concern. Very low values are sometimes seen with low muscle mass or low vitamin B6.",
@@ -170,7 +178,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Could exercise or a muscle injury explain this?"],
       noteSources: ["EASL2024"],
       sharedNote: LIVER_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_LIVER_SHARED_NOTE } }
+      variants: { pregnancy: { sharedNote: PREG_LIVER_SHARED_NOTE }, child: { sharedNote: CHILD_LIVER_SHARED_NOTE } }
     },
     low: {
       why: "A low AST is not a concern.",
@@ -215,7 +223,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       note: "Stopping alcohol usually brings GGT down within weeks (clinical experience).",
       noteSources: ["EASL2024"],
       sharedNote: LIVER_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_LIVER_SHARED_NOTE } }
+      variants: {
+        pregnancy: { sharedNote: PREG_LIVER_SHARED_NOTE },
+        child: {
+          sharedNote: CHILD_LIVER_SHARED_NOTE,
+          why: "In a child, GGT can rise with fatty liver, a bile duct problem or some medicines.",
+          doctor: { text: "Ask the pediatrician to read this result with your child's other liver tests.", urgency: "routine" },
+          askDoctor: ["Could a medicine raise my child's GGT?"],
+          note: ""
+        }
+      }
     },
     low: {
       why: "A low GGT is not a concern.",
@@ -558,7 +575,13 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["What is my 10-year heart risk?"],
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
       noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
-      variants: { child: { doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" } } }
+      variants: {
+        child: {
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" },
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"]
+        }
+      }
     },
     low: {
       why: "Low LDL is usually good. Very low values can come with an overactive thyroid, liver disease, poor intake or cholesterol medicine.",
@@ -615,7 +638,14 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: LIPID_GOEASY,
       askDoctor: ["What are my LDL and HDL?"],
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
-      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"]
+      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
+      variants: {
+        child: {
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"],
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" }
+        }
+      }
     },
     low: {
       why: "Low total cholesterol is usually not a concern; very low values can come with an overactive thyroid, liver disease or poor intake.",
@@ -712,7 +742,14 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Do I have prediabetes or diabetes?", "Do I need an HbA1c test?"],
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: {
+        pregnancy: {
+          sharedNote: PREG_SUGAR_SHARED_NOTE,
+          doctor: { text: "In pregnancy, a fasting glucose of 92 mg/dL or more can mean gestational diabetes; see your obstetrician soon.", urgency: "soon" },
+          askDoctor: ["Do I have gestational diabetes?", "Do I need a glucose tolerance test?"]
+        },
+        child: { sharedNote: CHILD_SUGAR_SHARED_NOTE }
+      }
     },
     low: {
       why: "Low fasting glucose can come from diabetes medicines (insulin, sulfonylureas), a missed meal, alcohol, or less often a hormone or liver problem. A delay before the sample is tested can also lower the reading.",
@@ -746,7 +783,14 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["What HbA1c target should I aim for?"],
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: {
+        pregnancy: {
+          sharedNote: PREG_SUGAR_SHARED_NOTE,
+          doctor: { text: "In pregnancy, a high HbA1c needs your obstetrician or diabetes team soon.", urgency: "soon" },
+          askDoctor: ["Do I have gestational diabetes?", "Do I need a glucose tolerance test?"]
+        },
+        child: { sharedNote: CHILD_SUGAR_SHARED_NOTE }
+      }
     },
     low: {
       why: "A low HbA1c is usually not a concern; anemia, blood loss, a recent transfusion or frequent low sugars can lower it.",
@@ -767,7 +811,17 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Do I need an HbA1c test?"],
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: {
+        pregnancy: {
+          sharedNote: PREG_SUGAR_SHARED_NOTE,
+          doctor: {
+            text: "In pregnancy, a high glucose after a meal needs your obstetrician soon; ask whether you need a glucose tolerance test.",
+            urgency: "soon"
+          },
+          askDoctor: ["Do I have gestational diabetes?", "Do I need a glucose tolerance test?"]
+        },
+        child: { sharedNote: CHILD_SUGAR_SHARED_NOTE }
+      }
     },
     low: {
       why: "A low sugar 2 hours after eating can be reactive low sugar: a fast rise then a fall after a sugary or refined meal.",
@@ -795,7 +849,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Am I at risk of diabetes?"],
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: { pregnancy: { sharedNote: PREG_SUGAR_SHARED_NOTE }, child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
     },
     low: {
       why: "Low insulin with normal sugar is often normal in a lean, fit person; low insulin with high sugar means the pancreas makes too little (type 1 or long-standing type 2 diabetes).",
@@ -815,7 +869,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Am I at risk of diabetes?"],
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: { pregnancy: { sharedNote: PREG_SUGAR_SHARED_NOTE }, child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
     },
     low: {
       why: "Low C-peptide means the pancreas is making little insulin, as in type 1 or long-standing type 2 diabetes.",
@@ -835,7 +889,18 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Ask your doctor whether you need treatment; repeat the test if it was done during an illness.", urgency: "routine" },
       askDoctor: ["Do I need levothyroxine?", "Should anti-TPO be checked?"],
       note: "Levothyroxine treats an underactive thyroid; food cannot replace it. Iodized salt gives enough iodine; extra iodine does not help and can harm (ATA).",
-      noteSources: ["ATA_IODINE", "ATA_HYPO"]
+      noteSources: ["ATA_IODINE", "ATA_HYPO"],
+      variants: {
+        pregnancy: {
+          doctor: {
+            text: "In pregnancy, a high TSH needs your obstetrician or doctor soon; thyroid treatment is often started or changed in pregnancy.",
+            urgency: "soon"
+          },
+          goEasy: pick(THY_HYPO_GOEASY, 1),
+          note: "Levothyroxine treats an underactive thyroid; food cannot replace it. In pregnancy, ask your obstetrician whether your prenatal vitamin contains iodine, and avoid kelp and seaweed supplements (ATA).",
+          noteSources: ["ATA_IODINE", "ATA_HYPO"]
+        }
+      }
     },
     low: {
       why: "Low TSH usually means the thyroid is overactive, or the thyroid tablet dose is too high.",
@@ -860,7 +925,15 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Ask your doctor to read it with TSH; treatment is levothyroxine.", urgency: "routine" },
       askDoctor: ["What does my TSH show?"],
       note: "Levothyroxine treats an underactive thyroid; food cannot replace it. Iodized salt gives enough iodine; extra iodine does not help and can harm (ATA).",
-      noteSources: ["ATA_IODINE", "ATA_HYPO"]
+      noteSources: ["ATA_IODINE", "ATA_HYPO"],
+      variants: {
+        pregnancy: {
+          doctor: { text: "In pregnancy, a low T4 needs your obstetrician or doctor soon.", urgency: "soon" },
+          goEasy: pick(THY_HYPO_GOEASY, 1),
+          note: "Levothyroxine treats an underactive thyroid; food cannot replace it. In pregnancy, ask your obstetrician whether your prenatal vitamin contains iodine, and avoid kelp and seaweed supplements (ATA).",
+          noteSources: ["ATA_IODINE", "ATA_HYPO"]
+        }
+      }
     },
     high: {
       why: "High T4 means too much thyroid hormone: an overactive thyroid, thyroid inflammation or too high a tablet dose.",
@@ -882,7 +955,15 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Ask your doctor to read it with TSH; treatment is levothyroxine.", urgency: "routine" },
       askDoctor: ["What does my TSH show?"],
       note: "Levothyroxine treats an underactive thyroid; food cannot replace it. Iodized salt gives enough iodine; extra iodine does not help and can harm (ATA).",
-      noteSources: ["ATA_IODINE", "ATA_HYPO"]
+      noteSources: ["ATA_IODINE", "ATA_HYPO"],
+      variants: {
+        pregnancy: {
+          doctor: { text: "In pregnancy, a low T4 needs your obstetrician or doctor soon.", urgency: "soon" },
+          goEasy: pick(THY_HYPO_GOEASY, 1),
+          note: "Levothyroxine treats an underactive thyroid; food cannot replace it. In pregnancy, ask your obstetrician whether your prenatal vitamin contains iodine, and avoid kelp and seaweed supplements (ATA).",
+          noteSources: ["ATA_IODINE", "ATA_HYPO"]
+        }
+      }
     },
     high: {
       why: "High T4 means too much thyroid hormone: an overactive thyroid, thyroid inflammation or too high a tablet dose.",
@@ -903,7 +984,8 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: THY_HYPO_GOEASY,
       doctor: { text: "Ask your doctor to read it with TSH and T4.", urgency: "routine" },
       askDoctor: ["Was I unwell or fasting when this was tested?"],
-      note: "Eat regular, adequate meals; crash diets lower T3."
+      note: "Eat regular, adequate meals; crash diets lower T3.",
+      variants: { pregnancy: { goEasy: pick(THY_HYPO_GOEASY, 1) } }
     },
     high: {
       why: "High T3 means too much thyroid hormone, usually an overactive thyroid.",
@@ -924,7 +1006,8 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: THY_HYPO_GOEASY,
       doctor: { text: "Ask your doctor to read it with TSH and T4.", urgency: "routine" },
       askDoctor: ["Was I unwell or fasting when this was tested?"],
-      note: "Eat regular, adequate meals; crash diets lower T3."
+      note: "Eat regular, adequate meals; crash diets lower T3.",
+      variants: { pregnancy: { goEasy: pick(THY_HYPO_GOEASY, 1) } }
     },
     high: {
       why: "High T3 means too much thyroid hormone, usually an overactive thyroid.",
@@ -946,7 +1029,8 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Ask your doctor how often to check TSH.", urgency: "routine" },
       askDoctor: ["How often should TSH be checked?"],
       note: "No diet removes these antibodies. Avoid iodine and kelp supplements: people with thyroid disease are more sensitive to excess iodine (ATA).",
-      noteSources: ["ATA_IODINE"]
+      noteSources: ["ATA_IODINE"],
+      variants: { pregnancy: { goEasy: pick(THY_HYPO_GOEASY, 1) } }
     },
     low: {
       why: "A low anti-TPO is normal.",
@@ -954,7 +1038,8 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       eat: THY_HYPO,
       goEasy: THY_HYPO_GOEASY,
       askDoctor: ["Does this result need a repeat test, or is it fine as it is?"],
-      note: "No diet change is needed for this result; these are everyday foods for the same body system."
+      note: "No diet change is needed for this result; these are everyday foods for the same body system.",
+      variants: { pregnancy: { goEasy: pick(THY_HYPO_GOEASY, 1) } }
     }
   },
   "hemoglobin": {
@@ -968,13 +1053,15 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
         urgency: "routine"
       },
       askDoctor: ["Is this iron, B12 or folate deficiency?", "Do I need iron tablets?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake).",
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough.",
       variants: {
         child: {
           doctor: {
             text: "Ask the pediatrician to check iron; see a doctor the same day if your child is breathless, very pale or very tired.",
             urgency: "routine"
-          }
+          },
+          why: "Low hemoglobin (anemia) in a child is most often iron deficiency; worms, blood loss or an inherited condition such as thalassemia are other causes.",
+          askDoctor: ["Is this iron deficiency?", "Does my child need iron medicine?"]
         }
       }
     },
@@ -995,7 +1082,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to check ferritin, B12 and folate.", urgency: "routine" },
       askDoctor: ["What type of anemia is this?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     high: {
       why: "A high red-cell count comes from dehydration, smoking, altitude, or thalassemia trait (many small cells); rarely a marrow condition.",
@@ -1015,7 +1102,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to check ferritin, B12 and folate.", urgency: "routine" },
       askDoctor: ["What type of anemia is this?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     high: {
       why: "High hematocrit usually means dehydration; smoking, altitude and testosterone use are other causes.",
@@ -1074,7 +1161,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to check ferritin, B12 and folate.", urgency: "routine" },
       askDoctor: ["Which deficiency is it?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     low: {
       why: "A low RDW is not a concern.",
@@ -1504,7 +1591,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to read it with ferritin and TIBC.", urgency: "routine" },
       askDoctor: ["What does my ferritin show?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     high: {
       why: "High serum iron can follow iron tablets or a recent iron-rich meal, liver disease or iron overload (hemochromatosis, repeated transfusions).",
@@ -1523,7 +1610,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to read it with ferritin.", urgency: "routine" },
       askDoctor: ["Am I iron deficient?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     low: {
       why: "Low UIBC means the iron carrier is nearly full, as in iron overload, or low because of inflammation or liver disease.",
@@ -1542,7 +1629,7 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to read it with ferritin.", urgency: "routine" },
       askDoctor: ["Am I iron deficient?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     low: {
       why: "Low TIBC is seen with long-standing inflammation, liver disease, low protein intake or iron overload.",
@@ -1561,7 +1648,13 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor about iron tablets and the cause (heavy periods, poor intake, bleeding).", urgency: "routine" },
       askDoctor: ["Do I need iron tablets, and for how long?"],
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough.",
+      variants: {
+        child: {
+          doctor: { text: "Ask the pediatrician about the cause and whether your child needs iron medicine.", urgency: "routine" },
+          askDoctor: ["Does my child need iron medicine, and for how long?"]
+        }
+      }
     },
     high: {
       why: "High ferritin most often reflects inflammation, fatty liver, alcohol or obesity; less often true iron overload.",
@@ -1898,6 +1991,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "If you are planning a pregnancy, see a fertility specialist soon.", urgency: "routine" },
           askDoctor: ["How does this affect my plans for pregnancy?"],
           note: "If you could become pregnant, ask your doctor about a folic acid tablet and the dose."
+        },
+        child: {
+          why: "In a child, AMH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -1926,6 +2029,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           askDoctor: ["Do I have PCOS?"],
           note: "In PCOS, healthy eating and activity are recommended for everyone, and weight loss helps if you are overweight (2023 PCOS guideline).",
           noteSources: ["PCOS2023"]
+        },
+        child: {
+          why: "In a child, AMH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -1956,6 +2069,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor what it means for your age and plans.", urgency: "routine" },
           askDoctor: ["Is this menopause or something else?"],
           note: "Diet does not lower FSH; calcium and vitamin D foods protect bones after menopause."
+        },
+        child: {
+          why: "In a child, FSH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -1984,6 +2107,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to read it with LH and estradiol.", urgency: "routine" },
           askDoctor: ["Could my weight or exercise explain this?"],
           note: "If you are underweight or eating very little, eating enough helps restore hormones."
+        },
+        child: {
+          why: "In a child, FSH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -2014,6 +2147,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           askDoctor: ["Which day of my cycle was this?"],
           note: "In PCOS, healthy eating, activity and weight loss if overweight help (2023 PCOS guideline).",
           noteSources: ["PCOS2023"]
+        },
+        child: {
+          why: "In a child, LH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2042,6 +2185,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to read it with FSH and your other hormones.", urgency: "routine" },
           askDoctor: ["Could weight or stress explain this?"],
           note: "If you are underweight, eating enough helps."
+        },
+        child: {
+          why: "In a child, LH is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -2072,6 +2225,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to read it with the day of your cycle.", urgency: "routine" },
           askDoctor: ["Which day of my cycle was this?"],
           note: "Diet does not change estradiol in a useful way."
+        },
+        child: {
+          why: "In a child, estradiol is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2101,6 +2264,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to read it with the day of your cycle.", urgency: "routine" },
           askDoctor: ["Is this menopause?"],
           note: "Calcium and vitamin D foods protect bones when estradiol is low."
+        },
+        child: {
+          why: "In a child, estradiol is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -2130,6 +2303,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor whether the test was on the right day.", urgency: "routine" },
           askDoctor: ["Did I ovulate this cycle?"],
           note: "If you could become pregnant, ask your doctor about a folic acid tablet and the dose."
+        },
+        child: {
+          why: "In a child, progesterone is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2163,6 +2346,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           help: H("not-a-concern", ["CLINICAL"], "Diet has little effect on this result; it is normal in pregnancy"),
           doctor: null,
           askDoctor: []
+        },
+        child: {
+          why: "In a child, progesterone is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -2192,6 +2385,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to repeat it and check TSH.", urgency: "routine" },
           askDoctor: ["Could my medicines raise prolactin?"],
           note: "Food does not lower prolactin."
+        },
+        child: {
+          why: "In a child, prolactin is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2202,7 +2405,20 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: REPRO_GOEASY,
       askDoctor: ["Does this result need a repeat test, or is it fine as it is?"],
       note: "No diet change is needed for this result; these are everyday foods for the same body system.",
-      variants: { male: { eat: MALE, goEasy: MALE_GOEASY }, female: { eat: FEMALE, goEasy: FEMALE_GOEASY } }
+      variants: {
+        male: { eat: MALE, goEasy: MALE_GOEASY },
+        female: { eat: FEMALE, goEasy: FEMALE_GOEASY },
+        child: {
+          why: "In a child, prolactin is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
+        }
+      }
     }
   },
   "testosterone": {
@@ -2232,6 +2448,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           goEasy: FEMALE_GOEASY,
           doctor: null,
           askDoctor: []
+        },
+        child: {
+          why: "In a child, testosterone is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2264,6 +2490,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           askDoctor: ["Do I have PCOS?"],
           note: "In PCOS, healthy eating, activity and weight loss if overweight help (2023 PCOS guideline).",
           noteSources: ["PCOS2023"]
+        },
+        child: {
+          why: "In a child, testosterone is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     }
@@ -2292,6 +2528,16 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
           doctor: { text: "Ask your doctor to read it with testosterone; a very high value needs a scan.", urgency: "routine" },
           askDoctor: ["Is this PCOS?"],
           note: "In PCOS, healthy eating and activity help."
+        },
+        child: {
+          why: "In a child, DHEA-S is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; in a child it is read with age and stage of puberty"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" },
+          askDoctor: ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"],
+          note: "",
+          noteSources: ["CLINICAL"]
         }
       }
     },
@@ -2302,7 +2548,20 @@ const PANEL_FIX: Record<string, ElementFixSet> = {
       goEasy: REPRO_GOEASY,
       askDoctor: ["Does this result need a repeat test, or is it fine as it is?"],
       note: "DHEA supplements are not foods; ask your doctor first.",
-      variants: { male: { help: NC_MALE_HELP, eat: MALE, goEasy: MALE_GOEASY }, female: { eat: FEMALE, goEasy: FEMALE_GOEASY } }
+      variants: {
+        male: { help: NC_MALE_HELP, eat: MALE, goEasy: MALE_GOEASY },
+        female: { eat: FEMALE, goEasy: FEMALE_GOEASY },
+        child: {
+          why: "In a child, DHEA-S is read with age, stage of puberty and the other hormone results.",
+          help: H("little-effect", ["CLINICAL"], "Diet has little effect on this result; before puberty a low value is often normal for age"),
+          eat: BALANCED,
+          goEasy: BALANCED_GOEASY,
+          doctor: { text: "Ask the pediatrician to read this result for your child's age and stage of puberty.", urgency: "routine" },
+          askDoctor: ["Is this result expected for my child's age?"],
+          note: "",
+          noteSources: ["CLINICAL"]
+        }
+      }
     }
   }
 };
@@ -2521,7 +2780,7 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       eat: IRON,
       goEasy: IRON_GOEASY,
       doctor: { text: "Ask your doctor to read it with ferritin.", urgency: "routine" },
-      note: "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake)."
+      note: "Food helps keep iron up; once anemia is established, food alone is usually not enough."
     },
     high: {
       why: "High transferrin saturation can mean iron overload (hemochromatosis) or recent iron tablets.",
@@ -2540,7 +2799,14 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Read it with HbA1c; see your doctor for a plan.", urgency: "routine" },
       noteSources: ["ADA_SOC"],
       sharedNote: SUGAR_SHARED_NOTE,
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: {
+        pregnancy: {
+          sharedNote: PREG_SUGAR_SHARED_NOTE,
+          doctor: { text: "In pregnancy, a high HbA1c needs your obstetrician or diabetes team soon.", urgency: "soon" },
+          askDoctor: ["Do I have gestational diabetes?", "Do I need a glucose tolerance test?"]
+        },
+        child: { sharedNote: CHILD_SUGAR_SHARED_NOTE }
+      }
     },
     low: {
       why: "A low eAG is usually not a concern; anemia, blood loss or frequent low sugars can lower it.",
@@ -2559,7 +2825,14 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       goEasy: LIPID_GOEASY,
       doctor: { text: "Ask your doctor about your overall heart risk.", urgency: "routine" },
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
-      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"]
+      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
+      variants: {
+        child: {
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"],
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" }
+        }
+      }
     },
     low: {
       why: "A low value is good for heart risk and is not a concern.",
@@ -2578,7 +2851,14 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       goEasy: LIPID_GOEASY,
       doctor: { text: "Ask your doctor about your overall heart risk.", urgency: "routine" },
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
-      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"]
+      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
+      variants: {
+        child: {
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"],
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" }
+        }
+      }
     },
     low: {
       why: "A low value is good for heart risk and is not a concern.",
@@ -2597,7 +2877,14 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       goEasy: LIPID_GOEASY,
       doctor: { text: "Ask your doctor about your overall heart risk.", urgency: "routine" },
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
-      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"]
+      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
+      variants: {
+        child: {
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"],
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" }
+        }
+      }
     },
     low: {
       why: "A low value is good for heart risk and is not a concern.",
@@ -2616,7 +2903,14 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       goEasy: LIPID_GOEASY,
       doctor: { text: "Ask your doctor about your overall heart risk.", urgency: "routine" },
       note: "Diet lowers LDL; whether you also need a statin depends on your overall heart risk, which your doctor works out. If you take simvastatin or atorvastatin, ask before eating grapefruit, Seville orange or pomelo (FDA).",
-      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"]
+      noteSources: ["AHA2021", "FDA_GRAPEFRUIT"],
+      variants: {
+        child: {
+          note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+          askDoctor: ["Does my child need a repeat test?"],
+          doctor: { text: "Ask the pediatrician whether the family needs a cholesterol check.", urgency: "routine" }
+        }
+      }
     },
     low: {
       why: "A low value is good for heart risk and is not a concern.",
@@ -2816,16 +3110,16 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
     high: {
       why: "PSA rises with prostate enlargement, infection, recent ejaculation or cycling, and prostate cancer.",
       help: H("little-effect", ["CLINICAL"]),
-      eat: MALE,
-      goEasy: MALE_GOEASY,
+      eat: BALANCED,
+      goEasy: BALANCED_GOEASY,
       doctor: { text: "Ask your doctor whether to repeat it or see a urologist.", urgency: "routine" },
       note: "No food reliably lowers PSA."
     },
     low: {
       why: "A low PSA is not a concern.",
       help: H("not-a-concern", ["CLINICAL"]),
-      eat: MALE,
-      goEasy: MALE_GOEASY,
+      eat: BALANCED,
+      goEasy: BALANCED_GOEASY,
       askDoctor: ["Does this result need a repeat test, or is it fine as it is?"],
       note: "No diet change is needed for this result; these are everyday foods for the same body system."
     }
@@ -3058,7 +3352,7 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       askDoctor: ["Am I at risk of diabetes?"],
       sharedNote: SUGAR_SHARED_NOTE,
       noteSources: ["ADA_SOC"],
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: { pregnancy: { sharedNote: PREG_SUGAR_SHARED_NOTE }, child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
     },
     low: {
       why: "A low HOMA-IR means the body responds well to insulin; it is not a concern.",
@@ -3116,7 +3410,7 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
       doctor: { text: "Ask your doctor to check your fasting glucose and HbA1c.", urgency: "routine" },
       sharedNote: SUGAR_SHARED_NOTE,
       noteSources: ["ADA_SOC"],
-      variants: { child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
+      variants: { pregnancy: { sharedNote: PREG_SUGAR_SHARED_NOTE }, child: { sharedNote: CHILD_SUGAR_SHARED_NOTE } }
     },
     low: {
       why: "A low or negative value is normal for this urine test.",
@@ -3202,16 +3496,16 @@ const FUTURE_FIX: Record<string, ElementFixSet> = {
     low: {
       why: "A low free to total PSA ratio raises the question of a prostate check.",
       help: H("little-effect", ["CLINICAL"]),
-      eat: MALE,
-      goEasy: MALE_GOEASY,
+      eat: BALANCED,
+      goEasy: BALANCED_GOEASY,
       doctor: { text: "Ask your doctor whether you need a prostate check by a urologist.", urgency: "routine" },
       note: "No food reliably changes the PSA ratio."
     },
     high: {
       why: "A high free to total PSA ratio is reassuring.",
       help: H("not-a-concern", ["CLINICAL"]),
-      eat: MALE,
-      goEasy: MALE_GOEASY,
+      eat: BALANCED,
+      goEasy: BALANCED_GOEASY,
       askDoctor: ["Does this result need a repeat test, or is it fine as it is?"],
       note: "No diet change is needed for this result; these are everyday foods for the same body system."
     }

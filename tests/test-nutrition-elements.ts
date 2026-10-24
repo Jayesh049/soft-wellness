@@ -383,7 +383,8 @@ console.log("\n9) the data contract and the pipeline");
   const panelLines: Array<[string, string]> = [];
   for (const [key, entry] of indexElementsByKey()) for (const line of (entry as { fixes?: string[] }).fixes ?? []) panelLines.push([key, line]);
   const norm = C.normalizeHowToFixLine;
-  const byLine = new Map(table.lines.map((l) => [norm(l.line), l.kind]));
+  // A mixed line the analyzer now writes as its care text is a medical step, as nutrition-context.ts reads it.
+  const byLine = new Map(table.lines.flatMap((l) => [[norm(l.line), l.kind], ...(l.careText ? [[norm(l.careText), "medical"]] : [])] as Array<[string, string]>));
   const embedded = C.HOWTOFIX_TABLE.map(([line, kind, careText]) => `${line}|${kind}|${careText ?? ""}`).join("\n");
   const reviewed = table.lines.map((l) => `${l.line}|${l.kind}|${l.careText ?? ""}`).join("\n");
   check(embedded === reviewed, "the frontend's copy of the table (HOWTOFIX_TABLE) matches tests/fixtures/howtofix-kinds.json");

@@ -395,11 +395,39 @@ function isOutOfRange(status: string): boolean {
 
 export type OrganPlanOptions = { ctx?: NutritionContext; vegOnly?: boolean };
 
+/** A food's family in an organ plan: its first search word ("dal", "egg", "curd"), else its own id. */
+const familyOf = (f: FoodItem): string => f.searchTerms?.[0] ?? f.id;
+/** A measured portion or a kidney note: the version a kidney report keeps when two share a family. */
+const kidneyAware = (f: FoodItem): boolean => Boolean(f.tags?.some((t) => t === "highProtein" || t === "kRich"));
+
+/**
+ * One food per family (review 2026-10-24): two results' lists often hold near-copies of a food
+ * with different portions ("Dals and legumes in measured portions" and "... in normal portions").
+ * With weak kidneys the kidney-aware version wins, else the first id in alphabetical order, so
+ * every surface keeps the same food whatever order its results come in.
+ */
+function onePerFamily(foods: readonly FoodItem[], kidney: boolean): FoodItem[] {
+  const out: FoodItem[] = [];
+  const at = new Map<string, number>();
+  const better = (f: FoodItem, cur: FoodItem) => {
+    const aware = kidney ? Number(kidneyAware(f)) - Number(kidneyAware(cur)) : 0;
+    return aware !== 0 ? aware > 0 : f.id < cur.id;
+  };
+  for (const f of foods) {
+    const i = at.get(familyOf(f));
+    if (i === undefined) {
+      at.set(familyOf(f), out.length);
+      out.push(f);
+    } else if (better(f, out[i]!)) out[i] = f;
+  }
+  return out;
+}
+
 /**
  * The one organ-plan builder (DESIGN 4.3). Resolves each out-of-range result with
  * nutritionForElement and the same context, so the group foods obey the same limits as each
  * result's own list: eat is the union of the resolved lists by id in result order (the first
- * wins); from 6 months it is topped up to at least 4 foods from the body system's everyday foods
+ * wins), one food per family (onePerFamily); from 6 months it is topped up to at least 4 foods from the body system's everyday foods
  * (FIRST_FOODS from 6 to 11 months) through the same safety steps; under 6 months it is exactly
  * the milk item and is never topped up. go-easy is the union by id; `note` holds the distinct
  * shared notes, the report's context lines and the child's age note, each once.
@@ -440,7 +468,7 @@ export function buildOrganPlan(
   if (months !== null && months < 6) {
     return { eat: MILK_ONLY.eat, goEasy: MILK_ONLY.goEasy, note: MILK_ONLY.note, results: planResults, supportOnly };
   }
-  let eat = unionById(...eatLists);
+  let eat = onePerFamily(unionById(...eatLists), ctx.kidney);
   let goEasy = unionById(...goEasyLists);
   if (planResults.length === 0) {
     const support = organSupportFor(organSlug, ctx.sex);
@@ -451,10 +479,12 @@ export function buildOrganPlan(
   if (eat.length < 4) {
     const candidates = months !== null && months < 12 ? FIRST_FOODS.eat : organSupportFor(organSlug, ctx.sex).eat;
     const seen = new Set(eat.map((f) => f.id));
+    const families = new Set(eat.map(familyOf));
     for (const f of foodsForContext(candidates, "eat", ctx, { vegOnly: opts.vegOnly })) {
       if (eat.length >= 4) break;
-      if (seen.has(f.id)) continue;
+      if (seen.has(f.id) || families.has(familyOf(f))) continue;
       seen.add(f.id);
+      families.add(familyOf(f));
       eat = [...eat, f];
     }
   }
@@ -592,6 +622,8 @@ export function foodsSummaryText(food: ReportFoods): string {
   const lines = [`🍎 Foods that help (${label}):`, `Eat more: ${eat}`];
   if (easy) lines.push(`Go easy on: ${easy}`);
   if (entry.note) lines.push(entry.note);
+  // The report's safety lines (pregnancy, warfarin), as /care/foods shows them once.
+  for (const n of food.notes ?? []) lines.push(n);
   for (const o of food.byOrgan) {
     for (const r of o.entry.results ?? []) lines.push(`How much diet can help: ${r.name} (${helpText(r.help)})`);
   }

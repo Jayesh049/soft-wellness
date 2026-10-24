@@ -78,6 +78,56 @@
         "english": "Cooling Breath",
         "caution": "Avoid in cold weather, with a cough, cold, or asthma"
       }
+    ],
+    "pregnancy": [
+      {
+        "id": "bhujangasana",
+        "name": "Bhujangasana",
+        "english": "Cobra Pose",
+        "caution": "Avoid in pregnancy"
+      },
+      {
+        "id": "paschimottanasana",
+        "name": "Paschimottanasana",
+        "english": "Seated Forward Bend",
+        "caution": "Avoid with disc injury or in late pregnancy"
+      },
+      {
+        "id": "ardha-matsyendrasana",
+        "name": "Ardha Matsyendrasana",
+        "english": "Half Spinal Twist",
+        "caution": "Avoid deep twisting in pregnancy"
+      },
+      {
+        "id": "mandukasana",
+        "name": "Mandukasana",
+        "english": "Frog Pose",
+        "caution": "Avoid with peptic ulcer, hernia or in pregnancy"
+      },
+      {
+        "id": "dhanurasana",
+        "name": "Dhanurasana",
+        "english": "Bow Pose",
+        "caution": "Avoid with hypertension, hernia, ulcer, or in pregnancy"
+      },
+      {
+        "id": "kapalabhati",
+        "name": "Kapalabhati",
+        "english": "Skull-Shining Breath",
+        "caution": "Avoid with high blood pressure, heart disease, hernia, ulcer, epilepsy, or in pregnancy"
+      },
+      {
+        "id": "bhastrika",
+        "name": "Bhastrika",
+        "english": "Bellows Breath",
+        "caution": "Avoid with high blood pressure, heart disease, hernia, or in pregnancy"
+      },
+      {
+        "id": "surya-namaskar",
+        "name": "Surya Namaskar",
+        "english": "Sun Salutation",
+        "caution": "Avoid with uncontrolled hypertension, hernia, or in late pregnancy"
+      }
     ]
   }
 }

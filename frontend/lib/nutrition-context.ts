@@ -123,6 +123,20 @@ function sentencesForAge(note: string | undefined, months: number | null): strin
   return kept.length ? kept.join(" ") : undefined;
 }
 
+/**
+ * A sentence that advises weight loss (a percentage of body weight, "weight loss helps"). In
+ * pregnancy it is left out: weight loss is not advised in pregnancy (ADA Standards of Care,
+ * section 15; review 2026-10-24).
+ */
+const WEIGHT_LOSS_ADVICE = /percent of (?:your )?body weight|\bweight loss (?:helps|if)\b|\blos(?:e|ing) extra weight\b|\baim to lose\b/i;
+
+/** A note filtered sentence by sentence for a pregnancy: no weight-loss advice. */
+function sentencesForPregnancy(note: string | undefined, pregnant: boolean): string | undefined {
+  if (!note || !pregnant) return note;
+  const kept = note.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((s) => !WEIGHT_LOSS_ADVICE.test(s));
+  return kept.length ? kept.join(" ") : undefined;
+}
+
 /** The notes every list for a child carries (organ and disease plans through entryForAge). */
 export function childNotes(months: number | null): string[] {
   if (months === null || months >= ADULT_MONTHS) return [];
@@ -273,6 +287,9 @@ export const WARFARIN_REPORT_NOTE =
 export const IRON_HIGH_LINE = "Your iron stores are high on this report; ask your doctor before eating for iron.";
 export const KIDNEY_LINE =
   "Your kidney results need care: keep salt low, keep protein to the amount your doctor sets, and ask your doctor or dietitian before eating potassium-rich foods (KDIGO 2024).";
+/** The kidney line when the phosphorus is high too (review 2026-10-24). */
+export const KIDNEY_PHOSPHORUS_LINE =
+  "Your kidney results need care: keep salt low, keep protein to the amount your doctor sets, and ask your doctor or dietitian before eating foods rich in potassium or phosphorus, such as dairy, nuts and dals (KDIGO 2024).";
 export const CHILD_KIDNEY_LINE =
   "Your child's kidney results need care: the pediatric kidney team sets salt, potassium and phosphorus, and children are not put on a protein limit (KDIGO 2024).";
 export const EMPTY_LIST_LINE = "No food on this app's list fits every limit on your report; ask your dietitian.";
@@ -295,7 +312,7 @@ export function reportNutritionNotes(ctx: NutritionContext): string[] {
 /** The context lines a food list carries: weak kidneys (D4) and high iron stores with iron foods (D3). */
 export function contextLinesFor(ctx: NutritionContext, foods: readonly FoodItem[]): string[] {
   const out: string[] = [];
-  if (ctx.kidney) out.push(ctx.months !== null && ctx.months < ADULT_MONTHS ? CHILD_KIDNEY_LINE : KIDNEY_LINE);
+  if (ctx.kidney) out.push(ctx.months !== null && ctx.months < ADULT_MONTHS ? CHILD_KIDNEY_LINE : ctx.phosphorusHigh ? KIDNEY_PHOSPHORUS_LINE : KIDNEY_LINE);
   if (ctx.ironHigh && foods.some((f) => f.tags?.includes("ironBoost") || f.tags?.includes("vitCWithMeal"))) out.push(IRON_HIGH_LINE);
   return out;
 }
@@ -416,7 +433,9 @@ function passFoods(
       continue;
     }
     // Step 8: kidney and phosphorus notes (never hidden).
-    if (ctx.kidney && (tags.has("kRich") || tags.has("pRich") || tags.has("highProtein"))) notes.push(ckdNoteFor(f, months));
+    // With a high phosphorus, a food that is only phosphorus-rich carries the phosphorus note alone (not two near-copies).
+    const phosphorusOnly = ctx.phosphorusHigh && tags.has("pRich") && !tags.has("kRich") && !tags.has("highProtein");
+    if (ctx.kidney && !phosphorusOnly && (tags.has("kRich") || tags.has("pRich") || tags.has("highProtein"))) notes.push(ckdNoteFor(f, months));
     if (ctx.phosphorusHigh && tags.has("pRich")) notes.push(PHOSPHORUS_NOTE);
     // Step 9: fluids.
     if (tags.has("fluidPush")) {
@@ -533,7 +552,7 @@ export function applyContext(base: ElementFix, meta: ApplyMeta, ctx: NutritionCo
   const months = ctx.months;
   const help = fix.help;
   const doctor = help.level === "not-a-concern" ? undefined : fix.doctor;
-  const askDoctor = (fix.askDoctor ?? []).filter((q) => noteForAge(q, months) !== undefined);
+  const askDoctor = (fix.askDoctor ?? []).filter((q) => noteForAge(q, months) !== undefined && sentencesForPregnancy(q, ctx.pregnant) !== undefined);
   const ageNote = ageNoteFor(months);
   const head = {
     why: fix.why,
@@ -576,8 +595,8 @@ export function applyContext(base: ElementFix, meta: ApplyMeta, ctx: NutritionCo
   warnings.push(...contextLinesFor(ctx, eat));
   const vegNote = opts.vegOnly && eat.filter(isVeg).length < 2 ? VEG_NOTE : undefined;
 
-  const note = sentencesForAge(fix.note, months);
-  const sharedNote = sentencesForAge(fix.sharedNote, months);
+  const note = sentencesForPregnancy(sentencesForAge(fix.note, months), ctx.pregnant);
+  const sharedNote = sentencesForPregnancy(sentencesForAge(fix.sharedNote, months), ctx.pregnant);
   const leftOut = run.leftOut.filter((l, i, all) => all.findIndex((m) => m.foodName === l.foodName && m.reason === l.reason) === i);
   return {
     ...head,
@@ -609,7 +628,9 @@ export function entryForContext(
   const passed = passFoods(entry.eat, "eat", ctx, opts, newRun(false));
   const goEasy = passFoods(entry.goEasy, "goEasy", ctx, opts, newRun(false));
   const eat = topUp(passed, opts.vegOnly ? 2 : 3, ctx, opts, opts.organSlug).eat;
-  const notes = [sentencesForAge(entry.note, months), ...contextLinesFor(ctx, eat), ageNoteFor(months)].filter((n): n is string => Boolean(n));
+  const notes = [sentencesForPregnancy(sentencesForAge(entry.note, months), ctx.pregnant), ...contextLinesFor(ctx, eat), ageNoteFor(months)].filter(
+    (n): n is string => Boolean(n)
+  );
   return { ...entry, eat, goEasy, note: notes.length ? notes.join(" ") : undefined };
 }
 

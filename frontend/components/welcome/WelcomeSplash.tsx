@@ -26,6 +26,7 @@ export function WelcomeSplash() {
   const [closing, setClosing] = useState(false);
   const [broken, setBroken] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useScrollLock(show && !closing && !skip);
 
   useEffect(() => {
@@ -44,7 +45,24 @@ export function WelcomeSplash() {
     if (!show) return;
     const t = window.setTimeout(() => ctaRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
+      if (e.key === "Escape") {
+        dismiss();
+        return;
+      }
+      // aria-modal: Tab and Shift+Tab stay on the dialog's buttons, never the page behind it.
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]"));
+      if (!buttons.length) return;
+      const first = buttons[0]!;
+      const last = buttons[buttons.length - 1]!;
+      const inside = dialogRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -68,7 +86,14 @@ export function WelcomeSplash() {
 
   return (
     <div className="ds-portal">
-      <div className="ds-welcome" data-closing={closing ? "true" : undefined} role="dialog" aria-modal="true" aria-labelledby="ds-welcome-title">
+      <div
+        ref={dialogRef}
+        className="ds-welcome"
+        data-closing={closing ? "true" : undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ds-welcome-title"
+      >
         <div className="ds-welcome__card">
           <div className="ds-welcome__art" aria-hidden={broken || undefined}>
             {broken ? (

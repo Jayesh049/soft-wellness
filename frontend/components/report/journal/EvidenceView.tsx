@@ -174,6 +174,8 @@ export function EvidenceView({
         const book = shortBookTitle(p.sourceTitle || "Unknown text");
         // Scanned book text: dashes, scan marks and running heads cleaned at render, as on Lifestyle.
         const quote = cleanScannedText(cleanQuote(p.quote || ""));
+        // A passage that is only a running head cleans to nothing: it has no words to show, so no card.
+        if (!quote.trim()) return;
         const key = `${p.sourceId ?? book}:${p.lineStart ?? i}:${quote.slice(0, 48)}`;
         if (seen.has(key)) return;
         seen.add(key);

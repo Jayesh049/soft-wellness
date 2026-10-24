@@ -26,7 +26,7 @@ const load = async (p: string) => {
   const m = (await import(p)) as Record<string, unknown>;
   return (m.default ?? m) as Record<string, any>;
 };
-const { countNeedsAttention, isOutOfRange } = await load("../frontend/lib/needs-attention.js");
+const { countNeedsAttention, isOutOfRange, splitFindings } = await load("../frontend/lib/needs-attention.js");
 const { buildElementPool, resolveEntry, toneForEntry, toneLabel, OWN_TESTS } = await load("../frontend/lib/body-map-status.js");
 const { organsForGender } = await load("../frontend/lib/body-map-data.js");
 
@@ -213,6 +213,21 @@ console.log("\n4) a system is still marked by its own test");
   const lungs = toneForEntry(resolveEntry(lungsDef, organs.find((o) => o.organSlug === "lungs") ?? null, pool));
   check(lungs !== "nodata" && lungs !== "good", "a low oxygen saturation marks the lungs", lungs);
   check(countNeedsAttention(organs).organs.some((o: { slug: string }) => o.slug === "lungs"), "and the lungs are in the count", countNeedsAttention(organs).organs);
+}
+
+console.log("\n5) shipped samples with urine findings: Overview's total is Body Health Lab's (review 2026-10-24)");
+{
+  // Overview listed urine findings printed in words ("Positive 1+") in its total; Body Health Lab
+  // counts organ values, which never hold them. Overview now counts the results with a number and
+  // names the findings on their own line (splitFindings).
+  for (const file of ["frontend/public/test-reports/severe/severe-kidney-failure.txt", "data/test-reports/nutrition/syn-urine-routine.txt", "frontend/public/test-reports/average/average-ckd-stage2.txt"]) {
+    const a = analyzeReportText(readFileSync(join(ROOT, file), "utf8"));
+    const organs = a.organReport.organs as unknown as OrganReportEntry[];
+    const needs = (analyzeElementsDeterministic(a.labCatalog, a.organReport.patient) as unknown as ElementOrganAnalysis[]).filter(isAbnormal);
+    const { results, findings } = splitFindings(needs);
+    check(findings.length > 0, `${file}: the report has findings printed in words`, findings.length);
+    check(results.length === countNeedsAttention(organs).results, `${file}: Overview's total equals Body Health Lab's`, [results.length, countNeedsAttention(organs).results]);
+  }
 }
 
 if (failed) {

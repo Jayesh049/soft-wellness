@@ -100,7 +100,17 @@ const INLINE: Array<[string, string]> = [
   ["inline adult potassium 6.1", M + "Potassium 6.1 mEq/L 3.5 - 5.1"],
   ["inline adult lymphocytes 48", M + "Lymphocytes 48 % 20 - 40"],
   ["inline adult folate low", M + "Serum Folate 2.1 ng/mL 3.38 - 20"],
-  ["inline semen no age", "Semen analysis\nSperm Concentration 4.0 Million/ml >16\nTotal Motility 34% >42\nLiquefaction: 30 min"]
+  ["inline semen no age", "Semen analysis\nSperm Concentration 4.0 Million/ml >16\nTotal Motility 34% >42\nLiquefaction: 30 min"],
+  // Review 2026-10-24 (clinical review's cases): children's hormones, a first-trimester pregnancy, CKD with high phosphorus.
+  ["inline girl 7y puberty", "Age/Sex: 7 Y / F\nLH 6.2 mIU/mL 0.1 - 0.4\nFSH 6.8 mIU/mL 0.4 - 3.0\nEstradiol 45 pg/mL 0 - 20"],
+  ["inline boy 10y puberty", "Age/Sex: 10 Y / M\nLH 9.8 mIU/mL 0.1 - 1.5\nFSH 7.2 mIU/mL 0.3 - 4.6\nTestosterone 210 ng/dL 7 - 130"],
+  ["inline boy 15y low T", "Age/Sex: 15 Y / M\nTestosterone 120 ng/dL 300 - 1000\nLH 0.4 mIU/mL 1.7 - 8.6\nFSH 0.5 mIU/mL 1.5 - 12.4\nProlactin 40 ng/mL 4 - 15"],
+  [
+    "inline pregnancy t1 thyroid",
+    "Age/Sex: 26 Y / F\nClinical: 10 weeks pregnant (first trimester)\nSerum Ferritin 8 ng/mL 15 - 150\nTSH 6.2 uIU/mL 0.4 - 4.0\nHemoglobin 9.6 g/dL 11 - 15\nFasting Blood Glucose 101 mg/dL 70 - 92"
+  ],
+  ["inline adult CKD phosphorus", M + "eGFR 25 mL/min/1.73m2 >90\nSerum Creatinine 3.1 mg/dL 0.7 - 1.3\nPotassium 4.9 mEq/L 3.5 - 5.1\nPhosphorus 5.9 mg/dL 2.5 - 4.5\nHemoglobin 9.8 g/dL 13 - 17"],
+  ["inline child 4y lipids", "Age/Sex: 4 Y / M\nLDL Cholesterol 160 mg/dL < 110\nTotal Cholesterol 240 mg/dL < 170\nSGPT (ALT) 80 U/L 5 - 40"]
 ];
 for (const [id, text] of INLINE) reports.push({ id, text });
 for (const f of readdirSync(join(ROOT, "data/test-reports/nutrition")).filter((f) => f.endsWith(".txt")).sort())
@@ -140,6 +150,15 @@ const CHILD_AMOUNT = [
 const FEMALE_ONLY = /PCOS|menstrua|\bcycle\b|menopaus|ovar|become pregnant|pregnancy test|planning a pregnancy|trying to conceive/i;
 const MALE_ONLY = /sperm|semen|testes|testic|father/i;
 const HORMONE_KEYS = new Set(["amh", "fsh", "lh", "estradiol", "progesterone", "prolactin", "testosterone", "dheas"]);
+/* Review 2026-10-24: what the clinical review found reaching the wrong patient. */
+/** Weight-loss advice: never in pregnancy (ADA Standards of Care, section 15). */
+const WEIGHT_LOSS = /percent of (?:your )?body weight|\bweight loss (?:helps|if)\b|\blos(?:e|ing) extra weight\b|\baim to lose\b/i;
+/** Dairy, nuts, seeds, dals, eggs and fish: with a high phosphorus each carries the dietitian note (KDIGO 2024). */
+const PHOS_FOOD = /\b(milk|curd|buttermilk|chaas|lassi|paneer|cheese|nuts?|walnuts|almonds|peanuts|seeds|sesame|til|dals?|legumes|chana|rajma|eggs?|fish|sardine|mackerel|seafood)\b/i;
+/** Greens and guava leave the list under a potassium limit (the warfarin "steady greens" line stays). */
+const K_REVIEW_FOOD = /green leafy|leafy greens|including greens|guava/i;
+/** A child's hormone result is read for age and puberty: no fertility or adult-cycle words. */
+const CHILD_HORMONE_WORDS = /sperm|semen|testes|testic|father|fertility|\bcycle\b|menopaus|PCOS|ovar/i;
 
 function foodTexts(f: FoodItem & { contextNotes?: string[] }): string[] {
   return [f.name, f.why, f.howToEat ?? "", ...(f.contextNotes ?? [])];
@@ -293,6 +312,22 @@ for (const rep of reports) {
     const sexScoped = HORMONE_KEYS.has(a.elementKey) || (a.elementKey === "folate" && a.status === "low") || a.organSlug === "reproductive";
     if (sexScoped && ctxSurface.sex === "M") for (const t of all) check(!FEMALE_ONLY.test(t), `${at}: a man sees no female-only words`, t);
     if (sexScoped && ctxSurface.sex === "F") for (const t of all) check(!MALE_ONLY.test(t), `${at}: a woman sees no male-only words`, t);
+    // Review 2026-10-24: pregnancy, phosphorus, potassium and a child's hormone results.
+    if (ctxSurface.pregnant) {
+      for (const t of all) check(!WEIGHT_LOSS.test(t), `${at}: pregnancy shows no weight-loss advice`, t);
+      if (a.elementKey === "fasting-glucose" && a.status === "high") check(!/126 mg\/dL/.test(fix.doctor?.text ?? ""), `${at}: pregnancy reads glucose against the pregnancy limit`, fix.doctor);
+      if (a.elementKey === "tsh" && a.status === "high") {
+        check(!fix.goEasy.some((f) => /iodine/i.test(f.name)), `${at}: pregnancy is not told to avoid iodine supplements`, ids(fix.goEasy));
+        check(fix.doctor?.urgency === "soon" || fix.doctor?.urgency === "urgent", `${at}: a pregnancy's high TSH goes to the doctor soon`, fix.doctor);
+      }
+    }
+    if (ctxSurface.phosphorusHigh && (months === null || months >= 6)) {
+      for (const f of fix.eat) {
+        if (PHOS_FOOD.test(f.name) && !/breast milk/i.test(f.name)) check(Boolean(f.contextNotes?.some((n) => /phosphorus is high/i.test(n))), `${at}: a phosphorus-rich food carries the phosphorus note`, f.name);
+      }
+    }
+    if (ctxSurface.potassiumLimit) check(!fix.eat.some((f) => K_REVIEW_FOOD.test(f.name) && !/steady/i.test(f.name)), `${at}: a potassium limit shows no greens or guava`, ids(fix.eat));
+    if (months !== null && months < 216 && HORMONE_KEYS.has(a.elementKey)) for (const t of all) check(!CHILD_HORMONE_WORDS.test(t), `${at}: a child's hormone result has no fertility or adult-cycle words`, t);
   }
 
   // Organ plans: /care/foods, Body Health Lab and the journal group agree (by id) where the grouping is the same.

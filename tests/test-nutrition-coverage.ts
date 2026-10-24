@@ -427,6 +427,9 @@ for (const { where, fix } of allFixes) {
   const NONVEG_NAME = /\b(fish|seafood|meat|chicken|mutton|liver|prawn|sardine|mackerel)\b/i;
   const ROLES = new Set(["main", "breakfast", "snack", "drink", "habit", "action"]);
   const MIXED_K_OK = new Set(["raisins-almonds-and-sesame-seeds", "tomato-potato-and-sweet-potato"]);
+  // Review 2026-10-24: green leafy vegetables and guava are potassium-rich too (USDA FoodData Central), so an
+  // item that names them as its main food carries kHigh and leaves the list under a potassium limit.
+  const K_REVIEW = /\b(green leafy|leafy greens|including greens|guava)\b/i;
   const K_WORDS = /\b(sweet potato|potato|banana|orange|mosambi|coconut water|juice|dried fruit|raisins?|dates|tomato|and|or|other|citrus|fruit|adults)\b|[,()]/gi;
   for (const { list, side, f } of LISTED) {
     const at = `${list}: ${f.name}`;
@@ -444,7 +447,7 @@ for (const { where, fix } of allFixes) {
     if (/\beggs?\b/i.test(f.name) && !NONVEG_NAME.test(f.name)) check("egg names are egg", (f.diet ?? "veg") === "egg", at);
     if (K_FOOD.test(f.name)) check("a concentrated-potassium food carries kHigh", !!f.tags?.includes("kHigh"), at);
     if (f.tags?.includes("kHigh") && f.name.replace(K_WORDS, " ").trim().length > 0) {
-      check("only the 2 listed mixed items carry kHigh beside other foods", MIXED_K_OK.has(f.id), at);
+      check("only the listed mixed items and the review's greens and guava carry kHigh beside other foods", MIXED_K_OK.has(f.id) || K_REVIEW.test(f.name), at);
     }
     if (f.tags?.includes("liver")) check("D2 the liver item is hidden in pregnancy", f.pregnancy?.action === "hide", at);
   }
@@ -466,8 +469,13 @@ for (const { where, fix } of allFixes) {
 console.log("\n6) splitHowToFix and the hand-reviewed table");
 {
   const fs = await import("node:fs");
-  const table = JSON.parse(fs.readFileSync(new URL("./fixtures/howtofix-kinds.json", import.meta.url), "utf8")) as { lines: Array<{ line: string; kind: string }> };
-  const byLine = new Map(table.lines.map((l) => [CX.normalizeHowToFixLine(l.line), l.kind]));
+  const table = JSON.parse(fs.readFileSync(new URL("./fixtures/howtofix-kinds.json", import.meta.url), "utf8")) as {
+    lines: Array<{ line: string; kind: string; careText?: string }>;
+  };
+  // A mixed line the analyzer now writes as its care text is a medical step, as nutrition-context.ts reads it.
+  const byLine = new Map(
+    table.lines.flatMap((l) => [[CX.normalizeHowToFixLine(l.line), l.kind], ...(l.careText ? [[CX.normalizeHowToFixLine(l.careText), "medical"]] : [])] as Array<[string, string]>)
+  );
   for (const [key, entry] of panel) {
     for (const line of (entry as { fixes?: string[] }).fixes ?? []) {
       check("every organ-panel fix line is in the reviewed table", byLine.has(CX.normalizeHowToFixLine(line)), `${key}: ${line}`);

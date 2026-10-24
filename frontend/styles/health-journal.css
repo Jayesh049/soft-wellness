@@ -4666,6 +4666,8 @@ details[open] > summary > .hj-classical-chev {
 .hj-mc-compare strong.s-critical-high,
 .hj-mc-compare strong.s-abnormal { color: var(--hj-crit); }
 .hj-mc-compare strong.ok { color: var(--hj-good); font-size: 20px; }
+/* A finding the lab printed in words ("Positive 1+"): neutral ink, the badge carries the status. */
+.hj-mc-compare strong.is-finding { color: var(--hj-ink); font-size: 20px; }
 .hj-mc-compare small {
   display: block;
   margin-top: 8px;

@@ -11,6 +11,7 @@ import { ValidationError } from "../diseases/errors.js";
 import { getStaticYogaForDisease } from "./diseaseYogaKnowledge.js";
 import { CHILD_ACTIVITY_GUIDES, childActivityGroup } from "../care/childActivity.js";
 import { ageBandOf, ageInDays, isChildBand, type Patient } from "../report/interpretLab.js";
+import { avoidInPregnancy } from "../lifestyle/buildProtocol.js";
 
 const TOP_K = Math.min(Math.max(Number(process.env.AYURVEDA_TOP_K ?? "6"), 1), 20);
 const MAX_CHUNKS_SCAN = Math.min(
@@ -131,6 +132,40 @@ export function getInstantYogaRecommendation(diseaseSlug: string, patient?: Pati
   const entry = getStaticYogaForDisease(diseaseSlug);
   if (!entry) return null;
   if (patient && isChildBand(ageBandOf(patient))) return childActivityRecommendation(diseaseSlug, entry.diseaseName, patient);
+  const adult = adultYogaRecommendation(diseaseSlug, entry);
+  return patient?.pregnant && patient.sex !== "M" ? pregnancyVersion(adult) : adult;
+}
+
+/** The first caution of a pregnancy's card (review 2026-10-24; the registry's "Avoid ... in pregnancy" cautions). */
+export const PREGNANCY_YOGA_LINE =
+  "In pregnancy, poses on the belly, deep twists, pressure on the abdomen and forceful breathing such as Kapalabhati are left out; do not hold the breath, and ask your obstetrician before starting yoga.";
+
+/**
+ * A pregnancy's version of the card, as a child's is swapped: the practices whose registry caution
+ * says to avoid them in pregnancy are left out and named, with one caution line first.
+ */
+function pregnancyVersion(rec: AyurvedaYogaRecommendation): AyurvedaYogaRecommendation {
+  const removed: string[] = [];
+  const keep = <T extends { name: string }>(items: T[]) =>
+    items.filter((p) => {
+      const out = avoidInPregnancy(p.name);
+      if (out) removed.push(p.name);
+      return !out;
+    });
+  const asanas = keep(rec.asanas);
+  const pranayama = keep(rec.pranayama);
+  // A caution about a practice that is now left out ("Avoid Kapalabhati if ...") no longer applies.
+  const removedWords = removed.map((name) => name.split(/[\s(]/)[0]!.toLowerCase());
+  const cautions = rec.contraindications.filter((c) => !removedWords.some((w) => c.toLowerCase().includes(w)));
+  return {
+    ...rec,
+    asanas,
+    pranayama,
+    contraindications: [PREGNANCY_YOGA_LINE, ...(removed.length ? [`Left out in pregnancy: ${removed.join(", ")}.`] : []), ...cautions]
+  };
+}
+
+function adultYogaRecommendation(diseaseSlug: string, entry: NonNullable<ReturnType<typeof getStaticYogaForDisease>>): AyurvedaYogaRecommendation {
   return {
     diseaseSlug,
     diseaseName: entry.diseaseName,

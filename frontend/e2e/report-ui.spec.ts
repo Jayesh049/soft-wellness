@@ -464,6 +464,11 @@ test.describe("welcome pop-up on a report page", () => {
       const words = await dialog.innerText();
       expect(words, "em or en dashes").not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
       expect(words, "developer words").not.toMatch(/pipeline|\bmodels?\b|workspace|intelligence/i);
+      // aria-modal: Tab keeps the focus on the dialog's own buttons, never the page behind it.
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press("Tab");
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} stays in the dialog`).toBe(true);
+      }
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog).toBeHidden();
     } finally {

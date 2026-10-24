@@ -83,7 +83,24 @@ const SHARED = [
   [KID_NOTE, "KIDNEY_SHARED_NOTE", "CHILD_KIDNEY_SHARED_NOTE", ["KDIGO2024"]],
   [SUGAR_NOTE, "SUGAR_SHARED_NOTE", "CHILD_SUGAR_SHARED_NOTE", ["ADA_SOC"]]
 ];
-const SEMEN = /^(semen-|sperm-|total-sperm-count|total-motility|progressive-motility|non-progressive-motility|non-motile)/;
+/* Review 2026-10-24: in pregnancy a shared note never advises weight loss (ADA Standards of Care,
+ * section 15: weight loss is not advised in pregnancy; the obstetric or diabetes team sets the plan). */
+const PREG_SUGAR_NOTE =
+  "In pregnancy, your obstetrician or diabetes team sets the eating plan; do not try to lose weight (ADA). Methi and karela are fine as vegetables; herb or spice supplements are not recommended for sugar (ADA 5.16).";
+const PREG_LIVER_NOTE =
+  "In pregnancy, do not try to lose weight; your obstetrician looks for the cause of a liver result, and food does not fix a virus or a medicine effect.";
+const PREG_SHARED = { SUGAR_SHARED_NOTE: "PREG_SUGAR_SHARED_NOTE", LIVER_SHARED_NOTE: "PREG_LIVER_SHARED_NOTE" };
+/** The versions of a shared note: a pregnancy's own words where it has them, a child's always. */
+const sharedVariants = (name, child) => ({ ...(PREG_SHARED[name] ? { pregnancy: { sharedNote: raw(PREG_SHARED[name]) } } : {}), child: { sharedNote: raw(child) } });
+/* Review 2026-10-24: a diet note carries no doctor instruction; the doctor box is the one doctor line. */
+const NOTE_REWORDS = new Map([
+  [
+    "Food helps keep iron up; an established anemia usually needs iron tablets from your doctor, and the cause must be found (heavy periods, bleeding, worms, poor intake).",
+    "Food helps keep iron up; once anemia is established, food alone is usually not enough."
+  ]
+]);
+const reword = (text) => NOTE_REWORDS.get(text) ?? text;
+const SEMEN =/^(semen-|sperm-|total-sperm-count|total-motility|progressive-motility|non-progressive-motility|non-motile)/;
 
 /* ── decision D5: no supplement amount anywhere ── */
 const SUPPLEMENT_AMOUNT = /\b\d+(\.\d+)?\s*(mg|mcg|µg|IU)\b(?!\s*\/)/;
@@ -147,7 +164,7 @@ function fromEvidence(e) {
   const k = `${e.key}:${e.dir}`;
   let note = d5(e.note) || undefined;
   let sharedNote;
-  let childShared;
+  let sharedVers;
   let sharedSources;
   if (SEMEN.test(e.key)) {
     if (note === MALE_NOTE) note = undefined;
@@ -161,7 +178,7 @@ function fromEvidence(e) {
         note = note.slice(0, -text.length - 1);
       } else continue;
       sharedNote = raw(name);
-      childShared = raw(child);
+      sharedVers = sharedVariants(name, child);
       sharedSources = src;
       break;
     }
@@ -173,14 +190,14 @@ function fromEvidence(e) {
     goEasy: e.goEasy && e.goEasy.length ? foods(e.goEasy) : undefined,
     doctor: e.doctor && e.cat !== "ok" ? { text: us(e.doctor), urgency: URGENCY[k] || "routine" } : undefined,
     askDoctor: e.ask && e.ask.length ? e.ask.map(us) : undefined,
-    note: note ? us(note) : undefined,
+    note: note ? reword(us(note)) : undefined,
     noteSources: undefined,
     sharedNote,
     variants: undefined
   };
   const ns = new Set([...(noteSourcesFor(e.key, e.dir, note, undefined) || []), ...(sharedSources || [])]);
   if (ns.size) fix.noteSources = [...ns];
-  if (childShared) fix.variants = { child: { sharedNote: childShared } };
+  if (sharedVers) fix.variants = sharedVers;
   return fix;
 }
 
@@ -205,6 +222,39 @@ const FEMALE_FOODS = { eat: raw("FEMALE"), goEasy: raw("FEMALE_GOEASY") };
 const REPRO_FOODS = { eat: raw("REPRO"), goEasy: raw("REPRO_GOEASY") };
 const PLANS_Q = ["What does this mean for my age and plans?"];
 const routine = (text) => ({ text, urgency: "routine" });
+
+/**
+ * Review 2026-10-24: a child's version of every hormone entry (clinical reasoning). In a child a
+ * hormone result is read with age and stage of puberty, so no fertility, cycle, menopause or PCOS
+ * words and no fertility foods: the everyday balanced foods. A high value goes to the pediatrician
+ * soon (early puberty needs a hormone specialist for children); a low value is often normal before
+ * puberty. AMH is normally high in young boys, so it stays routine both ways.
+ */
+const HORMONE_LABEL = { amh: "AMH", fsh: "FSH", lh: "LH", estradiol: "estradiol", progesterone: "progesterone", prolactin: "prolactin", testosterone: "testosterone", dheas: "DHEA-S" };
+function childHormone(key, dir) {
+  const high = dir === "high";
+  const prompt = high && key !== "amh";
+  return {
+    why: `In a child, ${HORMONE_LABEL[key]} is read with age, stage of puberty and the other hormone results.`,
+    help: help(
+      "little-effect",
+      ["CLINICAL"],
+      high
+        ? "Diet has little effect on this result; in a child it is read with age and stage of puberty"
+        : "Diet has little effect on this result; before puberty a low value is often normal for age"
+    ),
+    eat: raw("BALANCED"),
+    goEasy: raw("BALANCED_GOEASY"),
+    doctor: prompt
+      ? { text: "Show this result to the pediatrician soon; it is read with your child's age and stage of puberty.", urgency: "soon" }
+      : routine("Ask the pediatrician to read this result for your child's age and stage of puberty."),
+    askDoctor: prompt
+      ? ["Is this result expected for my child's age?", "Does my child need to see a hormone specialist for children?"]
+      : ["Is this result expected for my child's age?"],
+    note: "",
+    noteSources: ["CLINICAL"]
+  };
+}
 
 function femaleFrom(e, extra = {}) {
   const base = fromEvidence(e);
@@ -531,6 +581,78 @@ const EDIT = {
 // The normal-motility version is one shared patch (EAU: total and progressive motility are judged).
 const NORMAL_MOTILITY_KEYS = new Set(["non-motile:high", "non-progressive-motility:high"]);
 
+/* ── review 2026-10-24: the versions the clinical and visual reviews found missing ──
+ * Pregnancy: a high sugar is read against the pregnancy limits (IADPSG and ADA Standards of Care,
+ * section 15: a fasting glucose of 92 mg/dL or more meets the gestational diabetes criterion), and
+ * a thyroid result needs the obstetrician soon (ATA 2017 pregnancy guideline). Children: no
+ * alcohol, periods or iron-tablet wording, and the pediatrician's line. PSA is a prostate test:
+ * everyday balanced foods, never the fertility foods. */
+const soon = (text) => ({ text, urgency: "soon" });
+const PREG_GLUCOSE_ASK = ["Do I have gestational diabetes?", "Do I need a glucose tolerance test?"];
+const PREG_HBA1C = soon("In pregnancy, a high HbA1c needs your obstetrician or diabetes team soon.");
+const PREG_LOW_T4 = soon("In pregnancy, a low T4 needs your obstetrician or doctor soon.");
+const REVIEW_EDIT = {
+  "fasting-glucose:high": (f) =>
+    withVariant(f, "pregnancy", {
+      doctor: soon("In pregnancy, a fasting glucose of 92 mg/dL or more can mean gestational diabetes; see your obstetrician soon."),
+      askDoctor: PREG_GLUCOSE_ASK
+    }),
+  "post-prandial-glucose:high": (f) =>
+    withVariant(f, "pregnancy", {
+      doctor: soon("In pregnancy, a high glucose after a meal needs your obstetrician soon; ask whether you need a glucose tolerance test."),
+      askDoctor: PREG_GLUCOSE_ASK
+    }),
+  "hba1c:high": (f) => withVariant(f, "pregnancy", { doctor: PREG_HBA1C, askDoctor: PREG_GLUCOSE_ASK }),
+  "estimated-average-glucose:high": (f) => withVariant(f, "pregnancy", { doctor: PREG_HBA1C, askDoctor: PREG_GLUCOSE_ASK }),
+  "tsh:high": (f) =>
+    withVariant(f, "pregnancy", { doctor: soon("In pregnancy, a high TSH needs your obstetrician or doctor soon; thyroid treatment is often started or changed in pregnancy.") }),
+  "t4:low": (f) => withVariant(f, "pregnancy", { doctor: PREG_LOW_T4 }),
+  "free-t4:low": (f) => withVariant(f, "pregnancy", { doctor: PREG_LOW_T4 }),
+  "ggt:high": (f) =>
+    withVariant(f, "child", {
+      why: "In a child, GGT can rise with fatty liver, a bile duct problem or some medicines.",
+      doctor: routine("Ask the pediatrician to read this result with your child's other liver tests."),
+      askDoctor: ["Could a medicine raise my child's GGT?"],
+      note: ""
+    }),
+  "hemoglobin:low": (f) =>
+    withVariant(f, "child", {
+      why: "Low hemoglobin (anemia) in a child is most often iron deficiency; worms, blood loss or an inherited condition such as thalassemia are other causes.",
+      askDoctor: ["Is this iron deficiency?", "Does my child need iron medicine?"]
+    }),
+  "ferritin:low": (f) =>
+    withVariant(f, "child", {
+      doctor: routine("Ask the pediatrician about the cause and whether your child needs iron medicine."),
+      askDoctor: ["Does my child need iron medicine, and for how long?"]
+    }),
+  "psa:high": (f) => {
+    f.eat = raw("BALANCED");
+    f.goEasy = raw("BALANCED_GOEASY");
+    return f;
+  }
+};
+const THYROID_PREG_NOTE =
+  "Levothyroxine treats an underactive thyroid; food cannot replace it. In pregnancy, ask your obstetrician whether your prenatal vitamin contains iodine, and avoid kelp and seaweed supplements (ATA).";
+const CHILD_CHOLESTEROL = {
+  note: "Diet lowers cholesterol; for a child, the pediatrician decides whether any other test or treatment is needed.",
+  askDoctor: ["Does my child need a repeat test?"]
+};
+/** The review's versions that follow from an entry's content rather than its key. */
+function reviewByContent(fix) {
+  // ATA recommends iodine in pregnancy (from the prenatal vitamin): the advice against iodine
+  // supplements is not shown in pregnancy, while kelp and seaweed supplements stay out.
+  if (fix.goEasy instanceof Raw && fix.goEasy.code === "THY_HYPO_GOEASY") {
+    withVariant(fix, "pregnancy", { goEasy: raw("pick(THY_HYPO_GOEASY, 1)") });
+    if (/extra iodine/.test(fix.note || "")) withVariant(fix, "pregnancy", { note: THYROID_PREG_NOTE, noteSources: ["ATA_IODINE", "ATA_HYPO"] });
+  }
+  // A child's cholesterol result: no statin, grapefruit or 10-year heart risk wording.
+  if (/\bstatin\b/.test(fix.note || "")) {
+    const hasChildDoctor = Boolean(fix.variants && fix.variants.child && fix.variants.child.doctor);
+    withVariant(fix, "child", { ...CHILD_CHOLESTEROL, ...(hasChildDoctor ? {} : { doctor: routine("Ask the pediatrician whether the family needs a cholesterol check.") }) });
+  }
+  return fix;
+}
+
 /* ── Appendix B2 (11 entries the evidence agent did not write) and the other reference-range keys ──
  * Same shape as list X: key, direction, category, help sources, why, eat, go-easy, doctor, note. */
 const B2 = [
@@ -544,7 +666,7 @@ const B2 = [
   ["urine-leukocyte-esterase", "high", "c", ["CLINICAL"], "Leukocyte esterase shows white cells in the urine, often from an infection.", ["URINE"], ["URINE_GOEASY"], "Ask your doctor whether you need a urine culture; with fever, back pain or burning, see a doctor the same day.", "Water helps flush the bladder; it does not treat an infection.", {}],
   ["ammonia", "high", "c", ["CLINICAL"], "A high ammonia in liver disease can affect the brain.", ["LIVER_LIGHT"], ["LIVER_LIGHT_GOEASY"], "High ammonia needs a doctor the same day.", "Do not cut protein on your own; your doctor or dietitian sets it.", {}],
   ["myoglobin", "high", "c", ["CLINICAL"], "Myoglobin is released by injured muscle, including heart muscle.", ["MUSCLE", "FLUIDS:0"], [GE.heavyExercise], "This needs a doctor's review; drink fluids as your doctor advises.", null, {}],
-  ["free-psa-ratio", "low", "c", ["CLINICAL"], "A low free to total PSA ratio raises the question of a prostate check.", ["MALE"], ["MALE_GOEASY"], "Ask your doctor whether you need a prostate check by a urologist.", "No food reliably changes the PSA ratio.", {}],
+  ["free-psa-ratio", "low", "c", ["CLINICAL"], "A low free to total PSA ratio raises the question of a prostate check.", ["BALANCED"], ["BALANCED_GOEASY"], "Ask your doctor whether you need a prostate check by a urologist.", "No food reliably changes the PSA ratio.", {}],
   // Reference-range keys outside the panels and Appendix B (src/report/referenceRanges.ts).
   ["vldl", "high", "a", ["AHA2021", "ADA_SOC"], "VLDL carries triglycerides; it rises with sugar and refined carbohydrates, alcohol, extra weight and uncontrolled diabetes.", ["TG"], ["TG_GOEASY"], "Ask your doctor to read it with your triglycerides and LDL.", "Cutting sugar, sweet drinks, refined grains and alcohol lowers triglycerides within weeks.", {}],
   ["vldl", "low", "ok", ["CLINICAL"], "A low VLDL is usually not a concern.", ["BALANCED"], ["BALANCED_GOEASY"], null, "No diet change is needed for this result; these are everyday foods for the same body system.", { ok: true }],
@@ -575,8 +697,8 @@ const OTHER_DIRECTION = [
   okRow("ca-19-9", "low", "A low CA 19-9 is not a concern.", ["BALANCED"], ["BALANCED_GOEASY"]),
   okRow("ca-125", "low", "A low CA-125 is not a concern.", ["BALANCED"], ["BALANCED_GOEASY"]),
   okRow("ca-15-3", "low", "A low CA 15-3 is not a concern.", ["BALANCED"], ["BALANCED_GOEASY"]),
-  okRow("psa", "low", "A low PSA is not a concern.", ["MALE"], ["MALE_GOEASY"]),
-  okRow("free-psa-ratio", "high", "A high free to total PSA ratio is reassuring.", ["MALE"], ["MALE_GOEASY"]),
+  okRow("psa", "low", "A low PSA is not a concern.", ["BALANCED"], ["BALANCED_GOEASY"]),
+  okRow("free-psa-ratio", "high", "A high free to total PSA ratio is reassuring.", ["BALANCED"], ["BALANCED_GOEASY"]),
   ...["urine-protein", "urine-glucose", "urine-nitrite", "urine-leukocyte-esterase", "urine-pus-cells", "urine-rbc", "urine-epithelial", "urine-bacteria", "urine-acr"].map((k) =>
     okRow(k, "low", URINE_LOW, ["URINE"], ["URINE_GOEASY"])
   ),
@@ -635,7 +757,9 @@ function entryFor(e) {
   let fix = HORMONE[k] ? HORMONE[k](e) : fromEvidence(e);
   if (EDIT[k]) fix = EDIT[k](fix, e);
   if (NORMAL_MOTILITY_KEYS.has(k)) fix.variants = { ...(fix.variants || {}), normalMotility: raw("NORMAL_MOTILITY") };
-  return fix;
+  if (HORMONE[k]) withVariant(fix, "child", childHormone(e.key, e.dir));
+  if (REVIEW_EDIT[k]) fix = REVIEW_EDIT[k](fix, e);
+  return reviewByContent(fix);
 }
 
 function b2Entry(row) {
@@ -656,7 +780,7 @@ function b2Entry(row) {
     const [, name, child, src] = SHARED.find(([, n]) => n === `${opt.shared}_SHARED_NOTE`);
     fix.sharedNote = raw(name);
     fix.noteSources = [...new Set([...(fix.noteSources || []), ...src])];
-    fix.variants = { child: { sharedNote: raw(child) } };
+    fix.variants = sharedVariants(name, child);
   }
   if (opt.variants) fix.variants = { ...(fix.variants || {}), ...opt.variants };
   return fix;
@@ -687,6 +811,9 @@ body += `const SUGAR_SHARED_NOTE =${NL}  ${q(us(SUGAR_NOTE))};${NL}`;
 body += `const CHILD_LIVER_SHARED_NOTE = "For a child, the pediatrician sets any weight goal; the whole family eating the same healthy way helps.";${NL}`;
 body += `const CHILD_KIDNEY_SHARED_NOTE =${NL}  "Children with kidney disease are not put on a protein limit (KDIGO); the pediatric kidney team sets salt, potassium and phosphorus.";${NL}`;
 body += `const CHILD_SUGAR_SHARED_NOTE = "For a child, the pediatrician sets the plan; healthy family meals and daily play help.";${NL}`;
+body += `/** In pregnancy a shared note never advises weight loss (review 2026-10-24, ADA Standards of Care section 15). */${NL}`;
+body += `const PREG_SUGAR_SHARED_NOTE =${NL}  ${q(PREG_SUGAR_NOTE)};${NL}`;
+body += `const PREG_LIVER_SHARED_NOTE =${NL}  ${q(PREG_LIVER_NOTE)};${NL}`;
 body += `/** A man's hormone result that is rarely measured in men (DESIGN 4.2, clinical reasoning). */${NL}`;
 body += `const NC_MALE_HELP = H("not-a-concern", ["CLINICAL"], "Diet has little effect on this result; ask your doctor why it was measured");${NL}`;
 body += `/** Non-motile or non-progressive high while total and progressive motility are in range (DESIGN 4.2). */${NL}`;

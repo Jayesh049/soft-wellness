@@ -7,7 +7,7 @@
  * from the shared functions (nutritionForElement for one result, buildOrganPlan for a body
  * system) with one report context, so the page shows what the other food pages show.
  */
-import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
+import type { ElementOrganAnalysis, LabCatalogRow, ReportPatient } from "../../../lib/types";
 import {
   buildOrganPlan,
   HELP_LEVEL_RANK,
@@ -185,10 +185,35 @@ export function formatWithUnit(n: number | string, unit?: string): string {
   return `${num} ${u}`;
 }
 
-/** The value with its shown unit, or "Not available". */
-export function formatValue(a: Pick<ElementOrganAnalysis, "elementKey" | "measuredValue" | "measuredUnit">): string {
-  if (a.measuredValue === undefined) return "Not available";
+/** The value with its shown unit; a finding with no number shows the lab's printed words (findingText), else "Not available". */
+export function formatValue(a: Pick<ElementOrganAnalysis, "elementKey" | "measuredValue" | "measuredUnit">, finding?: string): string {
+  if (a.measuredValue === undefined) return finding?.trim() || "Not available";
   return formatWithUnit(a.measuredValue, displayUnit(a));
+}
+
+/**
+ * The words the lab printed for a result with no number (a urine dipstick "Positive 1+"), from
+ * the report's lab catalog; undefined for a numeric result or when the lab printed nothing.
+ */
+export function findingText(
+  a: Pick<ElementOrganAnalysis, "elementKey" | "measuredValue">,
+  labCatalog?: readonly LabCatalogRow[] | null
+): string | undefined {
+  if (a.measuredValue !== undefined || !labCatalog) return undefined;
+  // A finding's value is NaN in the analyzer and null once it is JSON: never a finite number.
+  const row = labCatalog.find((r) => r.elementKey === a.elementKey && !Number.isFinite(r.value) && r.valueRaw?.trim());
+  return row?.valueRaw.trim();
+}
+
+/** Band words that read as a diagnosis beside one value ("Diabetes", "Severe"): left out on this page. */
+const DIAGNOSIS_BAND = /diabet|severe|indeterminate|defici|sufficien|impaired|myocardial|toxicity/i;
+
+/** The band shown beside the body system: never a repeat of the badge ("High" next to "High") and never a diagnosis word. */
+export function bandLabel(band: string | undefined, badge: string): string | null {
+  const b = band?.trim();
+  if (!b || /^normal$/i.test(b)) return null;
+  if (b.toLowerCase().startsWith(badge.trim().toLowerCase())) return null;
+  return DIAGNOSIS_BAND.test(b) ? null : b;
 }
 
 const decimals = (s: string) => (s.includes(".") ? s.split(".")[1].length : 0);
@@ -199,11 +224,9 @@ export function formatDiff(a: number, b: number): string {
   return formatNum(Number(Math.abs(a - b).toFixed(places)));
 }
 
-const TICK_FORMAT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 6 });
-
-/** A tick label under the scale: thousands grouped the way Indian labs print them. */
+/** A tick label under the scale, written like the value and the range above it (review 2026-10-24: one number format per card). */
 export function tickLabel(n: number): string {
-  return TICK_FORMAT.format(n);
+  return formatNum(n);
 }
 
 /* ── the range scale (DESIGN 6.2) ────────────────────────────────────────── */
@@ -417,6 +440,9 @@ export const NUTRITION_GROUP: Record<string, string> = {
   folate: "blood"
 };
 
+/** The name of a D7 group, as the analyzer names that panel (src/report/organPanels.ts), when no result of its own is in it. */
+const NUTRITION_GROUP_NAME: Record<string, string> = { blood: "Blood & Bone Marrow" };
+
 export const URGENT_DOCTOR_LINE = "This result needs a doctor's review today.";
 export const SOON_DOCTOR_LINE = "Show this result to your doctor soon.";
 
@@ -524,7 +550,8 @@ export function buildNutritionGroups(
     const fallbackName = ORGAN_NAME[g.slug] ?? g.slug;
     return {
       slug: g.slug,
-      name: g.name ?? results[0]?.analysis.organName ?? fallbackName,
+      // A group made only of results moved here by D7 takes the body system's own name, not a moved result's organ.
+      name: g.name ?? (g.regrouped ? (NUTRITION_GROUP_NAME[g.slug] ?? fallbackName) : (results[0]?.analysis.organName ?? fallbackName)),
       systemName: ORGAN_SYSTEM_NAME[g.slug] ?? fallbackName.toLowerCase(),
       results,
       plan,

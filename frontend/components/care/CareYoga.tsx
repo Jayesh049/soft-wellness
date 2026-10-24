@@ -166,9 +166,10 @@ function fromRecommendation(y: YogaRecommendation): YogaCardData {
 
 /**
  * The card without the practices the plan leaves out for these flagged organs
- * (lib/practice-safety.ts), and one line in its caution naming them.
+ * (lib/practice-safety.ts), and one line in its caution naming them. With
+ * ["pregnancy"] it leaves out what the registry says to avoid in pregnancy.
  */
-function withoutLeftOut(card: YogaCardData, flaggedOrgans: string[]): YogaCardData {
+function withoutLeftOut(card: YogaCardData, flaggedOrgans: string[], label = "Left out for your safety, as in your plan"): YogaCardData {
   if (!flaggedOrgans.length) return card;
   const removed: string[] = [];
   const keep = (items: Item[]) =>
@@ -180,7 +181,7 @@ function withoutLeftOut(card: YogaCardData, flaggedOrgans: string[]): YogaCardDa
   const next = { ...card, asanas: keep(card.asanas), pranayama: keep(card.pranayama), exercise: keep(card.exercise) };
   if (!removed.length) return card;
   const caution = card.caution.trim().replace(/[.;,]?$/, ".");
-  return { ...next, caution: `${caution} Left out for your safety, as in your plan: ${removed.join(", ")}.` };
+  return { ...next, caution: `${caution} ${label}: ${removed.join(", ")}.` };
 }
 
 function Group({ lbl, icon, group, items }: { lbl: string; icon: IconName; group: "asana" | "breath" | "move"; items: Item[] }) {
@@ -327,9 +328,12 @@ export function CareYoga() {
     // A child with no activity card from the analyzer still gets the WHO activity for the age.
     if (childGuide && !(rec && (rec.asanas.length || rec.pranayama.length))) out.push(fromChildGuide(childGuide));
     if (out.length === 0) out.push({ id: "general", ...GENERAL });
-    // The same safety rule as the 7, 14 or 21-day plan.
-    return out.map((card) => withoutLeftOut(card, flaggedOrgans));
-  }, [hasReport, rec, diseases, lifestyle, childGuide, planForChild, flaggedOrgans]);
+    // The same safety rule as the 7, 14 or 21-day plan, and a pregnancy's own (the registry's "Avoid ... in pregnancy").
+    const pregnant = patient?.pregnant === true;
+    return out.map((card) =>
+      withoutLeftOut(withoutLeftOut(card, flaggedOrgans), pregnant ? ["pregnancy"] : [], "Ask your obstetrician before starting yoga. Left out in pregnancy")
+    );
+  }, [hasReport, rec, diseases, lifestyle, childGuide, planForChild, flaggedOrgans, patient]);
 
   if (!ready)
     return (

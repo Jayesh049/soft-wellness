@@ -171,6 +171,61 @@ const OVR = {
   "URINE_GOEASY:1": { emoji: "🥤", extraKids: [{ under: 216, name: "Sugary drinks in place of water" }] }
 };
 
+/* ── review 2026-10-24 (clinical and visual review of the nutrition change), merged into OVR ──
+ * Potassium: green leafy vegetables (palak and the other greens are among the richest vegetable
+ * sources of potassium) and guava (USDA FoodData Central 173044: 417 mg per 100 g raw, more than
+ * banana's 358 mg, FDC 173944) leave the list when the potassium limit applies (step 7, kHigh),
+ * and so does every item that names them; the non-starchy vegetable lists that only mention
+ * greens among many, and the warfarin "steady greens" line, stay and carry the kidney note
+ * (kRich). The kidney fruit is the lower-potassium set of K_LOWER. Sprouts are eaten cooked: FDA
+ * advises children, pregnant women and people with diabetes not to eat raw sprouts. The MALE seeds
+ * are ground before 1 year, as every other seed item. */
+const REVIEW_OVR = {
+  "IRON:0": { tags: ["kHigh"] },
+  "FOLATE:0": { tags: ["kHigh"] },
+  "CALCIUM:4": { tags: ["kHigh"] },
+  "MAGNESIUM:3": { tags: ["kHigh"] },
+  "VITA:1": { tags: ["kHigh"] },
+  "PLT_LOW:1": { tags: ["kHigh"] },
+  "LIVER:0": { tags: ["kHigh"] },
+  "URIC:1": { tags: ["kHigh"] },
+  "SUGAR:3": { tags: ["kHigh"] },
+  "INR:2": { tags: ["kHigh"] },
+  "IMMUNE:0": { tags: ["kHigh"] },
+  "LUNG:0": { tags: ["kHigh"] },
+  "IRON:3": { tags: ["kHigh"] },
+  "SUGAR:0": { tags: ["kRich"] },
+  "TG:2": { tags: ["kRich"] },
+  "INR:0": { tags: ["kRich"] },
+  "KIDNEY:1": { name: "Fresh fruit (apple, pear, pineapple), one or two a day" },
+  "SUGAR:1": { how: "A bowl at each main meal; cook sprouts well, as raw sprouts can carry germs." },
+  "MALE:4": { tags: ["seed"], extraKids: [{ under: 12, kind: "SEEDS" }] }
+};
+for (const [key, add] of Object.entries(REVIEW_OVR)) {
+  const cur = OVR[key] || {};
+  OVR[key] = { ...cur, ...add, tags: [...(cur.tags || []), ...(add.tags || [])], extraKids: [...(cur.extraKids || []), ...(add.extraKids || [])] };
+}
+
+/* The kidney notes, as the evidence writes them (step 8 shows one when the kidneys are weak). */
+const K_CKD_TEXT = "If your kidneys are weak (low eGFR) or your potassium is high, ask your doctor or dietitian about this food first.";
+const P_CKD_TEXT = "If your kidneys are weak (low eGFR), ask your dietitian about portions: dairy, nuts and dals carry phosphorus.";
+/** Review 2026-10-24: every dairy, nut, seed, dal, egg and fish food carries the phosphorus tag (KDIGO 2024). */
+const PHOS_RICH = /\b(milk|curd|buttermilk|chaas|lassi|paneer|cheese|nuts?|walnuts|almonds|peanuts|seeds|sesame|til|dals?|legumes|chana|rajma|eggs?|fish|sardine|mackerel|seafood)\b/i;
+
+/* Texture before 1 year (AAP and WHO 2023): whole legumes and hard raw fruit are choking risks. */
+const LEGUME_TEXTURE = /\b(dals?|chana|rajma|legumes|sprouts)\b/i;
+const FRUIT_TEXTURE = /\b(fruit|apple|pear|guava|amla|jamun)\b/i;
+const TEXTURE_RULE = {
+  LEGUME: {
+    childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.",
+    rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking"
+  },
+  FRUIT: {
+    childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.",
+    rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking"
+  }
+};
+
 /* ── canonical ids for near-duplicates (DESIGN 4.1) ── */
 function canonicalId(name) {
   if (/^(nuts\b|walnuts, almonds and peanuts)/i.test(name) && !/^nuts and seeds/i.test(name)) return "nuts-handful";
@@ -281,6 +336,13 @@ function kidsFor(key, it, side, ovr) {
       sourceRefs: ["CLINICAL"]
     });
   }
+  // Review 2026-10-24: whole legumes and hard raw fruit get a texture rule before 1 year, unless a
+  // rule for that age already says how to give the food.
+  const shown = us(ovr.name || it.name);
+  const texture = side !== "eat" ? null : LEGUME_TEXTURE.test(shown) ? TEXTURE_RULE.LEGUME : FRUIT_TEXTURE.test(shown) ? TEXTURE_RULE.FRUIT : null;
+  if (texture && !rules.some((r) => r.underMonths <= 12 && r.childHow)) {
+    rules.push({ underMonths: 12, action: "adapt", childHow: texture.childHow, rule: texture.rule, sourceRefs: ["AAP_SOLIDS", "WHO_CF2023"] });
+  }
   // Order by age limit, smallest first, so the most specific rule applies first.
   rules.sort((a, b) => a.underMonths - b.underMonths);
   return rules.length ? rules : undefined;
@@ -306,6 +368,14 @@ function emitItem(key, it, side) {
   const role = side === "eat" ? ovr.role || roleFor(it.name, cls) : undefined;
   const ex = extrasFor(it);
   for (const t of ovr.tags || []) ex.tags.add(t);
+  // Review 2026-10-24: a food to eat with a potassium or phosphorus tag carries the kidney note.
+  if (side === "eat") {
+    if (ex.tags.has("kRich") && !ex.ckdNote) ex.ckdNote = K_CKD_TEXT;
+    if (PHOS_RICH.test(name) && !ex.tags.has("pRich")) {
+      ex.tags.add("pRich");
+      if (!ex.ckdNote) ex.ckdNote = P_CKD_TEXT;
+    }
+  }
   if (ovr.pregnancyFishOnly && ex.pregnancy) ex.pregnancy = { ...ex.pregnancy };
   const kids = kidsFor(key, it, side, ovr);
   const o = {
@@ -314,7 +384,7 @@ function emitItem(key, it, side) {
     name,
     group,
     why: us(ovr.why || it.why),
-    howToEat: us(it.how),
+    howToEat: us(ovr.how || it.how),
     sourceRefs: it.source,
     ...(it.diet && it.diet !== "veg" ? { diet: it.diet } : {}),
     ...(role ? { role } : {}),

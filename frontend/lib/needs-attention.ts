@@ -32,6 +32,22 @@ export function isOutOfRange(status: ElementStatus | undefined): boolean {
   return status === "high" || status === "low";
 }
 
+/**
+ * The results that need attention, split the way the count reads them (review 2026-10-24):
+ * `results` have a number, so their total is countNeedsAttention's `results` on Body Health Lab
+ * and the Body map; `findings` are out of range ("abnormal") and printed in words with no number (a urine dipstick "Positive 1+"),
+ * which organ values never hold, so a page lists them on their own line instead of adding them in.
+ */
+export function splitFindings<T extends { measuredValue?: number; status?: string }>(needs: readonly T[]): { results: T[]; findings: T[] } {
+  const results: T[] = [];
+  const findings: T[] = [];
+  for (const a of needs) {
+    const inWords = a.status === "abnormal" && !(typeof a.measuredValue === "number" && Number.isFinite(a.measuredValue));
+    (inWords ? findings : results).push(a);
+  }
+  return { results, findings };
+}
+
 export function countNeedsAttention(
   organs: ReadonlyArray<OrganReportEntry | null | undefined> | null | undefined
 ): NeedsAttentionCount {

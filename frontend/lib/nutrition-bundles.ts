@@ -38,22 +38,22 @@ const TRAD_FISH_MEAT_SOUP: NonNullable<FoodItem["traditionalUse"]> = { text: "A 
 /* ── notes shown with a food only when the report context calls for them ── */
 const FISH_PREG: NonNullable<FoodItem["pregnancy"]> = { action: "note", text: "In pregnancy or breastfeeding: 2 to 3 servings a week of low-mercury fish; avoid shark, swordfish, king mackerel, marlin, bigeye tuna.", sourceRefs: ["FDA_FISH"] };
 const GREENS_WARF = "If you take warfarin, keep the amount of leafy greens steady from week to week instead of suddenly eating more or less.";
-const PROT_CKD = "With kidney disease (CKD G3 to G5), adults keep protein near 0.8 g per kg body weight a day; do not go above 1.3 g per kg; children are not restricted.";
 const P_CKD = "If your kidneys are weak (low eGFR), ask your dietitian about portions: dairy, nuts and dals carry phosphorus.";
 const K_CKD = "If your kidneys are weak (low eGFR) or your potassium is high, ask your doctor or dietitian about this food first.";
+const PROT_CKD = "With kidney disease (CKD G3 to G5), adults keep protein near 0.8 g per kg body weight a day; do not go above 1.3 g per kg; children are not restricted.";
 
 export const IRON: FoodItem[] = [
   {
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables (palak, methi, chaulai, drumstick leaves)", group: "vegetable", role: "main",
     why: "Plant iron and folate, which the body uses to make red blood cells.",
     howToEat: "Cook lightly in dal or sabzi on most days; add lemon or amla at the same meal so more iron is absorbed.",
-    sourceRefs: ["MLP_IRON"], tags: ["vitK"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["palak","methi","chaulai","drumstick"]
+    sourceRefs: ["MLP_IRON"], tags: ["vitK","kHigh"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["palak","methi","chaulai","drumstick"]
   },
   {
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes (rajma, chana, masoor, soy)", group: "protein", role: "main",
     why: "Plant iron with protein.",
     howToEat: "A bowl of dal or chana every day; soak and cook well.",
-    sourceRefs: ["MLP_IRON","IJMR_DGI"], searchTerms: ["dal","legume","rajma","chana"], traditionalUse: TRAD_DALS
+    sourceRefs: ["MLP_IRON","IJMR_DGI"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume","rajma","chana"], traditionalUse: TRAD_DALS
   },
   {
     id: "millets-and-whole-grains", emoji: "🌾", name: "Millets and whole grains (bajra, ragi, whole wheat, oats)", group: "grain", role: "main",
@@ -65,25 +65,25 @@ export const IRON: FoodItem[] = [
     id: "amla-guava-or-lemon-with-the-meal", emoji: "🍋", name: "Amla, guava or lemon with the meal", group: "fruit", role: "habit",
     why: "Vitamin C at the same meal helps the body absorb the iron in plant foods.",
     howToEat: "Eat the fruit with lunch or dinner, or squeeze lemon over dal and greens.",
-    sourceRefs: ["MLP_IRON"], tags: ["vitCWithMeal"], traditionalUse: TRAD_POMEGRANATE_AMLA
+    sourceRefs: ["MLP_IRON"], tags: ["vitCWithMeal","kHigh"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], traditionalUse: TRAD_POMEGRANATE_AMLA
   },
   {
     id: "raisins-almonds-and-sesame-seeds", emoji: "🍇", name: "Raisins, almonds and sesame seeds", group: "fruit", role: "snack",
     why: "Small extra amounts of plant iron.",
     howToEat: "A few raisins or a small handful of nuts and seeds a day.",
-    sourceRefs: ["MLP_IRON"], tags: ["nut","seed","kHigh","ironBoost"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Almonds and sesame seeds, ground into food" }], searchTerms: ["raisin","almond","sesame","seed"]
+    sourceRefs: ["MLP_IRON"], tags: ["nut","seed","kHigh","ironBoost","pRich"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Almonds and sesame seeds, ground into food" }], ckdNote: P_CKD, searchTerms: ["raisin","almond","sesame","seed"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Iron (mostly in the yolk) and protein.",
     howToEat: "Boiled or as bhurji a few times a week.",
-    sourceRefs: ["MLP_IRON"], searchTerms: ["egg"]
+    sourceRefs: ["MLP_IRON"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "chicken-fish-or-lean-meat", emoji: "🍗", name: "Chicken, fish or lean meat", group: "protein", role: "main", diet: "nonveg",
     why: "Heme iron, the form the body absorbs best; it also helps absorb plant iron eaten at the same meal.",
     howToEat: "Small, well-cooked portions a few times a week.",
-    sourceRefs: ["MLP_IRON"], tags: ["fish","ironBoost","highProtein"], kids: [{ underMonths: 60, action: "adapt", childHow: "Well cooked, mashed or minced finely.", rule: "Meat, fish and liver mashed or minced finely before 5 years; chunks can cause choking", sourceRefs: ["WHO_CF2023","AAP_SOLIDS"] }, FISH_KID], pregnancy: FISH_PREG, searchTerms: ["chicken","fish","meat"], traditionalUse: TRAD_FISH_MEAT_SOUP
+    sourceRefs: ["MLP_IRON"], tags: ["fish","ironBoost","highProtein","pRich"], kids: [{ underMonths: 60, action: "adapt", childHow: "Well cooked, mashed or minced finely.", rule: "Meat, fish and liver mashed or minced finely before 5 years; chunks can cause choking", sourceRefs: ["WHO_CF2023","AAP_SOLIDS"] }, FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["chicken","fish","meat"], traditionalUse: TRAD_FISH_MEAT_SOUP
   },
   {
     id: "liver-small-portion", emoji: "🍗", name: "Liver (chicken or goat), a small portion once a week", group: "protein", role: "main", diet: "nonveg",
@@ -107,37 +107,37 @@ export const B12: FoodItem[] = [
     id: "milk", emoji: "🥛", name: "Milk", group: "protein", role: "breakfast",
     why: "Natural vitamin B12 for vegetarians.",
     howToEat: "Two to three cups of milk or milk foods spread across the day.",
-    sourceRefs: ["MLP_B12","IJMR_DGI"], kids: [MILK_DRINK_KID], searchTerms: ["milk"]
+    sourceRefs: ["MLP_B12","IJMR_DGI"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk"]
   },
   {
     id: "curd-buttermilk", emoji: "🥛", name: "Curd, buttermilk (chaas) or lassi without sugar", group: "protein", role: "breakfast",
     why: "Vitamin B12 and protein that fit every meal.",
     howToEat: "A bowl of curd or a glass of chaas with lunch or dinner.",
-    sourceRefs: ["MLP_B12"], searchTerms: ["curd","buttermilk","chaas","lassi"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","buttermilk","chaas","lassi"]
   },
   {
     id: "paneer-and-cheese", emoji: "🥛", name: "Paneer and cheese", group: "protein", role: "breakfast",
     why: "More vitamin B12 and protein.",
     howToEat: "In sabzi or as a snack in modest portions.",
-    sourceRefs: ["MLP_B12"], searchTerms: ["paneer","cheese"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["paneer","cheese"]
   },
   {
     id: "b12-fortified-foods", emoji: "🥛", name: "B12-fortified foods (fortified cereal, fortified milk, nutritional yeast labeled with B12)", group: "protein", role: "breakfast",
     why: "Plant foods have no vitamin B12 unless it is added.",
     howToEat: "Check the label for vitamin B12 and follow the serving size.",
-    sourceRefs: ["MLP_B12"], kids: [{ ...MILK_DRINK_KID, childName: "B12-fortified foods (fortified cereal, nutritional yeast labeled with B12)" }], searchTerms: ["milk","yeast"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], kids: [{ ...MILK_DRINK_KID, childName: "B12-fortified foods (fortified cereal, nutritional yeast labeled with B12)" }], ckdNote: P_CKD, searchTerms: ["milk","yeast"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Vitamin B12 and protein.",
     howToEat: "Boiled or as bhurji a few times a week.",
-    sourceRefs: ["MLP_B12"], searchTerms: ["egg"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "fish", emoji: "🐟", name: "Fish", group: "protein", role: "main", diet: "nonveg",
     why: "Rich in vitamin B12.",
     howToEat: "Steamed, grilled or in curry, not deep-fried.",
-    sourceRefs: ["MLP_B12"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["MLP_B12"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   },
   {
     id: "chicken-or-meat", emoji: "🍗", name: "Chicken or meat", group: "protein", role: "main", diet: "nonveg",
@@ -152,19 +152,19 @@ export const FOLATE: FoodItem[] = [
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables (palak, methi, sarson, chaulai)", group: "vegetable", role: "main",
     why: "Folate, which the body needs to make new cells, including blood cells.",
     howToEat: "Cook lightly; long boiling loses folate.",
-    sourceRefs: ["MLP_FOLATE"], tags: ["vitK"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["palak","methi","sarson","chaulai"]
+    sourceRefs: ["MLP_FOLATE"], tags: ["vitK","kHigh"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["palak","methi","sarson","chaulai"]
   },
   {
     id: "dals-chana-rajma-and-other-legumes", emoji: "🫘", name: "Dals, chana, rajma and other legumes", group: "protein", role: "main",
     why: "Folate with protein and fiber.",
     howToEat: "A bowl every day.",
-    sourceRefs: ["MLP_FOLATE"], searchTerms: ["dal","chana","rajma","legume"], traditionalUse: TRAD_DALS
+    sourceRefs: ["MLP_FOLATE"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma","legume"], traditionalUse: TRAD_DALS
   },
   {
     id: "orange-mosambi-and-other-citrus-fruit", emoji: "🍊", name: "Orange, mosambi and other citrus fruit", group: "fruit", role: "snack",
     why: "Folate and vitamin C.",
     howToEat: "Whole fruit, not juice.",
-    sourceRefs: ["MLP_FOLATE","ADA_SOC"], tags: ["kHigh"], searchTerms: ["orange","mosambi","citrus"]
+    sourceRefs: ["MLP_FOLATE","ADA_SOC"], tags: ["kHigh"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["orange","mosambi","citrus"]
   },
   {
     id: "folic-acid-fortified-atta-cereal-or-rice", emoji: "🌾", name: "Folic-acid fortified atta, cereal or rice (check the label)", group: "grain", role: "main",
@@ -179,7 +179,7 @@ export const VITD: FoodItem[] = [
     id: "vitamin-d-fortified-milk-or-curd", emoji: "🥛", name: "Vitamin D fortified milk or curd (check the label)", group: "protein", role: "breakfast",
     why: "Few foods have vitamin D naturally; fortified milk is a reliable source.",
     howToEat: "Check the label for vitamin D; two cups a day.",
-    sourceRefs: ["MLP_VITD"], kids: [{ ...MILK_DRINK_KID, childName: "Vitamin D fortified curd or foods (check the label)" }], searchTerms: ["milk","curd"]
+    sourceRefs: ["MLP_VITD"], tags: ["pRich"], kids: [{ ...MILK_DRINK_KID, childName: "Vitamin D fortified curd or foods (check the label)" }], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "mushrooms-exposed-to-sunlight-or-uv-light", emoji: "🍄", name: "Mushrooms exposed to sunlight or UV light", group: "vegetable", role: "main",
@@ -191,19 +191,19 @@ export const VITD: FoodItem[] = [
     id: "cheese-and-paneer", emoji: "🥛", name: "Cheese and paneer", group: "protein", role: "breakfast",
     why: "Small amounts of vitamin D with calcium.",
     howToEat: "Modest portions in meals.",
-    sourceRefs: ["MLP_VITD"], searchTerms: ["cheese","paneer"]
+    sourceRefs: ["MLP_VITD"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["cheese","paneer"]
   },
   {
     id: "egg-yolk", emoji: "🥚", name: "Egg yolk", group: "protein", role: "breakfast", diet: "egg",
     why: "Small amounts of vitamin D.",
     howToEat: "Whole eggs a few times a week.",
-    sourceRefs: ["MLP_VITD"], searchTerms: ["egg"]
+    sourceRefs: ["MLP_VITD"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "fatty-fish", emoji: "🐟", name: "Fatty fish (mackerel or bangda, sardine or mathi, salmon)", group: "protein", role: "main", diet: "nonveg",
     why: "The richest food source of vitamin D.",
     howToEat: "Grilled, baked or in curry twice a week.",
-    sourceRefs: ["MLP_VITD"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish","mackerel","sardine","salmon"]
+    sourceRefs: ["MLP_VITD"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish","mackerel","sardine","salmon"]
   }
 ];
 
@@ -212,13 +212,13 @@ export const CALCIUM: FoodItem[] = [
     id: "milk-curd-and-buttermilk", emoji: "🥛", name: "Milk, curd and buttermilk", group: "protein", role: "breakfast",
     why: "The main calcium source in an Indian diet.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["IJMR_DGI","MLP_VITD"], kids: [MILK_DRINK_KID], searchTerms: ["milk","curd","buttermilk"]
+    sourceRefs: ["IJMR_DGI","MLP_VITD"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk","curd","buttermilk"]
   },
   {
     id: "paneer-and-cheese", emoji: "🥛", name: "Paneer and cheese", group: "protein", role: "breakfast",
     why: "Calcium and protein.",
     howToEat: "Modest portions in sabzi or snacks.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["paneer","cheese"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["paneer","cheese"]
   },
   {
     id: "ragi", emoji: "🌾", name: "Ragi (finger millet)", group: "grain", role: "main",
@@ -230,19 +230,19 @@ export const CALCIUM: FoodItem[] = [
     id: "sesame-seeds", emoji: "🌱", name: "Sesame seeds (til)", group: "protein", role: "snack",
     why: "Very rich in calcium.",
     howToEat: "A spoon of roasted til in chutney or on sabzi; grind for young children.",
-    sourceRefs: ["NIN_IFCT"], tags: ["seed"], kids: [SEEDS_KID], searchTerms: ["sesame","seed","til"]
+    sourceRefs: ["NIN_IFCT"], tags: ["seed","pRich"], kids: [SEEDS_KID], ckdNote: P_CKD, searchTerms: ["sesame","seed","til"]
   },
   {
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables (drumstick leaves, methi, chaulai)", group: "vegetable", role: "main",
     why: "Calcium plus other minerals.",
     howToEat: "Cooked in dal or sabzi.",
-    sourceRefs: ["NIN_IFCT"], tags: ["vitK"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["drumstick","methi","chaulai"]
+    sourceRefs: ["NIN_IFCT"], tags: ["vitK","kHigh"], kids: [RAW_VEG_KID], warfarinNote: GREENS_WARF, searchTerms: ["drumstick","methi","chaulai"]
   },
   {
     id: "small-fish-eaten-with-bones", emoji: "🐟", name: "Small fish eaten with bones (sardine or mathi)", group: "protein", role: "main", diet: "nonveg",
     why: "Calcium from the soft bones, plus vitamin D.",
     howToEat: "Curried or grilled, eaten whole.",
-    sourceRefs: ["MLP_VITD"], kids: [FISH_KID], searchTerms: ["fish","sardine"]
+    sourceRefs: ["MLP_VITD"], tags: ["pRich"], kids: [FISH_KID], ckdNote: P_CKD, searchTerms: ["fish","sardine"]
   }
 ];
 
@@ -257,19 +257,19 @@ export const LIPID: FoodItem[] = [
     id: "dals-chana-rajma-and-soy", emoji: "🫘", name: "Dals, chana, rajma and soy", group: "protein", role: "main",
     why: "Plant protein in place of fatty meat.",
     howToEat: "A bowl of dal or chana every day.",
-    sourceRefs: ["AHA2021","NHLBI_DASH"], searchTerms: ["dal","chana","rajma","soy"], traditionalUse: TRAD_DALS
+    sourceRefs: ["AHA2021","NHLBI_DASH"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma","soy"], traditionalUse: TRAD_DALS
   },
   {
     id: "vegetables-and-fruit-at-least-400-g-a-day", emoji: "🥦", name: "Vegetables and fruit, at least 400 g a day", group: "vegetable", role: "main",
     why: "Fiber and potassium with no saturated fat.",
     howToEat: "Half the plate vegetables; whole fruit as snacks.",
-    sourceRefs: ["WHO_HD","AHA2021"], kids: [{ underMonths: 216, action: "adapt", childName: "Vegetables and fruit at every meal", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD","AHA2021"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }, { underMonths: 216, action: "adapt", childName: "Vegetables and fruit at every meal", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["vegetable"]
   },
   {
     id: "nuts-handful", emoji: "🥜", name: "Nuts (almonds, walnuts, peanuts), a small handful", group: "protein", role: "snack",
     why: "Unsaturated fats and fiber.",
     howToEat: "A small unsalted handful a day, not fried or salted.",
-    sourceRefs: ["AHA2021","NHLBI_DASH"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts (almonds, walnuts, peanuts), ground or as a smooth paste" }], searchTerms: ["nut","almond","walnut","peanut"]
+    sourceRefs: ["AHA2021","NHLBI_DASH"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts (almonds, walnuts, peanuts), ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","almond","walnut","peanut"]
   },
   {
     id: "mustard-groundnut-rice-bran-or-other-liquid", emoji: "🫒", name: "Mustard, groundnut, rice bran or other liquid plant oils, in small amounts", group: "herb", role: "habit",
@@ -281,13 +281,13 @@ export const LIPID: FoodItem[] = [
     id: "low-fat-milk-and-curd", emoji: "🥛", name: "Low-fat milk and curd", group: "protein", role: "breakfast",
     why: "Protein and calcium with less saturated fat.",
     howToEat: "Toned or double-toned milk and curd.",
-    sourceRefs: ["NHLBI_DASH","AHA2021"], searchTerms: ["milk","curd"]
+    sourceRefs: ["NHLBI_DASH","AHA2021"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "fish-twice-a-week-not-fried", emoji: "🐟", name: "Fish twice a week, not fried", group: "protein", role: "main", diet: "nonveg",
     why: "Fish in place of red and processed meat.",
     howToEat: "Grilled, steamed or in curry.",
-    sourceRefs: ["AHA2021"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["AHA2021"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   }
 ];
 
@@ -329,31 +329,31 @@ export const TG: FoodItem[] = [
     id: "dals-chana-and-rajma", emoji: "🫘", name: "Dals, chana and rajma", group: "protein", role: "main",
     why: "Protein and fiber that keep meals steady.",
     howToEat: "A bowl at lunch and dinner.",
-    sourceRefs: ["ADA_SOC","AHA2021"], searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
+    sourceRefs: ["ADA_SOC","AHA2021"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
   },
   {
     id: "non-starchy-vegetables", emoji: "🥦", name: "Non-starchy vegetables (lauki, tori, bhindi, cabbage, beans, greens)", group: "vegetable", role: "main",
     why: "Fill the plate with few calories.",
     howToEat: "Half the plate.",
-    sourceRefs: ["ADA_SOC"], searchTerms: ["lauki","tori","bhindi","cabbage"]
+    sourceRefs: ["ADA_SOC"], tags: ["kRich"], ckdNote: K_CKD, searchTerms: ["lauki","tori","bhindi","cabbage"]
   },
   {
     id: "whole-fruit-not-juice", emoji: "🍎", name: "Whole fruit, not juice", group: "fruit", role: "snack",
     why: "Fiber slows the sugar; juice does not.",
     howToEat: "One or two pieces a day.",
-    sourceRefs: ["ADA_SOC","WHO_CF2023"], searchTerms: ["fruit"]
+    sourceRefs: ["ADA_SOC","WHO_CF2023"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["fruit"]
   },
   {
     id: "nuts-handful", emoji: "🥜", name: "Nuts, a small handful", group: "protein", role: "snack",
     why: "Unsaturated fats in place of fried snacks.",
     howToEat: "Unsalted, not fried.",
-    sourceRefs: ["AHA2021"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts, ground or as a smooth paste" }], searchTerms: ["nut"]
+    sourceRefs: ["AHA2021"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut"]
   },
   {
     id: "fish-twice-a-week-not-fried", emoji: "🐟", name: "Fish twice a week, not fried", group: "protein", role: "main", diet: "nonveg",
     why: "Fish in place of red and processed meat; fish fats are known to lower triglycerides.",
     howToEat: "Grilled, steamed or in curry.",
-    sourceRefs: ["AHA2021","CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["AHA2021","CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   }
 ];
 
@@ -383,7 +383,7 @@ export const HEART: FoodItem[] = [
     id: "vegetables-and-fruit-of-many-kinds", emoji: "🥦", name: "Vegetables and fruit of many kinds", group: "vegetable", role: "main",
     why: "The base of every heart-healthy pattern.",
     howToEat: "Half the plate; whole fruit as snacks.",
-    sourceRefs: ["AHA2021","WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["AHA2021","WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -395,25 +395,25 @@ export const HEART: FoodItem[] = [
     id: "dals-chana-and-rajma", emoji: "🫘", name: "Dals, chana and rajma", group: "protein", role: "main",
     why: "Plant protein in place of fatty meat.",
     howToEat: "Every day.",
-    sourceRefs: ["AHA2021"], searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
+    sourceRefs: ["AHA2021"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
   },
   {
     id: "low-fat-curd-or-buttermilk-without-salt", emoji: "🥛", name: "Low-fat curd or buttermilk without salt", group: "protein", role: "breakfast",
     why: "Protein and calcium, part of the DASH pattern.",
     howToEat: "With lunch or dinner.",
-    sourceRefs: ["NHLBI_DASH"], kids: [{ underMonths: 12, action: "adapt", childName: "Plain curd", childHow: "Plain curd with meals, no salt.", rule: "Shown in a child's form under 12 months", sourceRefs: ["CLINICAL"] }], searchTerms: ["curd","buttermilk"]
+    sourceRefs: ["NHLBI_DASH"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childName: "Plain curd", childHow: "Plain curd with meals, no salt.", rule: "Shown in a child's form under 12 months", sourceRefs: ["CLINICAL"] }], ckdNote: P_CKD, searchTerms: ["curd","buttermilk"]
   },
   {
     id: "nuts-handful", emoji: "🥜", name: "Nuts, a small unsalted handful", group: "protein", role: "snack",
     why: "Unsaturated fats.",
     howToEat: "Unsalted, not fried.",
-    sourceRefs: ["AHA2021","NHLBI_DASH"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Unsalted nuts, ground or as a smooth paste" }], searchTerms: ["nut"]
+    sourceRefs: ["AHA2021","NHLBI_DASH"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Unsalted nuts, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut"]
   },
   {
     id: "fish-not-fried", emoji: "🐟", name: "Fish, not fried", group: "protein", role: "main", diet: "nonveg",
     why: "Fish twice a week in place of red and processed meat.",
     howToEat: "Grilled, steamed or in a light curry.",
-    sourceRefs: ["AHA2021"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["AHA2021"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   }
 ];
 
@@ -443,13 +443,13 @@ export const SUGAR: FoodItem[] = [
     id: "non-starchy-vegetables", emoji: "🥦", name: "Non-starchy vegetables (lauki, tori, bhindi, cabbage, beans, methi and other greens), half the plate", group: "vegetable", role: "main",
     why: "Fill the plate with fiber and few carbohydrates.",
     howToEat: "Half of lunch and dinner plates.",
-    sourceRefs: ["ADA_SOC"], kids: [RAW_VEG_KID], searchTerms: ["lauki","tori","bhindi","cabbage"]
+    sourceRefs: ["ADA_SOC"], tags: ["kRich"], kids: [RAW_VEG_KID], ckdNote: K_CKD, searchTerms: ["lauki","tori","bhindi","cabbage"]
   },
   {
     id: "dals-chana-rajma-and-sprouts", emoji: "🫘", name: "Dals, chana, rajma and sprouts", group: "protein", role: "main",
     why: "Protein and fiber that slow the rise in blood sugar.",
-    howToEat: "A bowl at each main meal.",
-    sourceRefs: ["ADA_SOC"], searchTerms: ["dal","chana","rajma","sprout"], traditionalUse: TRAD_DALS
+    howToEat: "A bowl at each main meal; cook sprouts well, as raw sprouts can carry germs.",
+    sourceRefs: ["ADA_SOC"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma","sprout"], traditionalUse: TRAD_DALS
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets (jowar, bajra, ragi, brown rice, whole wheat) in measured portions", group: "grain", role: "main",
@@ -461,25 +461,25 @@ export const SUGAR: FoodItem[] = [
     id: "whole-fruit-such-as-guava-apple-or-jamun-not", emoji: "🍎", name: "Whole fruit such as guava, apple or jamun, not juice", group: "fruit", role: "snack",
     why: "Whole fruit has fiber; juice raises sugar fast.",
     howToEat: "One piece at a time, between meals.",
-    sourceRefs: ["ADA_SOC"], searchTerms: ["guava","apple","jamun"]
+    sourceRefs: ["ADA_SOC"], tags: ["kHigh"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["guava","apple","jamun"]
   },
   {
     id: "curd-paneer-or-buttermilk-without-sugar", emoji: "🥛", name: "Curd, paneer or buttermilk without sugar", group: "protein", role: "breakfast",
     why: "Protein that steadies the meal.",
     howToEat: "With lunch or dinner.",
-    sourceRefs: ["ADA_SOC"], searchTerms: ["curd","paneer","buttermilk"]
+    sourceRefs: ["ADA_SOC"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","paneer","buttermilk"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds, a small handful", group: "protein", role: "snack",
     why: "Plant protein and good fats.",
     howToEat: "Unsalted, as a snack.",
-    sourceRefs: ["ADA_SOC"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }], searchTerms: ["nut","seed"]
+    sourceRefs: ["ADA_SOC"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs-fish-or-chicken-not-fried", emoji: "🥚", name: "Eggs, fish or chicken, not fried", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Lean protein.",
     howToEat: "Boiled, grilled or in curry.",
-    sourceRefs: ["ADA_SOC"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["ADA_SOC"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -527,19 +527,19 @@ export const HYPO: FoodItem[] = [
     id: "dal-curd-or-paneer-with-each-meal", emoji: "🫘", name: "Dal, curd or paneer with each meal", group: "protein", role: "main",
     why: "Protein slows the meal and keeps sugar steady for longer.",
     howToEat: "At every main meal.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","curd","paneer"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","curd","paneer"]
   },
   {
     id: "a-small-snack-between-meals-if-meals-are-far", emoji: "🍽️", name: "A small snack between meals if meals are far apart (fruit with a few nuts, chana)", group: "grain", role: "snack",
     why: "Bridges long gaps.",
     howToEat: "Mid-morning and evening.",
-    sourceRefs: ["CLINICAL"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "A small snack between meals if meals are far apart (fruit, ground nuts or mashed chana)" }], searchTerms: ["nut","chana"]
+    sourceRefs: ["CLINICAL"], tags: ["nut","pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }, { ...NUTS_KID, childName: "A small snack between meals if meals are far apart (fruit, ground nuts or mashed chana)" }], ckdNote: P_CKD, searchTerms: ["nut","chana"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Protein for a steadier breakfast.",
     howToEat: "Boiled or as an omelette with roti.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -569,13 +569,13 @@ export const LIVER: FoodItem[] = [
     id: "vegetables-and-leafy-greens-at-every-meal", emoji: "🥦", name: "Vegetables and leafy greens at every meal", group: "vegetable", role: "main",
     why: "The base of the Mediterranean-like diet EASL advises for fatty liver.",
     howToEat: "Half the plate.",
-    sourceRefs: ["EASL2024","WHO_HD"], tags: ["vitK"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
+    sourceRefs: ["EASL2024","WHO_HD"], tags: ["vitK","kHigh"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
   },
   {
     id: "dals-chana-and-other-legumes", emoji: "🫘", name: "Dals, chana and other legumes", group: "protein", role: "main",
     why: "Plant protein in place of fatty and processed meat.",
     howToEat: "Every day.",
-    sourceRefs: ["EASL2024"], searchTerms: ["dal","chana","legume"], traditionalUse: TRAD_DALS
+    sourceRefs: ["EASL2024"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","legume"], traditionalUse: TRAD_DALS
   },
   {
     id: "whole-grains-and-millets-in-place-of-maida-white", emoji: "🌾", name: "Whole grains and millets in place of maida, white bread and biscuits", group: "grain", role: "main",
@@ -587,13 +587,13 @@ export const LIVER: FoodItem[] = [
     id: "whole-fresh-fruit-not-juice", emoji: "🍎", name: "Whole fresh fruit, not juice", group: "fruit", role: "snack",
     why: "EASL advises avoiding sugar-sweetened drinks; whole fruit keeps the fiber.",
     howToEat: "One or two pieces a day.",
-    sourceRefs: ["EASL2024"], searchTerms: ["fruit"]
+    sourceRefs: ["EASL2024"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["fruit"]
   },
   {
     id: "nuts-handful", emoji: "🥜", name: "Nuts, a small handful", group: "protein", role: "snack",
     why: "Part of the Mediterranean-like pattern.",
     howToEat: "Unsalted, not fried.",
-    sourceRefs: ["EASL2024"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts, ground or as a smooth paste" }], searchTerms: ["nut"]
+    sourceRefs: ["EASL2024"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut"]
   },
   {
     id: "plant-oils-in-small-amounts", emoji: "🫒", name: "Plant oils in small amounts (mustard, groundnut, olive)", group: "herb", role: "habit",
@@ -605,7 +605,7 @@ export const LIVER: FoodItem[] = [
     id: "fish-not-fried", emoji: "🐟", name: "Fish, not fried", group: "protein", role: "main", diet: "nonveg",
     why: "Part of the Mediterranean-like pattern.",
     howToEat: "Grilled, steamed or in curry.",
-    sourceRefs: ["EASL2024"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["EASL2024"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   }
 ];
 
@@ -641,7 +641,7 @@ export const LIVER_LIGHT: FoodItem[] = [
     id: "dal-khichdi-rice-and-soft-roti", emoji: "🍲", name: "Dal khichdi, rice and soft roti", group: "protein", role: "main",
     why: "Light, easily digested meals while the doctor finds the cause.",
     howToEat: "Small regular meals; do not fast.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","khichdi","rice","roti"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","khichdi","rice","roti"]
   },
   {
     id: "cooked-vegetables", emoji: "🥦", name: "Cooked vegetables (lauki, tori, carrot, pumpkin)", group: "vegetable", role: "main",
@@ -653,19 +653,19 @@ export const LIVER_LIGHT: FoodItem[] = [
     id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit", group: "fruit", role: "snack",
     why: "Vitamins and fluid.",
     howToEat: "Whole fruit through the day.",
-    sourceRefs: ["WHO_HD"], searchTerms: ["fruit"]
+    sourceRefs: ["WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["fruit"]
   },
   {
     id: "curd-or-buttermilk", emoji: "🥛", name: "Curd or buttermilk", group: "protein", role: "breakfast",
     why: "Easy protein.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd","buttermilk"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","buttermilk"]
   },
   {
     id: "boiled-eggs-or-steamed-fish", emoji: "🥚", name: "Boiled eggs or steamed fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein without much fat.",
     howToEat: "Boiled or steamed, not fried.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -695,7 +695,7 @@ export const PROTEIN: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes (moong, masoor, chana, rajma)", group: "protein", role: "main",
     why: "The main protein for Indian vegetarians.",
     howToEat: "About 85 g dry pulses a day for an adult, spread over meals.",
-    sourceRefs: ["IJMR_DGI"], tags: ["highProtein"], kids: [{ underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], ckdNote: PROT_CKD, searchTerms: ["dal","legume","moong","masoor"], traditionalUse: TRAD_DALS
+    sourceRefs: ["IJMR_DGI"], tags: ["highProtein","pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }, { underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], ckdNote: PROT_CKD, searchTerms: ["dal","legume","moong","masoor"], traditionalUse: TRAD_DALS
   },
   {
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
@@ -713,19 +713,19 @@ export const PROTEIN: FoodItem[] = [
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds, a small handful", group: "protein", role: "snack",
     why: "Protein with good fats.",
     howToEat: "About 35 g a day.",
-    sourceRefs: ["IJMR_DGI"], tags: ["nut","seed"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }, { underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["nut","seed"]
+    sourceRefs: ["IJMR_DGI"], tags: ["nut","seed","pRich"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }, { underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Complete, easily digested protein.",
     howToEat: "One or two a day if you eat eggs.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "fish-or-chicken", emoji: "🐟", name: "Fish or chicken", group: "protein", role: "main", diet: "nonveg",
     why: "Lean animal protein; DGI 2024 allows part of the pulses to be replaced by animal foods.",
     howToEat: "Small, well-cooked portions.",
-    sourceRefs: ["IJMR_DGI"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish","chicken"], traditionalUse: TRAD_FISH_MEAT_SOUP
+    sourceRefs: ["IJMR_DGI"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish","chicken"], traditionalUse: TRAD_FISH_MEAT_SOUP
   }
 ];
 
@@ -749,7 +749,7 @@ export const FLUIDS: FoodItem[] = [
     id: "buttermilk", emoji: "🥛", name: "Buttermilk (chaas) or lemon water without sugar", group: "drink", role: "drink",
     why: "Fluid with a little taste, no added sugar.",
     howToEat: "One or two glasses a day.",
-    sourceRefs: ["ADA_SOC"], kids: [{ ...DRINK_KID, action: "hide" }], searchTerms: ["buttermilk","chaas","lemon"]
+    sourceRefs: ["ADA_SOC"], tags: ["pRich"], kids: [{ ...DRINK_KID, action: "hide" }], ckdNote: P_CKD, searchTerms: ["buttermilk","chaas","lemon"]
   },
   {
     id: "water-rich-fruit-and-vegetables", emoji: "🍉", name: "Water-rich fruit and vegetables (cucumber, watermelon, lauki)", group: "fruit", role: "snack",
@@ -761,7 +761,7 @@ export const FLUIDS: FoodItem[] = [
     id: "home-made-dal-soups-and-khichdi", emoji: "🍲", name: "Home-made dal, soups and khichdi", group: "protein", role: "main",
     why: "Fluid with food.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","khichdi"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","khichdi"]
   }
 ];
 
@@ -773,16 +773,16 @@ export const KIDNEY: FoodItem[] = [
     sourceRefs: ["KDIGO2024"], kids: [RAW_VEG_KID], searchTerms: ["lauki","tori","cabbage","cauliflower"]
   },
   {
-    id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit (apple, pear, guava), one or two a day", group: "fruit", role: "snack",
+    id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit (apple, pear, pineapple), one or two a day", group: "fruit", role: "snack",
     why: "Plant foods; fresh fruit has less absorbable potassium than juice or processed food.",
     howToEat: "Whole fruit, not juice.",
-    sourceRefs: ["KDIGO2024"], tags: ["kRich"], ckdNote: K_CKD, searchTerms: ["apple","pear","guava"]
+    sourceRefs: ["KDIGO2024"], tags: ["kRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: K_CKD, searchTerms: ["apple","pear","pineapple"]
   },
   {
     id: "dals-and-legumes-in-measured-portions", emoji: "🫘", name: "Dals and legumes in measured portions", group: "protein", role: "main",
     why: "Plant protein in the amount your doctor sets.",
     howToEat: "A measured bowl a day.",
-    sourceRefs: ["KDIGO2024"], tags: ["highProtein"], ckdNote: PROT_CKD, searchTerms: ["dal","legume"]
+    sourceRefs: ["KDIGO2024"], tags: ["highProtein","pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: PROT_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets (roti, rice, jowar)", group: "grain", role: "main",
@@ -800,7 +800,7 @@ export const KIDNEY: FoodItem[] = [
     id: "eggs-fish-or-chicken-in-small-portions", emoji: "🥚", name: "Eggs, fish or chicken in small portions", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein without going over the limit.",
     howToEat: "Small portions, not daily large meat meals.",
-    sourceRefs: ["KDIGO2024"], tags: ["highProtein","fish"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: PROT_CKD, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["KDIGO2024"], tags: ["highProtein","fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: PROT_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -836,13 +836,13 @@ export const URIC: FoodItem[] = [
     id: "low-fat-milk-and-curd", emoji: "🥛", name: "Low-fat milk and curd", group: "protein", role: "breakfast",
     why: "Low-purine protein.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["milk","curd"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "vegetables-of-all-kinds-including-greens", emoji: "🥦", name: "Vegetables of all kinds, including greens", group: "vegetable", role: "main",
     why: "Vegetables do not raise gout risk even when they contain purines.",
     howToEat: "Half the plate.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["vegetable"]
+    sourceRefs: ["CLINICAL"], tags: ["kHigh"], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -854,7 +854,7 @@ export const URIC: FoodItem[] = [
     id: "dals-and-legumes-in-normal-portions", emoji: "🫘", name: "Dals and legumes in normal portions", group: "protein", role: "main",
     why: "Plant protein in place of red and organ meat.",
     howToEat: "A bowl a day.",
-    sourceRefs: ["ACR_GOUT2020","CLINICAL"], searchTerms: ["dal","legume"]
+    sourceRefs: ["ACR_GOUT2020","CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "water-through-day", emoji: "💧", name: "Plenty of water", group: "drink", role: "drink",
@@ -866,7 +866,7 @@ export const URIC: FoodItem[] = [
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Low-purine animal protein.",
     howToEat: "One a day.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -920,7 +920,7 @@ export const K_RAISE: FoodItem[] = [
     id: "dals-rajma-and-chana", emoji: "🫘", name: "Dals, rajma and chana", group: "protein", role: "main",
     why: "Potassium with protein.",
     howToEat: "A bowl a day.",
-    sourceRefs: ["CLINICAL"], tags: ["kRich"], ckdNote: K_CKD, searchTerms: ["dal","rajma","chana"], traditionalUse: TRAD_DALS
+    sourceRefs: ["CLINICAL"], tags: ["kRich","pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: K_CKD, searchTerms: ["dal","rajma","chana"], traditionalUse: TRAD_DALS
   },
   {
     id: "spinach-and-other-greens", emoji: "🥬", name: "Spinach and other greens", group: "vegetable", role: "main",
@@ -938,7 +938,7 @@ export const K_RAISE: FoodItem[] = [
     id: "fish-or-chicken", emoji: "🐟", name: "Fish or chicken", group: "protein", role: "main", diet: "nonveg",
     why: "Potassium with protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish","chicken"], traditionalUse: TRAD_FISH_MEAT_SOUP
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish","chicken"], traditionalUse: TRAD_FISH_MEAT_SOUP
   }
 ];
 
@@ -947,7 +947,7 @@ export const K_LOWER: FoodItem[] = [
     id: "lower-potassium-fruit", emoji: "🍎", name: "Lower-potassium fruit (apple, pear, pineapple, grapes)", group: "fruit", role: "snack",
     why: "Fresh fruit lower in potassium in place of banana, orange and coconut water.",
     howToEat: "One small serving at a time.",
-    sourceRefs: ["KDIGO2024","CLINICAL"], kids: [GRAPE_KID], searchTerms: ["apple","pear","pineapple","grape"]
+    sourceRefs: ["KDIGO2024","CLINICAL"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }, GRAPE_KID], searchTerms: ["apple","pear","pineapple","grape"]
   },
   {
     id: "lower-potassium-vegetables", emoji: "🥦", name: "Lower-potassium vegetables (lauki, tori, cabbage, cauliflower, capsicum, beans), boiled and drained", group: "vegetable", role: "main",
@@ -965,7 +965,7 @@ export const K_LOWER: FoodItem[] = [
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Protein lower in potassium than meat, dals or milk.",
     howToEat: "Boiled or as an omelette.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -1001,13 +1001,13 @@ export const ELECTRO: FoodItem[] = [
     id: "home-cooked-dal-rice-and-roti-with-your-usual", emoji: "🫘", name: "Home-cooked dal, rice and roti with your usual salt (unless you were told to cut salt)", group: "protein", role: "main",
     why: "Normal meals keep sodium and fluids steady.",
     howToEat: "Regular meals; no crash diets.",
-    sourceRefs: ["CLINICAL"], kids: [{ ...SALT_KID, action: "hide" }], searchTerms: ["dal","rice","roti"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ ...SALT_KID, action: "hide" }, { underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","rice","roti"]
   },
   {
     id: "curd-or-buttermilk", emoji: "🥛", name: "Curd or buttermilk", group: "protein", role: "breakfast",
     why: "Fluid and protein.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd","buttermilk"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","buttermilk"]
   },
   {
     id: "cooked-vegetables", emoji: "🥦", name: "Cooked vegetables", group: "vegetable", role: "main",
@@ -1019,13 +1019,13 @@ export const ELECTRO: FoodItem[] = [
     id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit", group: "fruit", role: "snack",
     why: "Fluid and minerals.",
     howToEat: "Whole fruit.",
-    sourceRefs: ["CLINICAL"], tags: ["kRich"], ckdNote: K_CKD, searchTerms: ["fruit"]
+    sourceRefs: ["CLINICAL"], tags: ["kRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: K_CKD, searchTerms: ["fruit"]
   },
   {
     id: "eggs-or-chicken", emoji: "🥚", name: "Eggs or chicken", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg","chicken"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg","chicken"]
   }
 ];
 
@@ -1061,13 +1061,13 @@ export const THY_HYPO: FoodItem[] = [
     id: "milk-and-curd", emoji: "🥛", name: "Milk and curd", group: "protein", role: "breakfast",
     why: "A dietary iodine source.",
     howToEat: "Two servings a day.",
-    sourceRefs: ["ATA_IODINE"], kids: [MILK_DRINK_KID], searchTerms: ["milk","curd"]
+    sourceRefs: ["ATA_IODINE"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "dals-whole-grains-and-vegetables", emoji: "🫘", name: "Dals, whole grains and vegetables", group: "protein", role: "main",
     why: "Fiber eases the constipation an underactive thyroid causes.",
     howToEat: "At every meal.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal"]
   },
   {
     id: "cabbage-cauliflower-and-broccoli-cooked", emoji: "🥦", name: "Cabbage, cauliflower and broccoli, cooked", group: "vegetable", role: "main",
@@ -1079,13 +1079,13 @@ export const THY_HYPO: FoodItem[] = [
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Protein with some iodine and selenium.",
     howToEat: "A few times a week.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "fish-and-seafood", emoji: "🐟", name: "Fish and seafood", group: "protein", role: "main", diet: "nonveg",
     why: "A dietary iodine source.",
     howToEat: "Twice a week.",
-    sourceRefs: ["ATA_IODINE"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish","seafood"]
+    sourceRefs: ["ATA_IODINE"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish","seafood"]
   }
 ];
 
@@ -1109,31 +1109,31 @@ export const THY_HYPER: FoodItem[] = [
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Calcium for bones, which an overactive thyroid weakens.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["CLINICAL"], kids: [MILK_DRINK_KID], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "ragi-and-sesame", emoji: "🌾", name: "Ragi and sesame", group: "grain", role: "main",
     why: "Calcium-rich plant foods.",
     howToEat: "Ragi roti or porridge; til in chutney.",
-    sourceRefs: ["NIN_IFCT"], tags: ["seed"], kids: [SEEDS_KID], searchTerms: ["ragi","sesame"]
+    sourceRefs: ["NIN_IFCT"], tags: ["seed","pRich"], kids: [SEEDS_KID], ckdNote: P_CKD, searchTerms: ["ragi","sesame"]
   },
   {
     id: "fruit-and-vegetables", emoji: "🥦", name: "Fruit and vegetables", group: "vegetable", role: "main",
     why: "Vitamins and fiber.",
     howToEat: "At every meal.",
-    sourceRefs: ["WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "dals-and-whole-grains", emoji: "🫘", name: "Dals and whole grains", group: "protein", role: "main",
     why: "Energy and protein to stop weight loss.",
     howToEat: "Regular, filling meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal"]
   },
   {
     id: "eggs-or-fish", emoji: "🥚", name: "Eggs or fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -1157,25 +1157,25 @@ export const IMMUNE: FoodItem[] = [
     id: "vegetables-and-fruit-of-many-colors", emoji: "🥦", name: "Vegetables and fruit of many colors (amla, guava, capsicum, greens)", group: "vegetable", role: "main",
     why: "Vitamin C and other nutrients the immune system uses.",
     howToEat: "At every meal.",
-    sourceRefs: ["WHO_HD","CLINICAL"], kids: [RAW_VEG_KID], searchTerms: ["amla","guava","capsicum"], traditionalUse: TRAD_POMEGRANATE_AMLA
+    sourceRefs: ["WHO_HD","CLINICAL"], tags: ["kHigh"], kids: [RAW_VEG_KID], searchTerms: ["amla","guava","capsicum"], traditionalUse: TRAD_POMEGRANATE_AMLA
   },
   {
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Protein to build immune cells.",
     howToEat: "Every day.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","legume"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "curd-or-buttermilk", emoji: "🥛", name: "Curd or buttermilk", group: "protein", role: "breakfast",
     why: "Protein and live cultures.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd","buttermilk"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","buttermilk"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds (pumpkin seeds, sesame, peanuts)", group: "protein", role: "snack",
     why: "Zinc, which immune cells need.",
     howToEat: "A small handful.",
-    sourceRefs: ["CLINICAL"], tags: ["nut","seed"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (pumpkin seeds, sesame, peanuts), ground or as a smooth paste" }], searchTerms: ["nut","seed","pumpkin","sesame"]
+    sourceRefs: ["CLINICAL"], tags: ["nut","seed","pRich"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (pumpkin seeds, sesame, peanuts), ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","seed","pumpkin","sesame"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1187,7 +1187,7 @@ export const IMMUNE: FoodItem[] = [
     id: "eggs-fish-or-chicken-well-cooked", emoji: "🥚", name: "Eggs, fish or chicken, well cooked", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein, zinc and vitamin B12.",
     howToEat: "Well cooked, freshly made.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -1232,25 +1232,25 @@ export const PLT_LOW: FoodItem[] = [
     id: "green-leafy-vegetables-and-dals", emoji: "🥬", name: "Green leafy vegetables and dals", group: "vegetable", role: "main",
     why: "Folate, needed to make blood cells.",
     howToEat: "Daily.",
-    sourceRefs: ["MLP_FOLATE"], tags: ["vitK"], warfarinNote: GREENS_WARF, searchTerms: ["dal"]
+    sourceRefs: ["MLP_FOLATE"], tags: ["vitK","kHigh","pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, warfarinNote: GREENS_WARF, searchTerms: ["dal"]
   },
   {
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Vitamin B12 for blood-cell production.",
     howToEat: "Daily.",
-    sourceRefs: ["MLP_B12"], kids: [MILK_DRINK_KID], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "fresh-fruit-including-ripe-papaya-pomegranate", emoji: "🍎", name: "Fresh fruit, including ripe papaya, pomegranate and kiwi", group: "fruit", role: "snack",
     why: "Fluids and vitamins; the fruit itself is fine to eat.",
     howToEat: "Whole fruit.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["papaya","pomegranate","kiwi"], traditionalUse: TRAD_POMEGRANATE_AMLA
+    sourceRefs: ["CLINICAL"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["papaya","pomegranate","kiwi"], traditionalUse: TRAD_POMEGRANATE_AMLA
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Vitamin B12 and protein.",
     howToEat: "Well cooked.",
-    sourceRefs: ["MLP_B12"], searchTerms: ["egg"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -1280,31 +1280,31 @@ export const INR: FoodItem[] = [
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables (palak, methi, sarson, cabbage) in a steady amount each week", group: "vegetable", role: "habit",
     why: "Vitamin K changes how warfarin works; the goal is the same amount every week, not none.",
     howToEat: "Keep a similar number of servings each week; do not suddenly add or stop greens.",
-    sourceRefs: ["MLP_WARFARIN"]
+    sourceRefs: ["MLP_WARFARIN"], tags: ["kRich"], ckdNote: K_CKD
   },
   {
     id: "dal-rice-roti-and-cooked-vegetables-as-usual", emoji: "🫘", name: "Dal, rice, roti and cooked vegetables as usual", group: "protein", role: "main",
     why: "A steady everyday diet keeps the INR steady.",
     howToEat: "Avoid crash diets or big changes.",
-    sourceRefs: ["MLP_WARFARIN"], searchTerms: ["dal","rice","roti"]
+    sourceRefs: ["MLP_WARFARIN"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","rice","roti"]
   },
   {
     id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit (apple, guava, papaya)", group: "fruit", role: "snack",
     why: "Everyday fruit; it does not change INR much.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["apple","guava","papaya"]
+    sourceRefs: ["CLINICAL"], tags: ["kHigh"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["apple","guava","papaya"]
   },
   {
     id: "curd-and-milk", emoji: "🥛", name: "Curd and milk", group: "protein", role: "breakfast",
     why: "Everyday protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd","milk"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","milk"]
   },
   {
     id: "eggs-fish-or-chicken", emoji: "🥚", name: "Eggs, fish or chicken", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Everyday protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -1334,13 +1334,13 @@ export const LUNG: FoodItem[] = [
     id: "vegetables-and-fruit", emoji: "🥦", name: "Vegetables and fruit (amla, guava, greens)", group: "vegetable", role: "main",
     why: "Vitamins for the lungs and immune system.",
     howToEat: "At every meal.",
-    sourceRefs: ["WHO_HD","CLINICAL"], searchTerms: ["amla","guava"], traditionalUse: TRAD_POMEGRANATE_AMLA
+    sourceRefs: ["WHO_HD","CLINICAL"], tags: ["kHigh"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["amla","guava"], traditionalUse: TRAD_POMEGRANATE_AMLA
   },
   {
     id: "dal-curd-and-paneer", emoji: "🫘", name: "Dal, curd and paneer", group: "protein", role: "main",
     why: "Protein to keep breathing muscles strong.",
     howToEat: "At each meal.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","curd","paneer"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","curd","paneer"]
   },
   {
     id: "whole-grains-in-small-frequent-meals", emoji: "🌾", name: "Whole grains in small, frequent meals", group: "grain", role: "main",
@@ -1358,7 +1358,7 @@ export const LUNG: FoodItem[] = [
     id: "eggs-or-fish", emoji: "🥚", name: "Eggs or fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Easy protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -1388,25 +1388,25 @@ export const HIGH_CA: FoodItem[] = [
     id: "vegetables-and-fruit", emoji: "🥦", name: "Vegetables and fruit", group: "vegetable", role: "main",
     why: "Everyday foods for the kidneys and bones.",
     howToEat: "At every meal.",
-    sourceRefs: ["WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "dals-and-whole-grains", emoji: "🫘", name: "Dals and whole grains", group: "protein", role: "main",
     why: "Everyday staples.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal"]
   },
   {
     id: "milk-and-curd-in-normal-amounts", emoji: "🥛", name: "Milk and curd in normal amounts", group: "protein", role: "breakfast",
     why: "Do not cut dietary calcium on your own: the cause is usually a gland or a supplement, not food.",
     howToEat: "Usual one or two servings unless your doctor says otherwise.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["milk","curd"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Everyday protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -1424,7 +1424,7 @@ export const IRON_OVER: FoodItem[] = [
     id: "vegetables-dals-and-whole-grains", emoji: "🥦", name: "Vegetables, dals and whole grains", group: "vegetable", role: "main",
     why: "Plant iron is absorbed less than meat iron.",
     howToEat: "Make these the base of meals.",
-    sourceRefs: ["MLP_IRON"], searchTerms: ["dal"]
+    sourceRefs: ["MLP_IRON"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal"]
   },
   {
     id: "tea-with-meals-if-you-already-drink-tea", emoji: "☕", name: "Tea with meals, if you already drink tea", group: "drink", role: "drink",
@@ -1436,19 +1436,19 @@ export const IRON_OVER: FoodItem[] = [
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Everyday protein low in iron.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit", group: "fruit", role: "snack",
     why: "Everyday fruit; no need to avoid it.",
     howToEat: "Whole fruit, not with iron-rich meat meals in large amounts.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["fruit"]
+    sourceRefs: ["CLINICAL"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["fruit"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Protein with little absorbable iron.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   }
 ];
 
@@ -1484,7 +1484,7 @@ export const MALE: FoodItem[] = [
     id: "vegetables-and-fruit-at-most-meals", emoji: "🥦", name: "Vegetables and fruit at most meals", group: "vegetable", role: "main",
     why: "A diet rich in plants is linked with better sperm quality in observational studies.",
     howToEat: "Half the plate; fruit as snacks.",
-    sourceRefs: ["CLINICAL","WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["CLINICAL","WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets (bajra, ragi, whole wheat, brown rice)", group: "grain", role: "main",
@@ -1496,19 +1496,19 @@ export const MALE: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Plant protein, folate and zinc.",
     howToEat: "A bowl a day.",
-    sourceRefs: ["MLP_FOLATE"], searchTerms: ["dal","legume"]
+    sourceRefs: ["MLP_FOLATE"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "nuts-handful", emoji: "🥜", name: "Walnuts, almonds and peanuts, a small handful", group: "protein", role: "snack",
     why: "In one trial, adding mixed nuts to the diet improved sperm count, vitality and motility.",
     howToEat: "About a small handful a day.",
-    sourceRefs: ["CLINICAL"], kids: [{ ...NUTS_KID, childName: "Walnuts, almonds and peanuts, ground or as a smooth paste" }], searchTerms: ["walnut","almond","peanut"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ ...NUTS_KID, childName: "Walnuts, almonds and peanuts, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["walnut","almond","peanut"]
   },
   {
     id: "pumpkin-sunflower-and-flax-seeds", emoji: "🌱", name: "Pumpkin, sunflower and flax seeds", group: "protein", role: "snack",
     why: "Zinc and plant omega-3.",
     howToEat: "A spoon a day on salad, raita or dalia.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["pumpkin","sunflower","flax","seed"]
+    sourceRefs: ["CLINICAL"], tags: ["seed","pRich"], kids: [SEEDS_KID], ckdNote: P_CKD, searchTerms: ["pumpkin","sunflower","flax","seed"]
   },
   {
     id: "cooked-tomato-and-other-red-or-orange-vegetables", emoji: "🍅", name: "Cooked tomato and other red or orange vegetables", group: "vegetable", role: "main",
@@ -1520,13 +1520,13 @@ export const MALE: FoodItem[] = [
     id: "milk-and-curd", emoji: "🥛", name: "Milk and curd", group: "protein", role: "breakfast",
     why: "Protein, zinc and vitamin B12.",
     howToEat: "Daily.",
-    sourceRefs: ["MLP_B12"], searchTerms: ["milk","curd"]
+    sourceRefs: ["MLP_B12"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "eggs-or-oily-fish", emoji: "🥚", name: "Eggs or oily fish (sardine, mackerel)", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Zinc, selenium and omega-3.",
     howToEat: "Eggs a few times a week; fish twice a week, not fried.",
-    sourceRefs: ["MLP_B12","CLINICAL"], searchTerms: ["egg","fish","sardine","mackerel"]
+    sourceRefs: ["MLP_B12","CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg","fish","sardine","mackerel"]
   }
 ];
 
@@ -1568,7 +1568,7 @@ export const FEMALE: FoodItem[] = [
     id: "vegetables-and-fruit-at-every-meal", emoji: "🥦", name: "Vegetables and fruit at every meal", group: "vegetable", role: "main",
     why: "The base of a healthy pattern for hormones and weight.",
     howToEat: "Half the plate.",
-    sourceRefs: ["WHO_HD","PCOS2023"], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD","PCOS2023"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1580,25 +1580,25 @@ export const FEMALE: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Protein, iron and folate.",
     howToEat: "Daily.",
-    sourceRefs: ["MLP_FOLATE","MLP_IRON"], searchTerms: ["dal","legume"]
+    sourceRefs: ["MLP_FOLATE","MLP_IRON"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Calcium and protein.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds, a small handful", group: "protein", role: "snack",
     why: "Good fats and minerals.",
     howToEat: "Unsalted.",
-    sourceRefs: ["IJMR_DGI"], tags: ["nut"], kids: [NUTS_KID], searchTerms: ["nut","seed"]
+    sourceRefs: ["IJMR_DGI"], tags: ["nut","pRich"], kids: [NUTS_KID], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs-or-fish", emoji: "🥚", name: "Eggs or fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein, iron and vitamin B12.",
     howToEat: "Usual portions.",
-    sourceRefs: ["MLP_B12"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["MLP_B12"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -1628,7 +1628,7 @@ export const BALANCED: FoodItem[] = [
     id: "vegetables-and-fruit-at-least-400-g-a-day", emoji: "🥦", name: "Vegetables and fruit, at least 400 g a day", group: "vegetable", role: "main",
     why: "The base of a healthy diet.",
     howToEat: "Half the plate.",
-    sourceRefs: ["WHO_HD","IJMR_DGI"], kids: [{ underMonths: 216, action: "adapt", childName: "Vegetables and fruit at every meal", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD","IJMR_DGI"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }, { underMonths: 216, action: "adapt", childName: "Vegetables and fruit at every meal", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1640,25 +1640,25 @@ export const BALANCED: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Protein for vegetarians.",
     howToEat: "Daily.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["dal","legume"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "milk-and-curd", emoji: "🥛", name: "Milk and curd", group: "protein", role: "breakfast",
     why: "Protein and calcium.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["IJMR_DGI"], kids: [MILK_DRINK_KID], searchTerms: ["milk","curd"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], kids: [MILK_DRINK_KID], ckdNote: P_CKD, searchTerms: ["milk","curd"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds, a small handful", group: "protein", role: "snack",
     why: "Good fats.",
     howToEat: "About 35 g a day.",
-    sourceRefs: ["IJMR_DGI"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }, { underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], searchTerms: ["nut","seed"]
+    sourceRefs: ["IJMR_DGI"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }, { underMonths: 216, action: "adapt", childHow: "Portions are set by the pediatrician.", rule: "No adult amounts for a child: portions are set by the pediatrician", sourceRefs: ["CLINICAL"] }], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs-fish-or-chicken", emoji: "🥚", name: "Eggs, fish or chicken", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein, iron and vitamin B12.",
     howToEat: "Usual portions.",
-    sourceRefs: ["IJMR_DGI"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["IJMR_DGI"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -1682,13 +1682,13 @@ export const MUSCLE: FoodItem[] = [
     id: "dals-chana-and-rajma", emoji: "🫘", name: "Dals, chana and rajma", group: "protein", role: "main",
     why: "Protein to keep muscles strong.",
     howToEat: "A bowl at each main meal.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","chana","rajma"], traditionalUse: TRAD_DALS
   },
   {
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Protein.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "soy-chunks-or-tofu", emoji: "🫘", name: "Soy chunks or tofu", group: "protein", role: "main",
@@ -1700,13 +1700,13 @@ export const MUSCLE: FoodItem[] = [
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds", group: "protein", role: "snack",
     why: "Protein and energy.",
     howToEat: "A small handful.",
-    sourceRefs: ["IJMR_DGI"], tags: ["nut"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }], searchTerms: ["nut","seed"]
+    sourceRefs: ["IJMR_DGI"], tags: ["nut","pRich"], kids: [{ ...NUTS_KID, childName: "Nuts and seeds, ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs-fish-or-chicken", emoji: "🥚", name: "Eggs, fish or chicken", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Easily used protein.",
     howToEat: "Usual portions.",
-    sourceRefs: ["IJMR_DGI"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["IJMR_DGI"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -1715,7 +1715,7 @@ export const MAGNESIUM: FoodItem[] = [
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds (almonds, peanuts, pumpkin and sesame seeds)", group: "protein", role: "snack",
     why: "Rich in magnesium.",
     howToEat: "A small handful a day.",
-    sourceRefs: ["CLINICAL"], tags: ["nut","seed"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (almonds, peanuts, pumpkin and sesame seeds), ground or as a smooth paste" }], searchTerms: ["nut","seed","almond","peanut"]
+    sourceRefs: ["CLINICAL"], tags: ["nut","seed","pRich"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (almonds, peanuts, pumpkin and sesame seeds), ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","seed","almond","peanut"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1727,13 +1727,13 @@ export const MAGNESIUM: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Magnesium with protein.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","legume"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables", group: "vegetable", role: "main",
     why: "Magnesium.",
     howToEat: "Cooked daily.",
-    sourceRefs: ["CLINICAL"], tags: ["vitK"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
+    sourceRefs: ["CLINICAL"], tags: ["vitK","kHigh"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
   },
   {
     id: "banana", emoji: "🍌", name: "Banana", group: "fruit", role: "snack",
@@ -1748,13 +1748,13 @@ export const ZINC: FoodItem[] = [
     id: "pumpkin-and-sesame-seeds", emoji: "🌱", name: "Pumpkin and sesame seeds", group: "protein", role: "snack",
     why: "Among the richest plant sources of zinc.",
     howToEat: "A spoon a day.",
-    sourceRefs: ["CLINICAL"], tags: ["seed"], kids: [SEEDS_KID], searchTerms: ["pumpkin","sesame","seed"]
+    sourceRefs: ["CLINICAL"], tags: ["seed","pRich"], kids: [SEEDS_KID], ckdNote: P_CKD, searchTerms: ["pumpkin","sesame","seed"]
   },
   {
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Zinc with protein.",
     howToEat: "Daily; soaking and sprouting improve absorption.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","legume"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1766,19 +1766,19 @@ export const ZINC: FoodItem[] = [
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Zinc and protein.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Zinc.",
     howToEat: "A few times a week.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "chicken-fish-or-meat", emoji: "🍗", name: "Chicken, fish or meat", group: "protein", role: "main", diet: "nonveg",
     why: "The best-absorbed zinc.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], pregnancy: FISH_PREG, searchTerms: ["chicken","fish","meat"], traditionalUse: TRAD_FISH_MEAT_SOUP
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["chicken","fish","meat"], traditionalUse: TRAD_FISH_MEAT_SOUP
   }
 ];
 
@@ -1787,31 +1787,31 @@ export const VITA: FoodItem[] = [
     id: "orange-and-yellow-vegetables-and-fruit", emoji: "🥕", name: "Orange and yellow vegetables and fruit (carrot, pumpkin, papaya, mango)", group: "vegetable", role: "main",
     why: "Beta-carotene, which the body turns into vitamin A.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["carrot","pumpkin","papaya","mango"]
+    sourceRefs: ["CLINICAL"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["carrot","pumpkin","papaya","mango"]
   },
   {
     id: "green-leafy-vegetables", emoji: "🥬", name: "Green leafy vegetables", group: "vegetable", role: "main",
     why: "Beta-carotene.",
     howToEat: "Cooked with a little oil.",
-    sourceRefs: ["CLINICAL"], tags: ["vitK"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
+    sourceRefs: ["CLINICAL"], tags: ["vitK","kHigh"], warfarinNote: GREENS_WARF, searchTerms: ["vegetable"]
   },
   {
     id: "milk-curd-and-ghee-in-small-amounts", emoji: "🥛", name: "Milk, curd and ghee in small amounts", group: "protein", role: "breakfast",
     why: "Vitamin A in dairy fat.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["milk","curd","ghee"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","ghee"]
   },
   {
     id: "eggs", emoji: "🥚", name: "Eggs", group: "protein", role: "breakfast", diet: "egg",
     why: "Vitamin A in the yolk.",
     howToEat: "A few times a week.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["egg"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["egg"]
   },
   {
     id: "fish", emoji: "🐟", name: "Fish", group: "protein", role: "main", diet: "nonveg",
     why: "Vitamin A.",
     howToEat: "Twice a week.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["fish"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["fish"]
   }
 ];
 
@@ -1826,13 +1826,13 @@ export const VITB: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Thiamine and B6.",
     howToEat: "Daily.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","legume"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds (peanuts, sunflower seeds)", group: "protein", role: "snack",
     why: "Thiamine and B6.",
     howToEat: "A small handful.",
-    sourceRefs: ["CLINICAL"], tags: ["nut","seed"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (peanuts, sunflower seeds), ground or as a smooth paste" }], searchTerms: ["nut","seed","peanut","sunflower"]
+    sourceRefs: ["CLINICAL"], tags: ["nut","seed","pRich"], kids: [SEEDS_KID, { ...NUTS_KID, childName: "Nuts and seeds (peanuts, sunflower seeds), ground or as a smooth paste" }], ckdNote: P_CKD, searchTerms: ["nut","seed","peanut","sunflower"]
   },
   {
     id: "banana-and-potato", emoji: "🍌", name: "Banana and potato", group: "fruit", role: "snack",
@@ -1844,7 +1844,7 @@ export const VITB: FoodItem[] = [
     id: "eggs-fish-or-chicken", emoji: "🥚", name: "Eggs, fish or chicken", group: "protein", role: "breakfast", diet: "nonveg",
     why: "B6 and B12.",
     howToEat: "Usual portions.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish","chicken"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish","chicken"]
   }
 ];
 
@@ -1853,7 +1853,7 @@ export const PANCREAS_LIGHT: FoodItem[] = [
     id: "light-low-fat-meals-dal-khichdi-rice-roti-idli", emoji: "🍲", name: "Light, low-fat meals: dal khichdi, rice, roti, idli", group: "grain", role: "main",
     why: "Rest the pancreas while the cause is found.",
     howToEat: "Small regular meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["dal","khichdi","rice","roti"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","khichdi","rice","roti"]
   },
   {
     id: "cooked-vegetables-with-little-oil", emoji: "🥦", name: "Cooked vegetables with little oil", group: "vegetable", role: "main",
@@ -1865,19 +1865,19 @@ export const PANCREAS_LIGHT: FoodItem[] = [
     id: "fresh-fruit", emoji: "🍎", name: "Fresh fruit", group: "fruit", role: "snack",
     why: "Fluid and vitamins.",
     howToEat: "Whole fruit.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["fruit"]
+    sourceRefs: ["CLINICAL"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["fruit"]
   },
   {
     id: "curd-or-buttermilk", emoji: "🥛", name: "Curd or buttermilk (low fat)", group: "protein", role: "breakfast",
     why: "Easy protein.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd","buttermilk"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd","buttermilk"]
   },
   {
     id: "boiled-eggs-or-steamed-fish", emoji: "🥚", name: "Boiled eggs or steamed fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein with little fat.",
     howToEat: "Not fried.",
-    sourceRefs: ["CLINICAL"], tags: ["fish"], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["CLINICAL"], tags: ["fish","pRich"], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -1907,19 +1907,19 @@ export const URINE: FoodItem[] = [
     id: "buttermilk-or-lemon-water-without-sugar", emoji: "🥛", name: "Buttermilk or lemon water without sugar", group: "drink", role: "drink",
     why: "Extra fluid.",
     howToEat: "One or two glasses a day.",
-    sourceRefs: ["CLINICAL"], kids: [{ ...DRINK_KID, action: "hide" }], searchTerms: ["buttermilk","lemon"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], kids: [{ ...DRINK_KID, action: "hide" }], ckdNote: P_CKD, searchTerms: ["buttermilk","lemon"]
   },
   {
     id: "vegetables-and-fruit", emoji: "🥦", name: "Vegetables and fruit", group: "vegetable", role: "main",
     why: "Everyday foods for the kidneys.",
     howToEat: "At every meal.",
-    sourceRefs: ["WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "curd", emoji: "🥛", name: "Curd", group: "protein", role: "breakfast",
     why: "Everyday protein.",
     howToEat: "With meals.",
-    sourceRefs: ["CLINICAL"], searchTerms: ["curd"]
+    sourceRefs: ["CLINICAL"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["curd"]
   }
 ];
 
@@ -1943,7 +1943,7 @@ export const REPRO: FoodItem[] = [
     id: "vegetables-and-fruit-at-every-meal", emoji: "🥦", name: "Vegetables and fruit at every meal", group: "vegetable", role: "main",
     why: "The base of a healthy eating pattern.",
     howToEat: "Half the plate.",
-    sourceRefs: ["WHO_HD"], searchTerms: ["vegetable"]
+    sourceRefs: ["WHO_HD"], kids: [{ underMonths: 12, action: "adapt", childHow: "Soft fruit mashed; hard fruit (apple, pear, guava) cooked soft or finely grated before 1 year.", rule: "Fruit mashed, grated or cooked soft before 1 year; hard raw pieces can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], searchTerms: ["vegetable"]
   },
   {
     id: "whole-grains-and-millets", emoji: "🌾", name: "Whole grains and millets", group: "grain", role: "main",
@@ -1955,25 +1955,25 @@ export const REPRO: FoodItem[] = [
     id: "dals-and-legumes", emoji: "🫘", name: "Dals and legumes", group: "protein", role: "main",
     why: "Protein, iron and folate.",
     howToEat: "Daily.",
-    sourceRefs: ["MLP_FOLATE","MLP_IRON"], searchTerms: ["dal","legume"]
+    sourceRefs: ["MLP_FOLATE","MLP_IRON"], tags: ["pRich"], kids: [{ underMonths: 12, action: "adapt", childHow: "Cooked very soft and mashed; no whole chana, rajma or sprouts before 1 year.", rule: "Dals and legumes cooked very soft and mashed before 1 year; whole chana, rajma or sprouts can cause choking", sourceRefs: ["AAP_SOLIDS","WHO_CF2023"] }], ckdNote: P_CKD, searchTerms: ["dal","legume"]
   },
   {
     id: "milk-curd-and-paneer", emoji: "🥛", name: "Milk, curd and paneer", group: "protein", role: "breakfast",
     why: "Calcium and protein.",
     howToEat: "Two to three servings a day.",
-    sourceRefs: ["IJMR_DGI"], searchTerms: ["milk","curd","paneer"]
+    sourceRefs: ["IJMR_DGI"], tags: ["pRich"], ckdNote: P_CKD, searchTerms: ["milk","curd","paneer"]
   },
   {
     id: "nuts-and-seeds", emoji: "🥜", name: "Nuts and seeds, a small handful", group: "protein", role: "snack",
     why: "Good fats and minerals.",
     howToEat: "Unsalted.",
-    sourceRefs: ["IJMR_DGI"], tags: ["nut"], kids: [NUTS_KID], searchTerms: ["nut","seed"]
+    sourceRefs: ["IJMR_DGI"], tags: ["nut","pRich"], kids: [NUTS_KID], ckdNote: P_CKD, searchTerms: ["nut","seed"]
   },
   {
     id: "eggs-or-fish", emoji: "🥚", name: "Eggs or fish", group: "protein", role: "breakfast", diet: "nonveg",
     why: "Protein, iron and vitamin B12.",
     howToEat: "Usual portions.",
-    sourceRefs: ["MLP_B12"], tags: ["fish"], kids: [FISH_KID], pregnancy: FISH_PREG, searchTerms: ["egg","fish"]
+    sourceRefs: ["MLP_B12"], tags: ["fish","pRich"], kids: [FISH_KID], pregnancy: FISH_PREG, ckdNote: P_CKD, searchTerms: ["egg","fish"]
   }
 ];
 
@@ -2142,13 +2142,13 @@ export const MILK_ONLY: NutritionEntry = {
 export const FIRST_FOODS: NutritionEntry = {
   eat: [
     { id: "breast-milk-main-drink", emoji: "🤱", name: "Breast milk, still the main drink", group: "drink", role: "drink", why: "keep breastfeeding alongside first foods", sourceRefs: ["WHO"] },
-    { id: "mashed-dal-and-legumes", emoji: "🫛", name: "Mashed dal and legumes", group: "protein", role: "main", why: "iron and protein in a soft texture", sourceRefs: ["WHO"], searchTerms: ["dal", "legume"] },
+    { id: "mashed-dal-and-legumes", emoji: "🫛", name: "Mashed dal and legumes", group: "protein", role: "main", why: "iron and protein in a soft texture", sourceRefs: ["WHO"], tags: ["pRich"], searchTerms: ["dal", "legume"] },
     { id: "soft-cereal-porridge", emoji: "🥣", name: "Soft cereal porridge (ragi, rice, oats)", group: "grain", role: "breakfast", why: "energy in a texture a baby can manage", sourceRefs: ["WHO", "ICMR-NIN"], searchTerms: ["ragi", "rice", "oats"] },
     { id: "mashed-vegetables-and-fruit", emoji: "🥕", name: "Mashed vegetables and fruit", group: "vegetable", role: "main", why: "vitamins and new tastes every day", sourceRefs: ["WHO"], searchTerms: ["vegetable", "fruit"] },
-    { id: "well-cooked-mashed-egg", emoji: "🥚", name: "Well-cooked mashed egg", group: "protein", role: "breakfast", why: "iron, protein and choline", sourceRefs: ["WHO"], diet: "egg", searchTerms: ["egg"] },
+    { id: "well-cooked-mashed-egg", emoji: "🥚", name: "Well-cooked mashed egg", group: "protein", role: "breakfast", why: "iron, protein and choline", sourceRefs: ["WHO"], diet: "egg", tags: ["pRich"], searchTerms: ["egg"] },
     {
       id: "finely-minced-meat-or-fish", emoji: "🍗", name: "Finely minced meat or fish, well cooked", group: "protein", role: "main", why: "the best-absorbed iron", sourceRefs: ["WHO"], diet: "nonveg",
-      tags: ["ironBoost", "fish"], searchTerms: ["meat", "fish"]
+      tags: ["ironBoost", "fish", "pRich"], searchTerms: ["meat", "fish"]
     }
   ],
   goEasy: [

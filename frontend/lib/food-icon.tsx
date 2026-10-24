@@ -24,6 +24,9 @@ const C = {
   brownDark: "#7d5329",
   cream: "#f4ead2",
   milk: "#f3f5f8",
+  // The milk glass: a pale blue glass and a mid-grey outline, so white milk shows on the cream tile.
+  milkGlass: "#dce8f2",
+  milkLine: "#7d8f8c",
   white: "#ffffff",
   blue: "#5aa9d6",
   teal: "#4a9d8e",
@@ -156,8 +159,8 @@ const seeds: IconFn = () => (
 );
 const milk: IconFn = () => (
   <svg viewBox="0 0 48 48" aria-hidden focusable="false">
-    <path d="M17 12h14l-1 6v18a4 4 0 01-4 4h-4a4 4 0 01-4-4V18z" fill={C.milk} stroke={C.grey} />
-    <path d="M16.5 22h15v14a4 4 0 01-4 4h-7a4 4 0 01-4-4z" fill={C.white} />
+    <path d="M17 12h14l-1 6v18a4 4 0 01-4 4h-4a4 4 0 01-4-4V18z" fill={C.milkGlass} stroke={C.milkLine} strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M18.8 22h10.4v14a3.2 3.2 0 01-3.2 3.2h-4a3.2 3.2 0 01-3.2-3.2z" fill={C.white} />
   </svg>
 );
 const cheese: IconFn = () => (

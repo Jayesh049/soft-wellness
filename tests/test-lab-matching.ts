@@ -26,8 +26,9 @@ const key = (name: string, unit?: string) => scoreRowAgainstIndex(name, index, u
 
 // ── 1. matching ──────────────────────────────────────────────────────────────
 check("SGOT/SGPT (Ratio) → no element", key("SGOT/SGPT", "Ratio") === null, `got ${key("SGOT/SGPT", "Ratio")}`);
-check("A/G Ratio → no element", key("A/G Ratio", "Ratio") === null, `got ${key("A/G Ratio", "Ratio")}`);
-check("BUN/Creatinine Ratio → no element", key("BUN/Creatinine Ratio", "Ratio") === null, `got ${key("BUN/Creatinine Ratio", "Ratio")}`);
+// Since fc54b261 the two ratios are their own tests (Appendix B), never albumin, globulin, BUN or creatinine.
+check("A/G Ratio → ag-ratio", key("A/G Ratio", "Ratio") === "ag-ratio", `got ${key("A/G Ratio", "Ratio")}`);
+check("BUN/Creatinine Ratio → bun-creatinine-ratio", key("BUN/Creatinine Ratio", "Ratio") === "bun-creatinine-ratio", `got ${key("BUN/Creatinine Ratio", "Ratio")}`);
 check("ALT (SGPT) U/L → alt", key("ALT (SGPT)", "U/L") === "alt", `got ${key("ALT (SGPT)", "U/L")}`);
 check("SGPT → alt", key("SGPT", "U/L") === "alt", `got ${key("SGPT", "U/L")}`);
 check("SGOT → ast", key("SGOT", "U/L") === "ast", `got ${key("SGOT", "U/L")}`);

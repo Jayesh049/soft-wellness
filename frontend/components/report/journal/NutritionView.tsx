@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { apiUrl } from "../../../lib/api-base";
 import { FoodIcon } from "../../../lib/food-icon";
 import type { DoctorLine, ResolvedFood } from "../../../lib/nutrition-elements";
@@ -19,7 +19,7 @@ import {
   type HelpInfo,
   type HelpLevel
 } from "../../../lib/nutrition-kb";
-import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
+import type { ElementOrganAnalysis, LabCatalogRow, ReportPatient } from "../../../lib/types";
 import {
   JournalBadge,
   JournalEmptyState,
@@ -34,10 +34,12 @@ import { plainRange } from "./plain-copy";
 import {
   LAB_RANGE,
   STANDARD_RANGE,
+  bandLabel,
   buildMarkerScale,
   buildMealPlan,
   buildNutritionGroups,
   displayRangeText,
+  findingText,
   formatValue,
   matchPassages,
   mealRoleOf,
@@ -190,14 +192,19 @@ function FoodCard({
   );
 }
 
+/** The words the lab printed for results with no number, by test (findingText). */
+type Findings = ReadonlyMap<string, string>;
+
 function MarkerList({
   results,
   selectedKey,
-  onSelect
+  onSelect,
+  findings
 }: {
   results: NutritionResult[];
   selectedKey: string;
   onSelect: (key: string) => void;
+  findings: Findings;
 }) {
   const count = results.length;
   return (
@@ -222,7 +229,7 @@ function MarkerList({
             <JournalBadge tone={statusTone(analysis)} className="hj-nut-marker-badge">
               {statusPhrase(analysis)}
             </JournalBadge>
-            <em>{formatValue(analysis)}</em>
+            <em>{formatValue(analysis, findings.get(analysis.elementKey))}</em>
           </button>
         ))}
       </div>
@@ -302,17 +309,23 @@ function DoctorBox({ doctor, questions, open }: { doctor: DoctorLine | null; que
 
 function SelectedMarker({
   result,
+  groupName,
+  finding,
   printing,
   headingRef
 }: {
   result: NutritionResult;
+  /** The body system the page shows this result under (decision D7 can move iron studies to Blood). */
+  groupName: string;
+  /** The lab's printed words for a result with no number. */
+  finding?: string;
   printing: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   const { analysis, fix, doctor } = result;
   const scale = buildMarkerScale(analysis);
   const why = fix?.why ?? analysis.whatItMeans;
-  const band = analysis.band && analysis.band.toLowerCase() !== "normal" ? analysis.band : null;
+  const band = bandLabel(analysis.band, statusPhrase(analysis));
 
   // One range is shown: the one the verdict used, named by where it came from.
   const shownRange = scale ? scale.rangeText : displayRangeText(analysis);
@@ -335,7 +348,7 @@ function SelectedMarker({
               {analysis.elementName}
             </h2>
             <p>
-              {analysis.organName}
+              {groupName}
               {band ? ` · ${band}` : ""}
             </p>
           </div>
@@ -351,7 +364,7 @@ function SelectedMarker({
             <i className="ti ti-user" aria-hidden />
             Your value
           </header>
-          <strong className={`s-${analysis.status}`}>{formatValue(analysis)}</strong>
+          <strong className={`s-${analysis.status}${finding ? " is-finding" : ""}`}>{formatValue(analysis, finding)}</strong>
           <small>{scale?.gapText ?? "From your report"}</small>
         </article>
         <article>
@@ -615,6 +628,10 @@ function MealPlan({
     );
   }
   const span = days === 7 ? "the week" : "the three weeks";
+  // With few foods every day can come out the same: one card then, not one card per day.
+  const dayKey = (d: (typeof plan.days)[number]) => d.meals.map((m) => m.food.id || m.food.name).join("|");
+  const sameEveryDay = plan.days.every((d) => dayKey(d) === dayKey(plan.days[0]!));
+  const shownDays = sameEveryDay ? plan.days.slice(0, 1) : plan.days;
   return (
     <div className="hj-nut-plan">
       <div className="hj-nut-plan-intro">
@@ -627,8 +644,9 @@ function MealPlan({
             {plan.rotated
               ? "Built from the foods for this result and rotated for variety."
               : `Built from the foods for this result: ${plan.distinct} foods repeated across ${span}.`}
-            {plan.toppedUp ? ` Also uses everyday foods for your ${systemName}.` : ""} It supports your care and cannot
-            promise a change in the result.
+            {plan.toppedUp ? ` Also uses everyday foods for your ${systemName}.` : ""}
+            {sameEveryDay ? ` These foods make the same day each time, so one day is shown for all of ${span}.` : ""} It supports
+            your care and cannot promise a change in the result.
           </p>
         </div>
         <div className="hj-nut-plan-basis">
@@ -637,11 +655,11 @@ function MealPlan({
         </div>
       </div>
       <div className="hj-nut-plan-grid">
-        {plan.days.map((day) => (
+        {shownDays.map((day) => (
           <article key={day.day}>
             <header>
-              <span>Day {day.day}</span>
-              <small>{DAY_NAMES[(day.day - 1) % 7]}</small>
+              <span>{sameEveryDay ? "Every day" : `Day ${day.day}`}</span>
+              {sameEveryDay ? null : <small>{DAY_NAMES[(day.day - 1) % 7]}</small>}
             </header>
             {day.meals.map(({ slot, food }) => (
               <div className="hj-nut-plan-meal" key={`${day.day}-${slot}`}>
@@ -670,7 +688,7 @@ function MealPlan({
 }
 
 /** The judged in-range results (and those outside the lab's own print, marked), folded away. */
-function NormalMarkers({ split, open }: { split: NormalsSplit; open: boolean }) {
+function NormalMarkers({ split, open, findings }: { split: NormalsSplit; open: boolean; findings: Findings }) {
   const rows = [...split.inRange, ...split.outsidePrinted].sort((a, b) => a.elementName.localeCompare(b.elementName));
   if (rows.length === 0) return null;
   const outside = new Set(split.outsidePrinted.map((a) => a.elementKey));
@@ -692,7 +710,7 @@ function NormalMarkers({ split, open }: { split: NormalsSplit; open: boolean }) 
           return (
             <div className={`hj-nut-normal-row${isOutside ? " is-outside-print" : ""}`} key={a.elementKey}>
               <strong>{a.elementName}</strong>
-              <span>{formatValue(a)}</span>
+              <span>{formatValue(a, findings.get(a.elementKey))}</span>
               <small>{range ? `${rangeName(a, range)}: ${plainRange(range)}` : "—"}</small>
               {isOutside ? (
                 <>
@@ -718,7 +736,7 @@ function NormalMarkers({ split, open }: { split: NormalsSplit; open: boolean }) 
 }
 
 /** Results with no range to judge them by, with the reason: never counted as in range. */
-function NotJudgedMarkers({ rows, open }: { rows: ElementOrganAnalysis[]; open: boolean }) {
+function NotJudgedMarkers({ rows, open, findings }: { rows: ElementOrganAnalysis[]; open: boolean; findings: Findings }) {
   if (!rows.length) return null;
   return (
     <details className="hj-nut-normal hj-nut-notjudged" open={open || undefined}>
@@ -735,7 +753,7 @@ function NotJudgedMarkers({ rows, open }: { rows: ElementOrganAnalysis[]; open: 
         {rows.map((a) => (
           <div className="hj-nut-normal-row" key={a.elementKey}>
             <strong>{a.elementName}</strong>
-            <span>{formatValue(a)}</span>
+            <span>{formatValue(a, findings.get(a.elementKey))}</span>
             <small>
               {plainDashes(a.notJudged ?? "This test has no reference range on the report, so it cannot be labeled low or high.")}
             </small>
@@ -790,17 +808,25 @@ function GroupDetail({
   result,
   packFood,
   printing,
+  findings,
   headingRef
 }: {
   group: NutritionGroup;
   result: NutritionResult;
   packFood: Passage[];
   printing: boolean;
+  findings: Findings;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <div className="hj-nut-detail" key={result.analysis.elementKey}>
-      <SelectedMarker result={result} printing={printing} headingRef={headingRef} />
+      <SelectedMarker
+        result={result}
+        groupName={group.name}
+        finding={findings.get(result.analysis.elementKey)}
+        printing={printing}
+        headingRef={headingRef}
+      />
       <FoodsPanel result={result} systemName={group.systemName} packFood={packFood} printing={printing} />
     </div>
   );
@@ -810,15 +836,26 @@ export function NutritionView({
   needs,
   normals = [],
   vegOnly,
-  patient
+  patient,
+  labCatalog
 }: {
   needs: ElementOrganAnalysis[];
   normals?: ElementOrganAnalysis[];
   vegOnly: boolean;
   /** The report's patient: every list follows the age (milk only under 6 months). */
   patient?: ReportPatient | null;
+  /** The report's lab rows: the printed words of a result with no number (a urine dipstick). */
+  labCatalog?: readonly LabCatalogRow[] | null;
 }) {
   const page = useMemo(() => buildNutritionGroups(needs, normals, patient, { vegOnly }), [needs, normals, patient, vegOnly]);
+  const findings = useMemo<Findings>(() => {
+    const out = new Map<string, string>();
+    for (const a of [...needs, ...normals]) {
+      const words = findingText(a, labCatalog);
+      if (words) out.set(a.elementKey, words);
+    }
+    return out;
+  }, [needs, normals, labCatalog]);
   const { groups, ctx, reportNotes } = page;
   const ageMonths = ageMonthsOf(patient);
   const [activeOrgan, setActiveOrgan] = useState(groups[0]?.slug ?? "");
@@ -847,14 +884,17 @@ export function NutritionView({
   }, [group, selectedKey]);
 
   // On a narrow screen the detail sits under the list: bring it into view and move focus to its heading.
-  useEffect(() => {
-    if (!userPicked.current) return;
-    userPicked.current = false;
+  const showDetail = useCallback(() => {
     if (typeof window === "undefined" || !window.matchMedia("(max-width: 850px)").matches) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     detailRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
     headingRef.current?.focus({ preventScroll: true });
-  }, [selectedKey]);
+  }, []);
+  useEffect(() => {
+    if (!userPicked.current) return;
+    userPicked.current = false;
+    showDetail();
+  }, [selectedKey, showDetail]);
 
   useEffect(() => {
     if (!group) return;
@@ -914,7 +954,7 @@ export function NutritionView({
     } else {
       body.push("Every value we read is in range, so no result needs a food change. Keep your usual balanced plate.");
     }
-    if (!nothingRead) body.push("Tests this app does not read yet (for example a urine routine) are not checked here.");
+    if (!nothingRead) body.push("Tests this app does not read yet are not checked here.");
     return (
       <section className="hj-view hj-nutrition-v2" ref={rootRef}>
         <AgeNote patient={patient} reportNotes={reportNotes} />
@@ -923,8 +963,8 @@ export function NutritionView({
             <p key={line}>{line}</p>
           ))}
         </JournalEmptyState>
-        <NormalMarkers split={page.normals} open={printing} />
-        <NotJudgedMarkers rows={page.normals.notJudged} open={printing} />
+        <NormalMarkers split={page.normals} open={printing} findings={findings} />
+        <NotJudgedMarkers rows={page.normals.notJudged} open={printing} findings={findings} />
       </section>
     );
   }
@@ -939,6 +979,11 @@ export function NutritionView({
   const limits = group.plan.goEasy;
 
   const pick = (key: string) => {
+    // The result already shown (the first of every group starts selected) keeps its key, so it is brought into view here.
+    if (key === selected.analysis.elementKey) {
+      showDetail();
+      return;
+    }
     userPicked.current = true;
     setSelectedKey(key);
   };
@@ -953,8 +998,8 @@ export function NutritionView({
           <div className="hj-nut-print-group" key={item.slug}>
             <GroupHead group={item} />
             <div className="hj-nut-primary">
-              <MarkerList results={item.results} selectedKey={item.results[0].analysis.elementKey} onSelect={() => undefined} />
-              <GroupDetail group={item} result={item.results[0]} packFood={item.slug === group.slug ? packFood : []} printing />
+              <MarkerList results={item.results} selectedKey={item.results[0].analysis.elementKey} onSelect={() => undefined} findings={findings} />
+              <GroupDetail group={item} result={item.results[0]} packFood={item.slug === group.slug ? packFood : []} printing findings={findings} />
             </div>
           </div>
         ))
@@ -991,9 +1036,9 @@ export function NutritionView({
           )}
 
           <div className="hj-nut-primary">
-            <MarkerList results={group.results} selectedKey={selected.analysis.elementKey} onSelect={pick} />
+            <MarkerList results={group.results} selectedKey={selected.analysis.elementKey} onSelect={pick} findings={findings} />
             <div className="hj-nut-detail-wrap" ref={detailRef}>
-              <GroupDetail group={group} result={selected} packFood={packFood} printing={false} headingRef={headingRef} />
+              <GroupDetail group={group} result={selected} packFood={packFood} printing={false} findings={findings} headingRef={headingRef} />
             </div>
           </div>
         </>
@@ -1071,8 +1116,8 @@ export function NutritionView({
         </p>
       </section>
 
-      <NormalMarkers split={page.normals} open={printing} />
-      <NotJudgedMarkers rows={page.normals.notJudged} open={printing} />
+      <NormalMarkers split={page.normals} open={printing} findings={findings} />
+      <NotJudgedMarkers rows={page.normals.notJudged} open={printing} findings={findings} />
     </section>
   );
 }
