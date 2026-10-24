@@ -86,7 +86,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "diabetes" },
     listed: [{ slug: "kidney-disease" }, { slug: "heart-disease" }, { slug: "anemia", kind: LAB_DEFINED }, { slug: "liver-disease" }],
     organs: 5,
-    mappedLabs: 20,
+    mappedLabs: 23,
     description: "Severe T2DM: HbA1c 12.4%, creatinine 3.2, eGFR 18 (KDIGO G4), Hb 9.2, dyslipidaemia, ALT 78"
   },
   {
@@ -95,7 +95,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "kidney-disease" },
     listed: [{ slug: "diabetes" }, { slug: "anemia", kind: LAB_DEFINED }],
     organs: 5,
-    mappedLabs: 21,
+    mappedLabs: 24,
     description: "ESRD: eGFR 6, creatinine 8.6, K+ 6.8; HbA1c 9.2%; renal anaemia"
   },
   {
@@ -104,7 +104,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "liver-disease" },
     listed: [{ slug: "anemia", kind: LAB_DEFINED }],
     organs: 4,
-    mappedLabs: 19,
+    mappedLabs: 23,
     description: "Decompensated cirrhosis: bilirubin 14.8, INR 2.9, albumin 1.8"
   },
   {
@@ -112,8 +112,8 @@ const REPORTS: ReportCase[] = [
     category: "severe",
     primary: { slug: "heart-disease" },
     listed: [{ slug: "diabetes" }, { slug: "kidney-disease" }, { slug: "anemia", kind: LAB_DEFINED }],
-    organs: 5,
-    mappedLabs: 19,
+    organs: 6,
+    mappedLabs: 25,
     description: "Acute STEMI: troponin 18,400, LDL 214, BNP 2,840; HbA1c 8.4%; eGFR 38"
   },
   {
@@ -129,7 +129,7 @@ const REPORTS: ReportCase[] = [
       { slug: "heart-disease" }
     ],
     organs: 7,
-    mappedLabs: 22,
+    mappedLabs: 24,
     description: "Very high stroke risk: CHA2DS2-VASc 6, prior TIA, AF; HbA1c 9.8%, eGFR 36, TSH 8.4 with FT4 0.6"
   },
 
@@ -140,7 +140,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "diabetes", tier: RISK },
     listed: [{ slug: "heart-disease" }],
     organs: 6,
-    mappedLabs: 17,
+    mappedLabs: 20,
     noCarePlan: true,
     description: "Prediabetes, an ADA risk range and not diabetes: HbA1c 6.1%, FBG 108; borderline lipids"
   },
@@ -150,7 +150,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "hypertension" },
     listed: [],
     organs: 5,
-    mappedLabs: 15,
+    mappedLabs: 17,
     description: "Stage 1 hypertension: BP 137/87, no end-organ damage"
   },
   {
@@ -159,7 +159,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "anemia", kind: LAB_DEFINED },
     listed: [],
     organs: 6,
-    mappedLabs: 18,
+    mappedLabs: 20,
     noCarePlan: true,
     description: "Iron-deficiency anaemia, WHO moderate: Hb 10.2 (woman), ferritin 6.8, MCV 68"
   },
@@ -169,7 +169,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "heart-disease" },
     listed: [],
     organs: 7,
-    mappedLabs: 15,
+    mappedLabs: 17,
     description: "Elevated LDL 162, borderline ASCVD risk 8.2%"
   },
   {
@@ -190,7 +190,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "diabetes" },
     listed: [{ slug: "kidney-disease" }, { slug: "diabetic-retinopathy" }, { slug: "anemia", kind: LAB_DEFINED }, { slug: "heart-disease" }],
     organs: 5,
-    mappedLabs: 18,
+    mappedLabs: 19,
     description: "Controlled T2DM: HbA1c 7.4%, CKD G3a (eGFR 54), early retinopathy"
   },
   {
@@ -199,7 +199,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "kidney-disease" },
     listed: [{ slug: "diabetes" }, { slug: "anemia", kind: LAB_DEFINED }],
     organs: 5,
-    mappedLabs: 18,
+    mappedLabs: 22,
     description: "CKD stage 3b: eGFR 44, microalbuminuria 184 mg; HbA1c 7.8% (the file keeps its old name)"
   },
   {
@@ -208,7 +208,7 @@ const REPORTS: ReportCase[] = [
     primary: { slug: "liver-disease" },
     listed: [{ slug: "diabetes" }, { slug: "heart-disease" }],
     organs: 5,
-    mappedLabs: 20,
+    mappedLabs: 21,
     description: "NAFLD grade 2: ALT 82, HOMA-IR 8.9; T2DM (HbA1c 6.8%, FBG 128)"
   },
   {
@@ -216,8 +216,8 @@ const REPORTS: ReportCase[] = [
     category: "average",
     primary: { slug: "hypertension" },
     listed: [{ slug: "kidney-disease" }, { slug: "diabetes", tier: RISK }, { slug: "heart-disease" }],
-    organs: 5,
-    mappedLabs: 15,
+    organs: 6,
+    mappedLabs: 18,
     description: "Stage 2 hypertension: BP 152/94, LVH, microalbuminuria, eGFR 58; prediabetes (HbA1c 6.0%)"
   },
   {
@@ -225,8 +225,8 @@ const REPORTS: ReportCase[] = [
     category: "average",
     primary: { slug: "tuberculosis" },
     listed: [{ slug: "anemia", kind: LAB_DEFINED }],
-    organs: 6,
-    mappedLabs: 17,
+    organs: 7,
+    mappedLabs: 18,
     description: "TB recovery month 5: AFB negative, ESR improving"
   },
 
@@ -584,6 +584,124 @@ for (const line of ["Troponin I (hs): 10 pg/mL Normal: <26.2 pg/mL", "Troponin T
   edge(hitOf(M + line, "heart-disease") === undefined, `${line}: no heart finding`, listOf(M + line));
 }
 edge(hitOf(M + "Troponin I (hs): 80 pg/mL Normal: <26.2 pg/mL", "heart-disease")?.score === 0.85, "Troponin I (hs) 80 pg/mL, three times its limit, is myocardial injury (0.85)");
+
+console.log("\n  --- Tests read since track R (the keys of DESIGN Appendix B and B2) ---");
+{
+  /** The Lab Results row of one key: its status, or "not read". */
+  const resultOf = (text: string, key: string) => {
+    const a = analyzeReportText(text);
+    return analyzeElementsDeterministic(a.labCatalog, parsePatient(text)).find((e) => e.elementKey === key);
+  };
+  const U = M + "URINE ROUTINE AND MICROSCOPY\n";
+  const ABG = M + "ARTERIAL BLOOD GAS\n";
+  const KEYS: Array<[string, string, string]> = [
+    ["urine-ph", U + "Urine pH: 6.0 Normal: 5.0-8.0", "normal"],
+    ["urine-specific-gravity", U + "Specific Gravity: 1.035 Normal: 1.005-1.030", "high"],
+    ["urine-pus-cells", U + "Pus Cells: 10-12 /hpf Normal: 0-5 /hpf", "high"],
+    ["urine-rbc", U + "RBC: 3-5 /hpf Normal: 0-2 /hpf", "high"],
+    ["urine-epithelial", U + "Epithelial Cells: 2-3 /hpf Normal: 0-5 /hpf", "normal"],
+    ["urine-bacteria", U + "Bacteria:   Present   Normal: Absent", "abnormal"],
+    ["urine-protein", U + "Urine Albumin:   Positive 2+   Normal: Negative", "abnormal"],
+    ["urine-glucose", U + "Urine Sugar:   Trace   Normal: Nil", "abnormal"],
+    ["urine-nitrite", U + "Nitrite:   Positive", "abnormal"],
+    ["urine-leukocyte-esterase", U + "Leucocyte Esterase:   2+", "abnormal"],
+    ["urine-acr", M + "Urine Albumin/Creatinine Ratio: 45 mg/g Normal: <30 mg/g", "high"],
+    ["magnesium", M + "Serum Magnesium: 1.5 mg/dL 1.7 - 2.2", "low"],
+    ["zinc", M + "Serum Zinc: 60 ug/dL 70 - 120", "low"],
+    ["copper", M + "Serum Copper: 160 ug/dL 70 - 140", "high"],
+    ["vitamin-b6", M + "Vitamin B6: 3 ug/L 5 - 50", "low"],
+    ["vitamin-b1", M + "Vitamin B1 (Thiamine): 50 nmol/L 70 - 180", "low"],
+    ["vitamin-a", M + "Vitamin A (Retinol): 20 ug/dL 30 - 65", "low"],
+    ["vitamin-e", M + "Vitamin E: 20 mg/L 5.5 - 17", "high"],
+    ["transferrin-saturation", M + "Transferrin Saturation: 12 % 20 - 50", "low"],
+    ["estimated-average-glucose", M + "Estimated Average Glucose (eAG): 154 mg/dL", "high"],
+    ["non-hdl-cholesterol", M + "Non-HDL Cholesterol: 196 mg/dL <130", "high"],
+    ["chol-hdl-ratio", M + "Total Cholesterol/HDL Ratio: 5.6 <3.5", "high"],
+    ["ldl-hdl-ratio", M + "LDL/HDL Ratio: 3.86 <3.5", "high"],
+    ["apolipoprotein-b", M + "Apolipoprotein B: 120 mg/dL <90", "high"],
+    ["globulin", M + "Serum Globulin: 4.5 g/dL 2.0 - 3.5", "high"],
+    ["ag-ratio", M + "A/G Ratio: 0.75 1.1 - 2.5", "low"],
+    ["bun-creatinine-ratio", M + "BUN/Creatinine Ratio: 25 10 - 20", "high"],
+    ["rheumatoid-factor", M + "Rheumatoid Factor: 40 IU/mL <14", "high"],
+    ["ck-total", M + "Total CK (Creatine Kinase): 2840 U/L 38 - 174", "high"],
+    ["ck-mb", M + "CK-MB: 12 ng/mL <5", "high"],
+    ["ldh", M + "LDH (Lactate Dehydrogenase): 890 U/L 140 - 280", "high"],
+    ["d-dimer", M + "D-Dimer: 4200 ng/mL <500 ng/mL", "high"],
+    ["cortisol-am", M + "Cortisol (Morning): 30 ug/dL 6 - 23", "high"],
+    ["pth", M + "PTH (Parathyroid Hormone): 92 pg/mL 15 - 65", "high"],
+    ["shbg", M + "SHBG: 70 nmol/L 10 - 57", "high"],
+    ["psa", M + "PSA (Total): 6.4 ng/mL 0 - 4.0", "high"],
+    ["cea", M + "CEA: 8 ng/mL <3", "high"],
+    ["afp", M + "AFP (Alpha-fetoprotein): 1240 ng/mL <10", "high"],
+    ["ca-125", F + "CA 125: 60 U/mL <35", "high"],
+    ["ca-19-9", M + "CA 19-9: 45 U/mL <37", "high"],
+    ["ca-15-3", F + "CA 15-3: 40 U/mL <30", "high"],
+    ["beta-hcg", F + "Beta hCG: 1200 mIU/mL <5", "high"],
+    ["amylase", M + "Serum Amylase: 300 U/L 30 - 110", "high"],
+    ["lipase", M + "Serum Lipase: 600 U/L 10 - 140", "high"],
+    ["blood-ph", ABG + "pH: 7.30 7.35 - 7.45", "low"],
+    ["po2", ABG + "pO2: 58 mmHg 80 - 100", "low"],
+    ["pco2", ABG + "pCO2: 50 mmHg 35 - 45", "high"],
+    ["sperm-vitality", M + "Sperm Vitality: 49 % >=54", "low"],
+    ["homa-ir", M + "HOMA-IR: 4.8 <2.5", "high"],
+    ["mchc", M + "MCHC: 29 g/dL 31.5 - 35.7", "low"],
+    ["ammonia", M + "Serum Ammonia: 148 ug/dL 15 - 45", "high"],
+    ["myoglobin", M + "Myoglobin: 1480 ng/mL 17 - 106", "high"],
+    ["free-psa-ratio", M + "Free/Total PSA Ratio: 11 % >25", "low"],
+    ["pt", M + "Prothrombin Time (PT): 31.5 sec 11 - 13.5", "high"],
+    ["mpv", M + "MPV (Mean Platelet Volume): 13.5 fL 6.5 - 12", "high"],
+    ["pdw", M + "PDW: 19 fL 9 - 17", "high"],
+    ["vldl", M + "VLDL Cholesterol: 34 mg/dL <30", "high"]
+  ];
+  for (const [key, text, want] of KEYS) {
+    const got = resultOf(text, key);
+    edge(got?.status === want, `${text.split("\n").pop()} is read as ${key}, ${want}`, `got ${got ? `${got.elementKey} ${got.status}` : "not read"}; catalog ${JSON.stringify(analyzeReportText(text).labCatalog.map((r) => [r.testName, r.elementKey]))}`);
+  }
+
+  // Misreads the audit found: each test is read as itself, never as its neighbour.
+  const keysOf = (text: string) => analyzeReportText(text).labCatalog.filter((r) => r.elementKey).map((r) => `${r.elementKey}=${r.value}`);
+  const coag = M + "Prothrombin Time (PT): 31.5 sec [HIGH] Normal: 11-13.5 sec\nPT INR: 3.6 [HIGH] Normal: 0.8-1.2 (target on warfarin 2.0-3.0)";
+  edge(keysOf(coag).includes("pt=31.5") && keysOf(coag).includes("pt-inr=3.6"), "PT in seconds and the INR are two tests (the INR is 3.6, not 31.5)", keysOf(coag).join(", "));
+  for (const line of ["eGFR (CKD-EPI 2021): 29 mL/min/1.73m2 [LOW] Normal: >90 mL/min/1.73m2", "eGFR CKD-EPI 2021: 29 mL/min Normal: >90"]) {
+    edge(resultOf(M + line, "egfr")?.measuredValue === 29 && resultOf(M + line, "egfr")?.status === "low", `"${line}" is an eGFR of 29, not 2021`, keysOf(M + line).join(", "));
+  }
+  const pus = U + "Pus Cells (WBC): 25-30 /hpf [HIGH] Normal: 0-5 /hpf\nRed Blood Cells (Urine): 8-10 /hpf [HIGH] Normal: 0-2 /hpf";
+  edge(!keysOf(pus).some((k) => /^(wbc|rbc)=/.test(k)) && keysOf(pus).includes("urine-pus-cells=30") && keysOf(pus).includes("urine-rbc=10"), "urine pus cells and red cells are urine results, never the blood WBC or RBC", keysOf(pus).join(", "));
+  const gas = ABG + "Partial Pressure of CO2 (pCO2): 50 mmHg 35 - 45\nHCO3: 26 mmol/L 22 - 29";
+  edge(keysOf(gas).includes("pco2=50") && keysOf(gas).includes("bicarbonate=26"), "pCO2 is not bicarbonate", keysOf(gas).join(", "));
+  const plt = M + "Platelet Count: 250 10^3/uL 150 - 410\nMean Platelet Volume: 13.5 fL 6.5 - 12\nPDW (Platelet Distribution Width): 19 fL 9 - 17\nPCT (Plateletcrit): 0.22 % 0.19 - 0.39";
+  edge(keysOf(plt).includes("platelets=250") && keysOf(plt).includes("mpv=13.5") && keysOf(plt).includes("pdw=19") && !keysOf(plt).some((k) => k.startsWith("procalcitonin")), "MPV and PDW are not the platelet count, and plateletcrit is not procalcitonin", keysOf(plt).join(", "));
+  const lipids = M + "LDL Cholesterol: 162 mg/dL <130\nVLDL Cholesterol: 34 mg/dL <30";
+  edge(keysOf(lipids).includes("ldl=162") && keysOf(lipids).includes("vldl=34"), "VLDL is not LDL", keysOf(lipids).join(", "));
+
+  // A urine routine with an infection never reads as an all-clear.
+  const URINE = [
+    "PATHOLOGY LABORATORY REPORT (synthetic)",
+    "Age: 34 | Gender: Female",
+    "URINE ROUTINE AND MICROSCOPY",
+    "Specific Gravity:                      1.032        [HIGH]           Normal: 1.005-1.030",
+    "Urine pH:                              8.0          [HIGH]           Normal: 4.6-8.0",
+    "Urine Protein (Albumin):               2+           [ABNORMAL]       Normal: Nil",
+    "Urine Glucose (Sugar):                 Trace        [ABNORMAL]       Normal: Nil",
+    "Urine Ketones:                         Negative                      Normal: Negative",
+    "Nitrite:                               Positive     [ABNORMAL]       Normal: Negative",
+    "Leukocyte Esterase:                    2+           [ABNORMAL]       Normal: Negative",
+    "Pus Cells (WBC):                       25-30 /hpf   [HIGH]           Normal: 0-5 /hpf",
+    "Red Blood Cells (Urine):               8-10 /hpf    [HIGH]           Normal: 0-2 /hpf",
+    "Epithelial Cells:                      6-8 /hpf     [HIGH]           Normal: 0-5 /hpf",
+    "Bacteria:                              Present      [ABNORMAL]       Normal: Absent"
+  ].join("\n");
+  const ua = analyzeReportText(URINE);
+  const ur = analyzeElementsDeterministic(ua.labCatalog, parsePatient(URINE));
+  const needs = ur.filter((e) => e.status === "low" || e.status === "high" || e.status === "abnormal").map((e) => `${e.elementKey}=${e.status}`);
+  edge(needs.length >= 9, "the urine routine with nitrite positive, leukocyte esterase 2+, protein 2+, pus cells 25-30 and bacteria needs attention (never an all-clear)", needs.join(", "));
+  for (const key of ["urine-nitrite", "urine-leukocyte-esterase", "urine-protein", "urine-glucose", "urine-bacteria"]) {
+    const e = ur.find((x) => x.elementKey === key);
+    edge(e?.status === "abnormal" && e.flag === "" && e.measuredValue === undefined, `${key}: out of range with the printed finding and no number made up`, JSON.stringify(e && [e.status, e.flag, e.measuredValue, e.whatItMeans.slice(0, 60)]));
+  }
+  edge(ur.find((x) => x.elementKey === "urine-pus-cells")?.status === "high" && ur.find((x) => x.elementKey === "urine-pus-cells")?.measuredValue === 30, "pus cells 25-30 /hpf are high, judged on the upper count");
+  edge(ua.organReport.organs.find((o) => o.organSlug === "kidney")?.overallStatus === "high", "the Body Map's kidneys show the urine results");
+}
 
 // ── Part 3: open defects ───────────────────────────────────────────────────
 

@@ -7,6 +7,7 @@ import { indexElementsByAlias } from "./organPanels.js";
 import { LAB_UNITS, parseLabTableRows } from "./parseLabTableRows.js";
 import { belongsToAnotherTest, normalizeToken, repairOcrTestNames, scoreRowAgainstIndex } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
+import { reportKindOf } from "./buildLabCatalog.js";
 
 export type ExtractedMeasurement = {
   elementKey: string;
@@ -48,6 +49,10 @@ function aliasValueRegex(alias: string): RegExp {
 export function extractMeasurements(text: string): ExtractedMeasurement[] {
   const index = indexElementsByAlias();
   const lexicon = getReportLexiconNameMap();
+  // The same report kind the lab table uses, so the Body Map never reads a semen
+  // or stool report's "Pus cells 2-4 /hpf" as a urine result the table left out.
+  const { semen, context } = reportKindOf(text);
+  const notUrineReport = semen || (Boolean(context.stool) && !context.urine);
   const found = new Map<string, ExtractedMeasurement & { score: number }>();
 
   function consider(
@@ -84,7 +89,10 @@ export function extractMeasurements(text: string): ExtractedMeasurement[] {
         break;
       }
     }
-    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, undefined, row.refLow);
+    // A urine finding with no number ("Nitrite: Positive") is read by the lab
+    // catalog only; this scan gives the organ report numbers.
+    if (!Number.isFinite(row.value)) continue;
+    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semen, row.refLow, context);
     if (!match) continue;
     consider(
       match.element.key,
@@ -103,6 +111,7 @@ export function extractMeasurements(text: string): ExtractedMeasurement[] {
   for (const alias of aliases) {
     const element = index.get(alias)!;
     if (found.has(element.key)) continue;
+    if (notUrineReport && element.key.startsWith("urine-") && !alias.includes("urin")) continue;
 
     if (alias === "hdl" && /non\s+hdl/.test(haystack)) {
       const hdlOnly = /(?:^|\s)hdl\s+([0-9]+(?:\.[0-9]+)?)\s*(?:mg\/dl|mg\/dL)/i.exec(text);

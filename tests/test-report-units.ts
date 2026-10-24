@@ -361,11 +361,13 @@ console.log("\n19) A urine count never decides a blood count; cycle hormones use
     return analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
   };
   // The shipped kidney sample prints "RBC in Urine: 2–4/HPF [MILD] Normal: 0–2/HPF".
-  // After the women's RBC ranges were added, the misread "2 to 4 /HPF" range decided
-  // it as In range; a /HPF row is not a count per volume, so the library decides, as before.
+  // It is the urine red cell count (track R): "2 to 4" is the result, read on its upper
+  // count, and "0 to 2" the printed normal, so it is high. It is never the blood RBC.
   const ckd = readFileSync(join(ROOT, "frontend", "public", "test-reports", "average", "average-ckd-stage2.txt"), "utf8");
-  const urineRbc = labsOf(ckd).find((m) => m.elementKey === "rbc");
-  check(urineRbc?.status === "low" && !/HPF/i.test(urineRbc.referenceText ?? ""), "a urine RBC in /HPF is not judged by a range read from its own line", [urineRbc?.status, urineRbc?.referenceText]);
+  const ckdLabs = labsOf(ckd);
+  const urineRbc = ckdLabs.find((m) => m.elementKey === "urine-rbc");
+  check(!ckdLabs.some((m) => m.elementKey === "rbc"), "a urine RBC in /HPF is never the blood red cell count", ckdLabs.map((m) => m.elementKey));
+  check(urineRbc?.status === "high" && urineRbc.measuredValue === 4 && /2-4 \/hpf/i.test(urineRbc.whatItMeans), "it is the urine RBC 2-4 /HPF, high against the printed 0-2", [urineRbc?.status, urineRbc?.measuredValue, urineRbc?.whatItMeans]);
   // A blood count in a count unit still takes the lab's printed range (section 18).
   const blood = labsOf("Sex: Female  Age: 34\nRBC Count: 4.1 x10^6/µL Normal: 4.0–5.2 x10^6/µL");
   check(blood.find((m) => m.elementKey === "rbc")?.status === "normal", "a blood RBC with a printed range in a count unit still uses that range");
@@ -391,6 +393,90 @@ console.log("\n19) A urine count never decides a blood count; cycle hormones use
   const tsh = interpretRow({ value: 6.8, unit: "mIU/L" }, els.get("tsh"), { sex: "F", age: 30 });
   check(tsh.status === "high" && /mIU\/L$/.test(tsh.range.text) && !/µIU/.test(tsh.range.text), "a TSH in mIU/L is shown with its range in mIU/L", tsh.range.text);
   check(convertUnit(2, "mIU/mL", "IU/L") === 2 && convertUnit(2, "U/L", "IU/L") === undefined, "mIU/mL is IU/L; enzyme U/L and IU/L are still not merged");
+}
+
+console.log("\nTrack R: the lab's printed range (D13, D11), units of another kind, urine findings");
+{
+  const one = (t: string, key: string) => {
+    const a = analyzeReportText(t);
+    return analyzeElementsDeterministic(a.labCatalog, a.organReport.patient).find((m) => m.elementKey === key);
+  };
+  const F = "Age/Sex: 31 Years / Female\n";
+  // D13: the audit's adult rows outside the lab's printed range that the standard range calls normal.
+  const d13: Array<[string, string]> = [
+    [M + "Uric Acid: 6.8 mg/dL Normal: 2.5-6.2 mg/dL", "uric-acid"],
+    [F + "TIBC (Total Iron Binding Capacity): 452 ug/dL [HIGH] Normal: 250-370 ug/dL", "tibc"],
+    [F + "UIBC: 414 ug/dL [HIGH] Normal: 120-330 ug/dL", "uibc"],
+    [F + "Neutrophils: 79 % [HIGH] Normal: 40-75 %", "neutrophils"]
+  ];
+  for (const [t, key] of d13) {
+    const m = one(t, key);
+    check(m?.status === "high" && m.flag === "H", `D13: "${t.split("\n")[1]}" is high (the printed range wins)`, [m?.status, m?.referenceText]);
+  }
+  const uric = interpretRow({ value: 6.8, unit: "mg/dL", refLow: 2.5, refHigh: 6.2, refText: "2.5-6.2 mg/dL" }, els.get("uric-acid"), { sex: "M", age: 52 });
+  check(uric.range.source === "printed" && /3\.5/.test(uric.standardRange?.text ?? ""), "D13: the printed range decides and the standard range is kept as the second range", [uric.range, uric.standardRange]);
+  check(one(F + "HDL Cholesterol: 48 mg/dL Normal: >40 mg/dL", "hdl")?.status === "low", "a printed range never clears a flag the standard range raised (a woman's HDL 48 against 50)");
+  check(one(M + "Uric Acid: 6.8 mg/dL Normal: 25-62 mg/dL", "uric-acid")?.status === "normal", "a printed range far from the standard one (another column or unit) is not used");
+  // A graded legend is not a normal range: its first band start is not a lower limit.
+  for (const [t, key] of [
+    ["Total Cholesterol 180 mg/dL Desirable: <200 Borderline: 200-239 High: >240", "total-cholesterol"],
+    ["Total Cholesterol 180 mg/dL 200-239", "total-cholesterol"],
+    ["LDL Cholesterol 95 mg/dL Optimal <100, Near optimal 100-129, Borderline 130-159", "ldl"],
+    ["Triglycerides 120 mg/dL Normal <150, Borderline 150-199, High 200-499", "triglycerides"]
+  ] as const) {
+    check(one(M + t, key)?.status === "normal", `D13 never reads a legend as a range: "${t}" is in range`, one(M + t, key)?.referenceText);
+  }
+  // The shipped kidney sample: the lab's own "[BORDERLINE]" flag is not a legend.
+  const ckdUric = one(readFileSync(join(ROOT, "frontend", "public", "test-reports", "average", "average-ckd-stage2.txt"), "utf8"), "uric-acid");
+  check(ckdUric?.status === "high" && ckdUric.flag === "H", "D13: the CKD sample's uric acid 6.8 [BORDERLINE] above its printed 2.5-6.2 is high", [ckdUric?.status, ckdUric?.referenceText]);
+  // D11: a printed pregnancy range decides the badge both ways.
+  const P = "Age/Sex: 27 Y / F\nClinical: 30 weeks pregnant (third trimester)\n";
+  check(one(P + "Fasting Glucose: 98 mg/dL [HIGH] Normal: <92 mg/dL (pregnancy)", "fasting-glucose")?.status === "high", "D11: fasting glucose 98 above a printed pregnancy limit of 92 is high");
+  check(one(P + "TSH: 3.6 uIU/mL [HIGH] Normal: 0.3-3.0 uIU/mL (third trimester)", "tsh")?.status === "high", "D11: TSH 3.6 above a printed third-trimester 3.0 is high");
+  check(one(P + "Total Leucocyte Count (WBC): 12500 /uL [NORMAL] Normal: 6000-16000 /uL (pregnancy)", "wbc")?.status === "normal", "D11: a pregnancy WBC of 12,500 in its printed 6,000-16,000 is normal");
+  check(one(M + "Total Leucocyte Count (WBC): 12500 /uL Normal: 6000-16000 /uL (pregnancy)", "wbc")?.status === "high", "a pregnancy range printed on a man's report is not used");
+  // A unit of another kind than the library's: the lab's printed range decides, in the row's own unit.
+  check(one(M + "Serum B6 (Pyridoxine): 18 nmol/L Normal: 20-100 nmol/L", "vitamin-b6")?.status === "low", "vitamin B6 18 nmol/L below its printed 20 is low, never set against a µg/L range");
+  const ckmb = one(M + "CK-MB (Creatine Kinase-MB): 15 U/L Normal: 0-25 U/L", "ck-mb");
+  check(ckmb?.status === "normal" && /U\/L/.test(ckmb.referenceText ?? ""), "CK-MB 15 U/L in its printed 0-25 U/L is normal, not high against 5 ng/mL", [ckmb?.status, ckmb?.referenceText]);
+  check(one(M + "D-Dimer: 350 ng/mL Normal: <500 ng/mL", "d-dimer")?.status === "normal", "a D-dimer of 350 ng/mL under its printed 500 is normal");
+  // With no printed range, a value in a unit the library cannot convert is shown, never judged in another unit.
+  for (const [t, key] of [
+    ["Testosterone Total: 15 nmol/L", "testosterone"],
+    ["Cortisol (Morning): 400 nmol/L", "cortisol-am"],
+    ["Vitamin D (25-OH): 40 nmol/L", "vitamin-d"]
+  ] as const) {
+    const m = one(M + t, key);
+    check(m?.status === "informational" && m.measuredValue !== undefined, `"${t}" with no printed range is shown and not marked high or low (never judged by a range in another unit)`, [m?.status, m?.referenceText]);
+  }
+  check(Math.abs(valueInKbUnit(0.8, "mmol/L", "mg/dL", "magnesium") - 1.94) < 0.01, "magnesium 0.8 mmol/L is 1.9 mg/dL");
+  // A labelled normal range with a second legend after "|": the labelled part decides.
+  check(one(M + "Microalbuminuria: 184 mg/24hr [HIGH] Normal: <30 mg/24hr | Microalb: 30-300", "urine-acr")?.status === "high", "microalbumin 184 mg/24hr against a labelled <30 is high, not inside the legend's 30-300");
+  // A urine finding without a number: out of range, with the finding as printed; no number is made up.
+  const nitrite = one("Age/Sex: 34 Y / F\nURINE ROUTINE\nNitrite: Positive [ABNORMAL] Normal: Negative", "urine-nitrite");
+  check(
+    nitrite?.status === "abnormal" && nitrite.flag === "" && nitrite.measuredValue === undefined && /is Positive, outside the range \(Negative\)/.test(nitrite.whatItMeans),
+    "a positive nitrite is out of range, with no number and the finding in its explanation",
+    nitrite
+  );
+  const neg = analyzeReportText("URINE ROUTINE\nUrine Glucose: Negative\nUrine Bilirubin: Positive\nUrine Ketones: Negative");
+  check(!neg.labCatalog.some((r) => r.elementKey), "a negative finding gives no row, and a urine bilirubin is never the serum bilirubin", neg.labCatalog);
+  // Only a urine routine, or a row named urine, gives urine results.
+  const keysIn = (t: string) => {
+    const a = analyzeReportText(t);
+    const organ = a.organReport.organs.flatMap((o) => o.elements.filter((e) => e.measuredValue !== undefined).map((e) => e.key));
+    return [...a.labCatalog.filter((r) => r.elementKey).map((r) => r.elementKey!), ...organ];
+  };
+  const crp = keysIn(M + "URINE ROUTINE AND MICROSCOPY\nC-Reactive Protein (CRP): Positive Normal: Negative\nGlucose: Present");
+  check(!crp.includes("urine-protein"), "a qualitative C-reactive protein is never a urine protein, even beside a urine routine", crp);
+  check(!keysIn(M + "Glucose: Present\nHaemoglobin 13.5 g/dL 13.0 - 17.0").includes("urine-glucose"), "a finding on a blood report without a urine routine is not a urine result");
+  check(keysIn(M + "Nitrite: Positive").includes("urine-nitrite"), "nitrite is a urine test wherever it is printed");
+  const stool = keysIn(M + "STOOL ROUTINE EXAMINATION\nPus Cells: 8-10 /hpf Normal: 0-5 /hpf\nRBC: 2 /hpf\nOccult Blood: Positive");
+  check(!stool.some((k) => k.startsWith("urine-") || k === "wbc" || k === "rbc"), "a stool examination's pus cells and red cells are not urine or blood results", stool);
+  const semen = keysIn("SEMEN ANALYSIS\nAge: 31 Years Sex: Male\nSperm Concentration: 12 million/mL >16\nPus Cells: 2-4 /hpf\nRBC: 1 /hpf");
+  check(!semen.some((k) => k.startsWith("urine-")) && semen.includes("sperm-concentration"), "the Body Map reads a semen report's pus cells as the lab table does: not a urine result", semen);
+  const both = keysIn(M + "URINE ROUTINE AND MICROSCOPY\nPus Cells: 10-12 /hpf Normal: 0-5 /hpf\nSTOOL ROUTINE\nOccult Blood: Negative");
+  check(both.includes("urine-pus-cells"), "a report with a urine routine and a stool test still reads the urine microscopy", both);
 }
 
 if (failed) {

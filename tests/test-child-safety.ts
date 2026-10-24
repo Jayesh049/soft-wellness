@@ -317,6 +317,26 @@ console.log("\n15) one WHO child activity source for the backend and the fronten
   check(/Kapalabhati, Bhastrika/.test(ca.CHILD_LIBRARY_NOTE) && /written for adults/.test(ca.CHILD_LIBRARY_NOTE), "the library note says why they are left out");
 }
 
+console.log("\n17) a child's urine routine and the tests read since track R");
+{
+  const t = [
+    "Age/Sex: 6 Y / F",
+    "URINE ROUTINE AND MICROSCOPY",
+    "Nitrite:            Positive     Normal: Negative",
+    "Pus Cells:          15-20 /hpf   Normal: 0-5 /hpf",
+    "Urine Ketones:      Negative",
+    "Serum Magnesium     1.5 mg/dL"
+  ].join("\n");
+  const a = analyzeReportText(t);
+  const labs = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  const nitrite = labs.find((m) => m.elementKey === "urine-nitrite");
+  check(nitrite?.status === "abnormal" && nitrite.measuredValue === undefined, "a positive nitrite is out of range at any age (negative is normal for everyone), with no number made up", nitrite);
+  check(labs.find((m) => m.elementKey === "urine-pus-cells")?.status === "high", "pus cells 15-20 /hpf above the printed 0-5 are high for a child too (the printed range decides)");
+  const mg = labs.find((m) => m.elementKey === "magnesium");
+  check(mg?.status === "informational" && mg.referenceText === NO_CHILD_RANGE_TEXT, "a newly read test with no printed range is not judged for a child by the adult range", mg);
+  check(labs.every((m) => !m.howToFix.some((l) => /alcohol|smok|supplement|\bmg\b/i.test(l))), "the advice for the new tests has no adult habit or dose", labs.flatMap((m) => m.howToFix));
+}
+
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);
   process.exit(1);

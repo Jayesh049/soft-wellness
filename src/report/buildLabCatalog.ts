@@ -1,11 +1,16 @@
-import { indexElementsByAlias, type IndexedElement } from "./organPanels.js";
+import { indexElementsByAlias, indexElementsByKey, type IndexedElement } from "./organPanels.js";
 import { parseLabTableRows } from "./parseLabTableRows.js";
-import { scoreRowAgainstIndex } from "./matchLabRowToElement.js";
+import { scoreRowAgainstIndex, urineKeyForFinding, type ReportContext } from "./matchLabRowToElement.js";
 import { getReportLexiconNameMap } from "./reportLexicon.js";
 import { valueInKbUnit } from "./interpretLab.js";
 
 export type LabCatalogRow = {
   testName: string;
+  /**
+   * NaN for a urine finding printed without a number ("Positive", "Trace",
+   * "2+", "Plenty"): it is out of the printed normal (negative), and no number
+   * is made up for it. `valueRaw` holds the finding as printed. Sent as null in JSON.
+   */
   value: number;
   valueRaw: string;
   unit?: string;
@@ -77,6 +82,8 @@ function sameTest(a: LabCatalogRow, b: LabCatalogRow): boolean {
 /** True when the report is a semen analysis — enables generic semen-row names. */
 function isSemenAnalysisContext(text: string): boolean {
   const t = text.toLowerCase();
+  // The heading alone says what the report is.
+  if (/\b(?:semen|seminal fluid) analysis\b/.test(t)) return true;
   const signals = [
     "semen", "sperm", "ejaculate", "androlog", "seminal", "azoospermia",
     "oligozoospermia", "asthenozoospermia", "teratozoospermia", "motility",
@@ -87,11 +94,58 @@ function isSemenAnalysisContext(text: string): boolean {
   return hits >= 2;
 }
 
+/** A urine routine (physical, chemical or microscopic examination of urine): a bare "pH" row is the urine pH. */
+function isUrineContext(text: string): boolean {
+  const t = text.toLowerCase();
+  return /\burin(?:e|alysis)\b/.test(t) && /routine|microscop|dipstick|specific gravity|pus cells?|chemical exam|physical exam|deposits/.test(t);
+}
+
+/** An arterial blood gas: a bare "pH" row is the blood pH. */
+function isBloodGasContext(text: string): boolean {
+  const t = text.toLowerCase();
+  return /arterial blood gas|\babg\b/.test(t) || (/\bp(?:a)?co2\b/.test(t) && /\bp(?:a)?o2\b/.test(t));
+}
+
+/** A stool examination: its pus cells and red cells per field are not urine results. */
+function isStoolContext(text: string): boolean {
+  return /\bstool\b|\bf(?:a)?ecal\b|\bf(?:a)?eces\b/i.test(text);
+}
+
+/**
+ * Which kind of report the text is, so the lab table and the free-text scan
+ * (extractMeasurements.ts) read the generic row names the same way.
+ */
+export function reportKindOf(text: string): { semen: boolean; context: ReportContext } {
+  return {
+    semen: isSemenAnalysisContext(text),
+    context: { urine: isUrineContext(text), bloodGas: isBloodGasContext(text), stool: isStoolContext(text) }
+  };
+}
+
+/**
+ * The urine test of a finding printed without a number, or undefined. It is a
+ * urine result when its name says urine or the report is a urine routine;
+ * nitrite and leukocyte esterase are urine tests wherever they are printed. A
+ * semen or stool report's "Pus cells: Plenty", or "C-Reactive Protein:
+ * Positive" on a blood report, is not.
+ */
+function findingKeyOf(testName: string, semen: boolean, context: ReportContext): string | undefined {
+  const key = urineKeyForFinding(testName);
+  if (!key || /urin/i.test(testName)) return key;
+  if (semen || (context.stool && !context.urine)) return undefined;
+  return context.urine || key === "urine-nitrite" || key === "urine-leukocyte-esterase" ? key : undefined;
+}
+
+/** The same printed result: the same number, or for a finding with no number ("Positive") the same words. */
+const sameValue = (a: LabCatalogRow, b: LabCatalogRow) =>
+  Number.isNaN(a.value) && Number.isNaN(b.value) ? a.valueRaw.toLowerCase() === b.valueRaw.toLowerCase() : a.value === b.value;
+
 export function buildLabCatalog(text: string): LabCatalogRow[] {
   const index = indexElementsByAlias();
+  const byKey = indexElementsByKey();
   const lexicon = getReportLexiconNameMap();
   const rows = parseLabTableRows(text);
-  const semenContext = isSemenAnalysisContext(text);
+  const { semen: semenContext, context } = reportKindOf(text);
   const seen = new Set<string>();
   const out: LabCatalogRow[] = [];
 
@@ -122,7 +176,14 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const match = scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semenContext, row.refLow);
+    // A finding printed without a number ("Nitrite: Positive") is a urine test,
+    // matched by its name; a numeric row goes through the alias index.
+    const findingKey = Number.isNaN(row.value) ? findingKeyOf(row.testName, semenContext, context) : undefined;
+    const match = Number.isNaN(row.value)
+      ? findingKey && byKey.get(findingKey)
+        ? { element: byKey.get(findingKey)!, matchedAlias: row.testName, score: 900 }
+        : null
+      : scoreRowAgainstIndex(row.testName, index, row.unit, lexicon, semenContext, row.refLow, context);
     const el = match?.element;
     const catalogRow: LabCatalogRow = {
       testName: row.testName,
@@ -173,7 +234,7 @@ export function buildLabCatalog(text: string): LabCatalogRow[] {
   // marked as a conflict on the row used for the verdict.
   const secondPrintings = others.filter((r) => {
     const kept = bestByKey.get(r.elementKey!)!;
-    return r.value !== kept.value && sameTest(r, kept);
+    return !sameValue(r, kept) && sameTest(r, kept);
   });
   const conflicting = new Set(
     secondPrintings.filter((r) => isFullPrinting(r) === isFullPrinting(bestByKey.get(r.elementKey!)!)).map((r) => r.elementKey!)
