@@ -459,7 +459,7 @@ const CUES = {
   "surya-namaskar": [
     ["Begin in Mountain, breath linked", 22, 14, 42, 30, "end"],
     ["Fold, plank, and open the chest", 78, 30, 45, 52, "start"],
-    ["Move steadily — not rushed", 22, 50, 42, 56, "end"],
+    ["Move steadily, not rushed", 22, 50, 42, 56, "end"],
     ["Knees down if wrists tire", 78, 58, 48, 86, "start"],
     ["Keep the neck soft throughout", 22, 72, 42, 24, "end"],
     ["Finish standing, breath calm", 78, 82, 45, 96, "start"]
@@ -485,7 +485,7 @@ const CUES = {
     ["Long strokes on the limbs", 78, 36, 55, 72, "start"],
     ["Circles on joints", 22, 50, 45, 56, "end"],
     ["Gentle on the abdomen", 78, 54, 48, 52, "start"],
-    ["Rest 10–15 minutes after", 22, 76, 48, 82, "end"],
+    ["Rest 10 to 15 minutes after", 22, 76, 48, 82, "end"],
     ["Bath or shower with warm water", 78, 82, 55, 92, "start"]
   ],
   dinacharya: [

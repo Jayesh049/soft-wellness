@@ -588,7 +588,7 @@ const FORM_CUES: Record<string, FormCue[]> = {
   "surya-namaskar": [
     { label: "Begin in Mountain, breath linked", lx: 4, ly: 12, bx: 42, by: 28, align: "left" },
     { label: "Fold, plank, and open the chest", lx: 58, ly: 28, bx: 45, by: 50, align: "right" },
-    { label: "Move steadily — not rushed", lx: 4, ly: 48, bx: 42, by: 55, align: "left" },
+    { label: "Move steadily, not rushed", lx: 4, ly: 48, bx: 42, by: 55, align: "left" },
     { label: "Knees down if wrists tire", lx: 58, ly: 55, bx: 48, by: 85, align: "right" },
     { label: "Keep the neck soft throughout", lx: 4, ly: 68, bx: 42, by: 22, align: "left" },
     { label: "Finish standing, breath calm", lx: 58, ly: 78, bx: 45, by: 95, align: "right" }
@@ -614,7 +614,7 @@ const FORM_CUES: Record<string, FormCue[]> = {
     { label: "Long strokes on the limbs", lx: 58, ly: 35, bx: 55, by: 70, align: "right" },
     { label: "Circles on joints", lx: 4, ly: 48, bx: 45, by: 55, align: "left" },
     { label: "Gentle on the abdomen", lx: 58, ly: 52, bx: 48, by: 50, align: "right" },
-    { label: "Rest 10–15 minutes after", lx: 4, ly: 72, bx: 48, by: 80, align: "left" },
+    { label: "Rest 10 to 15 minutes after", lx: 4, ly: 72, bx: 48, by: 80, align: "left" },
     { label: "Bath or shower with warm water", lx: 58, ly: 78, bx: 55, by: 90, align: "right" }
   ],
   dinacharya: [
