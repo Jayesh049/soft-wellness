@@ -177,6 +177,7 @@ function useRecords(active: boolean, onOpenHub: () => void) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the records each time the section is shown; load() marks the request as loading
     if (active) void load();
   }, [active, load]);
 

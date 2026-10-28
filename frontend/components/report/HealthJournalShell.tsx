@@ -66,6 +66,7 @@ function JournalChrome({ children }: { children: ReactNode }) {
     nav === "plan" && childActivityGuide(session?.organReport?.patient ?? null) ? HJ_CHILD_PLAN_SUB : heading.sub;
   // Signed out, the profile link opens sign-in, so it says so (read after mount: it uses browser storage).
   const [signedIn, setSignedIn] = useState(true);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the sign-in hint is in browser storage, read after mount (see above)
   useEffect(() => setSignedIn(isSignedInHint()), []);
   const showVegToggle = nav === "labs" || nav === "nutrition";
   const mainRef = useRef<HTMLElement | null>(null);

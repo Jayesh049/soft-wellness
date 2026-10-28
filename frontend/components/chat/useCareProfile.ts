@@ -66,6 +66,7 @@ export function useCareProfile() {
   useEffect(() => {
     let cancelled = false;
     if (!isSignedInHint()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the sign-in hint is in browser storage (read after mount); signed in, this effect fetches /profile
       setAuthed(false);
       setLoading(false);
       setTips(guestDailyTips(4).map(mapApiTip));

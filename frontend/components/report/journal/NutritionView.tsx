@@ -879,6 +879,7 @@ export function NutritionView({
   useEffect(() => {
     if (!group) return;
     if (!group.results.some((item) => item.analysis.elementKey === selectedKey)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a new organ group moves the picked result to its first one; the reader picks others by hand
       setSelectedKey(group.results[0]?.analysis.elementKey ?? "");
     }
   }, [group, selectedKey]);
@@ -899,6 +900,7 @@ export function NutritionView({
   useEffect(() => {
     if (!group) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last organ's evidence as this effect fetches the new organ's
     setPack(null);
     void fetch(apiUrl(`/api/nutrition/organ-evidence?organ=${encodeURIComponent(group.slug)}`))
       .then((response) => (response.ok ? response.json() : null))

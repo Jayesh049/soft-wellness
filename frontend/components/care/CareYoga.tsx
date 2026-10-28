@@ -266,6 +266,7 @@ export function CareYoga() {
   useEffect(() => {
     const s = loadReportOrganSession();
     if (s?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setHasReport(true);
       setFlaggedOrgans(countNeedsAttention(s.organReport.organs).organs.map((o) => o.slug));
       setDiseases(s.detectedDiseases ?? null);

@@ -227,6 +227,7 @@ export function CareElements() {
     const s = loadReportOrganSession();
     if (s?.organReport?.organs?.length) {
       const r = rowsFromSession(s.organReport, s.medicalAnalysis);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setRows(r);
       const firstFlagged = r.find((x) => needsAttention(x.flag));
       setOpen((firstFlagged ?? r[0])?.id ?? null);

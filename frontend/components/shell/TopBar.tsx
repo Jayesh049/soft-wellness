@@ -126,6 +126,7 @@ export function TopBar({
 
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount; the server render has no storage
       setSeenAt(Number(window.localStorage.getItem(ACTIVITY_SEEN_KEY) || 0));
     } catch {
       /* ignore */

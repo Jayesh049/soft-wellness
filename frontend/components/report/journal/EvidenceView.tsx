@@ -113,6 +113,7 @@ export function EvidenceView({
       controller.abort();
     }, EVIDENCE_TIMEOUT_MS);
     const slowTimer = window.setTimeout(() => setSlow(true), EVIDENCE_SLOW_MS);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last answer as this effect starts a new evidence request
     setFailed(null);
     setSlow(false);
     setGroups(null);

@@ -85,6 +85,7 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the sign-in hint, saved history and saved report from browser storage after mount, then fetches the answers
     setSignedIn(isSignedInHint());
     setDets(loadHistory());
     setRep(loadReportOrganSession());
@@ -159,6 +160,7 @@ export function HistoryTimeline({ diseases }: { diseases: DiseaseSummary[] }) {
     const id = params?.get("open");
     if (!id) return;
     deepLinked.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the ?open= entry once, after the list has loaded; the reader can close it afterwards
     if (entries.some((e) => e.id === id)) setOpenId(id);
   }, [params, rows, entries]);
 

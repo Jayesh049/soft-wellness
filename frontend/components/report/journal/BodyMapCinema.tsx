@@ -254,6 +254,7 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, 
   const reproTone = status.reproductive ?? "nodata";
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-picks the body layer when the selection or figure changes; the reader can still switch layers by hand
     setLayer(cinemaLayerForSelection(selected, {
       kidney: kidneyTone,
       reproductive: reproTone
@@ -261,11 +262,13 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, 
   }, [gender, selected, kidneyTone, reproTone]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a different figure (gender, a prop) starts from the default open groups
     setExpanded(new Set(CINEMA_DEFAULT_EXPANDED));
     setActivePart(null);
   }, [gender]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each new body image gets a fresh load attempt; the image's onError sets it false
     setImgOk(true);
   }, [bodySrc]);
 

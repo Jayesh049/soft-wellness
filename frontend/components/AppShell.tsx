@@ -67,6 +67,7 @@ function ShellFrame({ diseases, pathname, children }: { diseases: DiseaseSummary
 
   // Close transient navigation whenever the route changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the route also changes by back, forward and redirects, which no handler here sees
     setMobileOpen(false);
     setRailOpen(false);
     setAccountOpen(false);

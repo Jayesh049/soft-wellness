@@ -119,12 +119,14 @@ function useMessagesModel(props: MessagesViewProps) {
 
   useEffect(() => {
     if (!active) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- active is the parent's prop; hiding the section mid-request drops its spinner
       setLoading(false);
       setOpeningId(null);
     }
   }, [active]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the parent opening the board (a prop) switches to its tab; the user can still change tabs
     if (boardActive) setTab("board");
   }, [boardActive]);
 
@@ -165,6 +167,7 @@ function useMessagesModel(props: MessagesViewProps) {
   }, [posts]);
   useEffect(() => {
     if (!posts.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the spotlit post one that still exists after the board list changes
       setSpotId(null);
       return;
     }

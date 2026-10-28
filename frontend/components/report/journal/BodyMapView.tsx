@@ -99,6 +99,7 @@ export function BodyMapView({
   useEffect(() => {
     const session = loadReportOrganSession();
     if (session?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(session.organReport);
       const fromReport = genderFromReport(session.organReport);
       if (fromReport) {
@@ -122,6 +123,7 @@ export function BodyMapView({
   // Drop selection that isn't on this gender's atlas (e.g. breasts on male).
   useEffect(() => {
     if (selSlug && !atlas.some((o) => o.slug === selSlug)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- moves a selection the new figure lacks to the liver and opens its sheet, as a pick would
       setSelSlug("liver");
       setSheetOpen(true);
     }

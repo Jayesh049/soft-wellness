@@ -153,6 +153,7 @@ export function HealthJournalProvider({ children }: { children: ReactNode }) {
       router.replace("/report");
       return;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
     setSession(s);
     const restored = restoreReportAnalysisResult(s);
     setResult(restored);

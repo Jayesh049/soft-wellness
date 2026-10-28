@@ -25,6 +25,7 @@ export function GuidedTour() {
   useEffect(() => {
     cancel();
     if (!step) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no step means no highlight; with a step, this effect polls the page for its target
       setRect(null);
       setTargetEl(null);
       return;

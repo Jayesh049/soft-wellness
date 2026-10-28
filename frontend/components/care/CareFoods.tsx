@@ -199,6 +199,7 @@ export function CareFoods() {
   useEffect(() => {
     const s = loadReportOrganSession();
     if (s?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(s.organReport);
       setDiseases(s.detectedDiseases ?? null);
       setCtx(reportNutritionContext(s));

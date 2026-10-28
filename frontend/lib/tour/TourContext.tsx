@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { StartTourOptions, TourDef, TourStep } from "./types";
 
 const SEEN_PREFIX = "aa-tour-";
@@ -45,7 +45,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [finished, setFinished] = useState(false);
   const navRef = useRef<StartTourOptions["onNavigate"]>(undefined);
   const activeRef = useRef<ActiveTour | null>(null);
-  activeRef.current = active;
+  useLayoutEffect(() => {
+    activeRef.current = active;
+  });
 
   const runNavigate = useCallback((step: TourStep | undefined) => {
     if (step?.navigate && navRef.current) navRef.current(step.navigate);

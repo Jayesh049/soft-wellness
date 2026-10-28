@@ -128,14 +128,9 @@ function AIAction({ organ }: { organ: OrganReportEntry }) {
   const [active, setActive] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [out, setOut] = useState("");
+  // The caller keys this panel by organ, so a new organ starts with no answer and an
+  // empty cache, and a reply still in flight for the previous organ cannot land here.
   const cache = useRef<Record<string, string>>({});
-
-  useEffect(() => {
-    setActive(null);
-    setOut("");
-    setLoading(false);
-    cache.current = {};
-  }, [organ.organSlug]);
 
   const findingsText = organ.elements
     .filter((e) => e.measuredValue !== undefined)
@@ -269,6 +264,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   useEffect(() => {
     const session = loadReportOrganSession();
     if (session?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(session.organReport);
       setFoodCtx(reportNutritionContext(session));
       setName(session.filename ?? filename);
@@ -295,6 +291,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
   useEffect(() => {
     // open the system containing the current selection
     const sys = systems.find((s) => s.organs.some((o) => o.organSlug === selSlug));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- expands the group holding the selection whichever way it was picked; the reader can still fold groups by hand
     if (sys) setOpenSystems((p) => ({ ...p, [sys.region]: true }));
   }, [systems, selSlug]);
 
@@ -613,7 +610,7 @@ export function BodyHealthLab({ filename }: { filename?: string }) {
                   </button>
                 )}
 
-                <AIAction organ={organ} />
+                <AIAction key={organ.organSlug} organ={organ} />
 
                 <button type="button" className="lb-continue" onClick={() => router.push("/care/elements")}>
                   See all test details <Icon name="arrow-right" size={16} />

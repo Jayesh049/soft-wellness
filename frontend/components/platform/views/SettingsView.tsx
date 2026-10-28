@@ -104,6 +104,7 @@ function useSettingsModel({ active, onToast, onProfile }: SettingsViewProps) {
 
   useEffect(() => {
     if (!active) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the settings as loading as this effect fetches them each time the section is shown
     setLoaded(false);
     void reload();
   }, [active, reload]);

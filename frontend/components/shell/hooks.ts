@@ -16,6 +16,7 @@ export function useSessionUser(): { user: SessionUser; loading: boolean } {
   useEffect(() => {
     let cancelled = false;
     if (!isSignedInHint()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the sign-in hint is in browser storage (read after mount); signed in, this effect asks /auth/me
       setLoading(false);
       return;
     }
@@ -76,6 +77,7 @@ export function useSystemHealth(pollMs = 60_000, enabled = true): SystemHealth &
 
   useEffect(() => {
     if (!enabled) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- polls the health endpoints (now, on an interval and on focus); run() sets state when they answer
     void run();
     const id = window.setInterval(() => void run(), pollMs);
     const onFocus = () => void run();
@@ -174,6 +176,7 @@ export function useRecentActivity(
   }, [categoryOf, limit]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads recent activity from browser storage and the API after mount; load() marks it as loading
     void load();
   }, [load]);
 

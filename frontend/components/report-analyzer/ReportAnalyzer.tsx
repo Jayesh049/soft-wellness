@@ -167,6 +167,7 @@ export function ReportAnalyzer() {
   const shownFile = file ? { name: file.name, size: file.size } : resumed;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
     setPrevious(loadReportOrganSession());
   }, []);
 
@@ -288,6 +289,7 @@ export function ReportAnalyzer() {
   useEffect(() => {
     const saved = readActiveJob();
     if (saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- picks up a running job saved in sessionStorage after mount, then polls it
       setResumed({ name: saved.filename, size: saved.size });
       setFileOk(true);
       startTimer(performance.now() - Math.max(0, Date.now() - saved.startedAt));
@@ -323,6 +325,7 @@ export function ReportAnalyzer() {
         if (raw) {
           const parsed = JSON.parse(raw) as { slug: string; name: string; plan: CarePlan; hits: DiseaseHit[] };
           sessionStorage.removeItem("stunning_hub_pick");
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- takes the Disease Hub's pick from sessionStorage once, after mount
           setHubPick({ name: parsed.name, plan: parsed.plan, hits: parsed.hits });
           return;
         }

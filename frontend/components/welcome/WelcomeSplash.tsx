@@ -31,6 +31,7 @@ export function WelcomeSplash() {
 
   useEffect(() => {
     if (skip) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hides the splash on routes that skip it; elsewhere this effect reads sessionStorage after mount
       setShow(false);
       return;
     }

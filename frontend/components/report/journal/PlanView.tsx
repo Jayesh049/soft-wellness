@@ -513,6 +513,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
   useEffect(() => {
     if (childGuide) return; // a child gets the activity for the age, never the adult protocol
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last plan as this effect fetches the plan for the new organs and days
     setData(null);
     setFailed(false);
     setOpenDay(-1);

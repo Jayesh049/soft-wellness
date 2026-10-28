@@ -122,6 +122,7 @@ export function PatientChat() {
   const thinkingMs = useElapsed(loading);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- stamps the greeting with the browser's clock after mount; a server time would not match hydration
     setMessages((m) => (m[0] && !m[0].time ? [{ ...m[0], time: nowTime() }, ...m.slice(1)] : m));
   }, []);
 
@@ -233,6 +234,7 @@ export function PatientChat() {
     const q = new URLSearchParams(window.location.search).get("q")?.trim();
     if (!q) return;
     window.history.replaceState(window.history.state, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- asks the ?q= question once on arrival; the URL is the outside input this syncs from
     void sendText(q.slice(0, 1000));
   }, [sendText]);
 

@@ -69,6 +69,7 @@ export function TopNav({ pathname }: { pathname: string }) {
   }, [pathname, placeActive]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the route also changes by back, forward and redirects, which no handler here sees
     setOpen(false);
   }, [pathname]);
 

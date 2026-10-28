@@ -247,6 +247,7 @@ export function RemindersView(props: RemindersViewProps) {
 
 /* ═══════════════════════ shared pieces ═══════════════════════ */
 
+/* eslint-disable react-hooks/refs -- m carries two refs beside plain values, so the compiler reads every m.x as a ref; only toggleRef and titleRef are refs, and they go to ref= */
 function NewToggle({ m, className = "pt-btn pt-btn--primary" }: { m: M; className?: string }) {
   return (
     <button
@@ -304,6 +305,7 @@ function NewForm({ m, className = "" }: { m: M; className?: string }) {
     </form>
   );
 }
+/* eslint-enable react-hooks/refs */
 
 function LoadError({ m }: { m: M }) {
   if (!m.error) return null;

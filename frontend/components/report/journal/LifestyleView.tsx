@@ -402,6 +402,7 @@ export function LifestyleView({
   const [showAll, setShowAll] = useState(false);
   const [howto, setHowto] = useState<RegistryPractice | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState<Passage | null>(null);
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- a React Compiler notice; this app does not run the compiler (no reactCompiler in next.config.js) and the dependency list is complete
   const closeHowto = useCallback(() => setHowto(null), []);
 
   const flaggedOrgans = useMemo(() => {
@@ -419,6 +420,7 @@ export function LifestyleView({
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last failure as this effect fetches the practice library again (attempt is the retry)
     setRegistryFailed(false);
     void fetch(apiUrl("/api/lifestyle/practices"))
       .then((r) => (r.ok ? r.json() : null))

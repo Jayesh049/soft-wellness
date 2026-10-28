@@ -33,6 +33,7 @@ export function useMediaQuery(query: string, initial = false): boolean {
 
 export function useMounted(): boolean {
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the point of this hook: false on the server and in the hydrating render, true after mount
   useEffect(() => setMounted(true), []);
   return mounted;
 }
@@ -110,6 +111,7 @@ export function useCountUp(
   useEffect(() => {
     if (!start) return;
     if (reduced || !Number.isFinite(target)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- with motion off the count jumps to its end once the element is in view; the animated path sets it from requestAnimationFrame
       setValue(target);
       return;
     }
@@ -135,6 +137,7 @@ export function useElapsed(active: boolean): number {
   useEffect(() => {
     if (!active) return;
     const t0 = Date.now();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restarts the count at zero as the interval starts; the last count stays readable after it stops
     setMs(0);
     const id = window.setInterval(() => setMs(Date.now() - t0), 250);
     return () => window.clearInterval(id);
@@ -150,6 +153,7 @@ export function useStoredState<T>(key: string, initial: T): [T, (v: T | ((p: T) 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(key);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount; the server render has no storage
       if (raw != null) setState(JSON.parse(raw) as T);
     } catch {
       /* ignore */
@@ -182,7 +186,9 @@ export function useDismiss(
   refs: Array<RefObject<HTMLElement | null>>
 ) {
   const cb = useRef(onClose);
-  cb.current = onClose;
+  useIsoLayoutEffect(() => {
+    cb.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent | TouchEvent) => {

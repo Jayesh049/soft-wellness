@@ -64,8 +64,11 @@ jobs:
       - name: Install frontend deps
         run: npm ci
         working-directory: frontend
-      # No "Lint frontend" step: Next 16 dropped `next lint` and the frontend has no
-      # ESLint setup yet. Typecheck is the static gate until one is added.
+      # Next 16 dropped `next lint`: the frontend runs ESLint itself with eslint-config-next
+      # (frontend/eslint.config.mjs). Errors fail the build; warnings are listed only.
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: frontend
       - name: Typecheck frontend
         run: npx tsc -p tsconfig.json --noEmit
         working-directory: frontend

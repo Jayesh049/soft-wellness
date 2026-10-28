@@ -496,12 +496,14 @@ export function FoodIcon({
   if (decorative) {
     return (
       <span className={`hj-food-icon${className ? " " + className : ""}`} style={style} aria-hidden>
+        {/* eslint-disable-next-line react-hooks/static-components -- resolveFoodIcon returns one of the module-level icon components above; nothing is created during render */}
         <Icon />
       </span>
     );
   }
   return (
     <span className={`hj-food-icon${className ? " " + className : ""}`} style={style} role="img" aria-label={name}>
+      {/* eslint-disable-next-line react-hooks/static-components -- resolveFoodIcon returns one of the module-level icon components above; nothing is created during render */}
       <Icon />
     </span>
   );

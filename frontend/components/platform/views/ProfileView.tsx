@@ -211,6 +211,7 @@ function useProfileModel(props: ProfileViewProps) {
   const focusRef = useRef<{ key: SectionKey; selector: string } | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- active is the parent's prop; each showing of the section starts with the details sections open for editing
     if (active) setEditing(OPEN_AT_START);
   }, [active]);
 
@@ -290,6 +291,7 @@ function useProfileModel(props: ProfileViewProps) {
   useEffect(() => {
     if (!active || role !== "doctor" || credLoaded) return;
     if (!MARKETPLACE_ENABLED) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- with the marketplace parked there is nothing to ask; otherwise this effect fetches the checks once
       setCredLoaded(true);
       return;
     }

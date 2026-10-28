@@ -311,6 +311,7 @@ export function DiseaseDetail({ disease }: { disease: DiseaseSummary }) {
     const n = Number.parseInt(sp, 10);
     if (Number.isFinite(n) && n >= 1 && n <= samples.length) {
       ranSampleRef.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- runs the ?sample= image once on arrival; the URL is the outside input this syncs from
       void loadAndRunSample(samples[n - 1]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

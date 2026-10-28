@@ -14,18 +14,14 @@ import { useScrollLock } from "./hooks";
  */
 export function usePresence(open: boolean, exitMs = 200): { mounted: boolean; closing: boolean } {
   const [mounted, setMounted] = useState(open);
-  const [closing, setClosing] = useState(false);
   if (open && !mounted) setMounted(true);
   useEffect(() => {
     if (open || !mounted) return;
-    setClosing(true);
-    const t = window.setTimeout(() => {
-      setMounted(false);
-      setClosing(false);
-    }, exitMs);
+    const t = window.setTimeout(() => setMounted(false), exitMs);
     return () => window.clearTimeout(t);
   }, [open, mounted, exitMs]);
-  return { mounted: mounted || open, closing: !open && closing };
+  // Closing is exactly "still mounted after open went false", so it is derived, not stored.
+  return { mounted: mounted || open, closing: !open && mounted };
 }
 
 const noopSubscribe = () => () => {};

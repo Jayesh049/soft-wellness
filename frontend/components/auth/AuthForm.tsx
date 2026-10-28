@@ -182,12 +182,14 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
   // Prefill email from ?email= (post-signup redirect) once.
   useEffect(() => {
     const q = searchParams.get("email");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- copies ?email= into a field the user can still edit, so it cannot be derived from the URL
     if (q) setEmail(q);
   }, [searchParams]);
 
   // Platform gate bounced here when the session cookie was missing or refused.
   useEffect(() => {
     if (searchParams.get("reason") === "session") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seeds the error line from ?reason=; the next submit clears it, so it cannot be derived from the URL
       setErr("Sign-in did not stick in this browser. Allow cookies for this site, then sign in again.");
     }
   }, [searchParams]);
@@ -198,6 +200,7 @@ export function AuthForm({ initialMode = "signin", googleFinish = false }: Props
       const raw = sessionStorage.getItem("google_signup");
       if (!raw) return;
       const g = JSON.parse(raw) as { email: string; name: string };
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads sessionStorage after mount; the server render has no storage
       setEmail(g.email);
       setName(g.name);
     } catch {

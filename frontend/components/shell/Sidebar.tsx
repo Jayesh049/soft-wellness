@@ -107,6 +107,7 @@ export function Sidebar({
 
   // Reveal the group that contains the current page.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the current page's group after any route change (links, back, forward); the reader can still fold it
     if (activeCat) setOpen((s) => ({ ...s, [activeCat]: true }));
     if (onMl) setOpen((s) => ({ ...s, ml: true }));
   }, [activeCat, onMl]);
