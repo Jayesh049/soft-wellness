@@ -1,6 +1,7 @@
 import { deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { upload } from "./page-actions";
 import { freshSharedToken } from "./platform-session";
 
 /**
@@ -115,18 +116,6 @@ async function scanPdf(page: Page, pages: number): Promise<Buffer> {
   objects.push(stream("", "q 612 0 0 792 0 0 cm /Im0 Do Q"));
   for (let i = 0; i < pages; i++) objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 3 0 R >> >> /Contents 4 0 R >>");
   return assemble(objects);
-}
-
-/**
- * The file input is in the server HTML, so a file can be set before the page
- * has hydrated, and that change is never seen. Retried until the page shows
- * the file it took (its name stays on the file card, error or not).
- */
-async function upload(page: Page, name: string, buffer: Buffer) {
-  await expect(async () => {
-    await page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: "application/pdf", buffer });
-    await expect(page.locator(".ds-file__name").filter({ hasText: name })).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
 }
 
 test.describe("report uploads as background jobs", () => {
