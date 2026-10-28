@@ -107,8 +107,9 @@ data/medical-books/
 .claude/worktrees/
 
 # PDFs at the repository root are real patient reports or local outputs
-# (scripts/compare-pdf-ranges.ts reads them); never commit them
-/*.pdf
+# (scripts/compare-pdf-ranges.ts reads them); never commit them, in any letter case
+# (a case-sensitive checkout would not ignore an upper-case .PDF under /*.pdf alone)
+/*.[pP][dD][fF]
 
 # Playwright
 /test-results/

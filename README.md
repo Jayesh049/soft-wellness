@@ -23,7 +23,7 @@ It is for education and demonstration. It is not a medical device, it does not d
 | Patients and doctors platform | Sign up and sign in with httpOnly cookie sessions, optional two-factor codes and Google sign-in. Patients get a profile, health records, reminders and history. The doctor marketplace (appointments, care team, messages, billing) is on by default; `FEATURE_MARKETPLACE=0` parks it. Payments fail closed: on a development database they run as labelled test payments and no money moves. | `src/api/doctorPlatformApi.ts`, `src/api/platformAuth.ts`, `frontend/app/platform/` |
 | Medical Hub | 20 disease pages. 8 are rule-based checks. 7 follow published scores or guidelines (ADA, a Framingham-style risk formula, CKD-EPI, the NAFLD fibrosis score, ACC/AHA, CHA2DS2-VASc, STOP-BANG). The eighth, for Parkinson's, is a voice-feature heuristic that has not been validated. They are labelled rule-based, report implementation tests instead of an accuracy, and refuse a missing input instead of guessing it. 12 are imaging pages; 5 of them answer today (see [Measured results](#measured-results)). | `src/diseases/registry.ts`, `frontend/app/(main)/hub/`, `frontend/app/(main)/diseases/` |
 | Lab-report analyzer | Reads pasted text, text PDFs and scanned PDFs. A PDF of any size and any number of pages goes to `POST /api/report/jobs` and runs as a background job: the page shows "Reading page N of M" and can cancel. Scans are read by OCR and refused when they are too unclear. Findings follow guideline thresholds (ADA, KDIGO, WHO, ATA, the Fourth Universal Definition of Myocardial Infarction). A child's report is judged against the lab's printed, age-specific ranges. | `src/report/`, `src/report/reportJobs.ts`, `frontend/components/report-analyzer/` |
-| Patient chat | A fixed red-flag screen runs first, in English and Hinglish (chest pain, stroke signs, severe breathlessness, heavy bleeding, overdose or poisoning, bleeding in pregnancy, self-harm). It answers with an emergency template (112, 108, Tele-MANAS 14416) before any lookup or model call, and stores nothing. Other questions go to a language model, with daily quotas and a kill switch. | `src/api/patientChat.ts`, `src/safety/redFlags.ts`, `src/llm/` |
+| Patient chat | A fixed red-flag screen runs first, in English, Hinglish and Hindi in Devanagari (chest pain, stroke signs, severe breathlessness, collapse, unconsciousness or a seizure, heavy bleeding, vomiting or coughing blood, overdose or poisoning, bleeding in pregnancy, self-harm). It answers with an emergency template (112, 108, Tele-MANAS 14416) before any lookup or model call, and stores nothing. Other questions go to a language model, with daily quotas and a kill switch. | `src/api/patientChat.ts`, `src/safety/redFlags.ts`, `src/llm/` |
 | Imaging models | TorchScript models behind a Python sidecar. A model answers only when its held-out evaluation passes the gate. Two models are served by the owner's decision with disclosures: lung-cancer, which ties a colour baseline, and an older skin-cancer model that only passed an earlier gate (see [Measured results](#measured-results)). The API checks the SHA-256 of the file that answered. The page shows a model score from 0 to 1 with the model's threshold. It is not a probability. | `ml/serve_imaging/app.py`, `src/diseases/predictors/`, `ml/scripts/` |
 | MCP server | Streamable HTTP at `/mcp` on port 3333, or stdio. HTTP is closed unless `MCP_API_KEYS` is set. Tools include care gaps, a risk table, care plans, report analysis (`analyze_patient_report_pdf`), Wikipedia-backed RAG and the manual flows q2 to q4. FHIR context can come in the tool call's `_meta` or in the headers `X-FHIR-Server-URL`, `X-FHIR-Access-Token` and `X-Patient-ID`. | `src/mcp/`, `src/index.ts`, `src/sharp/context.ts` |
 
@@ -84,7 +84,7 @@ The model cards are indexed in [docs/model-cards/README.md](docs/model-cards/REA
 
 ### Lab-report analyzer
 
-These results come from the Phase 5 gate (commit 5d946414, 2026-10-17), as do the recorded runs below except the ml tests. The later Phase 5b commits (report jobs, more report fixes, a stricter 15-report test and 8 more test scripts) have no recorded run in CHANGELOG.md yet.
+These rows come from the Phase 5 gate (commit 5d946414, 2026-10-17). The report tests have grown since (report jobs, a stricter 15-report test and more test scripts); their newest recorded run is under [Other recorded runs](#other-recorded-runs).
 
 | Check | Result | What it shows | Source |
 |---|---|---|---|
@@ -96,18 +96,22 @@ These results come from the Phase 5 gate (commit 5d946414, 2026-10-17), as do th
 | PDFs drawn column by column | 13 of 16 same primary; 14 of 281 lab rows read | A known limit (AI-80) | CHANGELOG Phase 5, [FINDINGS](docs/hardening/FINDINGS.md) |
 | 45 synthetic scans through OCR | All 15 clean 200 dpi scans accepted; every 72 dpi and every rotated scan refused at the clarity floor of 75 | The floor stops the worst scans. Some accepted scans still misread a value (TSH 6.8 read as 6, haemoglobin 9.2 as 8.2). | CHANGELOG Phase 5 |
 
-These are synthetic reports. The corpus generator takes its normal ranges from the analyzer's own tables (`scripts/export-reference-bands.ts`), so the corpus shows that reading and rules agree with each other, not that they are clinically right. The anaemia labels share the WHO cut-off with the rule, so those figures confirm the implementation only. No accuracy on real patient reports has been measured. The 15-report test has been made stricter since that gate (exact top finding, tier, kind and every finding listed, commit 5461cb9a). CHANGELOG.md does not record a run of the stricter version yet.
+These are synthetic reports. The corpus generator takes its normal ranges from the analyzer's own tables (`scripts/export-reference-bands.ts`), so the corpus shows that reading and rules agree with each other, not that they are clinically right. The anaemia labels share the WHO cut-off with the rule, so those figures confirm the implementation only. No accuracy on real patient reports has been measured. The 15-report test has been made stricter since that gate (exact top finding, tier, kind and every finding listed, commit 5461cb9a); its newest recorded run is in the next table.
 
 ### Other recorded runs
 
+All from the Phase 6b verification run at commit bf97f25e (2026-10-29), recorded in CHANGELOG.md under Phase 6b.
+
 | Check | Result | Source |
 |---|---|---|
-| Rule-based disease checks, implementation cases (`npm run eval:disease`) | 18 of 18 | CHANGELOG Phase 5 gate (2026-10-17) |
-| Backend test scripts (`npm run test:all`) | 28 of 28 (the suite has 36 scripts today) | CHANGELOG Phase 5 gate |
-| Medical Hub end to end | 162 passed, 0 failed, 2 skipped | CHANGELOG Phase 5 gate |
-| Platform flows | 61 of 61 | CHANGELOG Phase 5 gate |
-| Playwright | 103 passed, 18 skipped (conditional skips), 0 failed | CHANGELOG Phase 5 gate |
-| ml tests (pytest) | 599 passed | CHANGELOG Phase 4b (2026-10-14) |
+| Rule-based disease checks, implementation cases (`npm run eval:disease`) | 18 of 18 | CHANGELOG Phase 6b |
+| Backend test scripts (`npm run test:all`) | 44 of 44 | CHANGELOG Phase 6b (the first run stopped at 43 of 44 when the local database stalled; the second run after a restart passed) |
+| Lab-report tests | `test:report-analyzer` 158 passed, 0 failed; `test:report-jobs` 73; `test:report-long` 11; `test:report-accuracy` 76 | CHANGELOG Phase 6b |
+| Corpus gate, 2,000 generated cases | PASS, 11 of 11 hold-out checks | CHANGELOG Phase 6b |
+| Medical Hub end to end | 174 passed, 0 failed, 1 skipped (the question bank is not indexed locally) | CHANGELOG Phase 6b |
+| Platform flows | 61 of 61 | CHANGELOG Phase 6b |
+| Playwright | 194 passed, 0 failed, 18 skipped (17 parked-marketplace checks and 1 payments-off check), on the installed Next 16.3.8 while the lockfile pins 16.4.2 | CHANGELOG Phase 6b |
+| ml tests (pytest) | 621 passed, on Python 3.14.5; CI uses 3.12, which was not run locally | CHANGELOG Phase 6b |
 
 ## Run it locally
 
@@ -115,7 +119,7 @@ What you need:
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js and npm | 22 | CI and the Docker images use Node 22. `package.json` accepts 18.18 or newer. |
+| Node.js and npm | 22 | CI and the Docker images use Node 22. The frontend's Next 16 needs Node 20.9 or newer, although the root `package.json` still says 18.18 or newer. The local runs in CHANGELOG used Node 24. |
 | Python | 3.12 | For the imaging sidecar and the ml tests. CI and `Dockerfile.imaging-ml` use 3.12. |
 | Git LFS | any | The rebuilt imaging models are stored in Git LFS. The sidecar refuses an LFS pointer file. |
 | PostgreSQL | through Prisma | The local `prisma dev` server (`npm run db:dev`) is the default for development. |
@@ -201,8 +205,9 @@ Using the MCP server:
 | Command | What it runs | Notes |
 |---|---|---|
 | `npm run typecheck` and `npm run typecheck:frontend` | TypeScript on both sides | |
-| `npm run lint` | ESLint | |
-| `npm run test:all` | Every `test-*.ts` script under `tests/`, `tests/security/` included (36 today), one pass or fail line each | Uses the local database; it pins `USE_PRODUCTION_DB=0` itself |
+| `npm run lint` | ESLint on the backend and scripts | The root config ignores `frontend/**` |
+| `npm run lint --prefix frontend` | ESLint on the frontend (`frontend/eslint.config.mjs`, eslint-config-next with its React hooks and TypeScript rules) | 0 errors at commit 3e59148b |
+| `npm run test:all` | Every `test-*.ts` script under `tests/`, `tests/security/` included (44 today), one pass or fail line each | Uses the local database; it pins `USE_PRODUCTION_DB=0` itself |
 | `npm run test:report-analyzer` | The 15 synthetic reports | |
 | `npm run test:report-accuracy` | The analyzer's rules and parsers | |
 | `npm run report:gen-corpus -- 2000`, then `npm run report:score:gate` | The corpus gate CI runs | |
@@ -214,7 +219,7 @@ Using the MCP server:
 
 With `E2E_REQUIRE_BACKEND=1`, Playwright fails instead of skipping when the API is down. Run `npm run test:all` and Playwright one after the other, not together: the local database can stall under load, and `npm run db:dev:restart` fixes it.
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, `npm audit` on production dependencies, the ml tests, the imaging summary check, the rule and report tests, the corpus gate, the Medical Hub checks and Playwright.
+CI (`.github/workflows/ci.yml`) runs lint on both apps, typecheck, `npm audit` on production dependencies, the ml tests, the imaging summary check, the rule and report tests, the corpus gate, the Medical Hub checks and Playwright.
 
 ## Limitations
 
@@ -226,9 +231,9 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, `npm audit` on production 
 - A negative imaging answer does not rule disease out. On its hold-out, the bone-fracture model missed 12% of wrist fractures (CHANGELOG Phase 4c).
 - Report jobs live in memory in one API process. They end when the server restarts, and more than one API instance would need sticky sessions or a shared store. Rate limits are also counted in memory, per process.
 - Accepted upload trade-off: the report routes have no size or page cap, by the owner's choice. A waiting job holds its whole PDF in memory, with no cap on how many wait or on their total size, and extraction runs on the API's main thread, so a small but highly compressed PDF can hold up other requests for seconds (`src/report/reportJobs.ts`). Other routes keep their caps.
-- OCR limits: the committed model is English only (`eng.traineddata`); pages are read one at a time; a scan below a clarity of 75 is refused; "HbA1c" is often read as "HbAlc" (AI-96); PDFs drawn column by column lose most lab rows (AI-80).
+- OCR limits: the committed model is English only (`eng.traineddata`); pages are read one at a time; a scan below a clarity of 75 is refused; PDFs drawn column by column lose most lab rows (AI-80).
 - Ranking limits: a report that leads with very high stroke risk can still show diabetes first (AI-102).
-- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17), failed sign-ins that can still block an account for up to 15 minutes, and the compose imaging service building the root trainer stage. The last two have no FINDINGS row yet. See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
+- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17), which also lets 50 sign-in requests from all of them together block everyone's sign-in for up to 15 minutes (BE-115), health data left in the browser's `localStorage` (FE-68), failed sign-ins that can still block an account for up to 15 minutes, and the compose imaging service building the root trainer stage. The last two have no FINDINGS row yet. See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
 - DigiLocker doctor verification is wired on the server but shown as coming soon.
 
 ## More documents

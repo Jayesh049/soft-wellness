@@ -44,7 +44,7 @@ The older models of the slugs that do not answer were trained on other Hugging F
 ## In an emergency
 
 - Do not use this app in an emergency.
-- If someone may be in danger now (chest pain, signs of a stroke, severe breathlessness, heavy bleeding, bleeding in pregnancy, poisoning or an overdose), call 112 in India, or your local emergency number. In India, 108 is the ambulance number.
+- If someone may be in danger now (chest pain, signs of a stroke, severe breathlessness, collapse, unconsciousness or a seizure, heavy bleeding, vomiting or coughing blood, bleeding in pregnancy, poisoning or an overdose), call 112 in India, or your local emergency number. In India, 108 is the ambulance number.
 - If you are thinking about harming yourself and you are in immediate danger, call 112. In India, Tele-MANAS (14416) offers free mental health support at any hour, in many Indian languages.
 - These are the numbers the chat's own emergency answer gives (`src/safety/redFlags.ts`).
 
@@ -53,6 +53,6 @@ The older models of the slugs that do not answer were trained on other Hugging F
 - Upload de-identified reports. Before you upload, remove or black out the name, date of birth, address, phone number, patient or lab ID, barcode and QR code. Or paste only the test names, values, units and ranges.
 - Upload images with no name, date or ID burned into them.
 - Never type a password, a card number or a government ID number into the chat.
-- What leaves the server depends on its settings. When a language model key is set, chat questions go to that provider (Anthropic, Groq, Gemini, OpenAI or OpenRouter). A question about the wider world may be sent to Wikipedia as a search; a patient's own history and an uploaded report's text are not ([CHANGELOG.md](CHANGELOG.md), Phase 3c). The report analyzer sends lab values to a language model only when `MEDICAL_LLM_ENRICH=1` is set, to reword its explanations.
+- What leaves the server depends on its settings. When a language model key is set, chat questions go to that provider (Anthropic, Groq, Gemini, OpenAI or OpenRouter). When you attach a PDF in the chat, up to 2,000 characters of its text go to that provider with your question (`src/api/patientChat.ts`). A question about the wider world may be sent to Wikipedia as a search; a patient's own history and an uploaded report's text are not ([CHANGELOG.md](CHANGELOG.md), Phase 3c). The report analyzer sends lab values to a language model only when `MEDICAL_LLM_ENRICH=1` is set, to reword its explanations.
 - A report job's PDF is dropped when the job ends, and its result is kept in server memory for 30 minutes by default (`REPORT_JOB_RETENTION_MS`). Chat answers and results you save to your account are stored in the database of whoever runs the server.
 - If you run your own copy, keep `USE_PRODUCTION_DB=0` while you develop, and never load real patient data into a development or test database.

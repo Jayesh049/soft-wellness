@@ -269,13 +269,24 @@ test.describe("journeys 2 and 5: a lab report from upload to history", () => {
     await drawer.getByRole("link", { name: "Open results" }).click();
     await journalSection(page, "overview");
 
-    // Past reports lists it from the account, marked as the report open now.
+    // Past reports lists it, marked as the report open now.
     await openJournalSection(page, "Past reports", "journal");
     await expect(page.getByText("Saved to your account.")).toBeVisible();
     const saved = page.locator("article.hj-entry.current");
     await expect(saved).toBeVisible({ timeout: 30_000 });
     await expect(saved).toContainText(SAMPLE_PDF);
     await expect(saved).toContainText("This report");
+    // The page falls back to this browser's storage when the journal API fails, and
+    // the line above only reflects the sign-in, so ask the account itself: it must
+    // hold this report (same file name, same analysis time as the entry on screen).
+    const savedAt = await saved.locator("time").getAttribute("datetime");
+    const account = await page.request.get("/api/journal/entries");
+    expect(account.status(), "GET /api/journal/entries").toBe(200);
+    const { entries } = (await account.json()) as { entries: Array<{ filename: string | null; analyzedAt: string }> };
+    expect(
+      entries.some((e) => e.filename === SAMPLE_PDF && e.analyzedAt === savedAt),
+      `the account holds ${SAMPLE_PDF} analyzed at ${savedAt}`
+    ).toBe(true);
     await expectAccessible(page, "/report/results/journal (Past reports)");
 
     await openJournalSection(page, "Lab results", "labs");
@@ -320,11 +331,18 @@ test.describe("journey 3: a disease detail prediction", () => {
       await expect(result.locator(".ds-result__conf")).toContainText("Model score, not a probability");
       await expect(result.locator(".ds-result__meta")).toContainText(new RegExp(`n=${heldOut.n} · CI ${lo}\\u2013${hi}%`));
     } else {
-      // Only where no imaging service runs (the CI job starts the API alone): the clean
-      // "not available" state, with no score. Reported so a run cannot pass this quietly.
+      // Only where the run says no imaging service runs (E2E_NO_IMAGING=1, set by the CI
+      // job, which starts the API alone): the clean "not available" state, with no score.
+      // Anywhere else a missing service fails the journey, and when allowed the log says so.
+      expect(
+        process.env.E2E_NO_IMAGING,
+        `${served!.slug} answered ${answer.status()}, not 200: start the imaging service, or set E2E_NO_IMAGING=1 to check the 503 state instead`
+      ).toBe("1");
       expect(answer.status(), "the API answers 503 when the imaging service is missing").toBe(503);
       expect(((await answer.json()) as { code?: string }).code).toBe("model_unavailable");
-      test.info().annotations.push({ type: "not run", description: `${served!.slug}: no imaging service, so the 503 state was checked instead of a result` });
+      const note = `${served!.slug}: no imaging service (E2E_NO_IMAGING=1), so the 503 state was checked instead of a result`;
+      console.warn(`journey 3: ${note}`);
+      test.info().annotations.push({ type: "not run", description: note });
       await expect(page.locator(".ds-detail__output .ds-result")).toHaveCount(0);
     }
     await expectAccessible(page, `/diseases/${served!.slug} after a run`);

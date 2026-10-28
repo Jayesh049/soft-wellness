@@ -46,12 +46,20 @@ function newTestEmail(who: Who): string {
 }
 type StoredSession = { token: string | null; refreshToken?: string | null; userId?: string | null; issuedAt?: number };
 
-/** Tests create accounts and rows, so they only ever talk to an API on this machine. */
+/**
+ * Tests create accounts and rows, through the API and through the app's own forms,
+ * so they only ever talk to an API and an app on this machine.
+ */
 export function assertLocalApi(): void {
-  const host = new URL(API).hostname;
-  const local = host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
-  if (!local && process.env.E2E_ALLOW_REMOTE_API !== "1") {
-    throw new Error(`MCP_API_BASE_URL points at ${host}; the e2e suite only runs against a local API (set E2E_ALLOW_REMOTE_API=1 to override).`);
+  for (const [name, url] of [
+    ["MCP_API_BASE_URL", API],
+    ["PLAYWRIGHT_BASE_URL", APP],
+  ] as const) {
+    const host = new URL(url).hostname;
+    const local = host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+    if (!local && process.env.E2E_ALLOW_REMOTE_API !== "1") {
+      throw new Error(`${name} points at ${host}; the e2e suite only runs against a local API and app (set E2E_ALLOW_REMOTE_API=1 to override).`);
+    }
   }
 }
 

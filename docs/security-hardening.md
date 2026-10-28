@@ -2,7 +2,7 @@
 
 This page sums up the security work of Phases 3a to 3d and the Phase 5b change to report uploads, in plain words. Each item names the [FINDINGS][f] row it closes or leaves open. The full detail is in [CHANGELOG.md](../CHANGELOG.md) and [FINDINGS.md][f]. The policy and the controls as they stand today are in [SECURITY.md](../SECURITY.md), and the threats per component are in [THREAT_MODEL.md](../THREAT_MODEL.md).
 
-All of this is on the `ui-redesign` branch. The last push of `main` to GitHub (commit 0e072e28, 2026-10-04) holds Phases 3a to 3d but not the Phase 5b change. `master` holds none of it.
+All of this is on the `ui-redesign` branch. This checkout's record of its pushes shows `main` and `ui-redesign` pushed to GitHub on 2026-10-19 at commit 34fbaac7, which holds Phases 3a to 3d and the Phase 5b change; [SECURITY.md](../SECURITY.md) lists the later commits that are not on GitHub. `master` holds none of it.
 
 ## At a glance
 
@@ -12,7 +12,7 @@ All of this is on the `ui-redesign` branch. The last push of `main` to GitHub (c
 | 3b | 2026-10-03 | 68942582 | Sessions and sign-in | [BE-26][f] to [BE-44][f], [FE-12][f] to [FE-15][f], [OPS-14][f], [OPS-19][f] to [OPS-24][f] | `tests/security/test-sessions.ts` (104 checks), `test-safe-redirect.ts`, `frontend/e2e/session-cookies.spec.ts` |
 | 3c | 2026-10-04 | 7eeeab46 | Payments, chat safety, supply chain | [BE-45][f] to [BE-83][f], [FE-16][f] to [FE-28][f], [OPS-25][f] to [OPS-34][f], [AI-20][f] | `tests/security/test-payments.ts` (133 checks), `test-chat-safety.ts` (182 checks), `frontend/e2e/chat-safety.spec.ts` |
 | 3d | 2026-10-04 | 45ee99a1 | The doctor marketplace, hardened | [BE-84][f] to [BE-91][f], [FE-30][f] to [FE-36][f], [TEST-09][f] to [TEST-15][f], [DOC-04][f] | `tests/security/test-marketplace.ts` (66 checks), `frontend/e2e/marketplace.spec.ts`, `payment-honesty.spec.ts` |
-| 5b | 2026-10-17 | 176c4cdb, 3b5ea6a5 | Report uploads as background jobs | none yet (see the Phase 5b section) | `tests/test-report-jobs.ts`, `tests/test-report-clarity-gate.ts`, `tests/long-report-jobs.ts`, `frontend/e2e/report-jobs.spec.ts` |
+| 5b | 2026-10-17 | 176c4cdb, 3b5ea6a5 | Report uploads as background jobs | [BE-105][f] to [BE-109][f] | `tests/test-report-jobs.ts`, `tests/test-report-clarity-gate.ts`, `tests/long-report-jobs.ts`, `frontend/e2e/report-jobs.spec.ts` |
 
 Check counts are from the last run recorded in CHANGELOG.md for each phase.
 
@@ -27,7 +27,7 @@ Before this phase the API trusted its configuration, read bodies with no cap, se
 | Uploads are checked by content: real JPEG, PNG or WebP images, PDFs that start with `%PDF-`, at most 20 pages, real workbooks. OCR canvases are capped at 3,000 px and workbooks by rows and cells. | A file was never checked against its declared type; a small file could expand to exhaust memory. | [BE-13][f], [BE-21][f] |
 | One CORS allowlist from `CORS_ORIGINS` for REST, `/mcp` and Socket.IO, the WebSocket upgrade included. Security headers on every response. Server header and request timeouts. | Five CORS policies, four of them `*`; Socket.IO reflected any origin; no headers; no timeouts. | [BE-14][f], [BE-21][f], [OPS-16][f] |
 | Internal error text stays in the log; clients get a generic body. | Prisma messages with host names and provider bodies reached clients. | [BE-16][f], [BE-25][f] |
-| Rate limits per user or client address, with `TRUST_PROXY` as a hop count read from the right of `X-Forwarded-For`. Sign-in failures are limited per account and address, with a ceiling per account. That makes a lockout harder, not impossible: the ceiling itself can block an account for up to 15 minutes (see [SECURITY.md](../SECURITY.md)). | The leftmost forwarded address is written by the client; anyone could lock a user out. | [BE-15][f], [BE-18][f], [BE-22][f] |
+| Rate limits per user or client address, with `TRUST_PROXY` as a hop count read from the right of `X-Forwarded-For`. Sign-in failures are limited per account and address, with a ceiling per account. That makes a lockout harder, not impossible: the ceiling itself can block an account for up to 15 minutes (see [SECURITY.md](../SECURITY.md)). A separate per-address limit, 50 requests in 15 minutes on sign-up, sign-in, Google sign-in and the 2FA step, counts successes too, and behind the Next proxy every anonymous caller shares it, so it can block everyone's sign-in for up to 15 minutes ([BE-115][f], open). | The leftmost forwarded address is written by the client; anyone could lock a user out. | [BE-15][f], [BE-18][f], [BE-22][f], [BE-115][f] |
 | Language-model spend control (`src/llm/quota.ts`): a kill switch, a per-caller daily quota, a global daily cap, a deadline on every call, the Gemini key in a header, a timeout on every outbound `fetch`. | 27 of 34 outbound calls had no timeout, the Gemini key was in the URL, and no LLM route had a limit. | [BE-15][f], [BE-20][f], [BE-24][f] |
 | `/mcp` is closed unless `MCP_API_KEYS` is set. Origin check, capped sessions bound to their key, idle expiry, body cap, rate-limited tool calls, and admin keys for corpus ingest and training. | `/mcp` was open to anyone, with wildcard CORS and unbounded sessions; any peer could run training. | [BE-12][f], [BE-20][f] |
 | Socket.IO: origin allowlist, 64 KB buffer, 4,000-character messages, leave and typing only for joined rooms. | Any room could be addressed by a guessed id. | [BE-17][f] |
@@ -70,7 +70,7 @@ Before this phase payments without keys marked things paid, the Stripe webhook a
 | Bounded inputs: tips 1 to 5,000 rupees to another doctor, 280-character notes, fees 0 to 100,000, 10 payment requests per user a minute. Tips default to CREATED and only PAID ones count. | Text amounts caused 500s; tips had no cap and could go to yourself; unpaid tips counted. | [BE-49][f], [BE-50][f] |
 | Invoices made when the doctor accepts, at the booked fee, voided on decline, with the Checkout page closed first. | Invoices came at booking, at the wrong fee, and stayed payable after a decline. | [BE-58][f], [BE-59][f], [BE-65][f] to [BE-68][f], [BE-71][f] |
 | The billing and tip screens claim no more than the server confirmed. | Screens reported demo payments and promised things the code did not do. | [FE-16][f], [FE-18][f] to [FE-28][f] |
-| A deterministic English and Hinglish red-flag screen answers possible emergencies with 112, 108 and Tele-MANAS 14416 before any lookup or model call, and stores nothing. | "Crushing chest pain right now" went to a Wikipedia lookup. | [BE-51][f] |
+| A deterministic red-flag screen in English, Hinglish and Hindi in Devanagari answers possible emergencies with 112, 108 and Tele-MANAS 14416 before any lookup or model call, and stores nothing. | "Crushing chest pain right now" went to a Wikipedia lookup. | [BE-51][f] |
 | Chat input validated by a zod schema (user and assistant roles, 2,000 characters, 10 turns). Uploaded and retrieved text in delimited `<context>` blocks in the user turn. A patient's own history is not sent to Wikipedia. | A client `system` turn reached the model; report text sat in the system prompt and became a search query. | [BE-52][f], [BE-53][f], [BE-73][f], [BE-74][f] |
 | Generic failure replies that name no provider, key or setting. | Replies told patients to add API keys and named the provider after a failure. | [BE-54][f], [BE-75][f] |
 | Supply chain: the unused `docker` package removed, `xlsx` 0.20.3 from the SheetJS CDN, `@huggingface/transformers`, npm overrides, a CI audit gate and Dependabot. | 6 critical and 26 high production advisories. | [OPS-25][f], [OPS-29][f] |
@@ -97,7 +97,7 @@ Still open from this phase: the DigiLocker callback has no landing page yet ([BE
 
 ## Phase 5b: report uploads as background jobs
 
-At commit 36571a22, FINDINGS.md and CHANGELOG.md had no Phase 5b entries yet. This section is written from the code and from commits 176c4cdb and 3b5ea6a5. The code comments in `src/report/reportJobs.ts` and `frontend/next.config.js` call the upload limits an accepted trade-off recorded in FINDINGS; that row did not exist yet when this page was written.
+This section was written at commit 36571a22 from the code and from commits 176c4cdb and 3b5ea6a5, before FINDINGS.md and CHANGELOG.md had Phase 5b entries. Commit 81c94023 added them: [BE-105][f] records the owner's decision, and [BE-106][f] to [BE-109][f] the accepted trade-offs that the code comments in `src/report/reportJobs.ts` and `frontend/next.config.js` refer to.
 
 The owner chose to remove every size and page limit for the report analyzer, and only there, so a lab report of any length can be read.
 
@@ -125,12 +125,12 @@ The owner chose to remove every size and page limit for the report analyzer, and
 
 ### Accepted trade-offs
 
-- A PDF of any size is buffered whole in API memory, and waiting jobs hold their PDFs with no cap on how many wait or their total size.
-- Extraction and analysis run on the API's main thread, so a small but highly compressed PDF can hold up other requests while it is analysed.
-- Next 16 has no per-route body setting, so the lifted proxy cap applies to every proxied `/api` route, and Next keeps each proxied body in memory before the backend's own caps see it. Every other backend route still refuses an oversized body after the proxy has read it.
-- The 30-minute request timeout applies to every route.
-- Jobs end when the server restarts, and a second API instance would need sticky sessions or a shared store.
-- Anonymous callers behind the Next proxy share one address, so for them only the unguessable job id separates one job from another ([OPS-17][f], [OPS-20][f]).
+- A PDF of any size is buffered whole in API memory, and waiting jobs hold their PDFs with no cap on how many wait or their total size ([BE-106][f]).
+- Extraction and analysis run on the API's main thread, so a small but highly compressed PDF can hold up other requests while it is analysed ([BE-106][f]).
+- Next 16 has no per-route body setting, so the lifted proxy cap applies to every proxied `/api` route, and Next keeps each proxied body in memory before the backend's own caps see it. Every other backend route still refuses an oversized body after the proxy has read it ([BE-107][f]).
+- The 30-minute request timeout applies to every route ([BE-108][f]).
+- Jobs end when the server restarts, and a second API instance would need sticky sessions or a shared store ([BE-109][f]).
+- Anonymous callers behind the Next proxy share one address, so for them only the unguessable job id separates one job from another ([BE-109][f], [OPS-17][f], [OPS-20][f]).
 
 ### Related FINDINGS rows
 
@@ -138,8 +138,8 @@ The owner chose to remove every size and page limit for the report analyzer, and
 |---|---|---|
 | [BE-13][f] | Phase 3a added body caps and a 20-page PDF cap | Still true for every route except the two report routes |
 | [BE-21][f] | OCR canvas capped at 3,000 px | Kept |
-| [BE-103][f] | OCR reads at most 8 pages | Still the default for other callers; the report routes now read every page. The row still reads open in FINDINGS. |
-| [BE-104][f] | An 8 MB PDF cap behind a 10 MB JSON cap | The report routes no longer apply the 8 MB cap; `POST /api/report/analyze` answers 413 above 10 MB and names the job route. The row still reads open in FINDINGS. |
+| [BE-103][f] | OCR reads at most 8 pages | Still the default for other callers; the report routes now read every page. FINDINGS marks it partly fixed in Phase 5b: OCR still runs only when the whole text layer is under 80 characters, so scanned pages inside a text PDF are not read. |
+| [BE-104][f] | An 8 MB PDF cap behind a 10 MB JSON cap | The report routes no longer apply the 8 MB cap; `POST /api/report/analyze` answers 413 above 10 MB and names the job route. FINDINGS marks it superseded in Phase 5b. |
 
 ### Tests
 
