@@ -11,7 +11,7 @@ box; --strict turns those warnings into a non-zero exit.
 import sys
 from html import escape
 
-W = 1800
+W = 2100
 BG = "#f4f6f8"
 INK = "#1f2a33"
 MUTED = "#5b6b78"
@@ -24,7 +24,7 @@ HISTROKE = "#2d6a4f"
 FONT = "Segoe UI, Helvetica, Arial, sans-serif"
 
 TITLE = "Soft Wellness: architecture"
-SUBTITLE = ("Branch ui-redesign, 2026-10-17. A request enters at the top and flows down the blue arrows; "
+SUBTITLE = ("Branch ui-redesign, 2026-10-29. A request enters at the top and flows down the blue arrows; "
             "cylinders hold state; dashed boxes run outside the API process.")
 
 # Each lane is a horizontal band, top to bottom.
@@ -49,6 +49,7 @@ NODES = [
         "App Router: /, /login, /signup, /hub, /diseases/[slug], /report, /report/results,",
         "/chat, /history, /care/*, /platform/* (frontend/app)",
         "API calls use the relative /api path, so the httpOnly session cookie goes along (frontend/lib/api-base.ts)",
+        "foods: every food surface runs one safety pipeline per report (frontend/lib/nutrition-context.ts)",
     ], "box"),
     # edge
     ("stdio", "edge", "MCP over stdio (src/mcp/server.ts)", [
@@ -93,6 +94,13 @@ NODES = [
         "qaAsk.ts, /api/rag/ask, /api/manual/q2 to q4",
         "a red-flag message gets a fixed answer:",
         "no model call, nothing stored (chat, rag limits)",
+    ], "box"),
+    ("evidenceapi", "api", "Evidence and foods (httpApi.ts)", [
+        "GET /api/ayurveda/evidence,",
+        "catalog, passage-page, yoga",
+        "GET /api/nutrition/sources,",
+        "organ-evidence",
+        "passages from the Ayurveda books",
     ], "box"),
     ("journalapi", "api", "History and journal", [
         "/api/answers: saved answers of the",
@@ -147,6 +155,13 @@ NODES = [
         "OpenAI, Anthropic, OpenRouter",
         "15 s deadline; quota per caller",
     ], "box"),
+    ("ayu", "domain", "Ayurveda passages", [
+        "src/api/nutrition.ts and",
+        "src/rag/fileCorpusStore.ts:",
+        "the local index answers first;",
+        "the database only for books",
+        "it lacks, behind a breaker",
+    ], "box"),
     ("prisma", "domain", "Prisma client", [
         "src/lib/prisma.ts, one client",
         "used by platform, sessions,",
@@ -180,6 +195,12 @@ NODES = [
         "data/imaging-test/<slug>/metrics.json",
         "metrics-summary.json decides what is served:",
         "5 of the 12 imaging diseases are served",
+    ], "store"),
+    ("ayuidx", "data", "Ayurveda book index", [
+        "data/corpus-index/ayurveda",
+        "80 books, 69,298 passages",
+        "with 384-dimension vectors",
+        "tracked in the repository",
     ], "store"),
     ("pg", "data", "PostgreSQL via Prisma 6", [
         "49 models, 36 migrations",
@@ -227,11 +248,11 @@ NODES = [
 # leaves gaps (corridors) under diseases, llm and payid, so the arrows that go
 # on to the bottom lane pass between the boxes instead of behind them.
 SPANS = {
-    "mcpc": (40, 720), "browser": (880, 880),
-    "stdio": (40, 520), "http": (580, 720), "proxy": (1320, 440),
-    "memory": (40, 240), "corpus": (300, 260), "files": (830, 360), "pg": (1260, 330),
-    "hosting": (40, 520), "sidecar": (580, 420), "llmprov": (1020, 340),
-    "payprov": (1380, 180), "idprov": (1580, 180),
+    "mcpc": (40, 860), "browser": (920, 1140),
+    "stdio": (40, 600), "http": (660, 860), "proxy": (1540, 520),
+    "memory": (40, 260), "corpus": (320, 300), "files": (880, 380), "ayuidx": (1300, 280), "pg": (1600, 300),
+    "hosting": (40, 600), "sidecar": (660, 480), "llmprov": (1160, 400),
+    "payprov": (1580, 220), "idprov": (1820, 240),
 }
 
 # Edges: from, to, label, kind (flow | ext)
@@ -243,7 +264,8 @@ EDGES = [
     ("proxy", "http", "", "flow"),
     ("stdio", "mcptools", "", "flow"),
     ("http", "reportapi", "", "flow"), ("http", "mcptools", "/mcp", "flow"), ("http", "hubapi", "", "flow"),
-    ("http", "chatapi", "", "flow"), ("http", "journalapi", "", "flow"), ("http", "platformapi", "", "flow"),
+    ("http", "chatapi", "", "flow"), ("http", "evidenceapi", "", "flow"), ("http", "journalapi", "", "flow"),
+    ("http", "platformapi", "", "flow"),
     ("reportapi", "jobs", "PDF", "flow"),
     ("reportapi", "analyzer", "text, CSV, XLSX", "flow"),
     ("jobs", "analyzer", "", "flow"),
@@ -251,12 +273,15 @@ EDGES = [
     ("mcptools", "analyzer", "", "flow"), ("mcptools", "care", "", "flow"), ("mcptools", "llm", "", "flow"),
     ("hubapi", "care", "", "flow"), ("hubapi", "diseases", "predict", "flow"),
     ("chatapi", "safety", "red flags first", "flow"), ("chatapi", "llm", "", "flow"),
+    ("evidenceapi", "ayu", "", "flow"),
     ("journalapi", "prisma", "", "flow"),
     ("platformapi", "prisma", "", "flow"), ("platformapi", "payid", "", "flow"),
     ("jobs", "memory", "", "flow"),
     ("analyzer", "corpus", "lexicons", "flow"),
     ("diseases", "files", "reads the summary", "flow"),
     ("prisma", "pg", "", "flow"),
+    ("ayu", "ayuidx", "first", "flow"),
+    ("ayu", "pg", "fallback (readAyuDb)", "flow"),
     ("diseases", "sidecar", "POST /v1/imaging/<slug>/predict", "ext"),
     ("sidecar", "files", "loads servable models", "ext"),
     ("llm", "llmprov", "", "ext"),
@@ -269,7 +294,7 @@ LIMITS = [
     "Report jobs, rate limits, the LLM quota and MCP sessions live in one process's memory: a restart ends them, "
     "and a second instance would need a shared store (src/report/reportJobs.ts, src/llm/quota.ts).",
     "Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap "
-    "on how many wait or their total size (src/report/reportJobs.ts; no FINDINGS row yet).",
+    "on how many wait or their total size (src/report/reportJobs.ts; FINDINGS BE-106).",
     "OCR (tesseract.js) refuses a scan whose lab-value lines read below a confidence of 75; scans above that floor "
     "still had some misread values in the 45 synthetic test scans it was set on (src/report/ocr.ts).",
     "Imaging: 5 of the 12 imaging diseases have a served model (data/imaging-test/metrics-summary.json). Not served: "
@@ -477,7 +502,8 @@ def render(highlight=()):
         f'<title id="arch-title">{escape(TITLE)}</title>',
         '<desc id="arch-desc">Clients reach one Node HTTP server through the Next proxy or over MCP; '
         'API modules call the report analyzer, care plan, disease predictors, chat safety, the LLM chain and '
-        'payments; state lives in PostgreSQL, process memory and tracked model files; the imaging sidecar and '
+        'payments, and Ayurveda book passages come from a tracked local index before the database; '
+        'state lives in PostgreSQL, process memory and tracked model and book files; the imaging sidecar and '
         'outside services sit at the bottom.</desc>',
         f'<defs><marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
         f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{FLOW}"/></marker>'

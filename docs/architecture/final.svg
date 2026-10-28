@@ -1,238 +1,262 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1516" viewBox="0 0 1800 1516" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="arch-title arch-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="2100" height="1532" viewBox="0 0 2100 1532" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="arch-title arch-desc">
 <title id="arch-title">Soft Wellness: architecture</title>
-<desc id="arch-desc">Clients reach one Node HTTP server through the Next proxy or over MCP; API modules call the report analyzer, care plan, disease predictors, chat safety, the LLM chain and payments; state lives in PostgreSQL, process memory and tracked model files; the imaging sidecar and outside services sit at the bottom.</desc>
+<desc id="arch-desc">Clients reach one Node HTTP server through the Next proxy or over MCP; API modules call the report analyzer, care plan, disease predictors, chat safety, the LLM chain and payments, and Ayurveda book passages come from a tracked local index before the database; state lives in PostgreSQL, process memory and tracked model and book files; the imaging sidecar and outside services sit at the bottom.</desc>
 <defs><marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fdb"/></marker><marker id="arrow-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6b00"/></marker></defs>
-<rect width="1800" height="1516" fill="#f4f6f8"/>
+<rect width="2100" height="1532" fill="#f4f6f8"/>
 <text x="40" y="40" font-size="22" font-weight="700" fill="#1f2a33">Soft Wellness: architecture</text>
-<text x="40" y="64" font-size="12.5" fill="#5b6b78">Branch ui-redesign, 2026-10-17. A request enters at the top and flows down the blue arrows; cylinders hold state; dashed boxes run outside the API process.</text>
-<rect x="26" y="88" width="1748" height="126" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<rect x="26" y="262" width="1748" height="142" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<rect x="26" y="452" width="1748" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<rect x="26" y="658" width="1748" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<rect x="26" y="864" width="1748" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<rect x="26" y="1070" width="1748" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
-<path d="M368.0,202.0 C368.0,244.0 300.0,244.0 300.0,286.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M432.0,202.0 C432.0,244.0 908.0,244.0 908.0,286.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1288.0,202.0 C1288.0,244.0 972.0,244.0 972.0,286.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1352.0,202.0 C1352.0,244.0 1540.0,244.0 1540.0,286.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1320.0,339.0 L1300.0,339.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M300.0,392.0 C300.0,434.0 433.0,434.0 433.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M780.0,392.0 C780.0,434.0 175.0,434.0 175.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M844.0,392.0 C844.0,434.0 497.0,434.0 497.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M908.0,392.0 C908.0,434.0 755.0,434.0 755.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M972.0,392.0 C972.0,434.0 1045.0,434.0 1045.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1036.0,392.0 C1036.0,434.0 1335.0,434.0 1335.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1100.0,392.0 C1100.0,434.0 1625.0,434.0 1625.0,476.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M143.0,598.0 C143.0,640.0 138.8,640.0 138.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M207.0,598.0 C207.0,640.0 324.2,640.0 324.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M237.5,743.0 L257.5,743.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M455.0,743.0 L475.0,743.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M401.0,598.0 C401.0,640.0 388.2,640.0 388.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M465.0,598.0 C465.0,640.0 541.8,640.0 541.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M529.0,598.0 C529.0,640.0 1194.2,640.0 1194.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M723.0,598.0 C723.0,640.0 605.8,640.0 605.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M787.0,598.0 C787.0,640.0 791.2,640.0 791.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1013.0,598.0 C1013.0,640.0 1008.8,640.0 1008.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1077.0,598.0 C1077.0,640.0 1258.2,640.0 1258.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1335.0,598.0 C1335.0,640.0 1411.8,640.0 1411.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1593.0,598.0 C1593.0,640.0 1475.8,640.0 1475.8,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1657.0,598.0 C1657.0,640.0 1661.2,640.0 1661.2,682.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M138.8,804.0 C138.8,846.0 160.0,846.0 160.0,888.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M356.2,804.0 C356.2,846.0 430.0,846.0 430.0,888.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M823.2,804.0 C823.2,846.0 1010.0,846.0 1010.0,888.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M1443.8,804.0 C1443.8,846.0 1425.0,846.0 1425.0,888.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
-<path d="M759.2,804.0 L759.2,1050.0 C759.2,1072.0 758.0,1072.0 758.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
-<path d="M822.0,1094.0 C822.0,1052.0 1010.0,1052.0 1010.0,1010.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
-<path d="M1226.2,804.0 L1226.2,1050.0 C1226.2,1072.0 1190.0,1072.0 1190.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
-<path d="M1629.2,804.0 L1629.2,1050.0 C1629.2,1072.0 1470.0,1072.0 1470.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
-<path d="M1693.2,804.0 L1693.2,1050.0 C1693.2,1072.0 1670.0,1072.0 1670.0,1094.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
-<rect x="40.0" y="112.0" width="720.0" height="90.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="400.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP clients</text>
-<text x="400.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stdio: src/index.ts, unless MCP_TRANSPORT=http, PORT or MCP_HTTP_PORT is set</text>
-<text x="400.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">HTTP: POST /mcp with Authorization: Bearer &lt;key from MCP_API_KEYS&gt;</text>
-<text x="400.0" y="186.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/index-mcp-http.ts serves only /mcp and /health</text>
-<rect x="880.0" y="112.0" width="880.0" height="90.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1320.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Browser: Next.js 16 frontend (React 19), port 3001</text>
-<text x="1320.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">App Router: /, /login, /signup, /hub, /diseases/[slug], /report, /report/results,</text>
-<text x="1320.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/chat, /history, /care/*, /platform/* (frontend/app)</text>
-<text x="1320.0" y="186.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">API calls use the relative /api path, so the httpOnly session cookie goes along (frontend/lib/api-base.ts)</text>
-<rect x="40.0" y="286.0" width="520.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="300.0" y="308.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP over stdio (src/mcp/server.ts)</text>
-<text x="300.0" y="328.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">StdioServerTransport, one local caller</text>
-<text x="300.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the stdio caller may run the corpus ingest and training tools</text>
-<text x="300.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">tool calls are rate limited per caller (mcp-tools)</text>
-<rect x="580.0" y="286.0" width="720.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="940.0" y="308.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/mcp/httpServer.ts: one Node http server</text>
-<text x="940.0" y="328.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">security headers, CORS allowlist (CORS_ORIGINS), keep-alive 65 s</text>
-<text x="940.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">refuses cross-site writes to /api/* before any route runs (403 csrf)</text>
-<text x="940.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/mcp: key check, session caps (MCP_MAX_SESSIONS), idle expiry</text>
-<text x="940.0" y="376.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">REST /api/* through httpApi.ts; consult WebSocket at /socket.io</text>
-<rect x="1320.0" y="286.0" width="440.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1540.0" y="308.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Next proxy (frontend/next.config.js)</text>
-<text x="1540.0" y="328.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rewrites /api/:path* to MCP_API_BASE_URL</text>
-<text x="1540.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(default http://127.0.0.1:3333)</text>
-<text x="1540.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">same origin for the browser</text>
-<rect x="40.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="175.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Report routes (httpApi.ts)</text>
-<text x="175.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/report/jobs: raw PDF, any size</text>
-<text x="175.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET or DELETE /api/report/jobs/:id</text>
-<text x="175.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/report/analyze: text, CSV, XLSX</text>
-<text x="175.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">or a base64 PDF (JSON body cap)</text>
-<text x="175.0" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">upload rate limit on both</text>
-<rect x="330.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="465.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP tools (src/mcp/tools.ts)</text>
-<text x="465.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">17 tools: patient facts, care gaps, risk table,</text>
-<text x="465.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">care plan, yoga, manual flows q2 to q4, RAG,</text>
-<text x="465.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">analyze_patient_report_pdf</text>
-<text x="465.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease_corpus_ml_* tools are optional</text>
-<text x="465.0" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(they need DISEASE_ML_URL)</text>
-<rect x="620.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="755.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Disease routes (httpApi.ts)</text>
-<text x="755.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/diseases, /api/ml/status, /api/health</text>
-<text x="755.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/diseases/:slug/predict (predict limit)</text>
-<text x="755.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/diseases/:slug/care-plan</text>
-<text x="755.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">no model: 503 with the reason, never a stand-in</text>
-<rect x="910.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1045.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Chat and questions</text>
-<text x="1045.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">patientChat.ts: POST /api/chat/patient</text>
-<text x="1045.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">qaAsk.ts, /api/rag/ask, /api/manual/q2 to q4</text>
-<text x="1045.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a red-flag message gets a fixed answer:</text>
-<text x="1045.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">no model call, nothing stored (chat, rag limits)</text>
-<rect x="1200.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1335.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">History and journal</text>
-<text x="1335.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/api/answers: saved answers of the</text>
-<text x="1335.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">signed-in user (src/answers/persist.ts)</text>
-<text x="1335.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">journalApi.ts: /api/journal entries,</text>
-<text x="1335.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">notes and reminders</text>
-<rect x="1490.0" y="476.0" width="270.0" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1625.0" y="498.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Platform (doctorPlatformApi.ts)</text>
-<text x="1625.0" y="518.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">auth: register, login, Google, 2FA (TOTP),</text>
-<text x="1625.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">refresh, logout; cookie sessions; auth limits</text>
-<text x="1625.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">marketplace: doctors, consults, board, billing</text>
-<text x="1625.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">FEATURE_MARKETPLACE=0 parks it (404)</text>
-<rect x="40.0" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="138.8" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/report/reportJobs.ts</text>
-<text x="138.8" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">in-memory queue, one process</text>
-<text x="138.8" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">REPORT_JOB_CONCURRENCY</text>
-<text x="138.8" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PDFs at once (default 2),</text>
-<text x="138.8" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the rest wait in order</text>
-<text x="138.8" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">results kept 30 minutes</text>
-<rect x="257.5" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="356.2" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Lab analyzer (src/report)</text>
-<text x="356.2" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PDF text (pdf-parse), or OCR</text>
-<text x="356.2" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">for scans (tesseract.js)</text>
-<text x="356.2" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rows, units, printed ranges</text>
-<text x="356.2" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">interpretLab: age band, sex</text>
-<text x="356.2" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">findings and organ report</text>
-<rect x="475.0" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="573.8" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Care plan (src/care)</text>
-<text x="573.8" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">buildCarePlan(slug)</text>
-<text x="573.8" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">medicines listed, no doses</text>
-<text x="573.8" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a child gets a plan for its</text>
-<text x="573.8" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">age group, never an adult&#x27;s</text>
-<text x="573.8" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">doctor lookup in the database</text>
-<rect x="692.5" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="791.2" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/diseases</text>
-<text x="791.2" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">registry: 20 diseases</text>
-<text x="791.2" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(12 imaging, 6 clinical,</text>
-<text x="791.2" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">2 signal); rules for the</text>
-<text x="791.2" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">clinical and signal ones</text>
-<text x="791.2" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">imagingSidecar.ts client</text>
-<rect x="910.0" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1008.8" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Safety and realtime</text>
-<text x="1008.8" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/safety/redFlags.ts</text>
-<text x="1008.8" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/realtime: consult</text>
-<text x="1008.8" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">socket and consult limits</text>
-<rect x="1127.5" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1226.2" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">LLM and RAG</text>
-<text x="1226.2" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">freeLlm.ts: Anthropic, then</text>
-<text x="1226.2" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Groq, then Gemini (by key)</text>
-<text x="1226.2" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">patientChat.ts: Groq, Gemini,</text>
-<text x="1226.2" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">OpenAI, Anthropic, OpenRouter</text>
-<text x="1226.2" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">15 s deadline; quota per caller</text>
-<rect x="1345.0" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1443.8" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Prisma client</text>
-<text x="1443.8" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/lib/prisma.ts, one client</text>
-<text x="1443.8" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used by platform, sessions,</text>
-<text x="1443.8" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">journal, answers, care,</text>
-<text x="1443.8" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">RAG and the consult socket</text>
-<rect x="1562.5" y="682.0" width="197.5" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1661.2" y="704.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Payments and identity</text>
-<text x="1661.2" y="724.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PAYMENTS_MODE (mode.ts): by</text>
-<text x="1661.2" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">default sandbox in development,</text>
-<text x="1661.2" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disabled in production</text>
-<text x="1661.2" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stripe.ts, razorpay.ts,</text>
-<text x="1661.2" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">digilocker.ts, Google sign-in</text>
-<path d="M40.0,897.0 a120.0,9 0 0 1 240.0,0 v104.0 a120.0,9 0 0 1 -240.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="160.0" cy="897.0" rx="120.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="160.0" y="918.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Process memory (one instance)</text>
-<text x="160.0" y="938.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">report jobs and their PDFs</text>
-<text x="160.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rate-limit counters, LLM quota</text>
-<text x="160.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">MCP sessions, DigiLocker states</text>
-<text x="160.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a restart ends them all</text>
-<path d="M300.0,897.0 a130.0,9 0 0 1 260.0,0 v104.0 a130.0,9 0 0 1 -260.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="430.0" cy="897.0" rx="130.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="430.0" y="918.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Report data files</text>
-<text x="430.0" y="938.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/report: report lexicon,</text>
-<text x="430.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">corpus organ aggregate</text>
-<text x="430.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/tuberculosis: TB lexicon</text>
-<text x="430.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/test-reports: synthetic test</text>
-<text x="430.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">reports, used by the tests</text>
-<path d="M830.0,897.0 a180.0,9 0 0 1 360.0,0 v104.0 a180.0,9 0 0 1 -360.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="1010.0" cy="897.0" rx="180.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="1010.0" y="918.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Model and evaluation files</text>
-<text x="1010.0" y="938.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">ml/artifacts/imaging/&lt;slug&gt;/model.torchscript</text>
-<text x="1010.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(Git LFS) and torch-meta.json (threshold)</text>
-<text x="1010.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/imaging-test/&lt;slug&gt;/metrics.json</text>
-<text x="1010.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">metrics-summary.json decides what is served:</text>
-<text x="1010.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">5 of the 12 imaging diseases are served</text>
-<path d="M1260.0,897.0 a165.0,9 0 0 1 330.0,0 v104.0 a165.0,9 0 0 1 -330.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="1425.0" cy="897.0" rx="165.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="1425.0" y="918.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">PostgreSQL via Prisma 6</text>
-<text x="1425.0" y="938.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">49 models, 36 migrations</text>
-<text x="1425.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">USE_PRODUCTION_DB=0: dev database</text>
-<text x="1425.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">1: users database (Neon)</text>
-<text x="1425.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">2: Ayurveda books database</text>
-<rect x="40.0" y="1094.0" width="520.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="300.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Hosting config in the repository</text>
-<text x="300.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">render.yaml: Render services for the API and helpers</text>
-<text x="300.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">frontend/vercel.json: the frontend on Vercel</text>
-<text x="300.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">docker-compose.yml: postgres, api, frontend,</text>
-<text x="300.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease-ml, imaging-ml (no build target: gets the trainer stage)</text>
-<text x="300.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">config files only; not a claim about what is live</text>
-<rect x="580.0" y="1094.0" width="420.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="790.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Imaging sidecar (ml/serve_imaging/app.py)</text>
-<text x="790.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Flask + TorchScript, port 8091 (CPU PyTorch in its Dockerfile)</text>
-<text x="790.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">serves only rows metrics-summary.json marks servable:</text>
-<text x="790.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">bone-fracture, brain-tumor, breast-cancer, lung-cancer, skin-cancer</text>
-<text x="790.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">answers a model score (not a probability) and the file&#x27;s SHA-256</text>
-<text x="790.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">otherwise 503 with the reason (no stand-in model)</text>
-<rect x="1020.0" y="1094.0" width="340.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1190.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Language-model APIs</text>
-<text x="1190.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Anthropic (Claude Haiku), Groq, Google Gemini</text>
-<text x="1190.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">OpenAI and OpenRouter: later chat fallbacks</text>
-<text x="1190.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">RAG embeddings: Gemini or OpenAI (or local)</text>
-<text x="1190.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used only when a key is set (see .env.example)</text>
-<text x="1190.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">LLM_DISABLED=1 turns every call off</text>
-<rect x="1380.0" y="1094.0" width="180.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1470.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Payment providers</text>
-<text x="1470.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Stripe, Razorpay</text>
-<text x="1470.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used only in test or live</text>
-<text x="1470.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">mode with their keys</text>
-<text x="1470.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">signed webhooks</text>
-<rect x="1580.0" y="1094.0" width="180.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1670.0" y="1116.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Identity providers</text>
-<text x="1670.0" y="1136.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Google: ID token checked</text>
-<text x="1670.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">against GOOGLE_CLIENT_ID</text>
-<text x="1670.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">DigiLocker: a doctor&#x27;s</text>
-<text x="1670.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">degree document check</text>
+<text x="40" y="64" font-size="12.5" fill="#5b6b78">Branch ui-redesign, 2026-10-29. A request enters at the top and flows down the blue arrows; cylinders hold state; dashed boxes run outside the API process.</text>
+<rect x="26" y="88" width="2048" height="142" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<rect x="26" y="278" width="2048" height="142" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<rect x="26" y="468" width="2048" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<rect x="26" y="674" width="2048" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<rect x="26" y="880" width="2048" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<rect x="26" y="1086" width="2048" height="158" rx="14" fill="#ffffff" opacity="0.45" stroke="#d7dee6"/>
+<path d="M438.0,218.0 C438.0,260.0 340.0,260.0 340.0,302.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M502.0,218.0 C502.0,260.0 1058.0,260.0 1058.0,302.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1458.0,218.0 C1458.0,260.0 1122.0,260.0 1122.0,302.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1522.0,218.0 C1522.0,260.0 1800.0,260.0 1800.0,302.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1540.0,355.0 L1520.0,355.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M340.0,408.0 C340.0,450.0 435.1,450.0 435.1,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M898.0,408.0 C898.0,450.0 175.7,450.0 175.7,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M962.0,408.0 C962.0,450.0 499.1,450.0 499.1,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1026.0,408.0 C1026.0,450.0 758.6,450.0 758.6,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1090.0,408.0 C1090.0,450.0 1050.0,450.0 1050.0,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1154.0,408.0 C1154.0,450.0 1341.4,450.0 1341.4,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1218.0,408.0 C1218.0,450.0 1632.9,450.0 1632.9,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1282.0,408.0 C1282.0,450.0 1924.3,450.0 1924.3,492.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M143.7,614.0 C143.7,656.0 143.3,656.0 143.3,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M207.7,614.0 C207.7,656.0 338.0,656.0 338.0,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M246.7,759.0 L266.7,759.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M473.3,759.0 L493.3,759.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M403.1,614.0 C403.1,656.0 402.0,656.0 402.0,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M467.1,614.0 C467.1,656.0 564.7,656.0 564.7,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M531.1,614.0 C531.1,656.0 1244.7,656.0 1244.7,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M726.6,614.0 C726.6,656.0 628.7,656.0 628.7,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M790.6,614.0 C790.6,656.0 823.3,656.0 823.3,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1018.0,614.0 C1018.0,656.0 1050.0,656.0 1050.0,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1082.0,614.0 C1082.0,656.0 1308.7,656.0 1308.7,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1341.4,614.0 C1341.4,656.0 1503.3,656.0 1503.3,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1632.9,614.0 C1632.9,656.0 1698.0,656.0 1698.0,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1892.3,614.0 C1892.3,656.0 1762.0,656.0 1762.0,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1956.3,614.0 C1956.3,656.0 1956.7,656.0 1956.7,698.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M143.3,820.0 C143.3,862.0 170.0,862.0 170.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M370.0,820.0 C370.0,862.0 470.0,862.0 470.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M855.3,820.0 C855.3,862.0 1070.0,862.0 1070.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1730.0,820.0 C1730.0,862.0 1782.0,862.0 1782.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1471.3,820.0 C1471.3,862.0 1440.0,862.0 1440.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M1535.3,820.0 C1535.3,862.0 1718.0,862.0 1718.0,904.0" fill="none" stroke="#2f6fdb" stroke-width="1.6" marker-end="url(#arrow-flow)" opacity="0.9"/>
+<path d="M791.3,820.0 L791.3,1066.0 C791.3,1088.0 868.0,1088.0 868.0,1110.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
+<path d="M932.0,1110.0 C932.0,1068.0 1070.0,1068.0 1070.0,1026.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
+<path d="M1276.7,820.0 L1276.7,1066.0 C1276.7,1088.0 1360.0,1088.0 1360.0,1110.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
+<path d="M1924.7,820.0 L1924.7,1066.0 C1924.7,1088.0 1690.0,1088.0 1690.0,1110.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
+<path d="M1988.7,820.0 L1988.7,1066.0 C1988.7,1088.0 1940.0,1088.0 1940.0,1110.0" fill="none" stroke="#9a6b00" stroke-width="1.6" marker-end="url(#arrow-ext)" stroke-dasharray="6,5" opacity="0.9"/>
+<rect x="40.0" y="112.0" width="860.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="470.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP clients</text>
+<text x="470.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stdio: src/index.ts, unless MCP_TRANSPORT=http, PORT or MCP_HTTP_PORT is set</text>
+<text x="470.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">HTTP: POST /mcp with Authorization: Bearer &lt;key from MCP_API_KEYS&gt;</text>
+<text x="470.0" y="186.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/index-mcp-http.ts serves only /mcp and /health</text>
+<rect x="920.0" y="112.0" width="1140.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1490.0" y="134.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Browser: Next.js 16 frontend (React 19), port 3001</text>
+<text x="1490.0" y="154.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">App Router: /, /login, /signup, /hub, /diseases/[slug], /report, /report/results,</text>
+<text x="1490.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/chat, /history, /care/*, /platform/* (frontend/app)</text>
+<text x="1490.0" y="186.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">API calls use the relative /api path, so the httpOnly session cookie goes along (frontend/lib/api-base.ts)</text>
+<text x="1490.0" y="202.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">foods: every food surface runs one safety pipeline per report (frontend/lib/nutrition-context.ts)</text>
+<rect x="40.0" y="302.0" width="600.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="340.0" y="324.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP over stdio (src/mcp/server.ts)</text>
+<text x="340.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">StdioServerTransport, one local caller</text>
+<text x="340.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the stdio caller may run the corpus ingest and training tools</text>
+<text x="340.0" y="376.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">tool calls are rate limited per caller (mcp-tools)</text>
+<rect x="660.0" y="302.0" width="860.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1090.0" y="324.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/mcp/httpServer.ts: one Node http server</text>
+<text x="1090.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">security headers, CORS allowlist (CORS_ORIGINS), keep-alive 65 s</text>
+<text x="1090.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">refuses cross-site writes to /api/* before any route runs (403 csrf)</text>
+<text x="1090.0" y="376.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/mcp: key check, session caps (MCP_MAX_SESSIONS), idle expiry</text>
+<text x="1090.0" y="392.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">REST /api/* through httpApi.ts; consult WebSocket at /socket.io</text>
+<rect x="1540.0" y="302.0" width="520.0" height="106.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1800.0" y="324.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Next proxy (frontend/next.config.js)</text>
+<text x="1800.0" y="344.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rewrites /api/:path* to MCP_API_BASE_URL</text>
+<text x="1800.0" y="360.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(default http://127.0.0.1:3333)</text>
+<text x="1800.0" y="376.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">same origin for the browser</text>
+<rect x="40.0" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="175.7" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Report routes (httpApi.ts)</text>
+<text x="175.7" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/report/jobs: raw PDF, any size</text>
+<text x="175.7" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET or DELETE /api/report/jobs/:id</text>
+<text x="175.7" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/report/analyze: text, CSV, XLSX</text>
+<text x="175.7" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">or a base64 PDF (JSON body cap)</text>
+<text x="175.7" y="598.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">upload rate limit on both</text>
+<rect x="331.4" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="467.1" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">MCP tools (src/mcp/tools.ts)</text>
+<text x="467.1" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">17 tools: patient facts, care gaps, risk table,</text>
+<text x="467.1" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">care plan, yoga, manual flows q2 to q4, RAG,</text>
+<text x="467.1" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">analyze_patient_report_pdf</text>
+<text x="467.1" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease_corpus_ml_* tools are optional</text>
+<text x="467.1" y="598.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(they need DISEASE_ML_URL)</text>
+<rect x="622.9" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="758.6" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Disease routes (httpApi.ts)</text>
+<text x="758.6" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/diseases, /api/ml/status, /api/health</text>
+<text x="758.6" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">POST /api/diseases/:slug/predict (predict limit)</text>
+<text x="758.6" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/diseases/:slug/care-plan</text>
+<text x="758.6" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">no model: 503 with the reason, never a stand-in</text>
+<rect x="914.3" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1050.0" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Chat and questions</text>
+<text x="1050.0" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">patientChat.ts: POST /api/chat/patient</text>
+<text x="1050.0" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">qaAsk.ts, /api/rag/ask, /api/manual/q2 to q4</text>
+<text x="1050.0" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a red-flag message gets a fixed answer:</text>
+<text x="1050.0" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">no model call, nothing stored (chat, rag limits)</text>
+<rect x="1205.7" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1341.4" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Evidence and foods (httpApi.ts)</text>
+<text x="1341.4" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/ayurveda/evidence,</text>
+<text x="1341.4" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">catalog, passage-page, yoga</text>
+<text x="1341.4" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">GET /api/nutrition/sources,</text>
+<text x="1341.4" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">organ-evidence</text>
+<text x="1341.4" y="598.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">passages from the Ayurveda books</text>
+<rect x="1497.1" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1632.9" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">History and journal</text>
+<text x="1632.9" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">/api/answers: saved answers of the</text>
+<text x="1632.9" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">signed-in user (src/answers/persist.ts)</text>
+<text x="1632.9" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">journalApi.ts: /api/journal entries,</text>
+<text x="1632.9" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">notes and reminders</text>
+<rect x="1788.6" y="492.0" width="271.4" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1924.3" y="514.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Platform (doctorPlatformApi.ts)</text>
+<text x="1924.3" y="534.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">auth: register, login, Google, 2FA (TOTP),</text>
+<text x="1924.3" y="550.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">refresh, logout; cookie sessions; auth limits</text>
+<text x="1924.3" y="566.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">marketplace: doctors, consults, board, billing</text>
+<text x="1924.3" y="582.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">FEATURE_MARKETPLACE=0 parks it (404)</text>
+<rect x="40.0" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="143.3" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/report/reportJobs.ts</text>
+<text x="143.3" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">in-memory queue, one process</text>
+<text x="143.3" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">REPORT_JOB_CONCURRENCY</text>
+<text x="143.3" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PDFs at once (default 2),</text>
+<text x="143.3" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the rest wait in order</text>
+<text x="143.3" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">results kept 30 minutes</text>
+<rect x="266.7" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="370.0" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Lab analyzer (src/report)</text>
+<text x="370.0" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PDF text (pdf-parse), or OCR</text>
+<text x="370.0" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">for scans (tesseract.js)</text>
+<text x="370.0" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rows, units, printed ranges</text>
+<text x="370.0" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">interpretLab: age band, sex</text>
+<text x="370.0" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">findings and organ report</text>
+<rect x="493.3" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="596.7" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Care plan (src/care)</text>
+<text x="596.7" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">buildCarePlan(slug)</text>
+<text x="596.7" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">medicines listed, no doses</text>
+<text x="596.7" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a child gets a plan for its</text>
+<text x="596.7" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">age group, never an adult&#x27;s</text>
+<text x="596.7" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">doctor lookup in the database</text>
+<rect x="720.0" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="823.3" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">src/diseases</text>
+<text x="823.3" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">registry: 20 diseases</text>
+<text x="823.3" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(12 imaging, 6 clinical,</text>
+<text x="823.3" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">2 signal); rules for the</text>
+<text x="823.3" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">clinical and signal ones</text>
+<text x="823.3" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">imagingSidecar.ts client</text>
+<rect x="946.7" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1050.0" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Safety and realtime</text>
+<text x="1050.0" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/safety/redFlags.ts</text>
+<text x="1050.0" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/realtime: consult</text>
+<text x="1050.0" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">socket and consult limits</text>
+<rect x="1173.3" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1276.7" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">LLM and RAG</text>
+<text x="1276.7" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">freeLlm.ts: Anthropic, then</text>
+<text x="1276.7" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Groq, then Gemini (by key)</text>
+<text x="1276.7" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">patientChat.ts: Groq, Gemini,</text>
+<text x="1276.7" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">OpenAI, Anthropic, OpenRouter</text>
+<text x="1276.7" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">15 s deadline; quota per caller</text>
+<rect x="1400.0" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1503.3" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Ayurveda passages</text>
+<text x="1503.3" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/api/nutrition.ts and</text>
+<text x="1503.3" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/rag/fileCorpusStore.ts:</text>
+<text x="1503.3" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the local index answers first;</text>
+<text x="1503.3" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">the database only for books</text>
+<text x="1503.3" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">it lacks, behind a breaker</text>
+<rect x="1626.7" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1730.0" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Prisma client</text>
+<text x="1730.0" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">src/lib/prisma.ts, one client</text>
+<text x="1730.0" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used by platform, sessions,</text>
+<text x="1730.0" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">journal, answers, care,</text>
+<text x="1730.0" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">RAG and the consult socket</text>
+<rect x="1853.3" y="698.0" width="206.7" height="122.0" rx="12" fill="#ffffff" stroke="#7a8a99" stroke-width="1.4"/><text x="1956.7" y="720.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Payments and identity</text>
+<text x="1956.7" y="740.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">PAYMENTS_MODE (mode.ts): by</text>
+<text x="1956.7" y="756.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">default sandbox in development,</text>
+<text x="1956.7" y="772.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disabled in production</text>
+<text x="1956.7" y="788.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">stripe.ts, razorpay.ts,</text>
+<text x="1956.7" y="804.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">digilocker.ts, Google sign-in</text>
+<path d="M40.0,913.0 a130.0,9 0 0 1 260.0,0 v104.0 a130.0,9 0 0 1 -260.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="170.0" cy="913.0" rx="130.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="170.0" y="934.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Process memory (one instance)</text>
+<text x="170.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">report jobs and their PDFs</text>
+<text x="170.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">rate-limit counters, LLM quota</text>
+<text x="170.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">MCP sessions, DigiLocker states</text>
+<text x="170.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">a restart ends them all</text>
+<path d="M320.0,913.0 a150.0,9 0 0 1 300.0,0 v104.0 a150.0,9 0 0 1 -300.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="470.0" cy="913.0" rx="150.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="470.0" y="934.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Report data files</text>
+<text x="470.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/report: report lexicon,</text>
+<text x="470.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">corpus organ aggregate</text>
+<text x="470.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/tuberculosis: TB lexicon</text>
+<text x="470.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/test-reports: synthetic test</text>
+<text x="470.0" y="1018.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">reports, used by the tests</text>
+<path d="M880.0,913.0 a190.0,9 0 0 1 380.0,0 v104.0 a190.0,9 0 0 1 -380.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="1070.0" cy="913.0" rx="190.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="1070.0" y="934.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Model and evaluation files</text>
+<text x="1070.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">ml/artifacts/imaging/&lt;slug&gt;/model.torchscript</text>
+<text x="1070.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">(Git LFS) and torch-meta.json (threshold)</text>
+<text x="1070.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/imaging-test/&lt;slug&gt;/metrics.json</text>
+<text x="1070.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">metrics-summary.json decides what is served:</text>
+<text x="1070.0" y="1018.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">5 of the 12 imaging diseases are served</text>
+<path d="M1300.0,913.0 a140.0,9 0 0 1 280.0,0 v104.0 a140.0,9 0 0 1 -280.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="1440.0" cy="913.0" rx="140.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="1440.0" y="934.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Ayurveda book index</text>
+<text x="1440.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">data/corpus-index/ayurveda</text>
+<text x="1440.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">80 books, 69,298 passages</text>
+<text x="1440.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">with 384-dimension vectors</text>
+<text x="1440.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">tracked in the repository</text>
+<path d="M1600.0,913.0 a150.0,9 0 0 1 300.0,0 v104.0 a150.0,9 0 0 1 -300.0,0 z" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><ellipse cx="1750.0" cy="913.0" rx="150.0" ry="9" fill="#e3f0ff" stroke="#7a8a99" stroke-width="1.4"/><text x="1750.0" y="934.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">PostgreSQL via Prisma 6</text>
+<text x="1750.0" y="954.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">49 models, 36 migrations</text>
+<text x="1750.0" y="970.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">USE_PRODUCTION_DB=0: dev database</text>
+<text x="1750.0" y="986.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">1: users database (Neon)</text>
+<text x="1750.0" y="1002.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">2: Ayurveda books database</text>
+<rect x="40.0" y="1110.0" width="600.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="340.0" y="1132.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Hosting config in the repository</text>
+<text x="340.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">render.yaml: Render services for the API and helpers</text>
+<text x="340.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">frontend/vercel.json: the frontend on Vercel</text>
+<text x="340.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">docker-compose.yml: postgres, api, frontend,</text>
+<text x="340.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">disease-ml, imaging-ml (no build target: gets the trainer stage)</text>
+<text x="340.0" y="1216.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">config files only; not a claim about what is live</text>
+<rect x="660.0" y="1110.0" width="480.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="900.0" y="1132.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Imaging sidecar (ml/serve_imaging/app.py)</text>
+<text x="900.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Flask + TorchScript, port 8091 (CPU PyTorch in its Dockerfile)</text>
+<text x="900.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">serves only rows metrics-summary.json marks servable:</text>
+<text x="900.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">bone-fracture, brain-tumor, breast-cancer, lung-cancer, skin-cancer</text>
+<text x="900.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">answers a model score (not a probability) and the file&#x27;s SHA-256</text>
+<text x="900.0" y="1216.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">otherwise 503 with the reason (no stand-in model)</text>
+<rect x="1160.0" y="1110.0" width="400.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1360.0" y="1132.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Language-model APIs</text>
+<text x="1360.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Anthropic (Claude Haiku), Groq, Google Gemini</text>
+<text x="1360.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">OpenAI and OpenRouter: later chat fallbacks</text>
+<text x="1360.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">RAG embeddings: Gemini or OpenAI (or local)</text>
+<text x="1360.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used only when a key is set (see .env.example)</text>
+<text x="1360.0" y="1216.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">LLM_DISABLED=1 turns every call off</text>
+<rect x="1580.0" y="1110.0" width="220.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1690.0" y="1132.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Payment providers</text>
+<text x="1690.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Stripe, Razorpay</text>
+<text x="1690.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">used only in test or live</text>
+<text x="1690.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">mode with their keys</text>
+<text x="1690.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">signed webhooks</text>
+<rect x="1820.0" y="1110.0" width="240.0" height="122.0" rx="12" fill="#fff7e6" stroke="#9a6b00" stroke-width="1.4" stroke-dasharray="7,5"/><text x="1940.0" y="1132.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2a33">Identity providers</text>
+<text x="1940.0" y="1152.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">Google: ID token checked</text>
+<text x="1940.0" y="1168.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">against GOOGLE_CLIENT_ID</text>
+<text x="1940.0" y="1184.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">DigiLocker: a doctor&#x27;s</text>
+<text x="1940.0" y="1200.0" text-anchor="middle" font-size="11.5" fill="#5b6b78">degree document check</text>
 <rect x="33" y="89" width="66.6" height="16" rx="4" fill="#f8f9fb"/>
 <text x="38" y="101" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">CLIENTS</text>
-<rect x="33" y="263" width="572.2" height="16" rx="4" fill="#f8f9fb"/>
-<text x="38" y="275" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">ENTRY: THE NEXT PROXY, ONE NODE HTTP SERVER (PORT 3333) AND MCP OVER STDIO</text>
-<rect x="33" y="453" width="448.9" height="16" rx="4" fill="#f8f9fb"/>
-<text x="38" y="465" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">API MODULES (SRC/API AND SRC/MCP/TOOLS.TS): URL TO HANDLER</text>
-<rect x="33" y="659" width="103.3" height="16" rx="4" fill="#f8f9fb"/>
-<text x="38" y="671" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">DOMAIN LOGIC</text>
-<rect x="33" y="865" width="431.9" height="16" rx="4" fill="#f8f9fb"/>
-<text x="38" y="877" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">STATE: THE DATABASE, PROCESS MEMORY AND TRACKED FILES</text>
-<rect x="33" y="1071" width="569.7" height="16" rx="4" fill="#f8f9fb"/>
-<text x="38" y="1083" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">SEPARATE PROCESSES AND OUTSIDE SERVICES (DASHED = NOT IN THE API PROCESS)</text>
-<rect x="317.5" y="229.0" width="33.0" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="334.0" y="240.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">stdio</text>
-<rect x="623.8" y="229.0" width="92.3" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="670.0" y="240.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">POST /mcp + key</text>
-<rect x="1080.3" y="229.0" width="99.4" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1130.0" y="240.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">consult WebSocket</text>
-<rect x="1414.9" y="229.0" width="62.3" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1446.0" y="240.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">fetch /api/*</text>
-<rect x="654.1" y="419.0" width="32.9" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="670.5" y="430.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">/mcp</text>
-<rect x="125.5" y="625.0" width="30.8" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="140.9" y="636.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">PDF</text>
-<rect x="221.4" y="625.0" width="88.5" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="265.6" y="636.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">text, CSV, XLSX</text>
-<rect x="768.3" y="625.0" width="41.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="789.1" y="636.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">predict</text>
-<rect x="975.0" y="625.0" width="71.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1010.9" y="636.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">red flags first</text>
-<rect x="368.3" y="831.0" width="49.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="393.1" y="842.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">lexicons</text>
-<rect x="867.3" y="831.0" width="98.6" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="916.6" y="842.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">reads the summary</text>
-<rect x="677.6" y="1037.0" width="162.0" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="758.6" y="1048.0" text-anchor="middle" font-size="10.5" fill="#9a6b00">POST /v1/imaging/&lt;slug&gt;/predict</text>
-<rect x="858.3" y="1045.0" width="115.4" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="916.0" y="1056.0" text-anchor="middle" font-size="10.5" fill="#9a6b00">loads servable models</text>
-<rect x="40" y="1288" width="560" height="128" rx="10" fill="#ffffff" stroke="#d7dee6"/>
-<text x="54" y="1310" font-size="12.5" font-weight="700" fill="#1f2a33">Legend</text>
-<line x1="54" y1="1330" x2="94" y2="1330" stroke="#2f6fdb" stroke-width="2" marker-end="url(#arrow-flow)"/><text x="104" y="1334" font-size="11.5" fill="#1f2a33">request or data flow inside code this repository owns</text>
-<line x1="54" y1="1352" x2="94" y2="1352" stroke="#9a6b00" stroke-width="2" stroke-dasharray="6,5" marker-end="url(#arrow-ext)"/><text x="104" y="1356" font-size="11.5" fill="#1f2a33">call to a separate process or an outside service</text>
-<rect x="54" y="1366" width="40" height="14" rx="4" fill="#e3f0ff" stroke="#7a8a99"/><text x="104" y="1377" font-size="11.5" fill="#1f2a33">state (cylinders)</text>
-<rect x="54" y="1388" width="40" height="14" rx="4" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/><text x="104" y="1399" font-size="11.5" fill="#1f2a33">highlighted = new or changed in the step being shown (none in this picture)</text>
-<rect x="620" y="1288" width="1140" height="172" rx="10" fill="#ffffff" stroke="#9a6b00"/>
-<text x="634" y="1310" font-size="12.5" font-weight="700" fill="#1f2a33">Known limits (each from the file named)</text>
-<text x="634" y="1332" font-size="11" fill="#1f2a33">Report jobs, rate limits, the LLM quota and MCP sessions live in one process&#x27;s memory: a restart ends them, and a second instance would need a shared store (src/report/reportJobs.ts, src/llm/quota.ts).</text>
-<text x="634" y="1350" font-size="11" fill="#1f2a33">Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap on how many wait or their total size (src/report/reportJobs.ts; no FINDINGS row yet).</text>
-<text x="634" y="1368" font-size="11" fill="#1f2a33">OCR (tesseract.js) refuses a scan whose lab-value lines read below a confidence of 75; scans above that floor still had some misread values in the 45 synthetic test scans it was set on (src/report/ocr.ts).</text>
-<text x="634" y="1386" font-size="11" fill="#1f2a33">Imaging: 5 of the 12 imaging diseases have a served model (data/imaging-test/metrics-summary.json). Not served: cataract and glaucoma (below the shortcut bar), diabetic-retinopathy (not scored),</text>
-<text x="634" y="1404" font-size="11" fill="#1f2a33">pneumonia and tuberculosis (older models failed the leakage check; retraining deferred), alzheimers (withdrawn), covid-19 (no model) (CHANGELOG.md Phase 4c).</text>
-<text x="634" y="1422" font-size="11" fill="#1f2a33">Each served model is measured on a hold-out from its own dataset; the bone-fracture and lung-cancer data each come from one hospital (docs/model-cards).</text>
-<text x="634" y="1440" font-size="11" fill="#1f2a33">The report analyzer is tested on synthetic test reports (data/test-reports). Results are for education, not a diagnosis.</text>
-<text x="40" y="1498" font-size="11" fill="#5b6b78">Drawn by docs/architecture/render_arch.py from the node and edge lists in that file: python docs/architecture/render_arch.py docs/architecture/final.svg</text>
+<rect x="33" y="279" width="572.2" height="16" rx="4" fill="#f8f9fb"/>
+<text x="38" y="291" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">ENTRY: THE NEXT PROXY, ONE NODE HTTP SERVER (PORT 3333) AND MCP OVER STDIO</text>
+<rect x="33" y="469" width="448.9" height="16" rx="4" fill="#f8f9fb"/>
+<text x="38" y="481" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">API MODULES (SRC/API AND SRC/MCP/TOOLS.TS): URL TO HANDLER</text>
+<rect x="33" y="675" width="103.3" height="16" rx="4" fill="#f8f9fb"/>
+<text x="38" y="687" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">DOMAIN LOGIC</text>
+<rect x="33" y="881" width="431.9" height="16" rx="4" fill="#f8f9fb"/>
+<text x="38" y="893" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">STATE: THE DATABASE, PROCESS MEMORY AND TRACKED FILES</text>
+<rect x="33" y="1087" width="569.7" height="16" rx="4" fill="#f8f9fb"/>
+<text x="38" y="1099" font-size="11.5" font-weight="700" fill="#5b6b78" letter-spacing="0.6">SEPARATE PROCESSES AND OUTSIDE SERVICES (DASHED = NOT IN THE API PROCESS)</text>
+<rect x="372.5" y="245.0" width="33.0" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="389.0" y="256.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">stdio</text>
+<rect x="733.8" y="245.0" width="92.3" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="780.0" y="256.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">POST /mcp + key</text>
+<rect x="1240.3" y="245.0" width="99.4" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1290.0" y="256.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">consult WebSocket</text>
+<rect x="1629.9" y="245.0" width="62.3" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1661.0" y="256.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">fetch /api/*</text>
+<rect x="714.1" y="435.0" width="32.9" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="730.6" y="446.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">/mcp</text>
+<rect x="128.1" y="641.0" width="30.8" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="143.5" y="652.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">PDF</text>
+<rect x="228.6" y="641.0" width="88.5" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="272.9" y="652.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">text, CSV, XLSX</text>
+<rect x="786.1" y="641.0" width="41.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="807.0" y="652.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">predict</text>
+<rect x="998.1" y="641.0" width="71.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1034.0" y="652.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">red flags first</text>
+<rect x="395.2" y="847.0" width="49.7" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="420.0" y="858.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">lexicons</text>
+<rect x="913.4" y="847.0" width="98.6" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="962.7" y="858.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">reads the summary</text>
+<rect x="1441.6" y="847.0" width="28.2" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1455.7" y="858.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">first</text>
+<rect x="1573.1" y="847.0" width="107.1" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1626.7" y="858.0" text-anchor="middle" font-size="10.5" fill="#2f6fdb">fallback (readAyuDb)</text>
+<rect x="748.6" y="1053.0" width="162.0" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="829.7" y="1064.0" text-anchor="middle" font-size="10.5" fill="#9a6b00">POST /v1/imaging/&lt;slug&gt;/predict</text>
+<rect x="943.3" y="1061.0" width="115.4" height="15" rx="4" fill="#f4f6f8" opacity="0.95"/><text x="1001.0" y="1072.0" text-anchor="middle" font-size="10.5" fill="#9a6b00">loads servable models</text>
+<rect x="40" y="1304" width="560" height="128" rx="10" fill="#ffffff" stroke="#d7dee6"/>
+<text x="54" y="1326" font-size="12.5" font-weight="700" fill="#1f2a33">Legend</text>
+<line x1="54" y1="1346" x2="94" y2="1346" stroke="#2f6fdb" stroke-width="2" marker-end="url(#arrow-flow)"/><text x="104" y="1350" font-size="11.5" fill="#1f2a33">request or data flow inside code this repository owns</text>
+<line x1="54" y1="1368" x2="94" y2="1368" stroke="#9a6b00" stroke-width="2" stroke-dasharray="6,5" marker-end="url(#arrow-ext)"/><text x="104" y="1372" font-size="11.5" fill="#1f2a33">call to a separate process or an outside service</text>
+<rect x="54" y="1382" width="40" height="14" rx="4" fill="#e3f0ff" stroke="#7a8a99"/><text x="104" y="1393" font-size="11.5" fill="#1f2a33">state (cylinders)</text>
+<rect x="54" y="1404" width="40" height="14" rx="4" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/><text x="104" y="1415" font-size="11.5" fill="#1f2a33">highlighted = new or changed in the step being shown (none in this picture)</text>
+<rect x="620" y="1304" width="1440" height="172" rx="10" fill="#ffffff" stroke="#9a6b00"/>
+<text x="634" y="1326" font-size="12.5" font-weight="700" fill="#1f2a33">Known limits (each from the file named)</text>
+<text x="634" y="1348" font-size="11" fill="#1f2a33">Report jobs, rate limits, the LLM quota and MCP sessions live in one process&#x27;s memory: a restart ends them, and a second instance would need a shared store (src/report/reportJobs.ts, src/llm/quota.ts).</text>
+<text x="634" y="1366" font-size="11" fill="#1f2a33">Accepted trade-off: the report routes take a PDF of any size, and a waiting upload is held in memory with no cap on how many wait or their total size (src/report/reportJobs.ts; FINDINGS BE-106).</text>
+<text x="634" y="1384" font-size="11" fill="#1f2a33">OCR (tesseract.js) refuses a scan whose lab-value lines read below a confidence of 75; scans above that floor still had some misread values in the 45 synthetic test scans it was set on (src/report/ocr.ts).</text>
+<text x="634" y="1402" font-size="11" fill="#1f2a33">Imaging: 5 of the 12 imaging diseases have a served model (data/imaging-test/metrics-summary.json). Not served: cataract and glaucoma (below the shortcut bar), diabetic-retinopathy (not scored),</text>
+<text x="634" y="1420" font-size="11" fill="#1f2a33">pneumonia and tuberculosis (older models failed the leakage check; retraining deferred), alzheimers (withdrawn), covid-19 (no model) (CHANGELOG.md Phase 4c).</text>
+<text x="634" y="1438" font-size="11" fill="#1f2a33">Each served model is measured on a hold-out from its own dataset; the bone-fracture and lung-cancer data each come from one hospital (docs/model-cards).</text>
+<text x="634" y="1456" font-size="11" fill="#1f2a33">The report analyzer is tested on synthetic test reports (data/test-reports). Results are for education, not a diagnosis.</text>
+<text x="40" y="1514" font-size="11" fill="#5b6b78">Drawn by docs/architecture/render_arch.py from the node and edge lists in that file: python docs/architecture/render_arch.py docs/architecture/final.svg</text>
 </svg>

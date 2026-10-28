@@ -100,7 +100,7 @@ These are synthetic reports. The corpus generator takes its normal ranges from t
 
 ### Other recorded runs
 
-All from the Phase 6b verification run at commit bf97f25e (2026-10-29), recorded in CHANGELOG.md under Phase 6b.
+All from the Phase 6b verification run at commit bf97f25e (2026-10-29). The final verification table in CHANGELOG.md, under Phase 6, lists every command and its result.
 
 | Check | Result | Source |
 |---|---|---|
@@ -233,7 +233,7 @@ CI (`.github/workflows/ci.yml`) runs lint on both apps, typecheck, `npm audit` o
 - Accepted upload trade-off: the report routes have no size or page cap, by the owner's choice. A waiting job holds its whole PDF in memory, with no cap on how many wait or on their total size, and extraction runs on the API's main thread, so a small but highly compressed PDF can hold up other requests for seconds (`src/report/reportJobs.ts`). Other routes keep their caps.
 - OCR limits: the committed model is English only (`eng.traineddata`); pages are read one at a time; a scan below a clarity of 75 is refused; PDFs drawn column by column lose most lab rows (AI-80).
 - Ranking limits: a report that leads with very high stroke risk can still show diabetes first (AI-102).
-- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17), which also lets 50 sign-in requests from all of them together block everyone's sign-in for up to 15 minutes (BE-115), health data left in the browser's `localStorage` (FE-68), failed sign-ins that can still block an account for up to 15 minutes, and the compose imaging service building the root trainer stage. The last two have no FINDINGS row yet. See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
+- Security items still open include a report-only Content Security Policy in the frontend, sign-up revealing whether an address has an account (BE-44), anonymous callers behind the Next proxy sharing one rate-limit key (OPS-17), which also lets 50 sign-in requests from all of them together block everyone's sign-in for up to 15 minutes (BE-115), health data left in the browser's `localStorage` (FE-68), failed sign-ins that can still block an account for up to 15 minutes (BE-118), and the compose imaging service building the root trainer stage (OPS-59). See [FINDINGS](docs/hardening/FINDINGS.md) for the full list.
 - DigiLocker doctor verification is wired on the server but shown as coming soon.
 
 ## More documents
