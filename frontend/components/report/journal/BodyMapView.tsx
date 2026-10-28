@@ -269,6 +269,7 @@ export function BodyMapView({
         onClose={closeSheet}
         onOpenLabs={onOpenLabs}
         sheetRef={sheetRef}
+        child={isChildPatient(patient)}
       />
     ) : null;
 

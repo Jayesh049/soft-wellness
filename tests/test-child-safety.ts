@@ -337,6 +337,29 @@ console.log("\n17) a child's urine routine and the tests read since track R");
   check(labs.every((m) => !m.howToFix.some((l) => /alcohol|smok|supplement|\bmg\b/i.test(l))), "the advice for the new tests has no adult habit or dose", labs.flatMap((m) => m.howToFix));
 }
 
+console.log("\n18) the Body map's Everyday support for a child has no adult habit (final verification, DEMO B)");
+{
+  const rawDetail = (await import("../frontend/lib/body-map-organ-detail.js")) as Record<string, unknown>;
+  const detail = (rawDetail.organDetailContent ? rawDetail : (rawDetail.default as Record<string, unknown>)) as typeof import("../frontend/lib/body-map-organ-detail.js");
+  const rawData = (await import("../frontend/lib/body-map-data.js")) as Record<string, unknown>;
+  const data = (rawData.organsForGender ? rawData : (rawData.default as Record<string, unknown>)) as typeof import("../frontend/lib/body-map-data.js");
+  const cards = (["male", "female"] as const).flatMap((g) => data.organsForGender(g).map((o) => ({ slug: o.slug, g })));
+  // "Avoid smoke" (keeping away from smoke) is advice for any age; drinking and smoking are not.
+  const childBad = cards.flatMap(({ slug, g }) =>
+    detail.organDetailContent(slug, g, true).support.filter((r) => ADULT_ONLY.test(r.text.replace(/\bsmoke\b/gi, ""))).map((r) => `${g} ${slug}: ${r.text}`)
+  );
+  check(cards.length > 20 && childBad.length === 0, `no support line on ${cards.length} cards names alcohol, smoking or an adult medicine for a child`, childBad);
+  check(cards.every(({ slug, g }) => detail.organDetailContent(slug, g, true).support.length >= 3), "every card still has at least 3 support lines for a child");
+  const blood = detail.organDetailContent("blood", "male", true).support.map((r) => r.text);
+  check(!blood.some((t) => /alcohol/i.test(t)) && blood.length === 3, "the 8-month-old's Blood card has no alcohol line", blood);
+  check(detail.organDetailContent("lungs", "male", true).support.some((r) => /Avoid smoke/.test(r.text)), "the Lungs card keeps 'Avoid smoke' for a child");
+  check(
+    cards.every(({ slug, g }) => detail.organDetailContent(slug, g).support.length === detail.organDetailContent(slug, g, false).support.length) &&
+      detail.organDetailContent("blood", "male").support.some((r) => /alcohol/i.test(r.text)),
+    "an adult or an unknown age keeps every line"
+  );
+}
+
 if (failed) {
   console.error(`\n✗ ${failed} check(s) failed`);
   process.exit(1);

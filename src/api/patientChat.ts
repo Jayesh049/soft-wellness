@@ -763,13 +763,13 @@ async function synthesizeWithFallback(
 // ---------------------------------------------------------------------------
 
 const ChatTurnSchema = z.object({
-  role: z.enum(["user", "assistant"], { errorMap: () => ({ message: "history roles must be user or assistant" }) }),
+  role: z.enum(["user", "assistant"], { error: "history roles must be user or assistant" }),
   content: z.string().max(MAX_TURN_CHARS, `each history turn must be at most ${MAX_TURN_CHARS} characters`),
 });
 
 const ChatRequestSchema = z.object({
   message: z
-    .string({ required_error: "message is required" })
+    .string({ error: (issue) => (issue.input === undefined ? "message is required" : undefined) })
     .trim()
     .min(3, "message must be at least 3 characters.")
     .max(MAX_TURN_CHARS, `message must be at most ${MAX_TURN_CHARS} characters.`),

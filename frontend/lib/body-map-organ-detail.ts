@@ -485,7 +485,20 @@ const BREASTS: OrganDetailContent = {
   ]
 };
 
-export function organDetailContent(slug: BodyMapSlug, gender: BodyMapGender): OrganDetailContent {
+/**
+ * A support line about the reader's own drinking or smoking: written for adults, so a child's
+ * report leaves it out (alcohol and tobacco never appear under 18, as on every diet surface).
+ * "Avoid smoke" stays: keeping a child away from smoke is advice for any age.
+ */
+const ADULT_HABIT = /\b(alcohol|smoking|tobacco)\b/i;
+
+/** The copy for one body system; `child` (under 18 by the report's age) drops the adult habit lines. */
+export function organDetailContent(slug: BodyMapSlug, gender: BodyMapGender, child = false): OrganDetailContent {
+  const content = baseContent(slug, gender);
+  return child ? { ...content, support: content.support.filter((row) => !ADULT_HABIT.test(row.text)) } : content;
+}
+
+function baseContent(slug: BodyMapSlug, gender: BodyMapGender): OrganDetailContent {
   if (slug === "breasts") return BREASTS;
   if (slug === "reproductive") {
     return gender === "female" ? FEMALE_REPRODUCTIVE : MALE_REPRODUCTIVE;

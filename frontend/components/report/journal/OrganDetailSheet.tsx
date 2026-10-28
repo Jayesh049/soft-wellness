@@ -101,6 +101,8 @@ type Props = {
   onClose: () => void;
   onOpenLabs?: () => void;
   sheetRef: RefObject<HTMLElement | null>;
+  /** The report is a child's (under 18): adult habit lines are left out of Everyday support. */
+  child?: boolean;
 };
 
 export function OrganDetailSheet({
@@ -113,9 +115,10 @@ export function OrganDetailSheet({
   factorRows,
   onClose,
   onOpenLabs,
-  sheetRef
+  sheetRef,
+  child = false
 }: Props) {
-  const detail = organDetailContent(def.slug as BodyMapSlug, gender);
+  const detail = organDetailContent(def.slug as BodyMapSlug, gender, child);
   const titleId = `hj-org-title-${def.slug}`;
   // "{n} of {m} results in range": the plain count, never a made-up score.
   const inRange = organEntry?.elements.filter((e) => e.status === "normal").length ?? 0;
