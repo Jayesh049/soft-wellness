@@ -403,6 +403,25 @@ test.describe("body map keyboard focus at 1280 x 720", () => {
   });
 });
 
+test.describe("body map list on a 375 px touch phone", () => {
+  test.describe.configure({ timeout: 120_000 });
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+  test("tapping a system in the list opens that system", async ({ page, request }) => {
+    // Each select button covered the whole column on phones, so every tap opened the last system.
+    await openWithReport(page, request, "/report/results/bodymap");
+    for (const name of ["Brain", "Blood"]) {
+      const card = page.locator(".hj-cinema-pin-hit").and(page.getByRole("button", { name: new RegExp(`^${name}:`) })).first();
+      await card.scrollIntoViewIfNeeded();
+      const box = await card.boundingBox();
+      expect(box, `${name} card`).not.toBeNull();
+      expect(box!.height, `${name} card is one row, not the whole column`).toBeLessThan(120);
+      await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await expect(page.locator(".hj-org-sheet h2")).toHaveText(name);
+    }
+  });
+});
+
 test.describe("journal menu on a 375 px phone", () => {
   test.describe.configure({ timeout: 120_000 });
   test.use({ viewport: { width: 375, height: 812 } });
@@ -427,5 +446,33 @@ test.describe("journal menu on a 375 px phone", () => {
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toBeVisible();
     await expect.poll(async () => (await h1.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+  });
+});
+
+test.describe("welcome pop-up on a report page", () => {
+  test("the first visit in a session shows it: a labelled dialog, still one h1, plain words", async ({ browser, baseURL }) => {
+    // The fixture marks the pop-up as seen; a fresh context opens /report as a first visit does.
+    const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+    try {
+      const page = await context.newPage();
+      await page.goto("/report");
+      const dialog = page.getByRole("dialog", { name: "Agents Assemble" });
+      await expect(dialog).toBeVisible({ timeout: 30_000 });
+      // Its title used to be a second h1 over the page's own.
+      await expect(dialog.getByRole("heading", { name: "Agents Assemble" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      const words = await dialog.innerText();
+      expect(words, "em or en dashes").not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
+      expect(words, "developer words").not.toMatch(/pipeline|\bmodels?\b|workspace|intelligence/i);
+      // aria-modal: Tab keeps the focus on the dialog's own buttons, never the page behind it.
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press("Tab");
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} stays in the dialog`).toBe(true);
+      }
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog).toBeHidden();
+    } finally {
+      await context.close();
+    }
   });
 });

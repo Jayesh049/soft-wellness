@@ -16,10 +16,13 @@ import {
   type BodyMapSlug
 } from "../../../lib/body-map-data";
 import {
+  BORROWED_SUMMARY,
   buildElementPool,
   matchFactor,
   measuredCount,
+  measuredText,
   resolveEntry,
+  toneFor,
   toneForEntry,
   toneLabel,
   type Tone
@@ -96,6 +99,7 @@ export function BodyMapView({
   useEffect(() => {
     const session = loadReportOrganSession();
     if (session?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(session.organReport);
       const fromReport = genderFromReport(session.organReport);
       if (fromReport) {
@@ -119,6 +123,7 @@ export function BodyMapView({
   // Drop selection that isn't on this gender's atlas (e.g. breasts on male).
   useEffect(() => {
     if (selSlug && !atlas.some((o) => o.slug === selSlug)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- moves a selection the new figure lacks to the liver and opens its sheet, as a pick would
       setSelSlug("liver");
       setSheetOpen(true);
     }
@@ -156,10 +161,26 @@ export function BodyMapView({
 
   const factorRows = useMemo(() => {
     if (!def) return [];
-    return def.factors.map((f) => {
-      const { value, tone: factorTone } = matchFactor(organEntry, elementPool, f);
-      return { ...f, value, tone: factorTone };
+    const rows = def.factors.map((f) => {
+      const { value, tone: factorTone, element } = matchFactor(organEntry, elementPool, f);
+      return { ...f, value, tone: factorTone, test: element?.name, testKey: element?.key };
     });
+    // A system read from its own tests in other sections (the hormones from a
+    // TSH, the muscles from creatine kinase) also lists each of those tests, so
+    // the sheet always shows the results its status comes from.
+    if (organEntry?.summary !== BORROWED_SUMMARY) return rows;
+    const shown = new Set(rows.map((r) => r.testKey));
+    const own = organEntry.elements
+      .filter((el) => !shown.has(el.key))
+      .map((el) => ({
+        id: el.key,
+        label: el.name,
+        value: measuredText(el),
+        tone: toneFor(el.status, true, el.severity),
+        test: undefined,
+        testKey: el.key
+      }));
+    return [...rows, ...own];
   }, [def, organEntry, elementPool]);
 
   const counts = useMemo(() => {
@@ -248,6 +269,7 @@ export function BodyMapView({
         onClose={closeSheet}
         onOpenLabs={onOpenLabs}
         sheetRef={sheetRef}
+        child={isChildPatient(patient)}
       />
     ) : null;
 

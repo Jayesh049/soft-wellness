@@ -3,8 +3,11 @@
 /**
  * Care · Foods and nutrition: per detected condition / organ, a 2-column
  * "Eat more / Go easy on" card with a tip + sources. Driven by the analyzed
- * report (loadReportOrganSession) + the curated nutrition KB. A plan whose food
- * lists are the same as an earlier one is listed once and pointed to.
+ * report (loadReportOrganSession) + the curated nutrition KB, through the same
+ * report context as the Health Journal, so an organ's foods match its Nutrition
+ * group. An organ card first says how much diet can help each of its results.
+ * A plan whose food lists are the same as an earlier one is listed once and
+ * pointed to.
  */
 import { useEffect, useMemo, useState } from "react";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
@@ -15,9 +18,13 @@ import {
   ageMonthsOf,
   isChildPatient,
   patientAgeText,
+  CHILD_PORTION_NOTE,
+  ORGAN_SYSTEM_NAME,
   type NutritionEntry
 } from "../../lib/nutrition-kb";
+import type { NutritionContext } from "../../lib/nutrition-context";
 import type { OrganReport, DiseaseHit } from "../../lib/types";
+import { DietMark, HelpChip, reportNutritionContext } from "../report/ElementFoods";
 import { PageHeader } from "../ds/PageHeader";
 import { Button } from "../ds/Button";
 import { EmptyState, Skeleton } from "../ds/States";
@@ -37,11 +44,39 @@ const ICON: Record<string, IconName> = {
 };
 const iconFor = (key: string): IconName => ICON[key] ?? "salad";
 
-type Card = { id: string; name: string; icon: IconName; entry: NutritionEntry; sub?: string };
+type Card = { id: string; name: string; icon: IconName; entry: NutritionEntry; sub?: string; organSlug?: string };
 
-/** Two plans with the same foods to eat and to go easy on are one list. */
+/** Two plans with the same foods to eat and to go easy on are one list (compared by food id). */
 function foodsKey(entry: NutritionEntry): string {
-  return `${entry.eat.map((f) => f.name).join("|")}#${entry.goEasy.map((f) => f.name).join("|")}`;
+  return `${entry.eat.map((f) => f.id).join("|")}#${entry.goEasy.map((f) => f.id).join("|")}`;
+}
+
+/** "How much diet can help" each result behind an organ card, with its one doctor line. */
+function ResultsHelp({ entry }: { entry: NutritionEntry }) {
+  const results = entry.results ?? [];
+  if (!results.length) return null;
+  return (
+    <div className="fd-results">
+      <div className="lbl">
+        <Icon name="info" size={16} /> How much diet can help
+      </div>
+      <ul>
+        {results.map((r) => (
+          <li key={r.key}>
+            <span className="fd-result-name">
+              <b>{plainDashes(r.name)}</b> <span className={`fd-dir is-${r.direction}`}>{r.direction === "low" ? "Low" : "High"}</span>
+            </span>
+            <HelpChip help={r.help} className="fd-help" />
+            {r.doctor ? (
+              <span className="fd-doctor">
+                <Icon name="stethoscope" size={14} /> {plainDashes(r.doctor.text)}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function CareHeader({ count }: { count?: number }) {
@@ -60,8 +95,13 @@ function CareHeader({ count }: { count?: number }) {
   );
 }
 
-function FoodCard({ c, index }: { c: Card; index: number }) {
+function FoodCard({ c, index, child }: { c: Card; index: number; child: boolean }) {
   const srcs = entrySourceRefs(c.entry);
+  // For a child the page says once, above the cards, that the pediatrician sets portions.
+  const note = child ? c.entry.note?.replace(CHILD_PORTION_NOTE, "").trim() : c.entry.note;
+  // Diet has little effect on every result of this organ: everyday foods, never "foods that treat it".
+  const system = c.organSlug ? ORGAN_SYSTEM_NAME[c.organSlug] : undefined;
+  const support = Boolean(c.entry.supportOnly && system);
   return (
     <Reveal as="article" className="aa-card fd-card" id={c.id} index={index % 3} aria-labelledby={`${c.id}-h`}>
       <div className="fd-head">
@@ -73,38 +113,50 @@ function FoodCard({ c, index }: { c: Card; index: number }) {
           <span>{c.sub ?? "Based on your report"}</span>
         </div>
       </div>
+      <ResultsHelp entry={c.entry} />
       <div className="fd-cols">
         <div className="fd-col">
           <div className="lbl eat">
-            <Icon name="circle-check" size={16} /> Eat more
+            <Icon name="circle-check" size={16} /> {support ? `Everyday foods for your ${system}` : "Eat more"}
           </div>
+          {support && (c.entry.results?.length ?? 0) > 0 ? (
+            <p className="fd-support">
+              They support your {system}; they do not treat {(c.entry.results?.length ?? 0) === 1 ? "this result" : "these results"}.
+            </p>
+          ) : null}
           <div className="fd-items">
             {c.entry.eat.map((it) => (
-              <div className="fd-item eat" key={it.name}>
+              <div className="fd-item eat" key={it.id}>
                 <span className="em" aria-hidden>{it.emoji}</span>
-                <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
+                <div>
+                  <b>{plainDashes(it.name)}</b> <DietMark f={it} />
+                  <span>{plainDashes(it.why)}</span>
+                </div>
               </div>
             ))}
           </div>
         </div>
-        <div className="fd-col">
-          <div className="lbl avoid">
-            <Icon name="triangle-alert" size={16} /> Go easy on
+        {/* No "Go easy on" heading over an empty column. */}
+        {c.entry.goEasy.length ? (
+          <div className="fd-col">
+            <div className="lbl avoid">
+              <Icon name="triangle-alert" size={16} /> Go easy on
+            </div>
+            <div className="fd-items">
+              {c.entry.goEasy.map((it) => (
+                <div className="fd-item avoid" key={it.id}>
+                  <span className="em" aria-hidden>{it.emoji}</span>
+                  <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="fd-items">
-            {c.entry.goEasy.map((it) => (
-              <div className="fd-item avoid" key={it.name}>
-                <span className="em" aria-hidden>{it.emoji}</span>
-                <div><b>{plainDashes(it.name)}</b><span>{plainDashes(it.why)}</span></div>
-              </div>
-            ))}
-          </div>
-        </div>
+        ) : null}
       </div>
-      {c.entry.note && (
+      {note && (
         <div className="fd-tip">
           <Icon name="lightbulb" size={17} />
-          <div>{plainDashes(c.entry.note)}</div>
+          <div>{plainDashes(note)}</div>
         </div>
       )}
       {srcs.length > 0 && (
@@ -132,6 +184,7 @@ function SameFoodsCard({ c, same, index }: { c: Card; same: Card; index: number 
           </span>
         </div>
       </div>
+      <ResultsHelp entry={c.entry} />
     </Reveal>
   );
 }
@@ -139,20 +192,25 @@ function SameFoodsCard({ c, same, index }: { c: Card; same: Card; index: number 
 export function CareFoods() {
   const [report, setReport] = useState<OrganReport | null>(null);
   const [diseases, setDiseases] = useState<DiseaseHit[] | null>(null);
+  // The report's food context, built from the same rows as the Health Journal's.
+  const [ctx, setCtx] = useState<NutritionContext | undefined>(undefined);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const s = loadReportOrganSession();
     if (s?.organReport?.organs?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(s.organReport);
       setDiseases(s.detectedDiseases ?? null);
+      setCtx(reportNutritionContext(s));
     }
     setReady(true);
   }, []);
 
+  const food = useMemo(() => (report ? nutritionForReport(report, diseases, { ctx }) : null), [report, diseases, ctx]);
+
   const cards = useMemo<Card[]>(() => {
-    if (!report) return [];
-    const food = nutritionForReport(report, diseases);
+    if (!food) return [];
     const seen = new Set<string>();
     const out: Card[] = [];
     // A baby's feeding for the age comes first (milk only under 6 months).
@@ -167,10 +225,10 @@ export function CareFoods() {
     for (const o of food.byOrgan) {
       if (seen.has(o.organSlug)) continue;
       seen.add(o.organSlug);
-      out.push({ id: o.organSlug, name: o.organName, icon: iconFor(o.organSlug), entry: o.entry });
+      out.push({ id: o.organSlug, name: o.organName, icon: iconFor(o.organSlug), entry: o.entry, organSlug: o.organSlug });
     }
     return out;
-  }, [report, diseases]);
+  }, [food]);
 
   /** For each card, the earlier card with the same food lists, if any. */
   const sameAs = useMemo(() => {
@@ -243,13 +301,21 @@ export function CareFoods() {
 
   return (
     <div className="aa-wrap care-page">
-      <CareHeader count={cards.length} />
+      {/* Plans that repeat another's foods are not counted twice. */}
+      <CareHeader count={sameAs.filter((same) => !same).length} />
       {ageCaption ? (
         <p className="care-note fd-age-note">
           <Icon name="info" size={16} />
           <span>{ageCaption}</span>
         </p>
       ) : null}
+      {/* Report-level lines (pregnancy, warfarin) are said once, here, not on every card. */}
+      {(food?.notes ?? []).map((n) => (
+        <p className="care-note fd-report-note" key={n}>
+          <Icon name="info" size={16} />
+          <span>{plainDashes(n)}</span>
+        </p>
+      ))}
       <nav className="cp-jump" aria-label="Jump to a food plan">
         {cards.map((c) => (
           <a key={c.id} href={`#${c.id}`}>
@@ -259,7 +325,11 @@ export function CareFoods() {
       </nav>
       {cards.map((c, i) => {
         const same = sameAs[i];
-        return same ? <SameFoodsCard key={c.id} c={c} same={same} index={i} /> : <FoodCard key={c.id} c={c} index={i} />;
+        return same ? (
+          <SameFoodsCard key={c.id} c={c} same={same} index={i} />
+        ) : (
+          <FoodCard key={c.id} c={c} index={i} child={isChildPatient(patient)} />
+        );
       })}
       <p className="aa-disc">
         Educational guidance only. Check any major change to what you eat with your doctor or dietitian, especially if you have

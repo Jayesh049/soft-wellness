@@ -47,6 +47,7 @@ export function CommandPalette({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- each opening starts from an empty query; open is the parent's prop, so no handler here sees it change
       setQ("");
       setSel(0);
       window.setTimeout(() => inputRef.current?.focus(), 10);
@@ -116,8 +117,6 @@ export function CommandPalette({
     return options.filter((o) => terms.every((t) => o.haystack.includes(t) || o.title.toLowerCase().includes(t))).slice(0, 24);
   }, [options, q]);
 
-  useEffect(() => setSel(0), [q]);
-
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-idx="${sel}"]`)?.scrollIntoView({ block: "nearest" });
   }, [sel]);
@@ -139,7 +138,11 @@ export function CommandPalette({
               className="ds-palette__input"
               placeholder="Search diseases, models and pages…"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                // A new query starts the highlight at its first result.
+                setQ(e.target.value);
+                setSel(0);
+              }}
               role="combobox"
               aria-expanded="true"
               aria-controls="ds-palette-list"

@@ -648,3 +648,151 @@
   line-height: 1.5;
 }
 
+/* How much diet can help one result (HelpChip), on every food surface. Inside the Health Journal
+   the --hj-* status colours apply; on the app's pages the --ds-* ones. */
+.nutri-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 8px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.nutri-help.is-a-lot,
+.nutri-help.is-a-little {
+  background: var(--hj-good-soft, var(--ds-success-soft));
+  color: var(--hj-good, var(--ds-success-ink));
+}
+.nutri-help.is-little-effect {
+  background: var(--hj-info-soft, var(--ds-info-soft));
+  color: var(--hj-info, var(--ds-info-ink));
+}
+.nutri-help.is-not-a-concern {
+  background: var(--hj-paper, var(--ds-surface-sunken));
+  color: var(--hj-muted, var(--ds-text-2));
+}
+.nutri-help-text {
+  font-weight: 600;
+}
+.nutri-help-src {
+  font-size: 12px;
+  opacity: 0.92;
+}
+.nutri-help-src a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Veg, Egg or Non-veg on a food to eat (decision D6: every page marks it; Veg only stays in the journal). */
+.nutri-diet {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.nutri-diet.is-veg { color: var(--hj-good, var(--ds-success-ink)); }
+.nutri-diet.is-egg { color: var(--hj-warn, var(--ds-warning-ink)); }
+.nutri-diet.is-nonveg { color: var(--hj-crit, var(--ds-danger-ink)); }
+
+/* "How much diet can help" rows on an organ's food card. */
+.nutri-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nutri-results li {
+  min-width: 0;
+}
+.nutri-results .nutri-help {
+  margin: 4px 0 6px;
+}
+.nutri-result-name {
+  font-size: 13.5px;
+  color: var(--txt);
+}
+.nutri-dir {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ds-danger-soft, var(--surface2));
+  color: var(--ds-danger-ink, var(--txt));
+}
+.nutri-dir.is-low {
+  background: var(--ds-warning-soft, var(--surface2));
+  color: var(--ds-warning-ink, var(--txt));
+}
+
+/* "Show N more results" under the per-result food strips. */
+.nutri-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--bdr);
+  background: var(--surface2);
+  color: var(--txt);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nutri-more:hover {
+  border-color: var(--ds-border-strong, var(--bdr2));
+}
+
+/* Plain lines under a result's foods in the Lab results dialog (support line, Veg only count, safety lines). */
+.nutri-foodnote {
+  margin-top: 8px;
+  color: var(--hj-muted, var(--txt2));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* The one doctor line of a result. */
+.el-foods-doctor {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ds-surface-sunken, var(--surface2));
+  border: 1px solid var(--bdr);
+  color: var(--txt);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.el-foods-doctor > .ds-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ds-primary-ink, var(--acc));
+}
+.el-foods-doctor.is-urgent {
+  background: var(--ds-danger-soft, var(--surface2));
+  border-color: color-mix(in srgb, var(--risk-high) 30%, transparent);
+}
+.el-foods-doctor.is-urgent > .ds-icon {
+  color: var(--ds-danger-ink, var(--risk-high));
+}
+

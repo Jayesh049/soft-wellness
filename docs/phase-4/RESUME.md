@@ -1,6 +1,8 @@
 # Phase 4 resume guide
 
-Last updated: 2026-10-15. Branch: `ui-redesign`. This file lets any session pick Phase 4 up exactly where it stands. Read it top to bottom before touching anything.
+Last updated: 2026-10-15; status line updated 2026-10-29. Branch: `ui-redesign`. This file lets any session pick Phase 4 up exactly where it stands. Read it top to bottom before touching anything.
+
+Status (2026-10-29): Phase 4 is done. The docs, the full gate, the logs and the one commit that section 1 lists as remaining went in as ebc1b1da (2026-10-17), and Phases 5 and 6 from section 8 are done as well (CHANGELOG.md). What stays open from this file: the three deferred trainings (new skin cancer, pneumonia, tuberculosis) and the user to-do list in section 7.
 
 Phase 4 is the imaging retraining phase: withdraw dishonest models, rebuild every dataset from a single trusted source, retrain on fixed settings, and serve a model only when it honestly beats the strongest non-disease shortcut. The guiding rule from the user is honest numbers, never faked accuracy.
 

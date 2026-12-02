@@ -8,7 +8,7 @@
  */
 import { useId } from "react";
 import type { ElementOrganAnalysis, ReportAnalysisResult, ReproductiveFinding } from "../../../lib/types";
-import { countNeedsAttention } from "../../../lib/needs-attention";
+import { countNeedsAttention, splitFindings } from "../../../lib/needs-attention";
 import {
   JournalBadge,
   JournalButton,
@@ -20,9 +20,6 @@ import {
   type JournalTone,
   type NavId
 } from "./shared";
-
-/** One neutral mark for every first step (an icon picked by position could contradict the step). */
-const ACTION_ICON = "ti-check";
 
 /** At most this many unclear scan lines are listed; the rest are counted. */
 const MAX_CHECK_LINES = 12;
@@ -98,7 +95,7 @@ export function plainNote(note: string): string | null {
     return `${name} was not worked out from this report${plainGapReason(gap[2]!)}`;
   }
   if (/^Lab values are judged against this app's sourced reference ranges/i.test(n)) {
-    return "Each result is compared with a standard range from a published source, and your lab's own range is shown beside it. For a child, and for troponin, your lab's range decides. Possible conditions come from your results and from words found in the report.";
+    return "Each result is compared with a standard range from a published source. When your lab printed a different range, the test's details in Lab results show it too. For a child, and for troponin, your lab's range decides. Possible conditions come from your results and from words found in the report.";
   }
   if (/^Educational only/i.test(n)) {
     return "A flagged result is not a diagnosis. For your privacy, remove names and other personal details from a report before you upload it.";
@@ -131,6 +128,18 @@ export function OverviewView({
   const ids = useId();
   // The same organ count as Body map and Body Health Lab (lib/needs-attention.ts).
   const organs = countNeedsAttention(result?.organReport?.organs).organs.map((o) => o.name);
+  // The same results total too: results with a number are counted; findings printed in words
+  // (a urine dipstick) are named on their own line.
+  const { results: numbered, findings: inWords } = splitFindings(needs);
+  const inWordsLine =
+    inWords.length > 0 && numbered.length > 0
+      ? `The lab also printed ${inWords.length} ${inWords.length === 1 ? "finding" : "findings"} in words that ${
+          inWords.length === 1 ? "needs" : "need"
+        } attention: ${inWords
+          .slice(0, 4)
+          .map((a) => a.elementName)
+          .join(", ")}${inWords.length > 4 ? ` and ${inWords.length - 4} more` : ""}.`
+      : null;
   const topActions = needs
     .flatMap((a) =>
       (a.howToFix ?? []).slice(0, 1).map((step) => ({ marker: a.elementName, step }))
@@ -159,8 +168,10 @@ export function OverviewView({
   // Never an all-clear for a report we could not read: "no values" is not "all in range".
   const heroTitle = nothingRead
     ? "No lab values could be read from this report"
-    : needs.length > 0
-      ? `Your report has ${needs.length} ${needs.length === 1 ? "result that needs" : "results that need"} attention`
+    : numbered.length > 0
+      ? `Your report has ${numbered.length} ${numbered.length === 1 ? "result that needs" : "results that need"} attention`
+      : inWords.length > 0
+        ? `Your report has ${inWords.length} ${inWords.length === 1 ? "finding that needs" : "findings that need"} attention`
       : notJudgedLine
         ? "Some results could not be judged"
         : "All the results we read are in range";
@@ -168,7 +179,7 @@ export function OverviewView({
   const heroSub = nothingRead
     ? "Nothing here is a result. Upload the lab's original PDF or a clearer scan, and see the notes below."
     : needs.length > 0
-      ? `They are listed below with a few simple first steps. Go through them with your doctor.${notJudgedLine ? ` ${notJudgedLine}` : ""}`
+      ? `They are listed below with a few simple first steps. Go through them with your doctor.${inWordsLine ? ` ${inWordsLine}` : ""}${notJudgedLine ? ` ${notJudgedLine}` : ""}`
       : notJudgedLine
         ? `None of the results we could judge is out of range. ${notJudgedLine}`
         : "Keep the habits that are working, and go through the report with your doctor at your next visit.";
@@ -189,9 +200,15 @@ export function OverviewView({
           <small>From this report</small>
         </div>
         <div className={`hj-overview-ribbon-cell${needs.length ? " is-alert" : ""}`}>
-          <strong>{needs.length}</strong>
+          <strong>{numbered.length || needs.length}</strong>
           <span>Need attention</span>
-          <small>High, low or out of range</small>
+          <small>
+            {inWords.length && numbered.length
+              ? `High or low; ${inWords.length} more printed in words`
+              : inWords.length
+                ? "Printed in words, out of range"
+                : "High, low or out of range"}
+          </small>
         </div>
         <div className="hj-overview-ribbon-cell">
           <strong>{organs.length}</strong>
@@ -241,8 +258,9 @@ export function OverviewView({
             <ul className="hj-overview-action-list">
               {topActions.map((t, i) => (
                 <li key={`${t.marker}-${i}`}>
+                  {/* The step's number, as on Lifestyle: a check mark read as already done. */}
                   <span className="hj-overview-action-ico" aria-hidden>
-                    <i className={`ti ${ACTION_ICON}`} />
+                    {i + 1}
                   </span>
                   <p>
                     {plainText(t.step)}

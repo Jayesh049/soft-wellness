@@ -98,7 +98,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "ALT lives inside liver cells. A level in range usually means liver cells are not leaking this enzyme, a sign the liver is not inflamed.",
         fixes: [
           "30 min brisk walking 5x/week to reduce liver fat",
-          "Cut sugar and alcohol",
           "Lose 5-10% body weight if overweight"
         ]
       },
@@ -115,8 +114,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "AST is found in liver and muscle cells. A normal value means little cell damage is releasing it into the blood.",
         fixes: [
           "Aerobic exercise 150 min/week",
-          "Avoid alcohol and unnecessary painkillers",
-          "Stay well hydrated"
+          "Avoid alcohol and unnecessary painkillers"
         ]
       },
       {
@@ -131,9 +129,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "ALP rises when bile ducts are blocked. A normal level means bile is draining freely from the liver.",
         fixes: [
-          "Maintain a healthy weight",
-          "Eat fiber-rich foods to support bile flow",
-          "Limit fatty/fried foods"
+          "Maintain a healthy weight"
         ]
       },
       {
@@ -153,7 +149,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "9-48 U/L",
         whyNormalMatters:
           "GGT is very sensitive to alcohol and bile-duct stress. A normal value suggests the liver isn't under chemical strain.",
-        fixes: ["Stop alcohol for a few weeks", "Hydrate well", "Avoid processed foods"]
+        fixes: ["Stop alcohol for a few weeks"]
       },
       {
         key: "bilirubin",
@@ -167,8 +163,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Bilirubin is waste from old red cells. A normal level means the liver is clearing it properly, so no jaundice.",
         fixes: [
-          "Stay hydrated",
-          "Eat liver-friendly foods (leafy greens, beetroot)",
           "Avoid alcohol"
         ]
       },
@@ -184,7 +178,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Albumin is a protein the liver makes. A normal level shows the liver's manufacturing function is strong.",
         fixes: [
-          "Eat adequate protein (eggs, dal, fish)",
           "Resistance/strength training 2x/week",
           "Treat any underlying infection"
         ]
@@ -199,7 +192,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "0-0.3 mg/dL",
         whyNormalMatters:
           "Direct bilirubin is processed by the liver. Elevated levels suggest bile-duct obstruction (stones, tumors).",
-        fixes: ["See a doctor if elevated — may indicate bile duct blockage", "Avoid fatty foods", "Ultrasound abdomen recommended"]
+        fixes: ["See a doctor if elevated — may indicate bile duct blockage", "Ultrasound abdomen recommended"]
       },
       {
         key: "indirect-bilirubin",
@@ -211,7 +204,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "0.1-0.8 mg/dL",
         whyNormalMatters:
           "Indirect bilirubin rises when red blood cells break down too fast. A normal level means red cell lifespan is intact.",
-        fixes: ["Check for hemolysis or Gilbert's syndrome if elevated", "Stay hydrated", "Eat iron-rich foods if associated with anemia"]
+        fixes: ["Check for hemolysis or Gilbert's syndrome if elevated"]
       },
       {
         key: "total-protein",
@@ -223,7 +216,79 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "6.0-8.3 g/dL",
         whyNormalMatters:
           "Total protein (albumin + globulin) reflects nutritional status and liver/immune function.",
-        fixes: ["Increase dietary protein if low", "Rule out liver or kidney disease", "Check for infection/inflammation if high"]
+        fixes: ["Rule out liver or kidney disease", "Check for infection/inflammation if high"]
+      },
+      // Tests the reference library had but no panel read (DESIGN Appendix B and
+      // B2 keys). Ranges are the library's (referenceRanges.ts) unless noted. Their
+      // advice comes from the doctor timing and the Nutrition content, so `fixes` is empty.
+      {
+        key: "globulin",
+        name: "Globulin",
+        aliases: ["globulin", "serum globulin"],
+        unit: "g/dL",
+        normalLow: 2.1,
+        normalHigh: 3.9,
+        normalText: "2.1-3.9 g/dL",
+        whyNormalMatters:
+          "Globulins are the blood proteins that include antibodies (total protein minus albumin). A high level can follow a long infection or inflammation; a low level can mean low antibodies or protein loss.",
+        fixes: []
+      },
+      {
+        key: "ag-ratio",
+        name: "A/G Ratio (Albumin to Globulin)",
+        aliases: ["a/g ratio", "albumin/globulin ratio", "albumin globulin ratio", "ag ratio"],
+        unit: "ratio",
+        normalLow: 0.8,
+        normalHigh: 2.1,
+        normalText: "0.8-2.1",
+        whyNormalMatters: "The ratio of albumin to globulin. A low ratio means albumin is low or globulin is high, so it is read with those two results.",
+        fixes: []
+      },
+      {
+        key: "ldh",
+        name: "LDH (Lactate Dehydrogenase)",
+        aliases: ["ldh", "lactate dehydrogenase", "lactic dehydrogenase"],
+        unit: "U/L",
+        normalLow: 140,
+        normalHigh: 280,
+        normalText: "140-280 U/L",
+        whyNormalMatters:
+          "LDH is an enzyme inside most cells. It rises when cells are damaged anywhere in the body (blood, liver, muscle, heart), so it is read with your other results.",
+        fixes: []
+      },
+      {
+        // MedlinePlus, Ammonia blood test: 15 to 45 µg/dL (11 to 32 µmol/L). Only a high value is a concern.
+        key: "ammonia",
+        name: "Ammonia",
+        aliases: ["ammonia", "serum ammonia", "plasma ammonia", "blood ammonia"],
+        unit: "µg/dL",
+        normalHigh: 45,
+        normalText: "up to 45 µg/dL",
+        whyNormalMatters:
+          "The liver turns ammonia from protein breakdown into urea. A high level means the liver is not clearing it, which can affect the brain.",
+        fixes: []
+      },
+      {
+        key: "afp",
+        name: "AFP (Alpha-Fetoprotein)",
+        aliases: ["afp", "alpha fetoprotein", "alpha-fetoprotein"],
+        unit: "ng/mL",
+        normalHigh: 10,
+        normalText: "up to 10 ng/mL",
+        whyNormalMatters:
+          "AFP is a protein the liver makes. It is used to watch for a liver tumor in people with liver disease; it also rises with liver injury and in pregnancy.",
+        fixes: []
+      },
+      {
+        key: "cea",
+        name: "CEA (Carcinoembryonic Antigen)",
+        aliases: ["cea", "carcinoembryonic antigen"],
+        unit: "ng/mL",
+        normalHigh: 3,
+        normalText: "up to 3 ng/mL",
+        whyNormalMatters:
+          "CEA is a protein made in the gut and cleared by the liver. It can rise with smoking (up to about 5 ng/mL), liver or gut inflammation and some cancers, so it is used to follow a known condition, not to diagnose one.",
+        fixes: []
       }
     ]
   },
@@ -251,8 +316,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Creatinine is muscle waste cleared only by the kidneys. A normal level means filtration is working well.",
         fixes: [
-          "Drink enough water through the day",
-          "Limit very high-protein/creatine supplements",
           "Control blood pressure and sugar"
         ]
       },
@@ -271,7 +334,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "eGFR estimates how fast the kidneys filter blood. A high value means strong filtering capacity.",
         fixes: [
           "Keep blood pressure < 130/80",
-          "Reduce salt intake",
           "Moderate aerobic exercise"
         ]
       },
@@ -286,7 +348,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "19.26-49.22 mg/dL",
         whyNormalMatters:
           "Urea is protein waste. A normal level means the kidneys are removing it and you're well hydrated.",
-        fixes: ["Stay hydrated", "Balance protein intake", "Avoid dehydration during exercise"]
+        fixes: []
       },
       {
         key: "bun",
@@ -299,7 +361,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "9.0-23.0 mg/dL",
         whyNormalMatters:
           "BUN is the nitrogen portion of urea. Labs often print BUN separately from urea (≈ 2.14× conversion).",
-        fixes: ["Stay hydrated", "Balance protein intake", "Correlate with creatinine and eGFR"]
+        fixes: ["Correlate with creatinine and eGFR"]
       },
       {
         key: "uric-acid",
@@ -318,8 +380,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "High uric acid can crystallise in joints (gout) and kidneys. A normal level protects joints and kidneys.",
         fixes: [
-          "Limit red meat, organ meat and alcohol",
-          "Drink more water",
           "Maintain a healthy weight"
         ]
       },
@@ -334,7 +394,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "135-145 mEq/L",
         whyNormalMatters:
           "Sodium controls fluid balance and nerve signals. A normal level keeps blood pressure and hydration stable.",
-        fixes: ["Balance fluid intake", "Avoid excess salty/processed food", "Treat underlying causes"]
+        fixes: ["Treat underlying causes"]
       },
       {
         key: "potassium",
@@ -348,9 +408,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Potassium keeps the heartbeat steady. A normal level prevents dangerous rhythm problems.",
         fixes: [
-          "Eat balanced fruits/veg (banana, spinach)",
-          "Follow your doctor on supplements",
-          "Stay hydrated"
+          "Follow your doctor on supplements"
         ]
       },
       {
@@ -363,7 +421,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "98-107 mEq/L",
         whyNormalMatters:
           "Chloride works with sodium to maintain fluid balance and acid-base equilibrium.",
-        fixes: ["Balance sodium intake", "Stay well hydrated", "Treat any vomiting or diarrhea promptly"]
+        fixes: ["Treat any vomiting or diarrhea promptly"]
       },
       {
         key: "bicarbonate",
@@ -375,7 +433,153 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "22-29 mEq/L",
         whyNormalMatters:
           "Bicarbonate buffers blood pH. A normal level means the kidneys and lungs are keeping the blood from becoming too acidic or alkaline.",
-        fixes: ["Ensure adequate hydration", "Treat underlying respiratory or kidney causes if abnormal", "Avoid extreme diets that affect acid-base balance"]
+        fixes: ["Treat underlying respiratory or kidney causes if abnormal"]
+      },
+      // Urine routine and microscopy. Dipstick results (protein, glucose, nitrite,
+      // leukocyte esterase) are qualitative: no number, normal is "Negative"; a
+      // present finding is read as out of range with the finding as printed.
+      {
+        key: "urine-ph",
+        name: "Urine pH",
+        aliases: ["urine ph", "ph (urine)", "urinary ph"],
+        unit: "",
+        normalLow: 5,
+        normalHigh: 8,
+        normalText: "5.0-8.0",
+        whyNormalMatters: "Urine pH shows how acidic the urine is. Diet, an infection or a sample left standing can move it.",
+        fixes: []
+      },
+      {
+        key: "urine-specific-gravity",
+        name: "Urine Specific Gravity",
+        aliases: ["specific gravity", "urine specific gravity", "sp gravity", "sp. gravity"],
+        unit: "",
+        normalLow: 1,
+        normalHigh: 1.03,
+        normalText: "1.000-1.030",
+        whyNormalMatters: "Specific gravity shows how concentrated the urine is: high when you drink little, low when you drink a lot or the kidneys cannot concentrate it.",
+        fixes: []
+      },
+      {
+        key: "urine-protein",
+        name: "Urine Protein (Albumin)",
+        // "Urine Albumin: Positive 3+" reaches this key as a dipstick finding
+        // (urineKeyForFinding); a urine albumin in mg/L is a quantitative test, not this one.
+        aliases: ["urine protein", "protein (urine)", "urinary protein", "proteinuria"],
+        unit: "",
+        normalText: "Negative",
+        whyNormalMatters: "Healthy kidneys keep protein in the blood, so the urine dipstick reads negative. Protein in the urine needs a kidney check.",
+        fixes: []
+      },
+      {
+        key: "urine-glucose",
+        name: "Urine Glucose",
+        aliases: ["urine glucose", "urine sugar", "glucose (urine)", "sugar (urine)", "urinary glucose", "glycosuria"],
+        unit: "",
+        normalText: "Negative",
+        whyNormalMatters: "Sugar spills into the urine when blood sugar is high, so the dipstick normally reads negative. It is read with fasting glucose and HbA1c.",
+        fixes: []
+      },
+      {
+        key: "urine-nitrite",
+        name: "Urine Nitrite",
+        aliases: ["nitrite", "nitrites", "urine nitrite"],
+        unit: "",
+        normalText: "Negative",
+        whyNormalMatters: "Many bacteria that infect the urine turn nitrate into nitrite, so a positive nitrite points to a urine infection.",
+        fixes: []
+      },
+      {
+        key: "urine-leukocyte-esterase",
+        name: "Urine Leukocyte Esterase",
+        aliases: ["leukocyte esterase", "leucocyte esterase", "urine leukocyte esterase"],
+        unit: "",
+        normalText: "Negative",
+        whyNormalMatters: "Leukocyte esterase comes from white blood cells. A positive result means white cells in the urine, often from an infection.",
+        fixes: []
+      },
+      {
+        key: "urine-pus-cells",
+        name: "Pus Cells (Urine)",
+        aliases: ["pus cells", "pus cell", "pus cells (urine)", "urine wbc", "wbc (urine)", "leukocytes (urine)", "white cells (urine)"],
+        unit: "/hpf",
+        normalHigh: 5,
+        normalText: "up to 5 /hpf",
+        whyNormalMatters: "Pus cells are white blood cells in the urine. More than a few per field suggests a urine infection or inflammation.",
+        fixes: []
+      },
+      {
+        key: "urine-rbc",
+        name: "Red Blood Cells (Urine)",
+        aliases: ["red blood cells (urine)", "rbc (urine)", "urine rbc", "rbc in urine", "red cells (urine)", "red blood cell urine"],
+        unit: "/hpf",
+        normalHigh: 2,
+        normalText: "up to 2 /hpf",
+        whyNormalMatters: "Red cells in the urine can come from a stone, an infection, hard exercise, a period, or the kidneys or bladder, so a repeat test and a doctor's review are needed.",
+        fixes: []
+      },
+      {
+        key: "urine-epithelial",
+        name: "Epithelial Cells (Urine)",
+        aliases: ["epithelial cells", "epithelial cell", "squamous epithelial cells", "epithelial cells (urine)"],
+        unit: "/hpf",
+        normalHigh: 5,
+        normalText: "up to 5 /hpf",
+        whyNormalMatters: "Epithelial cells usually come from the skin around the urethra while the sample is collected; a clean-catch sample has few.",
+        fixes: []
+      },
+      {
+        key: "urine-bacteria",
+        name: "Bacteria (Urine)",
+        aliases: ["bacteria", "bacteria (urine)", "urine bacteria"],
+        unit: "/hpf",
+        normalText: "Absent",
+        whyNormalMatters: "Bacteria in the urine can mean an infection or a contaminated sample; a culture tells them apart.",
+        fixes: []
+      },
+      {
+        // KDIGO 2024 albuminuria category A1: below 30 mg/g (or 30 mg per 24 h).
+        key: "urine-acr",
+        name: "Urine Albumin (Microalbumin)",
+        aliases: [
+          "microalbumin",
+          "microalbuminuria",
+          "micro albumin",
+          "urine microalbumin",
+          "albumin creatinine ratio",
+          "albumin/creatinine ratio",
+          "urine acr",
+          "uacr"
+        ],
+        unit: "mg/g",
+        normalHigh: 30,
+        normalText: "below 30 mg/g (or 30 mg per 24 h)",
+        whyNormalMatters:
+          "A small amount of albumin in the urine is an early sign of kidney stress, often from diabetes or high blood pressure.",
+        fixes: []
+      },
+      {
+        key: "bun-creatinine-ratio",
+        name: "BUN/Creatinine Ratio",
+        aliases: ["bun/creatinine ratio", "bun creatinine ratio", "bun : creatinine", "bun/creatinine"],
+        unit: "ratio",
+        normalLow: 12,
+        normalHigh: 20,
+        normalText: "12-20",
+        whyNormalMatters: "The ratio of urea nitrogen to creatinine. A high ratio often means dehydration, a high-protein diet or bleeding in the gut.",
+        fixes: []
+      },
+      {
+        key: "magnesium",
+        name: "Magnesium",
+        aliases: ["magnesium", "serum magnesium"],
+        unit: "mg/dL",
+        normalLow: 1.7,
+        normalHigh: 2.2,
+        normalText: "1.7-2.2 mg/dL",
+        whyNormalMatters:
+          "Magnesium keeps nerves, muscles and the heart rhythm working. The kidneys keep it in balance; diarrhea, alcohol and some medicines lower it.",
+        fixes: []
       }
     ]
   },
@@ -395,11 +599,9 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 100,
         normalText: "< 100 mg/dL",
         whyNormalMatters:
-          "LDL is the 'bad' cholesterol that clogs arteries. A low level keeps arteries open and lowers heart-attack risk.",
+          "LDL is the cholesterol that can build up in artery walls. A level in range is linked with a lower risk of heart attack.",
         fixes: [
-          "150 min/week aerobic exercise",
-          "Eat oats, nuts and soluble fiber",
-          "Cut trans/saturated fats"
+          "150 min/week aerobic exercise"
         ]
       },
       {
@@ -419,7 +621,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "HDL is the 'good' cholesterol that carries fat away from arteries. A higher level is protective for the heart.",
         fixes: [
           "Regular aerobic exercise",
-          "Use healthy fats (olive oil, nuts)",
           "Quit smoking"
         ]
       },
@@ -433,7 +634,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 150 mg/dL",
         whyNormalMatters:
           "Triglycerides are blood fats. A level in range usually means fat is not building up in the blood.",
-        fixes: ["Reduce sugar and refined carbs", "Exercise regularly", "Limit alcohol"]
+        fixes: ["Exercise regularly", "Limit alcohol"]
       },
       {
         key: "total-cholesterol",
@@ -445,7 +646,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 200 mg/dL",
         whyNormalMatters:
           "Total cholesterol sums all blood fats. Keeping it in range lowers the chance of artery blockage.",
-        fixes: ["Heart-healthy diet", "Daily physical activity", "Maintain healthy weight"]
+        fixes: ["Daily physical activity", "Maintain healthy weight"]
       },
       {
         key: "troponin",
@@ -472,7 +673,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 15 µmol/L",
         whyNormalMatters:
           "High homocysteine damages artery walls, raising heart disease and stroke risk. A normal level means the arteries are protected.",
-        fixes: ["Increase B6, B12 and folate (leafy greens, legumes)", "Reduce red meat and alcohol", "Quit smoking"]
+        fixes: ["Quit smoking"]
       },
       {
         key: "lipoprotein-a",
@@ -496,7 +697,91 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 100 pg/mL (BNP)",
         whyNormalMatters:
           "BNP is released when the heart is under mechanical stress. A normal value means the heart chambers are not overstretched.",
-        fixes: ["Elevated BNP requires urgent cardiac evaluation", "Reduce salt and fluid intake as directed", "Diuretics and ACE inhibitors per cardiologist"]
+        fixes: ["Elevated BNP requires urgent cardiac evaluation", "Diuretics and ACE inhibitors per cardiologist"]
+      },
+      {
+        key: "non-hdl-cholesterol",
+        name: "Non-HDL Cholesterol",
+        aliases: ["non hdl cholesterol", "non-hdl cholesterol", "non hdl", "non-hdl"],
+        unit: "mg/dL",
+        normalHigh: 130,
+        normalText: "below 130 mg/dL",
+        whyNormalMatters:
+          "Non-HDL cholesterol is total cholesterol minus HDL: all the cholesterol that can clog arteries. A lower value means less risk to the heart and arteries.",
+        fixes: []
+      },
+      {
+        key: "vldl",
+        name: "VLDL Cholesterol",
+        aliases: ["vldl", "vldl cholesterol", "cholesterol - vldl", "very low density lipoprotein"],
+        unit: "mg/dL",
+        normalHigh: 30,
+        normalText: "up to 30 mg/dL",
+        whyNormalMatters: "VLDL carries triglycerides in the blood; labs usually calculate it from the triglycerides, so it rises and falls with them.",
+        fixes: []
+      },
+      {
+        key: "chol-hdl-ratio",
+        name: "Total Cholesterol/HDL Ratio",
+        aliases: ["cholesterol/hdl ratio", "chol/hdl ratio", "chol/hdl", "total cholesterol/hdl ratio", "tc/hdl ratio", "tc/hdl", "cholesterol : hdl", "cholesterol hdl ratio"],
+        unit: "ratio",
+        normalHigh: 3.5,
+        normalText: "below 3.5",
+        whyNormalMatters: "How much of your cholesterol is the protective HDL kind. A higher ratio means more risk to the heart and arteries.",
+        fixes: []
+      },
+      {
+        key: "ldl-hdl-ratio",
+        name: "LDL/HDL Ratio",
+        aliases: ["ldl/hdl ratio", "ldl hdl ratio", "ldl/hdl", "ldl : hdl"],
+        unit: "ratio",
+        normalHigh: 3,
+        normalText: "below 3.0",
+        whyNormalMatters: "The balance between the cholesterol that clogs arteries (LDL) and the protective kind (HDL). A higher ratio means more risk.",
+        fixes: []
+      },
+      {
+        key: "apolipoprotein-b",
+        name: "Apolipoprotein B",
+        aliases: ["apolipoprotein b", "apo b", "apob", "apo-b"],
+        unit: "mg/dL",
+        normalHigh: 90,
+        normalText: "up to 90 mg/dL",
+        whyNormalMatters: "Apo B counts the particles that carry cholesterol into artery walls. A lower value means less risk to the heart and arteries.",
+        fixes: []
+      },
+      {
+        key: "ck-total",
+        name: "Creatine Kinase (CK, total)",
+        aliases: ["creatine kinase", "total ck", "ck total", "ck (total)", "cpk", "creatine phosphokinase"],
+        unit: "U/L",
+        normalLow: 30,
+        normalHigh: 200,
+        normalText: "30-200 U/L",
+        whyNormalMatters:
+          "CK leaks from muscle (and the heart) when it is injured. Hard exercise, an injection, a fall or some statins can raise it.",
+        fixes: []
+      },
+      {
+        key: "ck-mb",
+        name: "CK-MB",
+        aliases: ["ck-mb", "ck mb", "ckmb", "creatine kinase-mb", "creatine kinase mb", "cpk-mb"],
+        unit: "ng/mL",
+        normalHigh: 5,
+        normalText: "up to 5 ng/mL",
+        whyNormalMatters: "CK-MB is the form of CK found mostly in heart muscle. It is read with troponin to judge heart-muscle injury.",
+        fixes: []
+      },
+      {
+        // MedlinePlus, Myoglobin blood test: 25 to 72 ng/mL. Only a high value is a concern.
+        key: "myoglobin",
+        name: "Myoglobin",
+        aliases: ["myoglobin", "serum myoglobin"],
+        unit: "ng/mL",
+        normalHigh: 72,
+        normalText: "up to 72 ng/mL",
+        whyNormalMatters: "Myoglobin is released by injured muscle, including the heart. A high level needs a doctor to find the cause.",
+        fixes: []
       }
     ]
   },
@@ -517,10 +802,9 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 99,
         normalText: "70-99 mg/dL",
         whyNormalMatters:
-          "Fasting glucose shows your baseline sugar. A normal level means insulin is keeping sugar controlled overnight.",
+          "Fasting glucose shows your baseline sugar. A value in range usually means insulin is keeping sugar steady overnight.",
         fixes: [
           "Walk 10-15 min after meals",
-          "Reduce sugary drinks and refined carbs",
           "Strength training 2-3x/week",
           LOW_SUGAR_LINE
         ]
@@ -534,10 +818,9 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 5.7,
         normalText: "< 5.7 %",
         whyNormalMatters:
-          "HbA1c reflects average sugar over ~3 months. A normal value means good long-term sugar control and low diabetes risk.",
+          "HbA1c reflects average sugar over about 3 months. A value in range usually means sugar has been well controlled over that time.",
         fixes: [
           "Consistent aerobic + resistance exercise",
-          "Portion-controlled, low-GI diet",
           "Lose excess weight gradually"
         ]
       },
@@ -551,7 +834,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 140 mg/dL (2-hr after meal)",
         whyNormalMatters:
           "Post-meal glucose shows how fast insulin lowers sugar after eating. A normal value means healthy insulin response.",
-        fixes: ["Walk 10-15 min after every meal", "Choose low-GI foods (oats, pulses, vegetables)", "Avoid sugary drinks with meals", LOW_SUGAR_LINE]
+        fixes: ["Walk 10-15 min after every meal", LOW_SUGAR_LINE]
       },
       {
         key: "fasting-insulin",
@@ -564,7 +847,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2-25 µIU/mL",
         whyNormalMatters:
           "Fasting insulin reflects insulin resistance. A normal level means cells respond well to insulin — lower diabetes and heart risk.",
-        fixes: ["Ask your doctor whether a structured eating plan suits you", "Reduce processed carbohydrates", "30+ min exercise 5 days/week"]
+        fixes: ["Ask your doctor whether a structured eating plan suits you", "30+ min exercise 5 days/week"]
       },
       {
         key: "c-peptide",
@@ -577,6 +860,60 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "C-Peptide measures the pancreas's own insulin production. A normal level means the beta cells are functioning.",
         fixes: ["Protect beta cell function with weight management", "See endocrinologist if low (may indicate Type 1 diabetes)", "High C-Peptide with high sugar suggests Type 2 insulin resistance"]
+      },
+      {
+        key: "estimated-average-glucose",
+        name: "Estimated Average Glucose (eAG)",
+        aliases: ["estimated average glucose", "eag", "mean blood glucose", "estimated average glucose (eag)"],
+        unit: "mg/dL",
+        normalHigh: 126,
+        normalText: "up to 126 mg/dL",
+        whyNormalMatters: "eAG is your HbA1c shown as an average sugar value over about three months; it is calculated, not measured separately.",
+        fixes: []
+      },
+      {
+        // A common cut-off for insulin resistance; labs print 2.0 to 2.5.
+        key: "homa-ir",
+        name: "HOMA-IR (Insulin Resistance)",
+        aliases: ["homa-ir", "homa ir", "homa"],
+        unit: "",
+        normalHigh: 2.5,
+        normalText: "below 2.5",
+        whyNormalMatters: "HOMA-IR is calculated from fasting glucose and insulin. A high value means the body needs more insulin than usual to keep sugar in range.",
+        fixes: []
+      },
+      {
+        key: "amylase",
+        name: "Amylase",
+        aliases: ["amylase", "serum amylase"],
+        unit: "U/L",
+        normalLow: 30,
+        normalHigh: 110,
+        normalText: "30-110 U/L",
+        whyNormalMatters: "Amylase is a digestive enzyme from the pancreas and salivary glands. A high level can mean an inflamed pancreas.",
+        fixes: []
+      },
+      {
+        key: "lipase",
+        name: "Lipase",
+        aliases: ["lipase", "serum lipase"],
+        unit: "U/L",
+        normalLow: 10,
+        normalHigh: 140,
+        normalText: "10-140 U/L",
+        whyNormalMatters: "Lipase is a fat-digesting enzyme made by the pancreas. A high level points to an inflamed pancreas.",
+        fixes: []
+      },
+      {
+        key: "ca-19-9",
+        name: "CA 19-9",
+        aliases: ["ca 19-9", "ca19-9", "ca 19 9", "cancer antigen 19-9", "carbohydrate antigen 19-9"],
+        unit: "U/mL",
+        normalHigh: 37,
+        normalText: "up to 37 U/mL",
+        whyNormalMatters:
+          "CA 19-9 is a marker used to follow pancreas and bile duct conditions. It also rises with harmless problems such as a blocked bile duct or pancreatitis, so it is not a diagnosis on its own.",
+        fixes: []
       }
     ]
   },
@@ -597,10 +934,9 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 4.0,
         normalText: "0.4-4.0 mIU/L",
         whyNormalMatters:
-          "TSH is the brain's signal to the thyroid. A normal level means the thyroid is producing just the right amount of hormone.",
+          "TSH is the brain's signal to the thyroid. A value in range usually means the thyroid is making enough hormone.",
         fixes: [
           "Regular exercise to support metabolism",
-          "Ensure adequate iodine/selenium in diet",
           "Manage stress and sleep"
         ]
       },
@@ -615,7 +951,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "0.8-1.8 ng/dL",
         whyNormalMatters:
           "T4 is the main thyroid hormone. A normal level keeps energy, weight and temperature regulation balanced.",
-        fixes: ["Balanced diet", "Consistent sleep schedule", "Follow thyroid medication if prescribed"]
+        fixes: ["Consistent sleep schedule", "Follow thyroid medication if prescribed"]
       },
       {
         key: "t3",
@@ -628,7 +964,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2.3-4.2 pg/mL",
         whyNormalMatters:
           "T3 is the active thyroid hormone. A normal level means cells are getting the right metabolic 'speed'.",
-        fixes: ["Regular activity", "Adequate protein and micronutrients", "Reduce chronic stress"]
+        fixes: ["Regular activity", "Reduce chronic stress"]
       },
       {
         key: "free-t4",
@@ -654,7 +990,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2.3-4.2 pg/mL",
         whyNormalMatters:
           "Free T3 is the most active thyroid hormone. Low Free T3 with normal TSH can cause persistent fatigue ('euthyroid sick').",
-        fixes: ["Ensure adequate selenium and zinc", "Reduce stress (cortisol suppresses T3 conversion)", "Discuss T3 supplementation with endocrinologist if symptomatic"]
+        fixes: ["Reduce stress (cortisol suppresses T3 conversion)", "Discuss T3 supplementation with endocrinologist if symptomatic"]
       },
       {
         key: "anti-tpo",
@@ -666,7 +1002,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 35 IU/mL",
         whyNormalMatters:
           "Anti-TPO antibodies indicate autoimmune thyroid disease (Hashimoto's). A normal level means no autoimmune attack on the thyroid.",
-        fixes: ["Gluten-free diet may reduce antibodies in sensitive individuals", "Ask your endocrinologist before taking selenium", "Regular TSH monitoring annually if elevated"]
+        fixes: ["Ask your endocrinologist before taking selenium", "Regular TSH monitoring annually if elevated"]
       }
     ]
   },
@@ -694,8 +1030,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Hemoglobin carries oxygen. A level in range usually means the blood can carry enough oxygen to the tissues.",
         fixes: [
-          "Eat iron-rich foods (spinach, legumes, lean meat)",
-          "Pair iron with vitamin C",
           "Treat any source of blood loss"
         ]
       },
@@ -719,7 +1053,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "4,000-11,000 /µL",
         whyNormalMatters:
           "WBCs fight infection. A normal count means the immune system is balanced — not fighting infection nor suppressed.",
-        fixes: ["Sleep 7-8 hrs", "Balanced diet with vitamins", "Manage stress; treat infections"]
+        fixes: ["Sleep 7-8 hrs", "Manage stress; treat infections"]
       },
       {
         key: "rbc",
@@ -732,7 +1066,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "4.2-5.9 million/µL",
         whyNormalMatters:
           "RBCs carry oxygen around the body. A normal count supports stamina and prevents anemia.",
-        fixes: ["Iron, B12 and folate-rich foods", "Stay hydrated", "Regular moderate exercise"]
+        fixes: ["Regular moderate exercise"]
       },
       {
         key: "platelets",
@@ -743,8 +1077,8 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 450000,
         normalText: "150,000-450,000 /µL",
         whyNormalMatters:
-          "Platelets help blood clot. A normal count means you can stop bleeding without forming dangerous clots.",
-        fixes: ["Balanced nutrition", "Avoid excess alcohol", "Treat underlying causes"]
+          "Platelets help blood clot. A count in range usually means clotting works as it should.",
+        fixes: ["Avoid excess alcohol", "Treat underlying causes"]
       },
       {
         key: "hematocrit",
@@ -761,7 +1095,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         ],
         whyNormalMatters:
           "Hematocrit is the share of blood made of red cells. A normal value means blood is neither too thin nor too thick.",
-        fixes: ["Stay hydrated", "Iron-rich diet if low", "Regular exercise"]
+        fixes: ["Regular exercise"]
       },
       {
         key: "mcv",
@@ -773,7 +1107,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "80-100 fL",
         whyNormalMatters:
           "MCV measures red cell size. A low value often points to low iron, a high one to low B12 or folate. A value in range means the red cells are a typical size.",
-        fixes: ["Low MCV: iron-rich foods, check for chronic bleeding", "High MCV: B12 and folate supplementation", "Recheck after 3 months of treatment"]
+        fixes: ["Low MCV: check for chronic bleeding", "Recheck after 3 months of treatment"]
       },
       {
         key: "mch",
@@ -786,7 +1120,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "27-33 pg",
         whyNormalMatters:
           "MCH is how much hemoglobin is in each red cell. Low MCH (hypochromia) means each cell carries less oxygen.",
-        fixes: ["Iron-rich diet: spinach, jaggery, lentils", "Vitamin C helps iron absorption", "Rule out thalassaemia if persistently low"]
+        fixes: ["Rule out thalassaemia if persistently low"]
       },
       {
         key: "rdw-cv",
@@ -798,7 +1132,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "11.5-14.5 %",
         whyNormalMatters:
           "RDW measures variation in red cell sizes. A normal RDW means red cells are uniform — high RDW suggests mixed nutritional deficiency.",
-        fixes: ["High RDW: check iron, B12, and folate levels", "Balanced nutrition with leafy greens and legumes", "See a hematologist if persistently elevated"]
+        fixes: ["High RDW: check iron, B12, and folate levels", "See a hematologist if persistently elevated"]
       },
       {
         key: "neutrophils",
@@ -834,7 +1168,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2-10 %",
         whyNormalMatters:
           "Monocytes clean up cellular debris and coordinate immune responses. Normal levels indicate balanced innate immunity.",
-        fixes: ["Elevated monocytes can signal chronic infection or inflammation", "Anti-inflammatory diet (omega-3, turmeric)", "Investigate TB or autoimmune conditions if persistently elevated"]
+        fixes: ["Elevated monocytes can signal chronic infection or inflammation", "Investigate TB or autoimmune conditions if persistently elevated"]
       },
       {
         key: "eosinophils",
@@ -918,14 +1252,27 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "pt-inr",
         name: "PT/INR",
-        aliases: ["pt inr", "pt/inr", "inr", "prothrombin time", "pt"],
+        // Prothrombin time in seconds is its own test ("pt" below): only an INR row is the INR.
+        aliases: ["pt inr", "pt/inr", "inr", "pt-inr", "international normalized ratio", "international normalised ratio"],
         unit: "ratio",
         normalLow: 0.9,
         normalHigh: 1.1,
         normalText: "0.9-1.1 (therapeutic: 2.0-3.0)",
         whyNormalMatters:
           "INR measures how fast blood clots. A normal value means the extrinsic clotting pathway is intact — neither too prone to bleeding nor clotting.",
-        fixes: ["Elevated INR: check liver function, vitamin K intake, and warfarin dose", "Vitamin K (green leafy vegetables) for low INR", "Urgent evaluation if INR > 4.0"]
+        fixes: ["Elevated INR: check liver function, vitamin K intake, and warfarin dose", "Urgent evaluation if INR > 4.0"]
+      },
+      {
+        key: "pt",
+        name: "Prothrombin Time (PT)",
+        aliases: ["prothrombin time", "pt", "pt (seconds)", "prothrombin time (pt)", "pt (prothrombin time)"],
+        unit: "sec",
+        normalLow: 11,
+        normalHigh: 13.5,
+        normalText: "11-13.5 sec",
+        whyNormalMatters:
+          "How many seconds blood takes to clot in the test. It is longer with warfarin, liver disease or low vitamin K; the INR is the same test made comparable between labs.",
+        fixes: []
       },
       {
         key: "aptt",
@@ -949,7 +1296,51 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "200-400 mg/dL",
         whyNormalMatters:
           "Fibrinogen forms blood clots. High fibrinogen is a cardiovascular risk marker. Low fibrinogen means impaired clotting.",
-        fixes: ["Elevated: anti-inflammatory diet, address underlying infection/inflammation", "Low: urgent evaluation for DIC or severe liver disease", "Omega-3 fatty acids reduce fibrinogen levels"]
+        fixes: ["Elevated: address underlying infection/inflammation", "Low: urgent evaluation for DIC or severe liver disease"]
+      },
+      {
+        key: "mchc",
+        name: "MCHC (Mean Corpuscular Hemoglobin Concentration)",
+        aliases: ["mchc", "mean corpuscular hemoglobin concentration", "mean corpuscular haemoglobin concentration", "mean cell hemoglobin concentration", "mean cell haemoglobin concentration"],
+        unit: "g/dL",
+        normalLow: 31.5,
+        normalHigh: 34.5,
+        normalText: "31.5-34.5 g/dL",
+        whyNormalMatters: "MCHC is how concentrated the hemoglobin is inside red cells. A low value means pale red cells, usually from low iron.",
+        fixes: []
+      },
+      {
+        key: "mpv",
+        name: "MPV (Mean Platelet Volume)",
+        aliases: ["mpv", "mean platelet volume"],
+        unit: "fL",
+        normalLow: 6.5,
+        normalHigh: 12,
+        normalText: "6.5-12 fL",
+        whyNormalMatters: "The average size of the platelets. It is read with the platelet count; on its own it rarely changes care.",
+        fixes: []
+      },
+      {
+        key: "pdw",
+        name: "PDW (Platelet Distribution Width)",
+        aliases: ["pdw", "platelet distribution width"],
+        unit: "fL",
+        normalLow: 9,
+        normalHigh: 17,
+        normalText: "9-17 fL",
+        whyNormalMatters: "How much the platelets vary in size. It is read with the platelet count; on its own it rarely changes care.",
+        fixes: []
+      },
+      {
+        key: "d-dimer",
+        name: "D-Dimer",
+        aliases: ["d-dimer", "d dimer", "ddimer"],
+        unit: "µg/mL FEU",
+        normalHigh: 0.5,
+        normalText: "up to 0.5 µg/mL FEU",
+        whyNormalMatters:
+          "D-dimer is a piece left when a blood clot breaks down. A normal value makes a clot unlikely; a high value can mean a clot but also rises with infection, pregnancy, surgery and age.",
+        fixes: []
       }
     ]
   },
@@ -976,6 +1367,39 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Aerobic activity to build lung capacity",
           "Avoid smoking and polluted air"
         ]
+      },
+      {
+        key: "blood-ph",
+        name: "Blood pH (Arterial Blood Gas)",
+        aliases: ["blood ph", "arterial ph", "ph (arterial)", "ph (abg)", "abg ph"],
+        unit: "",
+        normalLow: 7.35,
+        normalHigh: 7.45,
+        normalText: "7.35-7.45",
+        whyNormalMatters: "Blood pH shows whether the blood is too acidic or too alkaline. The lungs and kidneys keep it in a narrow range.",
+        fixes: []
+      },
+      {
+        key: "po2",
+        name: "pO2 (Arterial Oxygen)",
+        aliases: ["po2", "pao2", "partial pressure of oxygen", "partial pressure o2"],
+        unit: "mmHg",
+        normalLow: 80,
+        normalHigh: 100,
+        normalText: "80-100 mmHg",
+        whyNormalMatters: "pO2 is the oxygen pressure in arterial blood. A low value means the lungs are not getting enough oxygen into the blood.",
+        fixes: []
+      },
+      {
+        key: "pco2",
+        name: "pCO2 (Arterial Carbon Dioxide)",
+        aliases: ["pco2", "paco2", "partial pressure of carbon dioxide", "partial pressure co2", "partial pressure of co2"],
+        unit: "mmHg",
+        normalLow: 35,
+        normalHigh: 45,
+        normalText: "35-45 mmHg",
+        whyNormalMatters: "pCO2 is the carbon dioxide pressure in arterial blood. The lungs breathe it out; a high value means breathing is not clearing it, a low one means fast breathing.",
+        fixes: []
       }
     ]
   },
@@ -998,9 +1422,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "Calcium builds bone and powers nerves/muscles. A normal level keeps bones strong and the heartbeat steady.",
         fixes: [
-          "Weight-bearing exercise (walking, jogging)",
-          "Dairy / fortified foods",
-          "Get enough vitamin D"
+          "Weight-bearing exercise (walking, jogging)"
         ]
       },
       {
@@ -1022,7 +1444,6 @@ export const ORGAN_PANELS: OrganPanel[] = [
           "Vitamin D helps absorb calcium. A normal level means your body can actually use the calcium you eat.",
         fixes: [
           "15-20 min sunlight several times a week",
-          "Vitamin-D rich foods or supplements",
           "Regular outdoor activity"
         ]
       },
@@ -1036,7 +1457,19 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "2.5-4.5 mg/dL",
         whyNormalMatters:
           "Phosphorus works with calcium for bone strength and energy. A normal level keeps bones and metabolism balanced.",
-        fixes: ["Balanced diet", "Manage kidney health", "Avoid excess phosphate additives"]
+        fixes: ["Manage kidney health"]
+      },
+      {
+        key: "pth",
+        name: "PTH (Parathyroid Hormone)",
+        aliases: ["pth", "parathyroid hormone", "intact pth", "ipth", "parathormone"],
+        unit: "pg/mL",
+        normalLow: 15,
+        normalHigh: 65,
+        normalText: "15-65 pg/mL",
+        whyNormalMatters:
+          "PTH from the parathyroid glands keeps blood calcium steady by moving calcium out of bone. It rises with low vitamin D, low calcium or kidney disease.",
+        fixes: []
       }
     ]
   },
@@ -1050,13 +1483,13 @@ export const ORGAN_PANELS: OrganPanel[] = [
       {
         key: "crp",
         name: "C-Reactive Protein (CRP)",
-        aliases: ["crp", "c reactive protein", "c-reactive protein", "hs-crp", "high sensitivity crp"],
+        aliases: ["crp", "c reactive protein", "c-reactive protein", "hs-crp", "hscrp", "high sensitivity crp", "high-sensitivity crp"],
         unit: "mg/L",
         normalHigh: 3.3,
         normalText: "0-3.3 mg/L",
         whyNormalMatters:
           "CRP rises within hours of infection or inflammation. A normal level means no significant active inflammation.",
-        fixes: ["Elevated CRP: identify source of inflammation or infection", "Anti-inflammatory diet (omega-3, turmeric, berries)", "Treat any underlying infection with antibiotics as directed"]
+        fixes: ["Elevated CRP: identify source of inflammation or infection", "Treat any underlying infection with antibiotics as directed"]
       },
       {
         key: "esr",
@@ -1094,7 +1527,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalHigh: 175,
         normalText: "65-175 µg/dL",
         whyNormalMatters: "Serum iron reflects circulating iron available for red-cell production.",
-        fixes: ["Low: iron-rich diet and investigate blood loss", "High: check ferritin and transferrin saturation"]
+        fixes: ["Low: investigate blood loss", "High: check ferritin and transferrin saturation"]
       },
       {
         key: "uibc",
@@ -1133,7 +1566,51 @@ export const ORGAN_PANELS: OrganPanel[] = [
         ],
         whyNormalMatters:
           "Ferritin is the body's iron storage protein. Low ferritin often means low iron stores (iron-deficiency anemia). High ferritin can mean inflammation or iron overload.",
-        fixes: ["Low ferritin: iron-rich diet; ask your doctor whether an iron supplement is needed", "High ferritin: check for liver disease, hemochromatosis, or active infection", "Ferritin is an acute-phase reactant: interpret with CRP"]
+        fixes: ["Low ferritin: ask your doctor whether an iron supplement is needed", "High ferritin: check for liver disease, hemochromatosis, or active infection", "Ferritin is an acute-phase reactant: interpret with CRP"]
+      },
+      {
+        key: "transferrin-saturation",
+        name: "Transferrin Saturation",
+        aliases: ["transferrin saturation", "tsat", "iron saturation", "saturation of transferrin", "transferrin saturation (tsat)"],
+        unit: "%",
+        normalLow: 20,
+        normalHigh: 50,
+        normalText: "20-50%",
+        whyNormalMatters: "How much of the iron-carrying protein is loaded with iron. Low means little iron is available for making blood; high can mean iron overload.",
+        fixes: []
+      },
+      {
+        key: "zinc",
+        name: "Zinc",
+        aliases: ["zinc", "serum zinc"],
+        unit: "µg/dL",
+        normalLow: 70,
+        normalHigh: 120,
+        normalText: "70-120 µg/dL",
+        whyNormalMatters: "Zinc supports immunity, wound healing, taste and growth. A low level comes from low intake, diarrhea or alcohol; a high level almost always from supplements.",
+        fixes: []
+      },
+      {
+        key: "copper",
+        name: "Copper",
+        aliases: ["copper", "serum copper"],
+        unit: "µg/dL",
+        normalLow: 70,
+        normalHigh: 140,
+        normalText: "70-140 µg/dL",
+        whyNormalMatters: "Copper helps make blood cells and keeps nerves and immunity working. It is read with ceruloplasmin and liver tests.",
+        fixes: []
+      },
+      {
+        key: "rheumatoid-factor",
+        name: "Rheumatoid Factor (RF)",
+        aliases: ["rheumatoid factor", "ra factor", "rheumatoid factor (rf)"],
+        unit: "IU/mL",
+        normalHigh: 14,
+        normalText: "up to 14 IU/mL",
+        whyNormalMatters:
+          "Rheumatoid factor is an antibody. It can be positive in rheumatoid arthritis, other autoimmune conditions, infections and some healthy older people, so it is read with your joint symptoms.",
+        fixes: []
       }
     ]
   },
@@ -1154,7 +1631,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "200-900 pg/mL",
         whyNormalMatters:
           "B12 is essential for myelin (nerve insulation) and red cell production. A level in range helps protect against nerve damage, memory problems and megaloblastic anemia.",
-        fixes: ["Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause", "Vegetarians are at high risk: B12-fortified foods or supplements are essential", "Treat underlying cause: pernicious anemia, malabsorption, or strict vegan diet"]
+        fixes: ["Low B12: your doctor may prescribe B12 tablets or injections; the form and dose depend on the cause", "Treat underlying cause: pernicious anemia, malabsorption, or strict vegan diet"]
       },
       {
         key: "folate",
@@ -1165,7 +1642,63 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 5.38 ng/mL (deficient <3.38; indeterminate 3.38–5.38)",
         whyNormalMatters:
           "Folate is essential for DNA synthesis and neural tube development. A shortage can cause megaloblastic anemia and, in pregnancy, birth defects.",
-        fixes: ["Low folate: ask your doctor about a folic acid supplement and the right dose", "Eat leafy greens, legumes, fortified cereals", "Critical for women planning pregnancy: start 3 months before conception"]
+        fixes: ["Low folate: ask your doctor about a folic acid supplement and the right dose"]
+      },
+      {
+        key: "vitamin-b1",
+        name: "Vitamin B1 (Thiamine)",
+        aliases: ["vitamin b1", "thiamine", "thiamin", "vit b1"],
+        unit: "nmol/L",
+        normalLow: 70,
+        normalHigh: 180,
+        normalText: "70-180 nmol/L",
+        whyNormalMatters: "Thiamine lets nerves and the brain use sugar for energy. A low level is common with heavy alcohol use and diets based on polished rice.",
+        fixes: []
+      },
+      {
+        key: "vitamin-b6",
+        name: "Vitamin B6 (Pyridoxine)",
+        aliases: ["vitamin b6", "pyridoxine", "pyridoxal phosphate", "vit b6"],
+        unit: "µg/L",
+        normalLow: 5,
+        normalHigh: 50,
+        normalText: "5-50 µg/L",
+        whyNormalMatters: "Vitamin B6 helps make brain chemicals and red cells. Too little comes with alcohol and some medicines; too much, from supplements, can harm nerves.",
+        fixes: []
+      },
+      {
+        key: "vitamin-a",
+        name: "Vitamin A (Retinol)",
+        aliases: ["vitamin a", "retinol", "serum retinol", "vit a"],
+        unit: "µg/dL",
+        normalLow: 30,
+        normalHigh: 65,
+        normalText: "30-65 µg/dL",
+        whyNormalMatters: "Vitamin A keeps the eyes (night vision), skin and immunity working. Too much, usually from supplements, can harm the liver.",
+        fixes: []
+      },
+      {
+        key: "vitamin-e",
+        name: "Vitamin E (Tocopherol)",
+        aliases: ["vitamin e", "tocopherol", "alpha tocopherol", "vit e"],
+        unit: "mg/L",
+        normalLow: 5.5,
+        normalHigh: 17,
+        normalText: "5.5-17 mg/L",
+        whyNormalMatters: "Vitamin E protects nerves and cells. A low level is rare and usually means fat is not being absorbed well.",
+        fixes: []
+      },
+      {
+        key: "cortisol-am",
+        name: "Cortisol (Morning)",
+        aliases: ["cortisol", "serum cortisol", "morning cortisol", "cortisol am", "cortisol (morning)", "cortisol (8 am)"],
+        unit: "µg/dL",
+        normalLow: 6,
+        normalHigh: 23,
+        normalText: "6-23 µg/dL (morning)",
+        whyNormalMatters:
+          "Cortisol is the stress hormone made by the adrenal glands under the brain's control; it is highest in the morning. Illness, stress, steroid medicines and the pill change it.",
+        fixes: []
       }
     ]
   },
@@ -1187,7 +1720,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "1.4-5.5 mL",
         whyNormalMatters:
           "Volume reflects the seminal vesicle and prostate secretions that nourish and carry sperm. Too little can mean blockage or retrograde ejaculation.",
-        fixes: ["Stay well hydrated", "2-5 days of abstinence before the test for an accurate reading", "See a urologist/andrologist if persistently low"]
+        fixes: ["2-5 days of abstinence before the test for an accurate reading", "See a urologist/andrologist if persistently low"]
       },
       {
         key: "sperm-concentration",
@@ -1198,7 +1731,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 16 million/mL",
         whyNormalMatters:
           "Concentration is how many sperm are packed into each milliliter. Below 16 million/mL (oligozoospermia) lowers the odds of natural conception.",
-        fixes: ["Avoid smoking, alcohol and heat (hot tubs, laptops on lap)", "Zinc, folate and antioxidant-rich diet", "Manage weight and treat varicocele/infection if present"]
+        fixes: ["Avoid smoking, alcohol and heat (hot tubs, laptops on lap)", "Manage weight and treat varicocele/infection if present"]
       },
       {
         key: "total-sperm-count",
@@ -1220,7 +1753,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 42%",
         whyNormalMatters:
           "The share of sperm that are moving at all. Low total motility (asthenozoospermia) means fewer sperm can travel toward the egg.",
-        fixes: ["Antioxidants (CoQ10, vitamin C/E) under guidance", "Avoid heat and toxins", "Treat any genital-tract infection"]
+        fixes: ["Avoid heat and toxins", "Treat any genital-tract infection"]
       },
       {
         key: "progressive-motility",
@@ -1231,7 +1764,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 30%",
         whyNormalMatters:
           "Sperm moving forward in a straight line — the movement that actually reaches and fertilises the egg. The most fertility-relevant motility measure.",
-        fixes: ["CoQ10 and L-carnitine may help (clinician-guided)", "Stop smoking/alcohol", "Regular moderate exercise"]
+        fixes: ["Stop smoking/alcohol", "Regular moderate exercise"]
       },
       {
         key: "non-progressive-motility",
@@ -1260,7 +1793,18 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "≥ 4% normal forms",
         whyNormalMatters:
           "The percentage of normally shaped sperm (strict/Kruger criteria). Below 4% (teratozoospermia) reduces fertilising ability.",
-        fixes: ["Antioxidant-rich diet", "Avoid heat, smoking and environmental toxins", "Consider ICSI if trying assisted conception"]
+        fixes: ["Avoid heat, smoking and environmental toxins", "Consider ICSI if trying assisted conception"]
+      },
+      {
+        key: "sperm-vitality",
+        name: "Sperm Vitality",
+        aliases: ["sperm vitality", "vitality", "live sperm", "sperm viability", "viability", "live spermatozoa"],
+        unit: "%",
+        normalLow: 54,
+        normalText: "≥ 54% live",
+        whyNormalMatters:
+          "The share of sperm that are alive. Below 54% (WHO 2021) means many sperm are not alive, which matters most when motility is low.",
+        fixes: []
       },
       {
         key: "semen-round-cells",
@@ -1271,7 +1815,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
         normalText: "< 1 million/mL",
         whyNormalMatters:
           "Round cells include white blood cells. Above 1 million/mL (leukocytospermia / pyospermia) suggests infection or inflammation harming sperm.",
-        fixes: ["See a doctor to check for genital-tract infection", "A course of antibiotics may be prescribed if infection is confirmed", "Antioxidants to counter oxidative stress"]
+        fixes: ["See a doctor to check for genital-tract infection", "A course of antibiotics may be prescribed if infection is confirmed"]
       },
       {
         key: "semen-ph",
@@ -1315,7 +1859,7 @@ export const ORGAN_PANELS: OrganPanel[] = [
       },
       {
         key: "lh",
-        name: "LH (Luteinising Hormone)",
+        name: "LH (Luteinizing Hormone)",
         aliases: ["lh", "luteinizing hormone", "luteinising hormone"],
         unit: "mIU/mL",
         normalLow: 2.4,
@@ -1395,6 +1939,70 @@ export const ORGAN_PANELS: OrganPanel[] = [
         whyNormalMatters:
           "DHEA-S is an adrenal androgen. High levels in women point to an adrenal source of excess androgen (part of the PCOS/hyperandrogenism work-up).",
         fixes: ["High levels: evaluate adrenal vs ovarian source with a specialist", "Manage insulin resistance and weight", "Follow endocrinology guidance"]
+      },
+      {
+        key: "shbg",
+        name: "SHBG (Sex Hormone Binding Globulin)",
+        aliases: ["shbg", "sex hormone binding globulin", "sex hormone-binding globulin"],
+        unit: "nmol/L",
+        normalLow: 10,
+        normalHigh: 57,
+        normalText: "10-57 nmol/L",
+        whyNormalMatters: "SHBG carries testosterone and estrogen in the blood, so it changes how much of them is free to act. It is read with testosterone.",
+        fixes: []
+      },
+      {
+        key: "beta-hcg",
+        name: "Beta hCG",
+        aliases: ["beta hcg", "beta-hcg", "b-hcg", "bhcg", "β-hcg", "beta human chorionic gonadotropin"],
+        unit: "mIU/mL",
+        normalHigh: 5,
+        normalText: "below 5 mIU/mL when not pregnant",
+        whyNormalMatters: "hCG is the pregnancy hormone. A raised value usually means pregnancy; outside pregnancy a doctor looks for another cause.",
+        fixes: []
+      },
+      {
+        key: "psa",
+        name: "PSA (Prostate Specific Antigen, Total)",
+        aliases: ["psa", "total psa", "psa total", "psa (total)", "prostate specific antigen"],
+        unit: "ng/mL",
+        normalHigh: 4,
+        normalText: "up to 4 ng/mL",
+        whyNormalMatters:
+          "PSA is made by the prostate. It rises with an enlarged or inflamed prostate, recent ejaculation or cycling, and prostate cancer, so a raised value is repeated and read by a doctor.",
+        fixes: []
+      },
+      {
+        // Read only beside a total PSA of about 4 to 10 ng/mL; labs print a lower limit of 20 to 25 percent.
+        key: "free-psa-ratio",
+        name: "Free/Total PSA Ratio",
+        aliases: ["free/total psa ratio", "free psa ratio", "free to total psa ratio", "% free psa", "percent free psa", "free psa %", "f/t psa ratio"],
+        unit: "%",
+        normalLow: 25,
+        normalText: "25% or more",
+        whyNormalMatters: "The share of PSA that is free in the blood. A low share, with a raised total PSA, makes a prostate check more important.",
+        fixes: []
+      },
+      {
+        key: "ca-125",
+        name: "CA-125",
+        aliases: ["ca-125", "ca 125", "ca125", "cancer antigen 125"],
+        unit: "U/mL",
+        normalHigh: 35,
+        normalText: "up to 35 U/mL",
+        whyNormalMatters:
+          "CA-125 is a marker used to follow ovarian conditions. Periods, pregnancy, endometriosis and inflammation also raise it, so it is not a diagnosis on its own.",
+        fixes: []
+      },
+      {
+        key: "ca-15-3",
+        name: "CA 15-3",
+        aliases: ["ca 15-3", "ca15-3", "ca 15 3", "cancer antigen 15-3"],
+        unit: "U/mL",
+        normalHigh: 30,
+        normalText: "up to 30 U/mL",
+        whyNormalMatters: "CA 15-3 is a marker used to follow a known breast cancer. It can also rise with liver disease and other conditions, so it is not a diagnosis on its own.",
+        fixes: []
       }
     ]
   }
@@ -1466,7 +2074,7 @@ const NOT_UNDER_6_MONTHS =
 
 /** Added to a child's advice in place of the adult lines. */
 export const CHILD_ADVICE_LINE =
-  "For a child, the paediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
+  "For a child, the pediatrician decides the next step; keep normal feeding, sleep and play for the child's age.";
 
 export type FixOptions = {
   /** The element's `fixesFor`: the direction its unprefixed lines are written for. */

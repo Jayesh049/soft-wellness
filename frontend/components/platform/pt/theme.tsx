@@ -66,6 +66,7 @@ export function PtThemeProvider({ children }: { children: ReactNode }) {
   // The shell renders only after sign-in is checked, so reading storage in an
   // effect lands before anything themed is on screen.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved theme from localStorage after mount; the server render has no storage
     setThemeState(readStored());
   }, []);
 

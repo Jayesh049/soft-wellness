@@ -1,0 +1,21 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0111 | Age: 27 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+Clinical: 30 weeks pregnant (third trimester), antenatal check
+
+===========================================================
+COMPLETE BLOOD COUNT (ANTENATAL)
+===========================================================
+
+Hemoglobin (Hb):                       9.4 g/dL     [LOW]            Normal: 11.0-14.0 g/dL (pregnancy)
+Hematocrit (PCV):                      29.0 %       [LOW]            Normal: 33-42 %
+MCV (Mean Corpuscular Volume):         73 fL        [LOW]            Normal: 80-100 fL
+MCH (Mean Corpuscular Hemoglobin):     23 pg        [LOW]            Normal: 27-33 pg
+Total Leucocyte Count (WBC):           12500 /uL    [NORMAL]         Normal: 6000-16000 /uL (pregnancy)
+Platelet Count:                        128000 /uL   [LOW]            Normal: 150000-410000 /uL
+Serum Ferritin:                        9.0 ng/mL    [LOW]            Normal: 13-150 ng/mL
+TSH:                                   3.6 uIU/mL   [HIGH]           Normal: 0.3-3.0 uIU/mL (third trimester)
+Fasting Glucose:                       98 mg/dL     [HIGH]           Normal: <92 mg/dL (pregnancy)
+
+IMPRESSION:
+- Anaemia of pregnancy, iron deficient. Mild thrombocytopenia. Fasting glucose above the pregnancy cut-off.

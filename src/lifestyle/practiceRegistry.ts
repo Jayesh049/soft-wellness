@@ -241,7 +241,7 @@ export const PRACTICES: Practice[] = [
     english: "Legs-Up-the-Wall",
     kind: "asana",
     organs: ["heart", "brain", "blood", "immune"],
-    purpose: "Restorative inversion — drains the legs, slows the pulse, quietens the nervous system.",
+    purpose: "Restorative inversion that rests the legs and may help you calm down.",
     howTo:
       "Sit sideways next to a wall, swing the legs up and lie back. Rest the arms out to the sides. Let the breath settle and simply stay.",
     durationText: "5–10 minutes",
@@ -266,7 +266,7 @@ export const PRACTICES: Practice[] = [
     minutes: 2,
     frequency: "Daily (near a wall for safety)",
     level: "beginner",
-    cautions: ["Practise near a wall if balance is uncertain", "Never place the foot against the knee joint"],
+    cautions: ["Practice near a wall if balance is uncertain", "Never place the foot against the knee joint"],
     sources: [GHERANDA],
     commonsQuery: "Vrikshasana yoga",
     videoQuery: "Vrikshasana Tree Pose how to"
@@ -601,9 +601,9 @@ export const PRACTICES: Practice[] = [
     english: "Four-Direction Neck Movement with Breath",
     kind: "pranayama",
     organs: ["thyroid", "brain"],
-    purpose: "Slow neck movement synchronised with sound — mobilises the throat and thyroid region.",
+    purpose: "Slow neck movement in time with a soft sound; gently mobilizes the neck.",
     howTo:
-      "Sit tall. Exhale turning the head right with a soft sound, inhale back to centre. Repeat left, then down, then up. Move slowly with the breath.",
+      "Sit tall. Exhale turning the head right with a soft sound, inhale back to center. Repeat left, then down, then up. Move slowly with the breath.",
     durationText: "5 minutes",
     minutes: 5,
     frequency: "Daily",

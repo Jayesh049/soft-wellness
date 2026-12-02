@@ -3,10 +3,9 @@
  *
  * Background: BODY_MAP_ORGANS defines 19 systems but src/report/organPanels.ts
  * only defines 11 lab panels. Stomach, Eyes, Gallbladder, Digestive System,
- * Hormones, Muscles, Joints and Skin have no panel at all, so a same-organ
- * lookup left them permanently on "No matching labs" even when the report
- * carried their markers — Stomach's B12 / Iron / Ferritin, for instance, sit
- * under the Brain and Immune panels.
+ * Hormones, Muscles, Joints and Skin have no panel at all. Such a system takes
+ * a status only from a test really about it (OWN_TESTS), wherever the report
+ * lists it: a thyroid test for the hormones, creatine kinase for the muscles.
  */
 import type {
   ElementSeverity,
@@ -47,24 +46,28 @@ export function toneFor(
   return "high";
 }
 
+/** The grey status of a system this report has no test about. */
+export const NOT_TESTED = "Not tested in this report";
+
 /**
  * The words a system's status shows, in the journal's glossary. "In range"
- * means every related test read is in range, never "optimal"; "Not tested"
- * means this report has no test for the system. A result only slightly out of
- * range still "Needs attention", as on every other page; the lighter shade on
- * the map is the only difference.
+ * means every related test read is in range, never "optimal"; "Not tested in
+ * this report" means this report has no test about the system. A result only
+ * slightly out of range still "Needs attention", as on every other page, in
+ * the same colour.
  */
 export function toneLabel(tone: Tone): string {
   if (tone === "critical") return "Far out of range";
   if (tone === "high") return "Needs attention";
   if (tone === "attention") return "Needs attention";
   if (tone === "good") return "In range";
-  return "Not tested";
+  return NOT_TESTED;
 }
 
 export function chipClass(tone: Tone): string {
   if (tone === "good") return "optimal";
-  if (tone === "attention") return "monitor";
+  // One status, one colour: the same words never show in amber on one row and red on the next.
+  if (tone === "attention") return "care";
   if (tone === "high") return "care";
   if (tone === "critical") return "critical";
   return "nodata";
@@ -148,42 +151,68 @@ export function matchFactor(
 }
 
 /**
- * Systems with no panel that still never take a status from other tests: no
- * lab test measures the eyes or the breasts, so a high HbA1c or LDL is not an
- * eye result, and a normal TSH or vitamin B12 does not mean the breasts were
- * checked. The detail sheet still lists the related tests with their values.
+ * The tests that are really about a system with no section of its own, by the
+ * test's key in src/report/organPanels.ts. Such a system takes a status only
+ * from these: the hormones from thyroid, adrenal and sex hormone tests, the
+ * muscles from creatine kinase or myoglobin, the joints from uric acid or
+ * rheumatoid factor.
+ *
+ * A loosely related blood test never gives a system a status: a low vitamin
+ * B12 is not a stomach result, a high triglyceride is not a gallbladder
+ * result, a normal albumin does not mean the muscles were checked. A system
+ * not listed here (eyes, breasts, gallbladder, stomach, digestive system,
+ * skin) has no such test on a lab report, so it always reads "Not tested in
+ * this report". The detail sheet still lists the related tests with their values.
  */
-export const NEVER_BORROWS: ReadonlySet<string> = new Set(["eyes", "breasts"]);
+export const OWN_TESTS: Readonly<Record<string, ReadonlySet<string>>> = {
+  hormones: new Set([
+    "tsh",
+    "t3",
+    "t4",
+    "free-t3",
+    "free-t4",
+    "cortisol-am",
+    "dheas",
+    "testosterone",
+    "estradiol",
+    "progesterone",
+    "lh",
+    "fsh",
+    "prolactin"
+  ]),
+  muscles: new Set(["ck-total", "myoglobin"]),
+  joints: new Set(["uric-acid", "rheumatoid-factor"])
+};
 
-/** The note a system read from other sections' tests carries (the detail sheet shows it). */
+/** The note a system read from its own tests in other sections carries (the detail sheet shows it). */
 export const BORROWED_SUMMARY =
-  "Read from related tests elsewhere in your report, since it has no section for this system.";
+  "Its status comes only from the tests about this system, which your report lists in another section. A related result from another system does not change it.";
 
 /**
  * The entry the UI renders for a system: its real backend panel when one
- * exists, otherwise a synthetic entry assembled from whichever labs its
- * factors matched anywhere in the report.
+ * exists, otherwise a synthetic entry made of the tests really about it
+ * (OWN_TESTS) that the report has, wherever they are listed.
  *
  * A system with its own panel is judged only by its own tests, even when the
- * report has none of them (it then shows "Not tested"): the lungs by oxygen
- * saturation, never by a low haemoglobin. It used to borrow, so a blood panel
- * marked the lungs (and the brain, from vitamin D) "Needs attention". The
- * detail sheet still lists the related tests with their values.
+ * report has none of them (it then shows "Not tested in this report"): the
+ * lungs by oxygen saturation, never by a low haemoglobin. A system with no
+ * panel used to borrow any test its factors named, so the gallbladder read
+ * "Needs attention" from triglycerides and the stomach from vitamin B12.
  */
 export function resolveEntry(
   def: BodyMapOrganDef,
   own: OrganReportEntry | null,
   pool: OrganElementResult[]
 ): OrganReportEntry | null {
-  if (own || NEVER_BORROWS.has(def.slug)) return own;
-  if (!pool.length) return null;
+  if (own) return own;
+  const ownTests = OWN_TESTS[def.slug];
+  if (!ownTests || !pool.length) return null;
 
-  // From here the system has no panel of its own.
+  // From here the system has no panel of its own: only its own tests count.
   const seen = new Set<string>();
   const elements: OrganElementResult[] = [];
-  for (const factor of def.factors) {
-    const { element } = matchFactor(null, pool, factor);
-    if (element && !seen.has(element.key)) {
+  for (const element of pool) {
+    if (ownTests.has(element.key) && !seen.has(element.key)) {
       seen.add(element.key);
       elements.push(element);
     }

@@ -57,7 +57,7 @@ export function demoOrganReport(): OrganReport {
             unit: "%",
             normalText: "< 5.7 %",
             whyNormalMatters:
-              "HbA1c reflects average sugar over ~3 months. A normal value means good long-term sugar control.",
+              "HbA1c reflects average sugar over about 3 months. A value in range usually means sugar has been well controlled over that time.",
             fixes: ["Aerobic + resistance exercise", "Low-GI portion-controlled diet", "Gradual weight loss"],
             measuredValue: 6.4,
             measuredUnit: "%",

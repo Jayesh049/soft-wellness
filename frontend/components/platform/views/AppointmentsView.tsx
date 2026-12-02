@@ -13,7 +13,7 @@
  * parent has none), GET /doctors/:id/slots?date=YYYY-MM-DD and POST /consultations/book.
  * Patients book; doctors (canBook = false) see their visits and requests only.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { platformApi, type DoctorCard } from "../platform-api";
 import { useMinLoader } from "../../../lib/use-min-loader";
 import { useTrackedLoading } from "../../../lib/loading-gate";
@@ -328,7 +328,9 @@ export function AppointmentsView({
   // Parent often passes an inline `() => loadDoctors…` — keep it out of effect deps
   // or every PlatformApp re-render retriggers load().
   const onLoadDoctorsRef = useRef(onLoadDoctors);
-  onLoadDoctorsRef.current = onLoadDoctors;
+  useLayoutEffect(() => {
+    onLoadDoctorsRef.current = onLoadDoctors;
+  });
 
   useEffect(() => {
     if (!active) return;
@@ -337,12 +339,14 @@ export function AppointmentsView({
   }, [active, load]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- active is the parent's prop; hiding the section mid-request drops its spinner
     if (!active) setLoading(false);
   }, [active]);
 
   // Keep the book list in sync when the parent already has doctors; otherwise fetch for the book flow only.
   useEffect(() => {
     if (doctors.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the parent's doctor list into the book list, which the book flow can also fill by its own request
       setBookDoctors(doctors);
       setDocsError(null);
     }
@@ -352,6 +356,7 @@ export function AppointmentsView({
     if (mode !== "book") return;
     // Always refresh when opening book so a prior empty/error state recovers.
     if (doctors.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the book flow takes the parent's doctors, or fetches them when there are none
       setBookDoctors(doctors);
       setDocsError(null);
       return;
@@ -361,17 +366,20 @@ export function AppointmentsView({
 
   useEffect(() => {
     if (bookDoctorId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- takes a doctor picked elsewhere (a prop) into the booking form, where the user can still change it
       setDoctorId(bookDoctorId);
       setPickingDoctor(false);
     }
   }, [bookDoctorId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the doctor picker when the book flow starts with no doctor; the user can close it
     if (mode === "book" && !bookDoctorId && !doctorId) setPickingDoctor(true);
   }, [mode, bookDoctorId, doctorId]);
 
   useEffect(() => {
     if (!doctorId || !dateStr) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no doctor or day means no slots; with both, this effect fetches them
       setSlots([]);
       setSlotsError(null);
       return;
@@ -408,6 +416,7 @@ export function AppointmentsView({
   const todayIso = isoDay(today);
 
   // The doctor card; a doctor known only from an earlier visit still gets a name and specialty.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- a React Compiler notice; this app does not run the compiler (no reactCompiler in next.config.js) and the dependency list is complete
   const doctor = useMemo<DoctorCard | null>(() => {
     if (!doctorId) return null;
     const card = bookDoctors.find((d) => d.id === doctorId) || doctors.find((d) => d.id === doctorId);
@@ -1143,6 +1152,7 @@ function HarborHub({ h }: { h: HubModel }) {
                   <ul className="pth-rows">
                     {g.list.map((x) => (
                       <li key={x.id}>
+                        {/* eslint-disable-next-line react-hooks/refs -- pick reads detailRef only when the row is clicked, never during render */}
                         <button type="button" className="pth-row" aria-current={v?.id === x.id ? "true" : undefined} onClick={() => pick(x.id)}>
                           <Avatar name={x.name} photo={x.photo} size="sm" tone={x.upcoming ? "info" : undefined} />
                           <span className="pth-row__body">

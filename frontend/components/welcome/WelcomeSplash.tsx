@@ -15,8 +15,8 @@ const AUTH_PATHS = ["/login", "/signup", "/verify-2fa"];
  * Uses the illustration in /public/welcome when present, luminous organ art otherwise.
  * Skipped on sign-in routes so it cannot cover the login form, and on the
  * public home page "/", which is the welcome itself (a modal there would sit
- * over the hero and add a second h1). It still shows once per session on the
- * Medical Hub routes.
+ * over the hero). It still shows once per session on the Medical Hub and
+ * report routes; its title is an h2, so the page keeps its one h1.
  */
 export function WelcomeSplash() {
   const pathname = usePathname() ?? "";
@@ -26,10 +26,12 @@ export function WelcomeSplash() {
   const [closing, setClosing] = useState(false);
   const [broken, setBroken] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useScrollLock(show && !closing && !skip);
 
   useEffect(() => {
     if (skip) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hides the splash on routes that skip it; elsewhere this effect reads sessionStorage after mount
       setShow(false);
       return;
     }
@@ -44,7 +46,24 @@ export function WelcomeSplash() {
     if (!show) return;
     const t = window.setTimeout(() => ctaRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
+      if (e.key === "Escape") {
+        dismiss();
+        return;
+      }
+      // aria-modal: Tab and Shift+Tab stay on the dialog's buttons, never the page behind it.
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]"));
+      if (!buttons.length) return;
+      const first = buttons[0]!;
+      const last = buttons[buttons.length - 1]!;
+      const inside = dialogRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -68,7 +87,14 @@ export function WelcomeSplash() {
 
   return (
     <div className="ds-portal">
-      <div className="ds-welcome" data-closing={closing ? "true" : undefined} role="dialog" aria-modal="true" aria-labelledby="ds-welcome-title">
+      <div
+        ref={dialogRef}
+        className="ds-welcome"
+        data-closing={closing ? "true" : undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ds-welcome-title"
+      >
         <div className="ds-welcome__card">
           <div className="ds-welcome__art" aria-hidden={broken || undefined}>
             {broken ? (
@@ -76,7 +102,7 @@ export function WelcomeSplash() {
               <img src="/ds/organs/glow/heart.webp" alt="" className="ds-welcome__organ" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={WELCOME_IMAGE} alt="A doctor examining a child in a calm clinic" onError={() => setBroken(true)} />
+              <img src={WELCOME_IMAGE} alt="A doctor listening to a child's heartbeat outdoors" onError={() => setBroken(true)} />
             )}
           </div>
           <div className="ds-welcome__body">
@@ -84,29 +110,30 @@ export function WelcomeSplash() {
               <BrandGlyph size={22} />
             </span>
             <div className="ds-welcome__kick">Welcome to</div>
-            <h1 id="ds-welcome-title" className="ds-welcome__title">
+            {/* An h2, not an h1: the page under the dialog keeps the only h1. The dialog is labelled by this title. */}
+            <h2 id="ds-welcome-title" className="ds-welcome__title">
               Agents Assemble
-            </h1>
-            <div className="ds-welcome__tag">Medical intelligence · for education</div>
+            </h2>
+            <div className="ds-welcome__tag">Health information · for education</div>
             <p className="ds-welcome__sub">
-              Calm, accurate medical intelligence — analyze reports against real reference ranges, screen disease pipelines,
-              and follow nature-first care.
+              Read your lab report against published reference ranges, learn about common health conditions, and find
+              gentle, nature-first care ideas.
             </p>
             <ul className="ds-welcome__points">
               <li>
-                <Icon name="scan-line" size={15} /> Imaging, clinical and signal models that show only what was measured
+                <Icon name="scan-line" size={15} /> Health checks for scans, ECGs and health details, showing only what was measured
               </li>
               <li>
-                <Icon name="file-search" size={15} /> Lab reports mapped organ by organ
+                <Icon name="file-search" size={15} /> Your lab report explained organ by organ
               </li>
               <li>
-                <Icon name="shield-check" size={15} /> Educational support — never a diagnosis
+                <Icon name="shield-check" size={15} /> Educational support, never a diagnosis
               </li>
             </ul>
             <div className="ds-welcome__actions">
               <button ref={ctaRef} type="button" className="ds-btn ds-btn--primary ds-btn--lg" onClick={dismiss}>
                 <span className="ds-btn__label">
-                  Enter the workspace <Icon name="arrow-right" size={18} />
+                  Continue <Icon name="arrow-right" size={18} />
                 </span>
               </button>
               <button type="button" className="ds-btn ds-btn--ghost" onClick={dismiss}>

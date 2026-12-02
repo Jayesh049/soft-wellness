@@ -107,8 +107,9 @@ data/medical-books/
 .claude/worktrees/
 
 # PDFs at the repository root are real patient reports or local outputs
-# (scripts/compare-pdf-ranges.ts reads them); never commit them
-/*.pdf
+# (scripts/compare-pdf-ranges.ts reads them); never commit them, in any letter case
+# (a case-sensitive checkout would not ignore an upper-case .PDF under /*.pdf alone)
+/*.[pP][dD][fF]
 
 # Playwright
 /test-results/
@@ -140,3 +141,11 @@ data/imaging-test/*/*
 !data/imaging-test/*/volume-duplicates.json
 # The hold-out subsets its config asks for (ml/scripts/holdout_subsets.py), cited by its model card.
 !data/imaging-test/*/holdout-subsets.json
+
+# Personal material, kept out of the repository
+/docs/career/
+/scripts/career/
+/forher/
+/private/
+/*.mp4
+/*.pptx

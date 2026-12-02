@@ -33,8 +33,8 @@ There is no bug bounty and no promised response time. This is a small portfolio 
 
 | Branch or deployment | Status |
 |---|---|
-| `ui-redesign` | Supported. All of the hardening on this page lives here. Security fixes land here first. |
-| `main` | Not supported. The last push of `main` to GitHub (commit 0e072e28, 2026-10-04) holds Phases 1 to 3d of the hardening, but nothing from Phase 4a on: not the withdrawn imaging models and the stricter serving gate, the lab-report fixes or the report jobs. |
+| `ui-redesign` | Supported. All of the hardening on this page lives here. Security fixes land here first. GitHub's copy of this branch stops at commit 34fbaac7 (see the next row). |
+| `main` | Not supported. This checkout's record of its pushes (the reflog of `origin/main` and `origin/ui-redesign`) shows both branches pushed to GitHub on 2026-10-19 at commit 34fbaac7. That commit holds Phases 1 to 5b, including the report jobs, the report UI work up to 2026-10-18, the Phase 6a docs and the `docs/career` files. It does not hold the later local commits: the Nutrition work, the combined gate fixes, the frontend lint (3e59148b), the five journeys (14c57f03), the zod 4 and Next 16.4.2 upgrades (bf97f25e) and the Phase 6b review fixes. The local `main` branch is older still (04c5baa1). |
 | `master` | Not supported. It holds none of the hardening commits (Phase 1 onwards), so the controls below are missing there. |
 | Older deployments (the Render API and the Vercel frontend) | Not supported. They run whatever commit was last deployed. FINDINGS asks the owner to take the old Render deployment offline. |
 
@@ -60,7 +60,8 @@ Each control names the code that implements it, the tests that check it, and the
 
 ### Rate limits and spend control
 
-- Sign-in counts failures only: 10 in 15 minutes per account and address, and a ceiling of 100 in 15 minutes per account from any address. A correct sign-in clears the count for that account and address. This makes a lockout harder, but it does not prevent one: 100 wrong passwords from several addresses block the account for up to 15 minutes, and behind the Next proxy, where anonymous callers share one address (OPS-17), 10 are enough (`src/api/doctorPlatformApi.ts`).
+- The per-account sign-in limits count failures only: 10 in 15 minutes per account and address, and a ceiling of 100 in 15 minutes per account from any address. A correct sign-in clears the count for that account and address. This makes a lockout harder, but it does not prevent one: 100 wrong passwords from several addresses block the account for up to 15 minutes, and behind the Next proxy, where anonymous callers share one address (OPS-17), 10 are enough (`src/api/doctorPlatformApi.ts`).
+- A separate per-address limit counts every request, successes included: 50 in 15 minutes per client address, shared by sign-up, sign-in, Google sign-in and the 2FA code step (`authAddressLimiter` in `src/api/doctorPlatformApi.ts`). Behind the Next proxy every anonymous caller has the same address, so 50 such requests from all users together block sign-in and sign-up for everyone for up to 15 minutes (BE-115, open).
 - Per-minute limits on prediction (60), uploads (20), chat (20), RAG (30), payments (10 per user) and the marketplace routes listed in BE-84. Most have a `RATE_*_PER_MINUTE` override in `.env.example`. Over the limit a route answers `429` with `Retry-After`.
 - Language-model spend: `LLM_DISABLED` switches every model call off, `LLM_USER_DAILY_LIMIT` (default 50) caps each caller and `LLM_GLOBAL_DAILY_LIMIT` (default 2000) caps the process. Every model call has a deadline.
 - The client address comes from `X-Forwarded-For` only as far as `TRUST_PROXY` hops allow.
@@ -95,7 +96,7 @@ Each control names the code that implements it, the tests that check it, and the
 
 ### Chat red-flag safety
 
-- A fixed English and Hinglish pattern screen runs before any lookup or model call. A possible emergency (chest pain, stroke signs, severe breathlessness, heavy bleeding, overdose or poisoning, bleeding in pregnancy, self-harm) gets a fixed template with 112, 108 and Tele-MANAS 14416. Nothing is stored and only the category is logged.
+- A fixed pattern screen in English, Hinglish and Hindi in Devanagari runs before any lookup or model call. A possible emergency (chest pain, stroke signs, severe breathlessness, collapse, unconsciousness or a seizure, heavy bleeding, vomiting or coughing blood, overdose or poisoning, bleeding in pregnancy, self-harm) gets a fixed template with 112, 108 and Tele-MANAS 14416. Nothing is stored and only the category is logged.
 - It is a pattern list, not a trained classifier, so phrasing outside the list is missed.
 - Chat input is validated: user and assistant roles only, at most 2,000 characters a turn and 10 turns. Uploaded and retrieved text travels in the user turn inside `<context>` blocks, never in the system prompt. Answers render as text, not markup.
 - A patient's own history is not sent to the live Wikipedia lookup as a search query.
@@ -122,9 +123,9 @@ Each control names the code that implements it, the tests that check it, and the
 | Two-factor | `src/api/platform2fa.ts` | `tests/security/test-sessions.ts` | BE-29, BE-34, BE-37, BE-43 |
 | Google sign-in | `src/api/platformGoogleAuth.ts` | `tests/security/test-sessions.ts` | BE-28, BE-38, BE-40 |
 | Safe redirects | `frontend/lib/safe-redirect.ts` | `tests/security/test-safe-redirect.ts` | BE-30, FE-12 |
-| Rate limits and LLM quota | `src/lib/rateLimit.ts`, `src/llm/quota.ts` | `tests/security/test-http-surface.ts`, `tests/security/test-marketplace.ts` | BE-15, BE-18, BE-20, BE-22, BE-84 |
+| Rate limits and LLM quota | `src/lib/rateLimit.ts`, `src/llm/quota.ts` | `tests/security/test-http-surface.ts`, `tests/security/test-marketplace.ts` | BE-15, BE-18, BE-20, BE-22, BE-84; BE-115 open |
 | Body caps and content checks | `src/lib/httpSecurity.ts`, `src/report/pdfText.ts` | `tests/security/test-http-surface.ts` | BE-13, BE-21 |
-| Report job routes | `src/api/httpApi.ts`, `src/report/reportJobs.ts` | `tests/test-report-jobs.ts`, `frontend/e2e/report-jobs.spec.ts` | none yet (Phase 5b, commit 176c4cdb) |
+| Report job routes | `src/api/httpApi.ts`, `src/report/reportJobs.ts` | `tests/test-report-jobs.ts`, `frontend/e2e/report-jobs.spec.ts` | BE-105 to BE-109 |
 | CORS and headers | `src/lib/httpSecurity.ts`, `frontend/next.config.js` | `tests/security/test-http-surface.ts`, `frontend/e2e/security-surface.spec.ts` | BE-14, FE-09, FE-30, FE-32, FE-33 |
 | MCP keys | `src/mcp/httpServer.ts` | `tests/security/test-http-surface.ts` | BE-12, BE-19, BE-20 |
 | Payments | `src/payments/mode.ts`, `src/api/stripe.ts`, `src/api/doctorPlatformApi.ts` | `tests/security/test-payments.ts`, `frontend/e2e/payment-honesty.spec.ts` | BE-45 to BE-50, BE-56, BE-57, BE-60 to BE-63 |
@@ -139,7 +140,7 @@ These are open on purpose or not fixed yet. THREAT_MODEL.md lists them per compo
 
 | Gap | Status |
 |---|---|
-| The frontend CSP is report-only and allows inline and eval scripts | open (FE-32 keeps it report-only until Phase 6) |
+| The frontend CSP is report-only and allows inline and eval scripts | open (FE-32; enforcing it is not scheduled, and Phase 6 did not include it) |
 | Anonymous callers behind the Next proxy share one address for rate limits and quotas | open (OPS-17, OPS-20) |
 | Sign-up tells a caller whether an address already has an account | open (BE-44) |
 | Spreadsheet parsing runs on the event loop | open (BE-55) |
@@ -147,11 +148,13 @@ These are open on purpose or not fixed yet. THREAT_MODEL.md lists them per compo
 | Refunds are manual | open (BE-78) |
 | The imaging sidecar secret is optional, and compose publishes the sidecar ports with it empty | open, not yet in FINDINGS |
 | Failed sign-ins can still block an account for up to 15 minutes (100 from any addresses, or 10 through the shared proxy address) | open, not yet in FINDINGS (BE-22 narrowed it) |
+| The per-address sign-in limit (50 requests in 15 minutes, successes included) is shared by every anonymous caller behind the Next proxy, so it can block sign-in and sign-up for everyone for up to 15 minutes | open (BE-115, with OPS-17) |
+| Health data stays in the browser's `localStorage` after the tab closes: past reports with their lab values, notes and reminders (when signed out, or when the journal API fails), disease-check history and the profile name | open (FE-68) |
 | The compose `imaging-ml` service builds the root `trainer` stage instead of the sidecar | open, not yet in FINDINGS (the fix is `target: server` in `docker-compose.yml`) |
 
 ### Accepted trade-offs
 
-- Report uploads (Phase 5b, the owner's choice). The job route buffers a PDF of any size in API memory, waiting jobs hold their PDFs with no cap on how many wait, and extraction runs on the API's main thread. The Next proxy body cap is lifted for every proxied route, so Next holds each body in memory before the backend's own caps apply. The server's request timeout is 30 minutes (`HTTP_REQUEST_TIMEOUT_MS`). Jobs live in memory, end on restart and need one API instance. The code records this in `src/report/reportJobs.ts` and `frontend/next.config.js`.
+- Report uploads (Phase 5b, the owner's choice, BE-105). The job route buffers a PDF of any size in API memory, waiting jobs hold their PDFs with no cap on how many wait, and extraction runs on the API's main thread (BE-106). The Next proxy body cap is lifted for every proxied route, so Next holds each body in memory before the backend's own caps apply (BE-107). The server's request timeout is 30 minutes (`HTTP_REQUEST_TIMEOUT_MS`, BE-108). Jobs live in memory, end on restart and need one API instance (BE-109). The code records this in `src/report/reportJobs.ts` and `frontend/next.config.js`.
 - In-memory counters for rate limits, LLM quotas and the MCP session table (one process, reset on restart).
 - Patient questions and uploaded report text go to the configured language-model providers when a model answers. `LLM_DISABLED=1` or `PATIENT_CHAT_DISABLE_LLM=1` keeps them local.
 
@@ -166,5 +169,5 @@ These steps need the owner's accounts. No secret value appears here or anywhere 
 5. Run `scripts/report-unverified-payments.ts` against production. It only reads. Decide what to do with any legacy rows it lists.
 6. Check production for the seeded doctor accounts on the `softwellness.test` domain (OPS-02) and for the 16 throwaway test accounts created on 2026-10-03 (OPS-18), and delete or reset them.
 7. Before DigiLocker is offered, set `DIGILOCKER_REDIRECT_URI` to the frontend's `/api/platform/doctors/digilocker/callback` and register the same URI with DigiLocker.
-8. Decide whether to remove the two real lab reports from git history. Commit 518f0779 stopped tracking them and ignores every PDF at the repository root, but older commits still hold them.
+8. Decide whether to remove the real lab reports and the patients' names from git history and from GitHub. Commit 518f0779 stopped tracking two of the reports. A third report PDF stayed tracked, and the two patients' names stayed in five tracked files, until the Phase 6b review fixes untracked the PDF and took the names out of four of the files (OPS-55). All of it is in the history pushed to GitHub on 2026-10-04 and 2026-10-19. `docs/career/90-day-plan.html` still holds the names and is the owner's to edit. The same 2026-10-19 push made the `docs/career` files public, with the machine path in the history of 34fbaac7 (DOC-07).
 9. Move the checkout off the synced cloud folder it sits in today. FINDINGS lists this for file damage, and it also keeps the local `.env` out of cloud sync.

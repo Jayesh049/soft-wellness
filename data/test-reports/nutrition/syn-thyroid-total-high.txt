@@ -1,0 +1,14 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0117 | Age: 36 | Gender: Female
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+
+===========================================================
+THYROID PROFILE (TOTAL)
+===========================================================
+
+TSH:                                   0.05 mIU/L   [LOW]            Normal: 0.4-4.0 mIU/L
+T3, Total:                             2.9 ng/mL    [HIGH]           Normal: 0.8-2.0 ng/mL
+T4, Total:                             16.8 ug/dL   [HIGH]           Normal: 5.1-14.1 ug/dL
+
+IMPRESSION:
+- Suppressed TSH with raised total T3 and T4.

@@ -113,6 +113,7 @@ export function EvidenceView({
       controller.abort();
     }, EVIDENCE_TIMEOUT_MS);
     const slowTimer = window.setTimeout(() => setSlow(true), EVIDENCE_SLOW_MS);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last answer as this effect starts a new evidence request
     setFailed(null);
     setSlow(false);
     setGroups(null);
@@ -121,7 +122,7 @@ export function EvidenceView({
       const els = needs.slice(0, 8).map((a) => {
         const foods = (nutritionForElement(a.elementKey, a.status, patient)?.eat ?? [])
           .slice(0, 4)
-          .map((f) => f.name.split(/[/(]/)[0]!.trim())
+          .flatMap((f) => f.searchTerms ?? [])
           .join(";");
         return `${a.elementKey}|${a.elementName}|${foods}`.replaceAll(",", ";");
       });
@@ -174,6 +175,8 @@ export function EvidenceView({
         const book = shortBookTitle(p.sourceTitle || "Unknown text");
         // Scanned book text: dashes, scan marks and running heads cleaned at render, as on Lifestyle.
         const quote = cleanScannedText(cleanQuote(p.quote || ""));
+        // A passage that is only a running head cleans to nothing: it has no words to show, so no card.
+        if (!quote.trim()) return;
         const key = `${p.sourceId ?? book}:${p.lineStart ?? i}:${quote.slice(0, 48)}`;
         if (seen.has(key)) return;
         seen.add(key);
@@ -320,7 +323,8 @@ export function EvidenceView({
                     <div className="hj-evi-body">
                       <div className="hj-evi-match-row">
                         <span className="hj-evi-match-label">
-                          {it.matchPct != null ? `Match ${it.matchPct}%` : "Matched passage"}
+                          {/* Words in common, not proof: the footer says it does not measure how well anything works. */}
+                          {it.matchPct != null ? `Word match ${it.matchPct}%` : "Matched passage"}
                         </span>
                         <span className="hj-evi-match-bar" aria-hidden>
                           <i style={{ width: `${Math.max(8, it.matchPct ?? 40)}%` }} />

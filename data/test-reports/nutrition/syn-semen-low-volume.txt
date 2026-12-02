@@ -1,0 +1,34 @@
+ANDROLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0114 | Age: 34 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+Abstinence: 3 days | Collection: complete, on site
+
+===========================================================
+SEMEN ANALYSIS (WHO 2021)
+===========================================================
+
+MACROSCOPIC
+------------
+Semen Volume:                          0.9 ml       [LOW]            Normal: >=1.4 ml
+Semen pH:                              7.0          [LOW]            Normal: >=7.2
+Liquefaction Time:                     30 min                        Normal: <60 min
+
+MICROSCOPIC
+------------
+Sperm Concentration:                   24 million/ml [NORMAL]        Normal: >=16 million/ml
+Total Sperm Count:                     21.6 million [LOW]            Normal: >=39 million/ejaculate
+Total Motility (PR+NP):                29 %         [LOW]            Normal: >=42 %
+Progressive Motility (PR):             17 %         [LOW]            Normal: >=30 %
+Non-Progressive Motility (NP):         12 %
+Non Motile (IM):                       71 %         [HIGH]           Normal: <=58 %
+Sperm Vitality:                        49 %         [LOW]            Normal: >=54 %
+Morphology (% Normal forms):           5 %          [NORMAL]         Normal: >=4 %
+Round Cells:                           1.6 million/ml [HIGH]         Normal: <1 million/ml
+
+HORMONES
+---------
+Testosterone (Total):                  238 ng/dL    [LOW]            Normal: 264-916 ng/dL
+FSH:                                   13.8 mIU/mL  [HIGH]           Normal: 1.5-12.4 mIU/mL
+
+IMPRESSION:
+- Hypospermia with asthenozoospermia and low vitality; raised round cells. Repeat after 3 months.

@@ -159,7 +159,7 @@ console.log("\n7) 15-year-old with diabetes: a child's care plan");
   check(!ADULT_ONLY.test(adviceJson(a)), "no adult medicine, dose, habit or Kapalabhati anywhere in the advice");
   const howToFix = (a.medicalAnalysis ?? []).flatMap((m) => m.howToFix);
   check(!howToFix.some((l) => /alcohol|smok|fasting|supplement|\bmg\b|weight/i.test(l)), "Lab Results advice has no adult habits or doses", howToFix);
-  check(howToFix.some((l) => /paediatrician decides the next step/.test(l)), "and points to the paediatrician");
+  check(howToFix.some((l) => /pediatrician decides the next step/.test(l)), "and points to the pediatrician (US spelling, as in the rest of the report copy)");
   const organFixes = a.organReport.organs.flatMap((o) => o.elements).flatMap((e) => e.fixes);
   check(!organFixes.some((l) => /alcohol|smok|intermittent fasting|lose \d/i.test(l)), "the Body Map advice has none either");
 }
@@ -315,6 +315,49 @@ console.log("\n15) one WHO child activity source for the backend and the fronten
   check(PRACTICES.every((x) => !ca.practiceSafeForChild(x, { ageDays: 42, ageBand: "infant" })), "a baby gets no library practice (play for the age instead)");
   check(PRACTICES.every((x) => ca.practiceSafeForChild(x, { age: 30, ageBand: "adult" })) && PRACTICES.every((x) => ca.practiceSafeForChild(x, null)), "an adult or an unknown age keeps the whole library");
   check(/Kapalabhati, Bhastrika/.test(ca.CHILD_LIBRARY_NOTE) && /written for adults/.test(ca.CHILD_LIBRARY_NOTE), "the library note says why they are left out");
+}
+
+console.log("\n17) a child's urine routine and the tests read since track R");
+{
+  const t = [
+    "Age/Sex: 6 Y / F",
+    "URINE ROUTINE AND MICROSCOPY",
+    "Nitrite:            Positive     Normal: Negative",
+    "Pus Cells:          15-20 /hpf   Normal: 0-5 /hpf",
+    "Urine Ketones:      Negative",
+    "Serum Magnesium     1.5 mg/dL"
+  ].join("\n");
+  const a = analyzeReportText(t);
+  const labs = analyzeElementsDeterministic(a.labCatalog, a.organReport.patient);
+  const nitrite = labs.find((m) => m.elementKey === "urine-nitrite");
+  check(nitrite?.status === "abnormal" && nitrite.measuredValue === undefined, "a positive nitrite is out of range at any age (negative is normal for everyone), with no number made up", nitrite);
+  check(labs.find((m) => m.elementKey === "urine-pus-cells")?.status === "high", "pus cells 15-20 /hpf above the printed 0-5 are high for a child too (the printed range decides)");
+  const mg = labs.find((m) => m.elementKey === "magnesium");
+  check(mg?.status === "informational" && mg.referenceText === NO_CHILD_RANGE_TEXT, "a newly read test with no printed range is not judged for a child by the adult range", mg);
+  check(labs.every((m) => !m.howToFix.some((l) => /alcohol|smok|supplement|\bmg\b/i.test(l))), "the advice for the new tests has no adult habit or dose", labs.flatMap((m) => m.howToFix));
+}
+
+console.log("\n18) the Body map's Everyday support for a child has no adult habit (final verification, DEMO B)");
+{
+  const rawDetail = (await import("../frontend/lib/body-map-organ-detail.js")) as Record<string, unknown>;
+  const detail = (rawDetail.organDetailContent ? rawDetail : (rawDetail.default as Record<string, unknown>)) as typeof import("../frontend/lib/body-map-organ-detail.js");
+  const rawData = (await import("../frontend/lib/body-map-data.js")) as Record<string, unknown>;
+  const data = (rawData.organsForGender ? rawData : (rawData.default as Record<string, unknown>)) as typeof import("../frontend/lib/body-map-data.js");
+  const cards = (["male", "female"] as const).flatMap((g) => data.organsForGender(g).map((o) => ({ slug: o.slug, g })));
+  // "Avoid smoke" (keeping away from smoke) is advice for any age; drinking and smoking are not.
+  const childBad = cards.flatMap(({ slug, g }) =>
+    detail.organDetailContent(slug, g, true).support.filter((r) => ADULT_ONLY.test(r.text.replace(/\bsmoke\b/gi, ""))).map((r) => `${g} ${slug}: ${r.text}`)
+  );
+  check(cards.length > 20 && childBad.length === 0, `no support line on ${cards.length} cards names alcohol, smoking or an adult medicine for a child`, childBad);
+  check(cards.every(({ slug, g }) => detail.organDetailContent(slug, g, true).support.length >= 3), "every card still has at least 3 support lines for a child");
+  const blood = detail.organDetailContent("blood", "male", true).support.map((r) => r.text);
+  check(!blood.some((t) => /alcohol/i.test(t)) && blood.length === 3, "the 8-month-old's Blood card has no alcohol line", blood);
+  check(detail.organDetailContent("lungs", "male", true).support.some((r) => /Avoid smoke/.test(r.text)), "the Lungs card keeps 'Avoid smoke' for a child");
+  check(
+    cards.every(({ slug, g }) => detail.organDetailContent(slug, g).support.length === detail.organDetailContent(slug, g, false).support.length) &&
+      detail.organDetailContent("blood", "male").support.some((r) => /alcohol/i.test(r.text)),
+    "an adult or an unknown age keeps every line"
+  );
 }
 
 if (failed) {

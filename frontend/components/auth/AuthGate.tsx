@@ -50,6 +50,7 @@ export function RedirectIfAuthed({ to = "/platform" }: { to?: string }) {
     // Only a browser that signed in before is worth checking (the cookie itself is httpOnly).
     if (!isSignedInHint()) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the session hint lives in browser storage (read after mount) and starts the check this effect runs
     setRedirecting(true);
     void (async () => {
       const started = Date.now();

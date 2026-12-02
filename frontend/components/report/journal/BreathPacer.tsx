@@ -99,6 +99,7 @@ export function BreathPacer({ pattern, name }: { pattern: BreathPattern; name: s
 
   // Load the next phase's duration whenever the phase changes while running.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the interval above advances the phase; this loads that phase's length for the countdown
     if (running) setRemaining(phases[phaseIdx]?.seconds ?? 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseIdx, running]);

@@ -107,6 +107,7 @@ export function Sidebar({
 
   // Reveal the group that contains the current page.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the current page's group after any route change (links, back, forward); the reader can still fold it
     if (activeCat) setOpen((s) => ({ ...s, [activeCat]: true }));
     if (onMl) setOpen((s) => ({ ...s, ml: true }));
   }, [activeCat, onMl]);
@@ -153,7 +154,8 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 className="ds-nav-item"
-                aria-current={on ? "page" : undefined}
+                // "page" only on the page itself; on a page inside the section (/report/organs) the item is the current section.
+                aria-current={on ? (pathname === item.href ? "page" : "true") : undefined}
                 data-ds-tip={item.label}
               >
                 <Icon name={item.icon} size={18} />

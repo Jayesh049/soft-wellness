@@ -79,6 +79,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stored = readStoredTheme();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved theme from localStorage after mount; the server render has no storage
     setThemeState(stored);
     applyTheme(stored);
   }, []);

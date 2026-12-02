@@ -836,7 +836,6 @@
 
 .ds-result__time {
   font-weight: 500;
-  opacity: 0.85;
 }
 
 .ds-result__main {
@@ -1018,7 +1017,7 @@
   font-family: var(--ds-font-mono);
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--ds-text-faint);
+  color: var(--ds-text-3);
 }
 
 .ds-next__list {

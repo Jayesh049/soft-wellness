@@ -1,0 +1,15 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0106 | Age: 38 | Gender: Female
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+THYROID PROFILE WITH ANTIBODIES
+===========================================================
+
+TSH (Ultrasensitive):                  9.2 uIU/mL   [HIGH]           Normal: 0.27-4.20 uIU/mL
+Free T4 (FT4):                         0.71 ng/dL   [LOW]            Normal: 0.93-1.70 ng/dL
+Free T3 (FT3):                         2.4 pg/mL    [NORMAL]         Normal: 2.0-4.4 pg/mL
+Anti-TPO Antibodies:                   312 IU/mL    [HIGH]           Normal: <34 IU/mL
+
+IMPRESSION:
+- Primary hypothyroidism with raised anti-TPO (autoimmune thyroiditis).

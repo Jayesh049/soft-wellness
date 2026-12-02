@@ -1,0 +1,20 @@
+ANDROLOGY LABORATORY REPORT (synthetic, modelled on the layout in the user's screenshot)
+Patient ID: SYN-0115 | Age: 31 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+SEMEN ANALYSIS
+===========================================================
+
+Semen Volume:                          2.8 ml       [NORMAL]         Normal: 1.4-5.5 ml
+Semen pH:                              8.0          [HIGH]           Normal: 7.2-7.8
+Sperm Concentration:                   6.6 million/ml [LOW]          Normal: >16 million/ml
+Total Sperm Count:                     18.5 million [LOW]            Normal: >39 million
+Total Motility (PR+NP):                62 %         [NORMAL]         Normal: >42 %
+Progressive Motility (PR):             41 %         [NORMAL]         Normal: >30 %
+Non-Progressive Motility (NP):         21 %         [HIGH]           Normal: <20 %
+Non Motile:                            38 %         [HIGH]           Normal: <35 %
+Morphology (% Normal):                 3 %          [LOW]            Normal: >4 %
+
+IMPRESSION:
+- Oligozoospermia with teratozoospermia; alkaline pH.

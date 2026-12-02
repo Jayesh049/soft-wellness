@@ -5,7 +5,9 @@ import type { LabCatalogRow, OrganReportEntry, ReportPatient } from "../../lib/t
 import { OrganIconLarge } from "./organIcons";
 import { STATUS_LABEL } from "./organHealthShared";
 import { NutritionCard } from "../report/NutritionCard";
+import { reportNutritionContext } from "../report/ElementFoods";
 import { nutritionForOrgan, ORGAN_NAME } from "../../lib/nutrition-kb";
+import { nutritionContextFor } from "../../lib/nutrition-context";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { Icon } from "../ds/icons";
 import { plainDashes } from "../care/plain-dashes";
@@ -46,6 +48,13 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
     () => patientProp ?? loadReportOrganSession()?.organReport?.patient ?? null,
     [patientProp]
   );
+  // The report's food context, the same one every page builds; without a stored report, this organ's values.
+  const ctx = useMemo(() => {
+    const session = loadReportOrganSession();
+    return session
+      ? reportNutritionContext(session)
+      : nutritionContextFor(organ.elements.filter((el) => el.measuredValue !== undefined), patient);
+  }, [organ, patient]);
   const extracted = organ.elements.filter((el) => el.measuredValue !== undefined);
   const catalogForOrgan =
     labCatalog?.filter((r) => r.organSlug === organ.organSlug) ??
@@ -74,7 +83,7 @@ export function OrganExtractStep({ organ, labCatalog, onBack, onViewElements, pa
       </div>
 
       {(() => {
-        const foods = nutritionForOrgan(organ, patient);
+        const foods = nutritionForOrgan(organ, patient, { ctx });
         return foods ? (
           <NutritionCard
             title={`Foods that may help your ${(ORGAN_NAME[organ.organSlug] ?? organ.organName).toLowerCase()}`}

@@ -276,7 +276,8 @@ function DayTimelineRow({
           className={`hj-pv2-check${done ? " on" : ""}`}
           onClick={onToggle}
           aria-pressed={done}
-          aria-label={`Mark day ${day.day} ${done ? "not done" : "done"}`}
+          // One label for both states: the pressed state says whether the day is done.
+          aria-label={`Mark day ${day.day} done`}
         >
           {done ? <i className="ti ti-check" aria-hidden /> : day.day}
         </button>
@@ -316,6 +317,8 @@ function DayTimelineRow({
                     type="button"
                     className={`hj-pv2-complete-btn${done ? " done" : ""}`}
                     onClick={onToggle}
+                    aria-pressed={done}
+                    aria-label={`Mark Day ${day.day} complete`}
                   >
                     {done ? (
                       <>
@@ -510,6 +513,7 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
   useEffect(() => {
     if (childGuide) return; // a child gets the activity for the age, never the adult protocol
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last plan as this effect fetches the plan for the new organs and days
     setData(null);
     setFailed(false);
     setOpenDay(-1);
@@ -631,6 +635,8 @@ export function PlanView({ needs, patient }: { needs: ElementOrganAnalysis[]; pa
               <button
                 type="button"
                 className={`hj-pv2-complete-btn primary${done.has(todayDay) ? " done" : ""}`}
+                aria-pressed={done.has(todayDay)}
+                aria-label={`Mark Day ${todayDay} complete`}
                 onClick={() => {
                   setOpenDay(todayDay);
                   toggleDay(todayDay);

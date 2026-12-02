@@ -358,6 +358,7 @@ export function CalmLoader({
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const alive = useRef(false);
   const overlayRef = useRef(overlay);
+  // eslint-disable-next-line react-hooks/refs -- attach (a callback ref) reads this during commit, before any layout effect of this component could update it
   overlayRef.current = overlay;
   const adopted = useRef(false);
 

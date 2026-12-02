@@ -12,40 +12,40 @@
     <path d="M50 54c4 8 10 24 14 40-3 0-6-2-8-4l-6-28z" fill="#5b7052"/>
   </g>
   
-    <line x1="144.8" y1="124.8" x2="316.0" y2="221.2"
+    <line x1="214.0" y1="124.8" x2="316.0" y2="221.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="316.0" cy="221.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="316.0" cy="221.2" r="2" fill="#5b7052"/>
-    <text x="140.8" y="124.8" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Warm oil on the palms</tspan></text>
-    <line x1="495.2" y1="187.2" x2="330.0" y2="329.2"
+    <text x="210.0" y="124.8" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Warm oil on the</tspan><tspan x="210.0" dy="1.15em">palms</tspan></text>
+    <line x1="426.0" y1="187.2" x2="330.0" y2="329.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="330.0" cy="329.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="330.0" cy="329.2" r="2" fill="#5b7052"/>
-    <text x="499.2" y="187.2" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Long strokes on the</tspan><tspan x="499.2" dy="1.15em">limbs</tspan></text>
-    <line x1="144.8" y1="260.0" x2="310.0" y2="271.6"
+    <text x="430.0" y="187.2" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Long strokes on</tspan><tspan x="430.0" dy="1.15em">the limbs</tspan></text>
+    <line x1="214.0" y1="260.0" x2="310.0" y2="271.6"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="310.0" cy="271.6" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="310.0" cy="271.6" r="2" fill="#5b7052"/>
-    <text x="140.8" y="260.0" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Circles on joints</tspan></text>
-    <line x1="495.2" y1="280.8" x2="316.0" y2="257.2"
+    <text x="210.0" y="260.0" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Circles on</tspan><tspan x="210.0" dy="1.15em">joints</tspan></text>
+    <line x1="426.0" y1="280.8" x2="316.0" y2="257.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="316.0" cy="257.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="316.0" cy="257.2" r="2" fill="#5b7052"/>
-    <text x="499.2" y="280.8" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Gentle on the abdomen</tspan></text>
-    <line x1="144.8" y1="395.2" x2="316.0" y2="365.2"
+    <text x="430.0" y="280.8" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Gentle on the</tspan><tspan x="430.0" dy="1.15em">abdomen</tspan></text>
+    <line x1="214.0" y1="395.2" x2="316.0" y2="365.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="316.0" cy="365.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="316.0" cy="365.2" r="2" fill="#5b7052"/>
-    <text x="140.8" y="395.2" text-anchor="end"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="140.8" dy="0">Rest 10–15 minutes</tspan><tspan x="140.8" dy="1.15em">after</tspan></text>
-    <line x1="495.2" y1="426.4" x2="330.0" y2="401.2"
+    <text x="210.0" y="395.2" text-anchor="end"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="210.0" dy="0">Rest 10 to 15</tspan><tspan x="210.0" dy="1.15em">minutes after</tspan></text>
+    <line x1="426.0" y1="426.4" x2="330.0" y2="401.2"
       stroke="#5b7052" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.85"/>
     <circle cx="330.0" cy="401.2" r="4.2" fill="none" stroke="#5b7052" stroke-width="1.8"/>
     <circle cx="330.0" cy="401.2" r="2" fill="#5b7052"/>
-    <text x="499.2" y="426.4" text-anchor="start"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#2c342c"><tspan x="499.2" dy="0">Bath or shower with</tspan><tspan x="499.2" dy="1.15em">warm water</tspan></text>
+    <text x="430.0" y="426.4" text-anchor="start"
+      font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="22" fill="#2c342c"><tspan x="430.0" dy="0">Bath or shower</tspan><tspan x="430.0" dy="1.15em">with warm water</tspan></text>
 </svg>

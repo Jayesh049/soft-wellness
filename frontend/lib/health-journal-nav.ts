@@ -30,7 +30,7 @@ export const HJ_HEADINGS: Record<NavId, { title: string; sub: string }> = {
   labs: { title: "Lab results", sub: "Every test read from your report. Select a test for a plain explanation and simple next steps." },
   evidence: {
     title: "Evidence",
-    sub: "The books and guidelines behind each suggestion. Select a book to read the lines that matched your report."
+    sub: "Passages from classical books whose words match your results and the foods suggested for them. Select a book to read the lines."
   },
   journal: { title: "Past reports", sub: "Every report you have analyzed, in one place." },
   nutrition: { title: "Nutrition", sub: "Foods to favor and foods to limit, based on this report's results." },
@@ -48,6 +48,9 @@ export const HJ_HEADINGS: Record<NavId, { title: string; sub: string }> = {
   reference: { title: "Reference ranges", sub: "The standard range for each test, its bands, and where each range comes from." },
   resources: { title: "Resources", sub: "The books and guidelines this journal draws on." }
 };
+
+/** The plan's subtitle for a child: the activity for the age, not a day-by-day training plan. */
+export const HJ_CHILD_PLAN_SUB = "Play and movement for each day, set for the child's age (WHO).";
 
 export const HJ_SECTIONS = HJ_NAV.map((n) => n.id);
 

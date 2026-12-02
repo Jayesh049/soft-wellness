@@ -459,7 +459,7 @@ const CUES = {
   "surya-namaskar": [
     ["Begin in Mountain, breath linked", 22, 14, 42, 30, "end"],
     ["Fold, plank, and open the chest", 78, 30, 45, 52, "start"],
-    ["Move steadily — not rushed", 22, 50, 42, 56, "end"],
+    ["Move steadily, not rushed", 22, 50, 42, 56, "end"],
     ["Knees down if wrists tire", 78, 58, 48, 86, "start"],
     ["Keep the neck soft throughout", 22, 72, 42, 24, "end"],
     ["Finish standing, breath calm", 78, 82, 45, 96, "start"]
@@ -485,7 +485,7 @@ const CUES = {
     ["Long strokes on the limbs", 78, 36, 55, 72, "start"],
     ["Circles on joints", 22, 50, 45, 56, "end"],
     ["Gentle on the abdomen", 78, 54, 48, 52, "start"],
-    ["Rest 10–15 minutes after", 22, 76, 48, 82, "end"],
+    ["Rest 10 to 15 minutes after", 22, 76, 48, 82, "end"],
     ["Bath or shower with warm water", 78, 82, 55, 92, "start"]
   ],
   dinacharya: [
@@ -515,6 +515,24 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * Labels: the journal's UI font, large enough to read when the 640-wide diagram
+ * is scaled down in its panel (15 units of Georgia read 7 to 9 px). Each label
+ * wraps to the room beside the figure, so no line runs past the canvas edge.
+ */
+const LABEL_FONT = "Inter, 'Segoe UI', system-ui, sans-serif";
+const LABEL_SIZE = 22;
+const LINE_H = LABEL_SIZE * 1.15;
+/** A generous average glyph width for the UI font at LABEL_SIZE. */
+const CHAR_W = LABEL_SIZE * 0.58;
+/** Room kept from the canvas edge and from the figure's box. */
+const EDGE = 10;
+/** A text line's height above and below its baseline, as the browser draws the UI font. */
+const ASCENT = LABEL_SIZE * 1.1;
+const DESCENT = LABEL_SIZE * 0.3;
+/** Space kept between two labels. */
+const GAP = 6;
+
 function wrapLabel(label, max = 22) {
   const words = label.split(" ");
   const lines = [];
@@ -527,7 +545,7 @@ function wrapLabel(label, max = 22) {
     } else cur = next;
   }
   if (cur) lines.push(cur);
-  return lines.slice(0, 3);
+  return lines;
 }
 
 function buildSvg(id) {
@@ -547,20 +565,61 @@ function buildSvg(id) {
   const bodyX = (p) => silX + (p / 100) * silW;
   const bodyY = (p) => silY + (p / 100) * silH;
 
+  // Lay the labels out first. Each wraps to its room beside the figure. The two
+  // side columns are stacked top to bottom (a label never overlaps the one above
+  // it) and a column that runs past the bottom edge moves up as a whole; a middle
+  // label (above or below the figure) then moves clear of any label it meets.
+  const minTop = EDGE + ASCENT;
+  const maxBase = (n) => H - EDGE - DESCENT - (n - 1) * LINE_H;
+  const items = cues.map((cue, order) => {
+    const [label, lx, ly, , , anchor] = cue;
+    const tx = anchor === "start" ? silX + silW + EDGE : anchor === "middle" ? pctX(lx) : silX - EDGE;
+    const room = anchor === "start" ? W - tx - EDGE : anchor === "middle" ? 2 * Math.min(tx, W - tx) - 2 * EDGE : tx - EDGE;
+    const lines = wrapLabel(label, Math.max(8, Math.floor(room / CHAR_W)));
+    const width = Math.max(...lines.map((ln) => ln.length)) * CHAR_W;
+    const left = anchor === "start" ? tx : anchor === "middle" ? tx - width / 2 : tx - width;
+    const ty = Math.min(Math.max(pctY(ly), minTop), maxBase(lines.length));
+    return { cue, order, anchor, tx, ty, lines, left, width };
+  });
+  const box = (it) => ({
+    l: it.left,
+    r: it.left + it.width,
+    top: it.ty - ASCENT,
+    bot: it.ty + (it.lines.length - 1) * LINE_H + DESCENT
+  });
+  for (const side of ["end", "start"]) {
+    const col = items.filter((it) => it.anchor === side).sort((a, b) => a.ty - b.ty);
+    let floor = -Infinity;
+    for (const it of col) {
+      it.ty = Math.max(it.ty, floor + GAP + ASCENT);
+      floor = box(it).bot;
+    }
+    const over = col.length ? box(col[col.length - 1]).bot - (H - EDGE) : 0;
+    if (over > 0) for (const it of col) it.ty = Math.max(minTop, it.ty - over);
+  }
+  const placed = items.filter((it) => it.anchor !== "middle").map(box);
+  for (const it of items.filter((x) => x.anchor === "middle")) {
+    const hits = () => placed.find((p) => { const b = box(it); return b.l < p.r && b.r > p.l && b.top < p.bot + GAP && b.bot + GAP > p.top; });
+    for (let guard = 0, other = hits(); other && guard < 6; guard++, other = hits()) {
+      const below = other.bot + GAP + ASCENT;
+      it.ty = below <= maxBase(it.lines.length) ? below : other.top - GAP - DESCENT - (it.lines.length - 1) * LINE_H;
+    }
+    placed.push(box(it));
+  }
+  const laid = items;
+
   let annot = "";
-  for (const [label, lx, ly, bx, by, anchor] of cues) {
-    const tx = pctX(lx);
-    const ty = pctY(ly);
+  for (const { cue, tx, ty, lines } of laid) {
+    const [, , , bx, by, anchor] = cue;
     const ax = bodyX(bx);
     const ay = bodyY(by);
-    const lines = wrapLabel(label);
     const textAnchor = anchor === "start" ? "start" : anchor === "middle" ? "middle" : "end";
-    const lineStartX =
-      anchor === "start" ? tx : anchor === "middle" ? tx : tx;
     // slight inset from text toward body
     const sx =
       anchor === "start" ? tx - 4 : anchor === "middle" ? tx : tx + 4;
-    const sy = ty;
+    // A middle label's line leaves from the edge of its text that faces the body, not through it.
+    const sy =
+      anchor === "middle" ? (ay < ty ? ty - ASCENT : ty + (lines.length - 1) * LINE_H + DESCENT) : ty;
 
     annot += `
     <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"
@@ -568,7 +627,7 @@ function buildSvg(id) {
     <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4.2" fill="none" stroke="${FILL}" stroke-width="1.8"/>
     <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2" fill="${FILL}"/>
     <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${textAnchor}"
-      font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="${INK}">`;
+      font-family="${LABEL_FONT}" font-size="${LABEL_SIZE}" fill="${INK}">`;
     lines.forEach((ln, i) => {
       const dy = i === 0 ? "0" : "1.15em";
       annot += `<tspan x="${tx.toFixed(1)}" dy="${dy}">${esc(ln)}</tspan>`;

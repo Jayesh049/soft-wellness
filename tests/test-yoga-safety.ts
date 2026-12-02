@@ -13,7 +13,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildProtocol, practiceSafetyExport } from "../src/lifestyle/buildProtocol.js";
+import { avoidInPregnancy, buildProtocol, practiceSafetyExport } from "../src/lifestyle/buildProtocol.js";
+import { getInstantYogaRecommendation, PREGNANCY_YOGA_LINE } from "../src/ayurveda/recommend.js";
 import { PRACTICES } from "../src/lifestyle/practiceRegistry.js";
 import { analyzeReportText } from "../src/report/analyzeReport.js";
 import type { OrganReportEntry } from "../frontend/lib/types.js";
@@ -99,6 +100,25 @@ console.log("\n4) the shipped sample: the plan and /care/yoga leave out the same
   const careOut = PRACTICES.filter((p) => leftOutFor(p.name, flagged)).map((p) => `${p.name} (${p.english})`);
   check(careOut.length === planOut.size && careOut.every((n) => planOut.has(n)), "the same practices on both pages", { careOut, plan: [...planOut] });
   check(Boolean(leftOutFor("Kapalbhati (gentle)", flagged)) && Boolean(leftOutFor("Viparita Karani", flagged)), "Kapalbhati and Viparita Karani are left out on /care/yoga");
+}
+
+console.log("\n5) a report that states a pregnancy: no practice the registry says to avoid in pregnancy (review 2026-10-24)");
+{
+  const pregnant = { sex: "F" as const, age: 30, pregnant: true, trimester: 2 as const };
+  const card = getInstantYogaRecommendation("diabetes", pregnant as never);
+  const shown = [...(card?.asanas ?? []), ...(card?.pranayama ?? [])].map((p) => p.name);
+  check(Boolean(card) && shown.every((n) => !avoidInPregnancy(n)), "the Ayurveda card keeps no pose or breath to avoid in pregnancy", shown);
+  check(card?.contraindications[0] === PREGNANCY_YOGA_LINE, "its first caution is the pregnancy line", card?.contraindications[0]);
+  check(!(card?.contraindications ?? []).some((c) => /Kapalabhati if|Mandukasana avoided/.test(c)), "no caution about a practice that is left out", card?.contraindications);
+  const notPregnant = getInstantYogaRecommendation("diabetes", { sex: "F", age: 30 } as never);
+  check((notPregnant?.asanas.length ?? 0) > 0 && notPregnant?.contraindications[0] !== PREGNANCY_YOGA_LINE, "without a pregnancy the card is unchanged", notPregnant?.asanas.map((a) => a.name));
+  // /care/yoga's fixed cards (CareYoga.tsx) by the same rule.
+  for (const name of ["Bhujangasana (cobra)", "Ardha Matsyendrasana", "Kapalbhati (gentle)", "Mandukasana (Frog Pose)", "Dhanurasana (Bow Pose)"]) {
+    check(Boolean(leftOutFor(name, ["pregnancy"])), `"${name}" is left out in pregnancy on /care/yoga`);
+  }
+  for (const name of ["Shavasana", "Anulom-Vilom", "Bhramari", "Brisk walk", "Setu Bandha (supported)", "Cat-Cow (Marjari)", "Pawanmuktasana", "Balasana"]) {
+    check(!leftOutFor(name, ["pregnancy"]), `"${name}" stays in pregnancy`);
+  }
 }
 
 if (failed) {

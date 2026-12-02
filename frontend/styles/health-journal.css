@@ -14,6 +14,8 @@
   --hj-card: #fffcf6;
   --hj-line: rgba(74, 93, 78, 0.14);
   --hj-line-strong: rgba(74, 93, 78, 0.26);
+  /* Text field and select edges: 3.38:1 or more on paper, cream and card (WCAG 1.4.11). */
+  --hj-field-line: #7f877c;
 
   /* Status: each passes 4.5:1 as text on paper, cream, card and its own soft tint. */
   --hj-good: #256b4a;
@@ -612,6 +614,8 @@ html:has(.hj-root) body {
   line-height: 1.15;
   color: var(--hj-ink);
   letter-spacing: -0.02em;
+  /* No single word left alone on a second line. */
+  text-wrap: balance;
 }
 
 .hj-jheader .hj-jheader-title .hj-title-leaf {
@@ -731,7 +735,8 @@ html:has(.hj-root) body {
      (.hj-seg comes later in the file, so this needs the extra class.) */
   .hj-seg.hj-labs-filter {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Each column starts at its label's width, so "Needs attention" stays on one line. */
+    grid-template-columns: repeat(3, auto);
     width: 100%;
     border-radius: var(--hj-radius-lg);
   }
@@ -775,6 +780,9 @@ html:has(.hj-root) body {
     "icon range range chev";
   gap: 4px var(--hj-space-3);
   align-items: start;
+  /* A card stretched to its row's height keeps its lines at the top, so the
+     values in one row share a baseline. */
+  align-content: start;
   width: 100%;
   min-width: 0;
   border: 1px solid var(--hj-line);
@@ -820,6 +828,8 @@ html:has(.hj-root) body {
   margin: 2px 0 0;
   color: var(--hj-ink);
   font: 700 22px/1.15 var(--hj-serif);
+  /* The shorthand resets the journal's lining figures; Playfair's old-style 1 reads as "I". */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .hj-lab-card-value.s-low,
 .hj-lab-card-value.s-high,
@@ -835,6 +845,7 @@ html:has(.hj-root) body {
   color: var(--hj-muted);
   font: 500 var(--hj-fs-caption)/1.4 var(--hj-sans);
   font-style: normal;
+  text-wrap: balance;
 }
 .hj-lab-card > .hj-lab-card-chev {
   grid-area: chev;
@@ -907,6 +918,7 @@ html:has(.hj-root) body {
 .hj-lab-modal-close:hover { background: color-mix(in srgb, var(--hj-olive) 18%, #fff); }
 @media (pointer: coarse) {
   .hj-lab-modal-close { width: 44px; height: 44px; }
+  .hj-lab-modal-block li button { min-height: 44px; }
 }
 .hj-lab-modal-head {
   display: flex;
@@ -956,6 +968,7 @@ html:has(.hj-root) body {
   margin: 8px 0 6px;
   color: var(--hj-ink);
   font: 700 36px/1.05 var(--hj-serif);
+  font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
 }
 .hj-lab-your strong.s-low,
@@ -2365,6 +2378,11 @@ details[open] > summary > .hj-classical-chev {
 .hj-overview-action-ico i {
   font-size: 18px;
 }
+/* The step number. */
+.hj-overview-action-ico {
+  font-size: var(--hj-fs-small);
+  font-weight: 700;
+}
 .hj-overview-action-list p {
   min-width: 0;
   margin: 0;
@@ -2931,7 +2949,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-note-form select {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--hj-line-strong);
+  border: 1px solid var(--hj-field-line);
   border-radius: var(--hj-radius);
   background: var(--hj-cream);
   font-size: var(--hj-fs-body-sm);
@@ -2948,7 +2966,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-note-form textarea::placeholder,
 .hj-note-form input[type="text"]::placeholder {
   color: var(--hj-muted);
-  opacity: 0.85;
+  opacity: 1;
 }
 .hj-note-form textarea:focus,
 .hj-note-form input[type="text"]:focus,
@@ -2967,6 +2985,10 @@ details[open] > summary > .hj-classical-chev {
   flex-wrap: wrap;
   gap: var(--hj-space-3);
   align-items: flex-end;
+}
+/* The Add button is as tall as the field beside it, so their top edges line up. */
+.hj-note-form-row > .hj-jbtn {
+  min-height: 44px;
 }
 .hj-note-field {
   flex: 0 1 260px;
@@ -3423,7 +3445,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-ref-search {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--hj-line-strong);
+  border: 1px solid var(--hj-field-line);
   border-radius: var(--hj-radius);
   background: var(--hj-card);
   color: var(--hj-ink);
@@ -3465,6 +3487,10 @@ details[open] > summary > .hj-classical-chev {
   background: var(--hj-olive);
   color: #fff;
 }
+/* The row scrolls sideways and clips anything outside it, so the ring sits inside. */
+.hj-ref-az > a:focus-visible {
+  outline-offset: -2px;
+}
 /* A letter with no panel: shown for the alphabet's shape, hidden from screen readers. */
 .hj-ref-az > span.off {
   color: rgba(94, 103, 92, 0.42);
@@ -3472,8 +3498,8 @@ details[open] > summary > .hj-classical-chev {
 @media (pointer: coarse) {
   .hj-ref-az > a,
   .hj-ref-az > span {
-    flex-basis: 40px;
-    min-width: 40px;
+    flex-basis: 44px;
+    min-width: 44px;
     height: 44px;
   }
 }
@@ -4385,66 +4411,88 @@ details[open] > summary > .hj-classical-chev {
 .hj-nutrition-v2 {
   gap: var(--hj-space-4);
 }
+/* Two or more body systems: wrapping pills, each as wide as its words (never a stretched grid cell). */
 .hj-nut-organ-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  border: 1px solid var(--hj-line);
-  border-radius: var(--hj-radius-lg);
-  background: var(--hj-card);
-  box-shadow: var(--hj-shadow-card);
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .hj-nut-organ-tabs button {
-  position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--hj-space-2);
-  min-width: 0;
-  min-height: 52px;
-  padding: 8px 12px;
-  border: 0;
-  border-right: 1px solid var(--hj-line);
-  background: transparent;
-  color: var(--hj-muted);
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--hj-line-strong);
+  border-radius: var(--hj-radius-pill);
+  background: var(--hj-card);
+  color: var(--hj-ink);
   cursor: pointer;
   font: 600 var(--hj-fs-body-sm) / 1.3 var(--hj-sans);
-  text-align: center;
-  transition: color var(--hj-dur-fast) ease, background var(--hj-dur-fast) ease;
+  text-align: left;
+  transition:
+    color var(--hj-dur-fast) ease,
+    background var(--hj-dur-fast) ease,
+    border-color var(--hj-dur-fast) ease,
+    transform var(--hj-dur) var(--hj-ease);
 }
-.hj-nut-organ-tabs button:hover { color: var(--hj-olive); background: rgba(74, 93, 78, 0.04); }
-.hj-nut-organ-tabs button:last-child { border-right: 0; }
-.hj-nut-organ-tabs button::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: transparent;
-  transition: background var(--hj-dur) var(--hj-ease);
+.hj-nut-organ-tabs button:hover { border-color: var(--hj-olive); background: var(--hj-olive-soft); }
+.hj-nut-organ-tabs button.active,
+.hj-nut-organ-tabs button.active:hover {
+  border-color: var(--hj-olive);
+  background: var(--hj-olive);
+  color: var(--hj-card);
 }
-.hj-nut-organ-tabs button.active { color: var(--hj-ink); }
-.hj-nut-organ-tabs button.active::after { background: var(--hj-olive); }
 .hj-nut-organ-tabs b {
   flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 22px;
-  height: 22px;
+  min-width: 24px;
+  height: 24px;
   border-radius: var(--hj-radius-pill);
-  padding: 0 6px;
+  padding: 0 7px;
   background: var(--hj-crit-soft);
   color: var(--hj-crit);
   font-size: var(--hj-fs-caption);
 }
+.hj-nut-organ-tabs button.active b { background: var(--hj-card); color: var(--hj-olive); }
 
+/* One body system: a heading with its count, not a lone tab. */
+.hj-nut-organ-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.hj-nut-organ-head h2 {
+  margin: 0;
+  color: var(--hj-ink);
+  font: 600 var(--hj-fs-card-title) / 1.25 var(--hj-display);
+  letter-spacing: -0.01em;
+}
+.hj-nut-organ-head span {
+  color: var(--hj-muted);
+  font: 500 var(--hj-fs-small) / 1.4 var(--hj-sans);
+}
+
+/* The list on the left; the chosen result and its foods on the right. Nothing stretches to a neighbour. */
 .hj-nut-primary {
   display: grid;
-  grid-template-columns: minmax(210px, .75fr) minmax(290px, 1fr) minmax(420px, 1.5fr);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   gap: var(--hj-space-3);
-  align-items: stretch;
+  align-items: start;
 }
+.hj-nut-detail-wrap { min-width: 0; scroll-margin-top: var(--hj-space-4); }
+.hj-nut-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hj-space-3);
+  min-width: 0;
+  /* A soft cross-fade when another result is chosen (off with reduced motion). */
+  animation: hj-fade-in var(--hj-dur) var(--hj-ease) backwards;
+}
+.hj-nut-print-group { display: grid; gap: var(--hj-space-3); }
 .hj-nut-panel {
   min-width: 0;
   border: 1px solid var(--hj-line);
@@ -4469,13 +4517,12 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
 }
 .hj-nut-panel > header > span:last-child {
+  flex: none;
   color: var(--hj-muted);
   font-size: var(--hj-fs-caption);
+  white-space: nowrap;
 }
-.hj-nut-marker-list {
-  max-height: 350px;
-  overflow-y: auto;
-}
+/* The list grows with the page: no inner scrollbar, no row cut off. */
 .hj-nut-marker-list button {
   width: 100%;
   display: grid;
@@ -4494,7 +4541,13 @@ details[open] > summary > .hj-classical-chev {
   cursor: pointer;
   transition: background var(--hj-dur-fast) ease;
 }
+.hj-nut-marker-list button:last-child { border-bottom: 0; }
 .hj-nut-marker-list button:hover { background: rgba(74, 93, 78, 0.04); }
+/* The list and the tab row clip anything outside them, so the focus ring sits inside. */
+.hj-nut-marker-list button:focus-visible,
+.hj-nut-organ-tabs button:focus-visible {
+  outline-offset: -3px;
+}
 .hj-nut-marker-list button.active {
   background: color-mix(in srgb, var(--hj-olive) 8%, transparent);
   box-shadow: inset 3px 0 var(--hj-olive);
@@ -4516,21 +4569,12 @@ details[open] > summary > .hj-classical-chev {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.hj-nut-marker-list button > b {
+/* The shared journal badge (same words and colours as Lab results), placed in the row. */
+.hj-nut-marker-list button > .hj-nut-marker-badge {
   grid-area: badge;
   justify-self: end;
   max-width: 9.5rem;
-  border-radius: var(--hj-radius-pill);
-  padding: 1px 8px;
-  background: var(--hj-crit-soft);
-  color: var(--hj-crit);
-  font-size: var(--hj-fs-caption);
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  white-space: nowrap;
 }
-.hj-nut-marker-list button > b.s-low { background: var(--hj-warn-soft); }
 .hj-nut-marker-list button > em {
   grid-area: value;
   color: var(--hj-ink);
@@ -4584,33 +4628,8 @@ details[open] > summary > .hj-classical-chev {
   font: var(--hj-fs-small) / 1.4 var(--hj-sans);
 }
 .hj-mc-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   flex: 0 0 auto;
   margin: 0;
-  border: 1px solid transparent;
-  border-radius: var(--hj-radius-pill);
-  padding: 4px 10px;
-  background: var(--hj-warn-soft);
-  color: var(--hj-warn);
-  font: 600 var(--hj-fs-caption) / 1.2 var(--hj-sans);
-}
-.hj-mc-badge i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.hj-marker-card.s-high .hj-mc-badge,
-.hj-marker-card.s-critical-high .hj-mc-badge,
-.hj-marker-card.s-abnormal .hj-mc-badge {
-  background: var(--hj-crit-soft);
-  color: var(--hj-crit);
-}
-.hj-marker-card.s-normal .hj-mc-badge {
-  background: var(--hj-good-soft);
-  color: var(--hj-good);
 }
 .hj-mc-compare {
   display: grid;
@@ -4647,6 +4666,8 @@ details[open] > summary > .hj-classical-chev {
 .hj-mc-compare strong.s-critical-high,
 .hj-mc-compare strong.s-abnormal { color: var(--hj-crit); }
 .hj-mc-compare strong.ok { color: var(--hj-good); font-size: 20px; }
+/* A finding the lab printed in words ("Positive 1+"): neutral ink, the badge carries the status. */
+.hj-mc-compare strong.is-finding { color: var(--hj-ink); font-size: 20px; }
 .hj-mc-compare small {
   display: block;
   margin-top: 8px;
@@ -4670,26 +4691,6 @@ details[open] > summary > .hj-classical-chev {
   height: 2px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--hj-ink) 12%, transparent);
-}
-.hj-mc-rail-you {
-  position: absolute;
-  left: 0;
-  width: calc(var(--marker-position) * 1%);
-  top: 7px;
-  height: 4px;
-  border-radius: 999px;
-  background: #b6833d;
-}
-.hj-marker-card.s-high .hj-mc-rail-you,
-.hj-marker-card.s-critical-high .hj-mc-rail-you,
-.hj-marker-card.s-abnormal .hj-mc-rail-you {
-  left: calc(var(--range-end) * 1%);
-  width: calc((var(--marker-position) - var(--range-end)) * 1%);
-  background: var(--hj-alert);
-}
-.hj-marker-card.s-normal .hj-mc-rail-you,
-.hj-mc-scale.gap-inside .hj-mc-rail-you {
-  display: none;
 }
 .hj-mc-rail-band {
   position: absolute;
@@ -4746,14 +4747,34 @@ details[open] > summary > .hj-classical-chev {
 .hj-marker-card.s-normal .hj-mc-rail .dot.you {
   background: #6b8e6b;
 }
-.hj-mc-rail .dot.start {
-  left: calc(var(--range-start) * 1%);
-  background: #6b8e6b;
+/* The "You" dot stays clear of the rail's ends, like its label. */
+.hj-mc-rail .dot.you {
+  left: clamp(6px, calc(var(--marker-position) * 1%), calc(100% - 6px));
+  z-index: 1;
 }
-.hj-mc-rail .dot.end {
-  left: calc(var(--range-end) * 1%);
+/* The range's ends: short ticks under the rail (the only dot is "You"). */
+.hj-mc-tick {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
   background: #6b8e6b;
+  transform: translateX(-50%);
 }
+/* A value far outside the range sits at the edge with an arrow pointing away. */
+.hj-mc-rail-arrow {
+  position: absolute;
+  top: 4px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+.hj-mc-rail-arrow.is-above { right: -2px; border-left: 7px solid var(--hj-alert); }
+.hj-mc-rail-arrow.is-below { left: -2px; border-right: 7px solid #b6833d; }
+.hj-mc-scale.is-clamped-above .dot.you { left: calc(100% - 14px); }
+.hj-mc-scale.is-clamped-below .dot.you { left: 14px; }
 .hj-mc-scale-labels {
   position: relative;
   min-height: 18px;
@@ -4765,10 +4786,16 @@ details[open] > summary > .hj-classical-chev {
 .hj-mc-scale-labels > div {
   position: absolute;
   top: 0;
-  max-width: 72px;
+  max-width: 96px;
   transform: translateX(-50%);
   text-align: center;
 }
+/* "You" is the only label above the rail, kept 16 px inside its edges. */
+.hj-mc-scale-labels.is-above .you {
+  left: clamp(16px, calc(var(--marker-position) * 1%), calc(100% - 16px));
+}
+.hj-mc-scale.is-clamped-above .hj-mc-scale-labels.is-above .you { left: calc(100% - 16px); }
+.hj-mc-scale.is-clamped-below .hj-mc-scale-labels.is-above .you { left: 16px; }
 /* The value is written once (in "Your value"); the scale says "You" at the dot. */
 .hj-mc-scale-labels .you { color: var(--hj-warn); }
 .hj-marker-card.s-high .hj-mc-scale-labels .you,
@@ -4804,7 +4831,6 @@ details[open] > summary > .hj-classical-chev {
   .hj-mc-compare { grid-template-columns: 1fr; }
 }
 .hj-nut-explanation,
-.hj-nut-medical-note,
 .hj-nut-range-fallback {
   margin: 0;
   padding: 10px 12px;
@@ -4813,18 +4839,88 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
   font: var(--hj-fs-small) / 1.5 var(--hj-sans);
 }
-.hj-nut-medical-note {
-  border-left: 3px solid var(--hj-crit);
-  background: var(--hj-crit-soft);
+
+/* The one doctor message of a result, with its questions folded inside. */
+.hj-nut-doctor {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hj-line);
+  border-left: 3px solid var(--hj-info);
+  border-radius: var(--hj-radius-sm);
+  background: var(--hj-info-soft);
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
+}
+.hj-nut-doctor.is-soon { border-left-color: var(--hj-warn); background: var(--hj-warn-soft); }
+.hj-nut-doctor.is-urgent { border-left-color: var(--hj-crit); background: var(--hj-crit-soft); }
+.hj-nut-doctor > p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+.hj-nut-doctor > p i { flex: none; margin-top: 2px; font-size: 16px; color: var(--hj-info); }
+.hj-nut-doctor.is-soon > p i { color: var(--hj-warn); }
+.hj-nut-doctor.is-urgent > p i { color: var(--hj-crit); }
+.hj-nut-questions { margin-top: 8px; }
+.hj-nut-questions-only .hj-nut-questions { margin-top: 0; }
+.hj-nut-questions > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--hj-olive);
+  font: 600 var(--hj-fs-small) / 1.3 var(--hj-sans);
+  cursor: pointer;
+  list-style: none;
+}
+.hj-nut-questions > summary::-webkit-details-marker { display: none; }
+.hj-nut-questions ul {
+  margin: 0;
+  padding: 0 0 4px 20px;
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
+}
+
+/* How much diet can help: once per result, right above its foods, with its source. */
+.hj-nut-foods-intro {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hj-line);
+}
+.hj-nut-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--hj-radius-sm);
+  background: var(--hj-olive-soft);
+  color: var(--hj-ink);
+}
+.hj-nut-help > i { flex: none; margin-top: 2px; font-size: 16px; color: var(--hj-olive); }
+.hj-nut-help p { margin: 0; font: var(--hj-fs-small) / 1.45 var(--hj-sans); }
+.hj-nut-help-text { display: block; font-weight: 600; }
+.hj-nut-help-src { display: block; color: var(--hj-muted); font-size: var(--hj-fs-caption); }
+.hj-nut-help-src a,
+.hj-nut-note-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.hj-nut-help.is-a-lot { background: var(--hj-good-soft); }
+.hj-nut-help.is-a-lot > i { color: var(--hj-good); }
+.hj-nut-help.is-little-effect { background: var(--hj-info-soft); }
+.hj-nut-help.is-little-effect > i { color: var(--hj-info); }
+.hj-nut-help.is-not-a-concern { background: var(--hj-cream); border: 1px solid var(--hj-line); }
+.hj-nut-support-line {
+  margin: 0;
+  color: var(--hj-muted);
+  font: var(--hj-fs-caption) / 1.45 var(--hj-sans);
 }
 
 .hj-nut-food-table { font-family: var(--hj-sans); }
 .hj-nut-food-table-head,
 .hj-nut-food-row {
   display: grid;
-  /* The four minimums fit the 3-column layout's table panel (about 490 px at 1440), so the
-     Source column is wide enough for "Bhavaprakasha" and never runs past the card edge. */
-  grid-template-columns: minmax(118px, 1fr) minmax(118px, 1.1fr) minmax(128px, 1.2fr) minmax(112px, .85fr);
+  grid-template-columns: minmax(150px, 1.05fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) minmax(120px, .85fr);
 }
 .hj-nut-food-table-head {
   background: var(--hj-olive-soft);
@@ -4852,15 +4948,115 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
   font-size: var(--hj-fs-small);
 }
-/* Shown only where the table scrolls sideways (the 680px rule below). */
-.hj-nut-scroll-hint {
+/* A long food name wraps inside its own column (a flex child keeps min-width: auto otherwise). */
+.hj-nut-food-name > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hj-nut-food-row > p > span { display: block; }
+.hj-nut-trad {
+  margin: 0;
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
+}
+.hj-nut-food-row .hj-nut-trad { margin-top: 4px; font-size: inherit; }
+.hj-nut-trad > span:first-child {
+  margin-right: 4px;
+  color: var(--hj-olive);
+  font-weight: 600;
+}
+.hj-nut-food-note {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--hj-warn);
+  color: var(--hj-ink);
+}
+/* "Show all N foods": phones only (the 680px rule below). */
+.hj-nut-food-more {
   display: none;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid var(--hj-line);
+  background: transparent;
+  color: var(--hj-olive);
+  font: 600 var(--hj-fs-small) / 1.3 var(--hj-sans);
+  cursor: pointer;
+}
+.hj-nut-food-after {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--hj-line);
+}
+.hj-nut-food-after:empty { display: none; }
+.hj-nut-veg-line,
+.hj-nut-warning,
+.hj-nut-diet-note {
+  display: flex;
+  align-items: flex-start;
   gap: 6px;
   margin: 0;
-  padding: 8px 16px 0;
-  color: var(--hj-muted);
-  font-size: var(--hj-fs-caption);
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
+}
+.hj-nut-diet-note { display: block; color: var(--hj-muted); }
+.hj-nut-veg-line i,
+.hj-nut-warning i { flex: none; margin-top: 3px; color: var(--hj-olive); }
+.hj-nut-warning i { color: var(--hj-warn); }
+.hj-nut-goeasy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.hj-nut-goeasy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hj-crit);
+  font: 600 var(--hj-fs-small) / 1.3 var(--hj-sans);
+}
+.hj-nut-goeasy ul,
+.hj-nut-plan-everyday ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hj-nut-goeasy li,
+.hj-nut-plan-everyday li {
+  padding: 3px 10px;
+  border: 1px solid var(--hj-line);
+  border-radius: var(--hj-radius-pill);
+  background: var(--hj-cream);
+  color: var(--hj-ink);
+  font: var(--hj-fs-caption) / 1.4 var(--hj-sans);
+}
+.hj-nut-goeasy li { border-color: color-mix(in srgb, var(--hj-crit) 22%, transparent); background: var(--hj-crit-soft); }
+.hj-nut-leftout > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--hj-olive);
+  font: 600 var(--hj-fs-small) / 1.3 var(--hj-sans);
+  cursor: pointer;
+  list-style: none;
+}
+.hj-nut-leftout > summary::-webkit-details-marker { display: none; }
+.hj-nut-leftout ul {
+  margin: 0;
+  padding: 0 0 4px 20px;
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
 }
 .hj-nut-no-foods {
   margin: 0;
@@ -4947,6 +5143,22 @@ details[open] > summary > .hj-classical-chev {
 }
 .hj-foodcard-ref .ti { flex: none; margin-top: 2px; color: var(--hj-olive); }
 .hj-foodcard-ref + .hj-foodcards { padding-top: var(--hj-space-3); }
+/* A note the body system's results share (the semen 3-month note), shown once. */
+.hj-nut-group-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: var(--hj-space-4) var(--hj-space-5) 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hj-line);
+  border-radius: var(--hj-radius-sm);
+  background: var(--hj-olive-soft);
+  color: var(--hj-ink);
+  font: var(--hj-fs-small) / 1.5 var(--hj-sans);
+}
+.hj-nut-group-note .ti { flex: none; margin-top: 3px; color: var(--hj-olive); }
+.hj-nutrition-v2 .hj-foodcard { min-width: 0; }
+.hj-nutrition-v2 .hj-foodcard-srcs a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .hj-nut-limit {
   margin: 0 var(--hj-space-5) var(--hj-space-4);
   border-top: 1px dashed var(--hj-line);
@@ -4996,15 +5208,15 @@ details[open] > summary > .hj-classical-chev {
   font-size: var(--hj-fs-small);
   line-height: 1.5;
 }
+/* A week across where it fits; narrower screens wrap the days instead of scrolling sideways. */
 .hj-nut-plan-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
-  overflow-x: auto;
   padding-bottom: 5px;
 }
 .hj-nut-plan-grid > article {
-  min-width: 130px;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--hj-line);
   border-radius: var(--hj-radius);
@@ -5033,16 +5245,25 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-muted);
   font-size: var(--hj-fs-caption);
 }
-/* Two lines at most; a longer food name ends in an ellipsis (full name on hover). */
+/* The whole name wraps (never cut with an ellipsis). */
 .hj-nut-plan-meal strong {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
   color: var(--hj-ink);
   font-size: var(--hj-fs-caption);
   line-height: 1.3;
-  text-overflow: ellipsis;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* Drinks and habits: listed once under the plan, never as a meal. */
+.hj-nut-plan-everyday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--hj-space-3);
+}
+.hj-nut-plan-everyday > span {
+  color: var(--hj-olive);
+  font: 600 var(--hj-fs-small) / 1.3 var(--hj-sans);
 }
 .hj-nut-disclaimer {
   margin: 0;
@@ -5054,48 +5275,66 @@ details[open] > summary > .hj-classical-chev {
   text-align: center;
 }
 
-@media (max-width: 1350px) {
-  .hj-nut-primary {
-    grid-template-columns: minmax(210px, .75fr) minmax(260px, 1fr);
-  }
-  .hj-nut-corrective { grid-column: 1 / -1; }
+/* Below 1100px the food icon sits above its name, so the name keeps the column's width. */
+@media (max-width: 1100px) {
+  .hj-nut-food-name { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 850px) {
   .hj-nut-primary { grid-template-columns: 1fr; }
-  .hj-nut-corrective { grid-column: auto; }
   .hj-nut-support-head,
   .hj-nut-plan-intro { grid-template-columns: 1fr; }
   .hj-nut-support-head { align-items: flex-start; flex-direction: column; }
 }
-/* The table needs 620px; it scrolls sideways (with the hint) only where the panel is narrower. */
+/* Phones: each food row is a card (icon and name, why, use, a small source line); no sideways scroll. */
 @media (max-width: 680px) {
-  .hj-nut-food-table { overflow-x: auto; }
-  .hj-nut-food-table-head,
-  .hj-nut-food-row { min-width: 620px; }
-  .hj-nut-scroll-hint { display: flex; }
+  .hj-nut-food-table-head { display: none; }
+  .hj-nut-food-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px 16px;
+  }
+  .hj-nut-food-row > * {
+    padding: 0;
+    border-right: 0;
+  }
+  .hj-nut-food-row > .hj-nut-evidence { padding-right: 0; }
+  .hj-nut-food-name { flex-direction: row; align-items: center; }
+  .hj-nut-food-name > strong { font-size: var(--hj-fs-body-sm); }
+  .hj-nut-food-row > p[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--hj-olive);
+    font-weight: 600;
+  }
+  .hj-nut-food-table:not(.is-expanded) .hj-nut-food-row.is-extra { display: none; }
+  .hj-nut-food-more { display: flex; }
 }
 @media (max-width: 640px) {
-  .hj-nut-organ-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hj-nut-organ-tabs button:nth-child(2n) { border-right: 0; }
-  .hj-nut-organ-tabs button:nth-child(n + 3) { border-top: 1px solid var(--hj-line); }
   .hj-nut-support-head,
   .hj-nut-plan { padding-left: var(--hj-space-4); padding-right: var(--hj-space-4); }
   .hj-nut-support .hj-foodcards { padding: var(--hj-space-4); }
-  .hj-nut-limit { margin-left: var(--hj-space-4); margin-right: var(--hj-space-4); }
-  /* On a phone the meal plan is two days across, so nothing scrolls sideways. */
+  .hj-nut-limit,
+  .hj-nut-group-note { margin-left: var(--hj-space-4); margin-right: var(--hj-space-4); }
+  /* On a phone the meal plan is one day per row, so nothing scrolls sideways. */
   .hj-nut-plan-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     overflow-x: visible;
   }
   .hj-nut-plan-grid > article { min-width: 0; }
-  /* The three support choices: "All foods" on its own row, the two plans side by side. */
+  /* The three support choices: three equal segments on one row. */
   .hj-nut-support-head .hj-seg {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
-    border-radius: var(--hj-radius-lg);
   }
-  .hj-nut-support-head .hj-seg-btn:first-child { grid-column: 1 / -1; }
+  .hj-nut-support-head .hj-seg-btn { min-width: 0; white-space: normal; text-align: center; }
+}
+/* On paper every food row and list shows, open (the rows never scroll). */
+@media print {
+  .hj-nut-food-table .hj-nut-food-row.is-extra { display: grid !important; }
+  .hj-nut-food-more { display: none !important; }
+  .hj-nut-detail { animation: none; }
+  .hj-nut-print-group { break-inside: avoid-page; }
 }
 
 /* ???????? Nutrition ? SVG food icons + evidence source ???????? */
@@ -5207,7 +5446,7 @@ details[open] > summary > .hj-classical-chev {
 .hj-nut-normal-row strong { font-family: var(--hj-sans); font-size: var(--hj-fs-small); color: var(--hj-ink); overflow-wrap: anywhere; }
 .hj-nut-normal-row > span { font-family: var(--hj-sans); font-size: var(--hj-fs-small); color: var(--hj-ink); text-align: right; font-weight: 600; }
 .hj-nut-normal-row small { grid-column: 1 / -1; font-size: var(--hj-fs-caption); color: var(--hj-muted); }
-.hj-nut-normal-row b { grid-column: 1 / -1; font-size: var(--hj-fs-caption); font-weight: 600; color: var(--hj-good); }
+.hj-nut-normal-row .hj-nut-normal-badge { grid-column: 1 / -1; justify-self: start; }
 
 /* ???????? Lifestyle ? practices from the books ???????? */
 .hj-life-section { margin-bottom: 26px; }
@@ -5800,6 +6039,8 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
 }
 .hj-pv2-day-summary:hover { background: rgba(74, 93, 78, 0.035); }
+/* The day card clips its overflow, so the focus ring is drawn inside the row. */
+.hj-pv2-day-summary:focus-visible { outline-offset: -3px; }
 .hj-pv2-day-summary > div {
   display: flex;
   flex-wrap: wrap;
@@ -6456,6 +6697,8 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
   cursor: pointer;
 }
+/* The card clips its overflow, so the focus ring is drawn inside the button. */
+.hj-lv2-card button:focus-visible { outline-offset: -3px; }
 .hj-lv2-card-foot > button i {
   display: grid;
   place-items: center;
@@ -6662,6 +6905,9 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-ink);
 }
 .hj-lv2-modal-x:hover { border-color: var(--hj-olive); color: var(--hj-olive); }
+@media (pointer: coarse) {
+  .hj-lv2-modal-x { width: 44px; height: 44px; }
+}
 .hj-lv2-modal-media {
   background: var(--hj-olive-soft);
   min-height: 220px;
@@ -7309,6 +7555,8 @@ details[open] > summary > .hj-classical-chev {
   color: #fff;
   box-shadow: 0 4px 10px rgba(68, 85, 63, 0.28);
 }
+/* Focus only: the chip row scrolls sideways and clipped the ring's top edge. */
+.hj-evi-chips button:focus-visible { outline-offset: -3px; }
 
 .hj-evi-shelves {
   display: flex;
@@ -7622,7 +7870,9 @@ details[open] > summary > .hj-classical-chev {
 .hj-cinema-view {
   --hj-art: invert(1) hue-rotate(180deg) saturate(1.2) contrast(1.15) brightness(1.08);
   --hj-tone-good: #2f7a55;
-  --hj-tone-attention: #a87618;
+  /* "Needs attention" is one status with one colour, slightly or clearly out of
+     range, as on Lab results (the lighter amber shade read as a calmer status). */
+  --hj-tone-attention: var(--hj-tone-high);
   --hj-tone-high: #b04a3b;
   --hj-tone-critical: #8c1d1d;
   --hj-tone-nodata: #8a9087;
@@ -7678,8 +7928,8 @@ details[open] > summary > .hj-classical-chev {
 }
 .hj-cinema-legend .t-good i { background: var(--hj-tone-good); }
 .hj-cinema-legend .t-attention i { background: var(--hj-tone-attention); }
-/* "Needs attention" covers both shades the map uses (slightly and clearly out of range). */
-.hj-cinema-legend .t-high i { background: linear-gradient(90deg, var(--hj-tone-attention) 0 50%, var(--hj-tone-high) 50% 100%); }
+/* "Needs attention" covers slightly and clearly out of range, in one colour. */
+.hj-cinema-legend .t-high i { background: var(--hj-tone-high); }
 .hj-cinema-legend .t-critical i { background: var(--hj-tone-critical); }
 .hj-cinema-legend .t-critical { color: var(--hj-tone-critical); font-weight: 600; }
 .hj-cinema-legend-count {
@@ -7938,7 +8188,7 @@ details[open] > summary > .hj-classical-chev {
     stroke-width var(--hj-dur-fast) ease;
 }
 .hj-cinema-leader.t-good { stroke: rgba(47, 122, 85, 0.4); }
-.hj-cinema-leader.t-attention { stroke: rgba(168, 118, 24, 0.45); }
+.hj-cinema-leader.t-attention { stroke: rgba(176, 74, 59, 0.45); }
 .hj-cinema-leader.t-high { stroke: rgba(176, 74, 59, 0.45); }
 .hj-cinema-leader.t-critical { stroke: rgba(140, 29, 29, 0.6); }
 .hj-cinema-leader.is-active {
@@ -8101,7 +8351,7 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-muted);
 }
 .hj-cinema-pin.t-good .hj-cinema-card-status { color: var(--hj-good); }
-.hj-cinema-pin.t-attention .hj-cinema-card-status { color: var(--hj-warn); }
+.hj-cinema-pin.t-attention .hj-cinema-card-status { color: var(--hj-crit); }
 .hj-cinema-pin.t-high .hj-cinema-card-status { color: var(--hj-crit); }
 .hj-cinema-pin.t-critical .hj-cinema-card-status { color: var(--hj-tone-critical); }
 .hj-cinema-card-dot {
@@ -8180,9 +8430,13 @@ details[open] > summary > .hj-classical-chev {
     gap: var(--hj-space-2);
     height: auto !important;
   }
+  /* Relative, not static: each row stays the box its select button covers (a
+     static row let every button stretch over the whole column, so a tap opened
+     the last system). The inline top that places a row beside the figure is reset. */
   .hj-cinema-pin,
   .hj-cinema-callouts.left .hj-cinema-pin {
-    position: static;
+    position: relative;
+    top: auto !important;
     justify-content: stretch;
     text-align: left;
     transform: none;
@@ -8742,6 +8996,21 @@ details[open] > summary > .hj-classical-chev {
 .hj-cinema-rail > .hj-cinema-rail-item {
   flex: 0 0 112px;
 }
+/* 19 tiles: nine (or six) to a row left "Skin" alone on the last row, so at
+   those widths the strip holds one tile fewer per row (8 or 5). A phone fits two
+   or three, which always leaves one; the list above the strip is the phone's view. */
+.hj-cinema-view {
+  container: hj-bmview / inline-size;
+}
+.hj-cinema-rail {
+  margin-inline: auto;
+}
+@container hj-bmview (min-width: 1072px) and (max-width: 1191.98px) {
+  .hj-cinema-rail { max-width: 952px; }
+}
+@container hj-bmview (min-width: 712px) and (max-width: 831.98px) {
+  .hj-cinema-rail { max-width: 592px; }
+}
 .hj-cinema-rail-item {
   display: flex;
   flex-direction: column;
@@ -8781,7 +9050,7 @@ details[open] > summary > .hj-classical-chev {
   color: var(--hj-muted);
 }
 .hj-cinema-rail-item.t-good .hj-cinema-rail-status { color: var(--hj-good); }
-.hj-cinema-rail-item.t-attention .hj-cinema-rail-status { color: var(--hj-warn); }
+.hj-cinema-rail-item.t-attention .hj-cinema-rail-status { color: var(--hj-crit); }
 .hj-cinema-rail-item.t-high .hj-cinema-rail-status { color: var(--hj-crit); }
 .hj-cinema-rail-item.t-critical .hj-cinema-rail-status { color: var(--hj-tone-critical); font-weight: 600; }
 @media (hover: hover) {

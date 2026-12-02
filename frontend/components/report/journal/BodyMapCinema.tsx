@@ -105,8 +105,9 @@ export function TypicalCycleNote({
       </ol>
       <p className="hj-cinema-side-note">
         Cycles of about 21 to 35 days are common in adults. Estradiol, progesterone, LH and FSH
-        change across the cycle, so each result is read against the range for the phase when the
-        sample was taken.
+        change across the cycle. A lab report does not say which day the sample was taken, so
+        each result is read against a range that covers the whole cycle, or your lab&apos;s own
+        range when it printed one. Ask your doctor which day it was.
       </p>
       <p className="hj-cinema-side-note">If this report has hormone tests, they are in Lab results.</p>
       {onOpenLabs ? (
@@ -253,6 +254,7 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, 
   const reproTone = status.reproductive ?? "nodata";
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-picks the body layer when the selection or figure changes; the reader can still switch layers by hand
     setLayer(cinemaLayerForSelection(selected, {
       kidney: kidneyTone,
       reproductive: reproTone
@@ -260,11 +262,13 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, 
   }, [gender, selected, kidneyTone, reproTone]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a different figure (gender, a prop) starts from the default open groups
     setExpanded(new Set(CINEMA_DEFAULT_EXPANDED));
     setActivePart(null);
   }, [gender]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each new body image gets a fresh load attempt; the image's onError sets it false
     setImgOk(true);
   }, [bodySrc]);
 
@@ -669,8 +673,10 @@ export function BodyMapCinema({ gender, status, selected, onSelect, onOpenLabs, 
                   }
                   aria-pressed={active || Boolean(partActive)}
                   // The callout rows and the strip below do the same job for
-                  // the keyboard, so these 16 px dots stay out of the Tab order.
+                  // the keyboard and screen readers (with each status), so these
+                  // 16 px dots stay out of the Tab order and the reading order.
                   tabIndex={-1}
+                  aria-hidden="true"
                   onClick={() => {
                     onSelect(o.slug);
                     setActivePart(partId ?? null);

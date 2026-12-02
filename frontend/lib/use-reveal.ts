@@ -149,5 +149,6 @@ export function RevealScope({
   DataAttributes) {
   const ref = useRef<HTMLElement | null>(null);
   useRevealWithin(ref);
+  // eslint-disable-next-line react-hooks/refs -- hands the ref object to the element (JSX ref= in a .ts file); .current is not read here
   return createElement(as, { ...attributes, ref }, children);
 }

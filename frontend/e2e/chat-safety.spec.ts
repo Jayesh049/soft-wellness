@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { ask } from "./page-actions";
 import { API } from "./platform-session";
 
 /**
@@ -8,14 +9,6 @@ import { API } from "./platform-session";
  * - roadmap test 25: whatever the model writes is shown as text, so markup in
  *   an answer (a script tag, an image with an onerror handler) never runs.
  */
-async function ask(page: import("@playwright/test").Page, text: string) {
-  await page.goto("/chat");
-  const box = page.locator("#ds-chat-input");
-  await expect(box).toBeVisible({ timeout: 30_000 });
-  await box.fill(text);
-  await page.getByRole("button", { name: "Send message" }).click();
-}
-
 test.describe("chat safety", () => {
   test("an emergency message gets the emergency answer, not a model reply", async ({ page }) => {
     const up = await fetch(`${API}/api/ready`).then((r) => r.ok).catch(() => false);

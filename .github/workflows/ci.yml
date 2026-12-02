@@ -64,8 +64,11 @@ jobs:
       - name: Install frontend deps
         run: npm ci
         working-directory: frontend
-      # No "Lint frontend" step: Next 16 dropped `next lint` and the frontend has no
-      # ESLint setup yet. Typecheck is the static gate until one is added.
+      # Next 16 dropped `next lint`: the frontend runs ESLint itself with eslint-config-next
+      # (frontend/eslint.config.mjs). Errors fail the build; warnings are listed only.
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: frontend
       - name: Typecheck frontend
         run: npx tsc -p tsconfig.json --noEmit
         working-directory: frontend
@@ -303,6 +306,9 @@ jobs:
           MCP_API_BASE_URL: http://127.0.0.1:3333
           # Signed-in specs must run here, never skip.
           E2E_REQUIRE_BACKEND: "1"
+          # This job starts no imaging service, so journey 3 checks the 503 state
+          # instead of a served model's result and prints a warning saying so.
+          E2E_NO_IMAGING: "1"
       - name: Dump API logs on failure
         if: failure()
         working-directory: .

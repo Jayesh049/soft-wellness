@@ -125,6 +125,7 @@ export function MlTrainingStatus() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the status on mount; load() marks the request as loading before it starts
     void load();
   }, [load]);
 

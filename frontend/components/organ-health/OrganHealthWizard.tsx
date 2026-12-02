@@ -91,6 +91,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
       return;
     }
     if (session) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
       setReport(session.organReport);
       setLabCatalog(session.labCatalog);
     }
@@ -99,6 +100,7 @@ export function OrganHealthWizard({ demoMode, filename }: Props) {
 
   useEffect(() => {
     if (mode !== "corpus") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the corpus request this effect starts as loading
     setCorpusLoading(true);
     setCorpusError(null);
     void (async () => {

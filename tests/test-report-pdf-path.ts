@@ -140,7 +140,8 @@ for (const c of all) {
     for (const [key, row] of textRows) {
       const got = pdfRows.get(key);
       if (!got) problems.push(`lab ${key} (${row.value}) not read from the PDF`);
-      else if (got.value !== row.value) problems.push(`lab ${key} read as ${got.value}, text has ${row.value}`);
+      // Object.is: a urine finding with no number is NaN in both readings, which is a match.
+      else if (!Object.is(got.value, row.value)) problems.push(`lab ${key} read as ${got.value}, text has ${row.value}`);
     }
     const known = KNOWN_EXTRA_ROWS[c.id] ?? [];
     for (const [key, row] of pdfRows) {

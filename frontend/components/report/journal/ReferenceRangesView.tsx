@@ -22,6 +22,8 @@ type RefElement = {
   bands: Band[];
   source: Source;
   note?: string | null;
+  /** Ranges by sex (and, for some hormones, by cycle phase or age). */
+  variants?: Array<{ sex?: "M" | "F"; ageMin?: number; ageMax?: number; phase?: string; bands: Band[] }>;
 };
 
 /** How long the list may take before the page says so and offers a retry. */
@@ -49,6 +51,28 @@ function bandText(b: Band, bands: Band[], unit: string): string {
  */
 function shownBands(bands: Band[]): Band[] {
   return bands.filter((b) => b.status !== "normal" && !(b.min === undefined && b.max !== undefined && b.max <= 0));
+}
+
+/**
+ * The men's and women's ranges of a test that has both. The default range is the
+ * men's, and showing it alone to everyone read as a woman's range too (hemoglobin
+ * 13 to 17 where hers is 12 to 15). For the cycle hormones the women's range is
+ * the one that covers the whole cycle, as the analyzer uses.
+ */
+function sexRanges(e: RefElement): { men: string; women: string; cycle: boolean } | null {
+  const plain = (v: { sex?: string; ageMin?: number; ageMax?: number; phase?: string }, sex: "M" | "F") =>
+    v.sex === sex && v.ageMin === undefined && v.ageMax === undefined && !v.phase;
+  const m = e.variants?.find((v) => plain(v, "M"));
+  const f = e.variants?.find((v) => plain(v, "F"));
+  if (!m || !f) return null;
+  const inRange = (bands: Band[]) => {
+    const normal = bands.find((b) => b.status === "normal");
+    return normal ? bandText(normal, bands, e.unit) : "";
+  };
+  const men = inRange(m.bands);
+  const women = inRange(f.bands);
+  if (!men || !women) return null;
+  return { men, women, cycle: Boolean(e.variants?.some((v) => v.phase && v.phase !== "postmenopausal")) };
 }
 
 export function ReferenceRangesView() {
@@ -213,12 +237,21 @@ export function ReferenceRangesView() {
             {panel} <span className="hj-res-count">{els.length === 1 ? "1 test" : `${els.length} tests`}</span>
           </h2>
           {els.map((e) => {
-            const bands = shownBands(e.bands);
+            const sexes = sexRanges(e);
+            // The band chips are the men's (the default) bands, so they are left out when both ranges are shown.
+            const bands = sexes ? [] : shownBands(e.bands);
             return (
               <div className="hj-ref-row" key={e.key}>
                 <div className="hj-ref-main">
                   <strong>{noDashes(e.name)}</strong>
-                  <span className="hj-ref-normal">Standard range: {e.normal ? plainRange(e.normal) : "\u2014"}</span>
+                  {sexes ? (
+                    <span className="hj-ref-normal">
+                      Standard range for men: {sexes.men}; for women: {sexes.women}
+                      {sexes.cycle ? " across the menstrual cycle" : ""}
+                    </span>
+                  ) : (
+                    <span className="hj-ref-normal">Standard range: {e.normal ? plainRange(e.normal) : "\u2014"}</span>
+                  )}
                 </div>
                 {bands.length ? (
                   <ul className="hj-ref-bands">

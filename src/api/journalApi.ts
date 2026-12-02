@@ -111,17 +111,28 @@ export async function handleJournalRequest(
       // One entry per analysed report — re-posting the same session updates it.
       // Prefer findFirst+update over compound upsert so a stale Prisma client
       // (missing userId_analyzedAt) still works against Neon.
-      const existing = await prisma.journalEntry.findFirst({
-        where: { userId: auth.userId, analyzedAt },
+      const where = { userId: auth.userId, analyzedAt };
+      let existing = await prisma.journalEntry.findFirst({ where });
+      if (!existing) {
+        // One atomic insert. Two saves of the same report can arrive together (the journal
+        // saves when a report opens, and React runs that effect twice in development): both
+        // find nothing, and a plain create in the second failed on @@unique([userId,
+        // analyzedAt]) with a 500. Now that save inserts nothing and updates the row below.
+        const inserted = await prisma.journalEntry.createMany({
+          data: [{ ...where, filename, needsCare, markers }],
+          skipDuplicates: true,
+        });
+        existing = await prisma.journalEntry.findFirst({ where });
+        if (inserted.count === 1 && existing) {
+          sendJson(res, 200, { ok: true, entry: existing });
+          return true;
+        }
+        if (!existing) throw new Error("Journal entry was not saved");
+      }
+      const entry = await prisma.journalEntry.update({
+        where: { id: existing.id },
+        data: { filename, needsCare, markers },
       });
-      const entry = existing
-        ? await prisma.journalEntry.update({
-            where: { id: existing.id },
-            data: { filename, needsCare, markers },
-          })
-        : await prisma.journalEntry.create({
-            data: { userId: auth.userId, analyzedAt, filename, needsCare, markers },
-          });
       sendJson(res, 200, { ok: true, entry });
       return true;
     }

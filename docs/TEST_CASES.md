@@ -188,7 +188,7 @@ Get-NetTCPConnection -LocalPort 3333 -State Listen -ErrorAction SilentlyContinue
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 3333 -State Listen).OwningProcess -Force
 
 # 3) Backend start karo
-cd "C:\Users\NICSI005\projects\MCPServer"
+cd MCPServer
 $env:MCP_TRANSPORT="http"
 $env:PORT="3333"
 npm run dev

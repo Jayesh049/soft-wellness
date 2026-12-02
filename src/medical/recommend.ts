@@ -83,21 +83,35 @@ function urgencyFor(status: LabStatus): "routine" | "soon" | "urgent" {
 
 /** Said for a baby's raised direct (conjugated) bilirubin (AAP 2022): soon, not at the next routine visit. */
 export const CONJUGATED_JAUNDICE_TIMING =
-  "see the paediatrician soon, within the next few days: a raised direct (conjugated) bilirubin in a baby needs a prompt check of the liver and bile ducts.";
+  "see the pediatrician soon, within the next few days: a raised direct (conjugated) bilirubin in a baby needs a prompt check of the liver and bile ducts.";
 
 function doctorTiming(status: LabStatus, child: boolean): string {
   if (child && status !== "critical-high" && status !== "critical-low") {
-    return "discuss this result with the child's paediatrician.";
+    return "discuss this result with the child's pediatrician.";
   }
   if (status === "critical-high" || status === "critical-low")
     return "this is a markedly abnormal value — seek medical care promptly.";
-  return "discuss this result with your doctor within 1–2 weeks.";
+  return "discuss this result with your doctor within 1 to 2 weeks.";
 }
 
 function severityRank(status: ElementOrganAnalysis["status"]): number {
   if (status === "low" || status === "high") return 3;
   if (status === "abnormal") return 2;
   return 0;
+}
+
+/**
+ * A one-sided range in words for a sentence, as the journal shows it:
+ * "≥ 5.38 ng/mL" reads "5.38 ng/mL or above", "< 5.7 %" reads "below 5.7 %".
+ */
+function rangeInWords(range: string): string {
+  const m = range.match(/^\s*(≤|<=|≥|>=|<|>)\s*(-?\d[\d,]*(?:\.\d+)?)\s*(.*)$/);
+  if (!m) return range;
+  const [, op, num, rest] = m;
+  const amount = `${num}${rest ? ` ${rest.trim()}` : ""}`;
+  if (op === "≤" || op === "<=") return `${amount} or below`;
+  if (op === "≥" || op === ">=") return `${amount} or above`;
+  return op === "<" ? `below ${amount}` : `above ${amount}`;
 }
 
 function buildWhatItMeans(
@@ -109,13 +123,13 @@ function buildWhatItMeans(
   why: string
 ): string {
   if (simple === "normal") {
-    return `Your ${name} is ${valueStr}, in range (${rangeStr}). ${why}`;
+    return `Your ${name} is ${valueStr}, in range (${rangeInWords(rangeStr)}). ${why}`;
   }
   if (simple === "informational") {
     // No range to judge it by: say so, never "outside the range".
     const reason =
       rangeStr === NO_CHILD_RANGE_TEXT
-        ? `It ${CHILD_NOT_JUDGED}: the report prints no children's range for it, so it is not marked high or low. Ask the paediatrician what it means at the child's age.`
+        ? `It ${CHILD_NOT_JUDGED}: the report prints no children's range for it, so it is not marked high or low. Ask the pediatrician what it means at the child's age.`
         : rangeStr === NO_UNIT_NOR_RANGE_TEXT
           ? "No unit or range was printed with it, so it is not marked high or low; check the unit on your paper report."
           : "It is reported for information; it has no reference range, so it is not marked high or low.";
@@ -126,7 +140,7 @@ function buildWhatItMeans(
     status === "critical-high" || status === "critical-low"
       ? " This is a markedly abnormal value."
       : "";
-  return `Your ${name} is ${valueStr}, ${dir} the range (${rangeStr}).${crit} ${why}`;
+  return `Your ${name} is ${valueStr}, ${dir} the range (${rangeInWords(rangeStr)}).${crit} ${why}`;
 }
 
 /**

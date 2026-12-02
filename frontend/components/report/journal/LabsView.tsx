@@ -6,10 +6,13 @@
  */
 import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { nutritionForElement, type ResolvedElementFix } from "../../../lib/nutrition-elements";
-import { isChildPatient, isVegFood, patientAgeText } from "../../../lib/nutrition-kb";
-import type { ElementOrganAnalysis, ReportPatient } from "../../../lib/types";
+import { isChildPatient, patientAgeText } from "../../../lib/nutrition-kb";
+import { nutritionContextFor, splitHowToFix, type NutritionContext } from "../../../lib/nutrition-context";
+import type { ElementOrganAnalysis, LabCatalogRow, ReportPatient } from "../../../lib/types";
+import { HelpChip, resultSteps, systemNameOf } from "../ElementFoods";
 import { useModalA11y } from "../../../lib/use-modal-a11y";
 import { noDashes, plainRange } from "./plain-copy";
+import { findingText } from "./nutrition-view-model";
 import {
   JournalBadge,
   JournalEmptyState,
@@ -65,6 +68,19 @@ function rangeLine(a: ElementOrganAnalysis, child: boolean): string {
   if (!shown || shown === "\u2014") return "No range on the report";
   const printed = a.printedRange && a.printedRange !== "\u2014" ? a.printedRange : undefined;
   return `${shown === printed ? "Your lab's range" : "Standard range"}: ${plainRange(shown)}`;
+}
+
+/**
+ * The range printed on the report, when the line above shows the standard range
+ * instead and the two differ: the lab may call a value normal that the standard
+ * range does not, and the patient should see both.
+ */
+function labRangeLine(a: ElementOrganAnalysis, child: boolean): string | null {
+  const printed = a.printedRange && a.printedRange !== "\u2014" ? a.printedRange : undefined;
+  const shown = rangeText(a, child);
+  if (!printed || !shown || shown === printed || !parseRange(printed)) return null;
+  if (plainRange(printed) === plainRange(shown)) return null;
+  return `Your lab's range: ${plainRange(printed)}`;
 }
 
 function formatNum(n: number): string {
@@ -156,11 +172,26 @@ function CompareGauge({ a, child }: { a: ElementOrganAnalysis; child: boolean })
   );
 }
 
-function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: boolean; onSelect: () => void }) {
+/**
+ * The checklist key of one step: `elementKey:index` of the analyzer line it shows, the key Lifestyle
+ * uses and the ticks saved in the browser hold, so a saved tick stays on the same step on both pages.
+ * A care step written from a mixed line keeps that line's index; the doctor message takes the
+ * "When to see a doctor" line's index. Steps that are no analyzer line (the pointer to the foods,
+ * the app's own note) get a key no line can have.
+ */
+function stepKey(a: ElementOrganAnalysis, step: string, own: string): string {
+  const lines = a.howToFix ?? [];
+  let i = lines.findIndex((line) => line.trim() === step.trim());
+  if (i < 0) i = lines.findIndex((line) => splitHowToFix([line]).care[0] === step);
+  return i >= 0 ? `${a.elementKey}:${i}` : `${a.elementKey}:${own}`;
+}
+
+function SummaryCard({ a, child, finding, onSelect }: { a: ElementOrganAnalysis; child: boolean; finding?: string; onSelect: () => void }) {
   const phrase = statusPhrase(a);
   const unit = (a.measuredUnit ?? "").trim();
+  // A finding with no number shows the lab's printed words ("Positive 1+"); "—" when the lab printed none.
   const value =
-    a.measuredValue === undefined ? "—" : Number.isInteger(a.measuredValue) ? String(a.measuredValue) : String(a.measuredValue);
+    a.measuredValue === undefined ? (finding ?? "—") : Number.isInteger(a.measuredValue) ? String(a.measuredValue) : String(a.measuredValue);
 
   const tone = statusTone(a);
 
@@ -181,7 +212,8 @@ function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: b
         {value}
         {unit ? (
           <>
-            {" "}
+            {/* A no-break space keeps the unit on the value's line. */}
+            {"\u00a0"}
             <small>{unit}</small>
           </>
         ) : null}
@@ -194,30 +226,46 @@ function SummaryCard({ a, child, onSelect }: { a: ElementOrganAnalysis; child: b
 
 function DetailModal({
   a,
+  finding,
   checked,
   onToggle,
   vegOnly,
   onClose,
-  patient
+  patient,
+  ctx
 }: {
   a: ElementOrganAnalysis;
+  /** The lab's printed words for a result with no number. */
+  finding?: string;
   checked: Set<string>;
   onToggle: (key: string) => void;
   vegOnly: boolean;
   onClose: () => void;
   patient?: ReportPatient | null;
+  /** The report's food context, built once by LabsView: the same foods as the Nutrition page. */
+  ctx: NutritionContext;
 }) {
   const phrase = statusPhrase(a);
   const tone = statusTone(a);
   const child = isChildPatient(patient);
-  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient);
-  const actions = (a.howToFix?.length
-    ? a.howToFix
-    : fix?.note
-      ? [fix.note]
-      : ["Eat foods that support this result", "Stay hydrated", "Talk to your doctor about this result"]
-  ).slice(0, 4);
-  const helpFoods = (fix?.eat ?? []).filter((f) => (vegOnly ? isVegFood(f) : true)).slice(0, 6);
+  const fix: ResolvedElementFix | null = nutritionForElement(a.elementKey, a.status, patient, { ctx, vegOnly });
+  const helpFoods = (fix?.eat ?? []).slice(0, 6);
+  const inRange = fix?.direction === "maintain";
+  // The analyzer's care steps (at most 3, and the pediatrician's line for a child), a pointer to the
+  // app's foods in place of its own food lines, then ONE doctor message (its timing and the app's
+  // doctor line). Each step's checklist key names its own analyzer line (stepKey).
+  const steps = resultSteps(a.howToFix, fix, a.urgency);
+  const hasSteps = (a.howToFix?.length ?? 0) > 0;
+  const doctorLine = (a.howToFix ?? []).findIndex((line) => splitHowToFix([line]).doctorTiming !== undefined);
+  const actions: Array<{ key: string; step: string }> = [
+    ...steps.care.filter((step, i) => i < 3 || /\bpediatrician\b/i.test(step)).map((step, i) => ({ key: stepKey(a, step, `care-${i}`), step })),
+    ...(steps.setAside.length && helpFoods.length
+      ? [{ key: `${a.elementKey}:foods`, step: inRange ? "Keep eating the foods listed below" : "Eat the foods listed below for this result" }]
+      : []),
+    ...(!hasSteps && fix?.note ? [{ key: `${a.elementKey}:note`, step: fix.note }] : []),
+    ...(steps.doctor ? [{ key: doctorLine >= 0 ? `${a.elementKey}:${doctorLine}` : `${a.elementKey}:doctor`, step: steps.doctor }] : [])
+  ];
+  if (actions.length === 0) actions.push({ key: `${a.elementKey}:doctor`, step: "Talk to your doctor about this result" });
   const why =
     a.whatItMeans ||
     fix?.why ||
@@ -258,8 +306,9 @@ function DetailModal({
         <div className="hj-lab-modal-result">
           <div className="hj-lab-your">
             <span>Your result</span>
-            <strong className={`s-${a.status}`}>{formatValue(a)}</strong>
+            <strong className={`s-${a.status}`}>{finding ?? formatValue(a)}</strong>
             <small>{rangeLine(a, child)}</small>
+            {labRangeLine(a, child) ? <small>{labRangeLine(a, child)}</small> : null}
             {child ? (
               <small className="hj-lab-child-range">
                 For a child, the lab&apos;s printed range for the child&apos;s age is used, not an adult range.
@@ -281,8 +330,7 @@ function DetailModal({
             <i className="ti ti-list-check" aria-hidden /> What you can do
           </h3>
           <ul>
-            {actions.map((step, i) => {
-              const key = `${a.elementKey}:${i}`;
+            {actions.map(({ key, step }) => {
               const on = checked.has(key);
               return (
                 <li key={key}>
@@ -299,16 +347,34 @@ function DetailModal({
         {helpFoods.length ? (
           <section className="hj-lab-modal-block foods">
             <h3>
-              <i className="ti ti-leaf" aria-hidden /> Foods that may help
+              <i className="ti ti-leaf" aria-hidden />{" "}
+              {fix?.supportOnly && !inRange ? `Everyday foods for your ${systemNameOf(a.elementKey, a.organSlug)}` : "Foods that may help"}
             </h3>
+            {/* How much diet can help, right above the foods (in-range results carry no level). */}
+            {fix?.help && !inRange ? <HelpChip help={fix.help} /> : null}
             <div className="hj-lab-modal-foods">
               {helpFoods.map((food) => (
-                <figure key={food.name}>
+                <figure key={food.id}>
                   <span aria-hidden>{food.emoji || "🥗"}</span>
                   <figcaption>{noDashes(food.name)}</figcaption>
                 </figure>
               ))}
             </div>
+            {fix && !inRange
+              ? [
+                  ...(fix.supportOnly ? [`They support your ${systemNameOf(a.elementKey, a.organSlug)}; they do not treat this result.`] : []),
+                  ...(vegOnly && fix.vegHidden > 0
+                    ? [`${fix.vegHidden} egg or non-vegetarian ${fix.vegHidden === 1 ? "food is" : "foods are"} hidden (Veg only is on).`]
+                    : []),
+                  ...(fix.vegNote ? [fix.vegNote] : []),
+                  ...fix.warnings,
+                  ...(child && fix.ageNote ? [fix.ageNote] : [])
+                ].map((line) => (
+                  <div className="nutri-foodnote" key={line}>
+                    {noDashes(line)}
+                  </div>
+                ))
+              : null}
           </section>
         ) : null}
 
@@ -324,7 +390,8 @@ export function LabsView({
   checked,
   onToggle,
   vegOnly,
-  patient
+  patient,
+  labCatalog
 }: {
   analyses: ElementOrganAnalysis[];
   analyzedAt: number;
@@ -333,10 +400,14 @@ export function LabsView({
   vegOnly: boolean;
   /** The report's patient: a child's ranges are the lab's printed ones, and foods follow the age. */
   patient?: ReportPatient | null;
+  /** The report's lab rows: the printed words of a result with no number (a urine dipstick). */
+  labCatalog?: readonly LabCatalogRow[] | null;
 }) {
   const child = isChildPatient(patient);
   const ageText = patientAgeText(patient);
   const [tab, setTab] = useState<TabId>("needs");
+  // One food context for the report (every row, in range or not), the one the Nutrition page uses.
+  const foodCtx = useMemo(() => nutritionContextFor(analyses, patient), [analyses, patient]);
   const needs = useMemo(() => analyses.filter(isAbnormal), [analyses]);
   // "In range" holds only results judged in range; a test with no range to
   // judge it by ("Reference only", "Not judged") shows under "All results".
@@ -394,6 +465,7 @@ export function LabsView({
               key={`${a.elementKey}-${a.organSlug}`}
               a={a}
               child={child}
+              finding={findingText(a, labCatalog)}
               onSelect={() => setSelectedKey(a.elementKey)}
             />
           ))
@@ -403,11 +475,13 @@ export function LabsView({
       {selected ? (
         <DetailModal
           a={selected}
+          finding={findingText(selected, labCatalog)}
           checked={checked}
           onToggle={onToggle}
           vegOnly={vegOnly}
           onClose={() => setSelectedKey(null)}
           patient={patient}
+          ctx={foodCtx}
         />
       ) : null}
     </section>

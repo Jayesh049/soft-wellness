@@ -192,6 +192,37 @@ check("an RBC morphology line alone does not make morphology readable", inferRep
 const bloodOnly = "Haemoglobin 13.5 g/dL 13.0 - 17.0\nRBC Morphology: Normocytic normochromic";
 check("a blood count with RBC morphology gets no semen morphology note", !inferReproductiveFindings(buildLabCatalog(bloodOnly), bloodOnly).some((f) => f.key === "morphology-unread"));
 
+process.stdout.write("\nSemen layouts and units (track R)\n");
+{
+  const head = "SEMEN ANALYSIS (synthetic)\nAge: 31 Years  Sex: Male\n";
+  const rowOf = (line: string, key: string) => buildLabCatalog(head + line).find((r) => r.elementKey === key);
+  const statusOf = (line: string, key: string) => analyzeElementsDeterministic(buildLabCatalog(head + line), { sex: "M", age: 31 }).find((a) => a.elementKey === key);
+  const perMl: Array<[string, number]> = [
+    ["Sperm Concentration (Million/ml): 6.6", 6.6],
+    ["Sperm Concentration 6.6 Million/ml >16", 6.6],
+    ["Sperm Concentration 6.6 /ml >16 million/ml", 6.6],
+    ["Sperm concentration: 6.6 x10^6/mL (>=16)", 6.6],
+    ["Sperm Concentration 12 10^6/ml >16", 12]
+  ];
+  for (const [line, value] of perMl) {
+    const r = rowOf(line, "sperm-concentration");
+    check(`"${line}" is a concentration of ${value} million/mL`, r?.value === value && r.unit === "million/mL", JSON.stringify(r));
+  }
+  const count = rowOf("Sperm Count 6.6 million/ ml 16 - 200", "sperm-concentration");
+  check("a sperm count per millilitre is the concentration, not the total count", count?.value === 6.6 && count.unit === "million/mL" && !rowOf("Sperm Count 6.6 million/ ml 16 - 200", "total-sperm-count"), JSON.stringify(count));
+  check("a total sperm count in million stays the total count", rowOf("Total Sperm Count 18.5 million >39", "total-sperm-count")?.value === 18.5);
+  check("'pH 8 7.2-7.8' in a semen analysis is the semen pH, high", statusOf("pH 8 7.2-7.8", "semen-ph")?.status === "high");
+  check("'Semen pH: 8.0' with no range printed is still read", rowOf("Semen pH: 8.0", "semen-ph")?.value === 8);
+  // The PDF of the user's layout wraps the printed range onto the next line.
+  const wrapped = "Semen Volume: \t2.8 ml \t[NORMAL] \tNormal: 1.4-\n5.5 ml\nSemen pH: \t8.0 \t[HIGH] \tNormal: 7.2-\n7.8";
+  const ph = statusOf(wrapped, "semen-ph");
+  check("a range wrapped onto the next line is read: Semen pH 8.0 against 7.2-7.8 is high", ph?.status === "high" && ph.measuredValue === 8, JSON.stringify(ph));
+  const vol = rowOf(wrapped, "semen-volume");
+  check("and the semen volume keeps its printed 1.4-5.5", vol?.refLow === 1.4 && vol.refHigh === 5.5, JSON.stringify(vol));
+  check("sperm vitality 49 % against 54 is a panel result, low", statusOf("Sperm Vitality: 49 % [LOW] Normal: >=54 %", "sperm-vitality")?.status === "low");
+  check("a semen report's pus cells per field are not a urine result", !buildLabCatalog(head + "Pus Cells: 2-4 /hpf\nNon Motile: 38 %").some((r) => r.elementKey?.startsWith("urine-")));
+}
+
 process.stdout.write("\nOCR misreads of HbA1c\n");
 for (const name of ["HbAlc", "HbA lc", "HbA1c"]) {
   const t = `${name} 6.1 % 4.0 - 5.6`;

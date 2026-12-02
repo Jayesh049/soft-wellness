@@ -68,6 +68,10 @@ async function looksLikePdf(file: Blob): Promise<boolean> {
   return String.fromCharCode(...head) === "%PDF-";
 }
 
+/** One plain message each: a file that is not a PDF, and a file with nothing in it (it used to read "not a PDF"). */
+const NOT_PDF_MESSAGE = "Only PDF files can be uploaded.";
+const EMPTY_FILE_MESSAGE = "This file is empty. Choose your lab report PDF.";
+
 /** Organs with at least one value: the organ list itself always names every organ. */
 function organsWithData(data: ReportAnalysisResult): number {
   return data.organReport?.organsWithData ?? data.organReport?.organs?.filter((o) => o.hasData).length ?? 0;
@@ -163,6 +167,7 @@ export function ReportAnalyzer() {
   const shownFile = file ? { name: file.name, size: file.size } : resumed;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved report from sessionStorage after mount; the server render has none
     setPrevious(loadReportOrganSession());
   }, []);
 
@@ -250,7 +255,7 @@ export function ReportAnalyzer() {
           return;
         }
         setFileOk(false);
-        throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+        throw new Error(f.size === 0 ? EMPTY_FILE_MESSAGE : NOT_PDF_MESSAGE);
       }
       setFileOk(true);
       startTimer();
@@ -284,6 +289,7 @@ export function ReportAnalyzer() {
   useEffect(() => {
     const saved = readActiveJob();
     if (saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- picks up a running job saved in sessionStorage after mount, then polls it
       setResumed({ name: saved.filename, size: saved.size });
       setFileOk(true);
       startTimer(performance.now() - Math.max(0, Date.now() - saved.startedAt));
@@ -319,6 +325,7 @@ export function ReportAnalyzer() {
         if (raw) {
           const parsed = JSON.parse(raw) as { slug: string; name: string; plan: CarePlan; hits: DiseaseHit[] };
           sessionStorage.removeItem("stunning_hub_pick");
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- takes the Disease Hub's pick from sessionStorage once, after mount
           setHubPick({ name: parsed.name, plan: parsed.plan, hits: parsed.hits });
           return;
         }
@@ -392,7 +399,8 @@ export function ReportAnalyzer() {
     setResult(null);
     setPhase("reading");
     try {
-      if (!(await looksLikePdf(f))) throw new Error("This file is not a PDF. Choose the lab report as a PDF file.");
+      if (f.size === 0) throw new Error(EMPTY_FILE_MESSAGE);
+      if (!(await looksLikePdf(f))) throw new Error(NOT_PDF_MESSAGE);
       setFileOk(true);
       setPhase("idle");
     } catch (e) {
@@ -537,7 +545,7 @@ export function ReportAnalyzer() {
     },
     {
       id: "map",
-      label: "Organ map",
+      label: "Body map",
       icon: "network",
       description:
         phase === "opening" || phase === "check"
@@ -743,7 +751,7 @@ export function ReportAnalyzer() {
                   : busy
                     ? "Working"
                     : phase === "nomap"
-                      ? "No organ map"
+                      ? "No body map"
                       : phase === "check"
                         ? "Check lines"
                         : phase === "cancelled"

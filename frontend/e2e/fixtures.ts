@@ -12,6 +12,7 @@ export const test = base.extend({
         /* ignore */
       }
     });
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- use is Playwright's fixture callback, not a React hook
     await use(page);
   }
 });

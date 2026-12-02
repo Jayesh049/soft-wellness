@@ -1,0 +1,14 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0108 | Age: 62 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+PROSTATE SPECIFIC ANTIGEN
+===========================================================
+
+PSA (Total):                           6.4 ng/mL    [HIGH]           Normal: 0-4.0 ng/mL
+Free PSA:                              0.7 ng/mL                     Normal: not defined
+Free/Total PSA Ratio:                  11 %         [LOW]            Normal: >25 %
+
+IMPRESSION:
+- Raised total PSA with a low free fraction. Urology review advised.

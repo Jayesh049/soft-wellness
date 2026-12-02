@@ -18,6 +18,8 @@
 .fd-head span a { color: var(--ds-primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .fd-card--same { padding-block: 16px; }
 .fd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 16px; }
+/* A plan with nothing to go easy on has one column, across the card. */
+.fd-cols > .fd-col:only-child { grid-column: 1 / -1; }
 .fd-col .lbl { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; margin-bottom: 11px; }
 .fd-col .lbl.eat { color: var(--ds-success-ink); }
 .fd-col .lbl.avoid { color: var(--ds-danger-ink); }
@@ -31,16 +33,33 @@
 .fd-item span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--txt2); margin-top: 2px; }
 .fd-tip { display: flex; gap: 10px; margin-top: 16px; padding: 13px 16px; border-radius: 13px; background: var(--surface2); border: 1px solid var(--bdr2); font-size: 13.5px; line-height: 1.55; color: var(--txt2); }
 .fd-tip > .ds-icon { flex: none; margin-top: 2px; color: var(--ds-warning-ink); }
+/* "How much diet can help" each result of an organ card, with its one doctor line. */
+.fd-results { margin-top: 16px; }
+.fd-results .lbl { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--txt2); margin-bottom: 8px; }
+.fd-results ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.fd-results li { min-width: 0; padding: 10px 14px; border-radius: 13px; border: 1px solid var(--bdr); background: var(--ds-surface); }
+.fd-result-name { display: block; font-size: 14px; color: var(--txt); }
+.fd-dir { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--ds-danger-soft); color: var(--ds-danger-ink); }
+.fd-dir.is-low { background: var(--ds-warning-soft); color: var(--ds-warning-ink); }
+.fd-results .fd-help { margin: 6px 0 0; padding: 6px 10px; font-size: 12.5px; }
+.fd-doctor { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--txt2); }
+.fd-doctor > .ds-icon { flex: none; margin-top: 2px; color: var(--ds-primary-ink); }
+.fd-support { margin: -4px 0 10px; font-size: 12.5px; line-height: 1.45; color: var(--txt2); }
+.fd-item .nutri-diet { display: inline-block; margin: 0 0 0 4px; font-size: 12px; line-height: 1.3; }
+.fd-report-note { margin-top: 6px; }
 
 /* ── Test details ── */
 .el-filter { display: flex; gap: 9px; margin: 0 0 6px; flex-wrap: wrap; }
 .el-fl { min-height: 40px; padding: 8px 15px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid var(--bdr2); background: var(--surface2); color: var(--txt2); cursor: pointer; transition: .14s; }
 .el-fl:hover { border-color: var(--ds-border-strong); color: var(--txt); }
-.el-fl.on { background: var(--acc-soft); color: color-mix(in srgb, var(--acc) 65%, var(--txt)); border-color: var(--acc3); }
+/* The "on" edge is 3:1 or more against the page (var(--acc3) alone measured 2.99:1). */
+.el-fl.on { background: var(--acc-soft); color: color-mix(in srgb, var(--acc) 65%, var(--txt)); border-color: color-mix(in srgb, var(--acc) 80%, var(--acc3)); }
 .el-list { display: flex; flex-direction: column; gap: 13px; margin-top: 8px; }
 .el-card { background: var(--ds-surface); border: 1px solid var(--bdr); border-radius: 16px; overflow: hidden; box-shadow: var(--ds-shadow-xs); transition: border-color .16s, box-shadow .16s, transform .16s; }
 .el-card:hover { border-color: var(--ds-border-strong); box-shadow: var(--ds-shadow-sm); transform: translateY(-1px); }
 .el-card.flagged { border-color: color-mix(in srgb, var(--risk-high) 30%, transparent); }
+/* The card clips its overflow, so the focus ring is drawn inside the row button. */
+.el-card .el-top:focus-visible { outline-offset: -3px; }
 .el-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "flag name vals chev"; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; width: 100%; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; }
 .el-flag { grid-area: flag; min-width: 92px; padding: 8px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
 .el-flag b { font-size: 12px; font-weight: 700; line-height: 1.2; }
@@ -84,6 +103,7 @@
 
 @media (max-width: 760px) {
   .fd-cols, .yg-items { grid-template-columns: minmax(0, 1fr); }
+  .fd-results ul { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .el-top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "name name chev" "flag vals vals"; gap: 10px 12px; padding: 14px 16px; }

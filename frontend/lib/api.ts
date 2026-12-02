@@ -201,7 +201,7 @@ export async function pollReportJob(
     opts.onProgress?.(view.progress, view);
     if (view.state === "done" && view.result) return view.result;
     if (view.state === "failed") {
-      throw new ApiError(view.error?.message ?? "The report could not be analysed.", view.error?.status ?? 500, view.error?.code ?? null);
+      throw new ApiError(view.error?.message ?? "The report could not be analyzed.", view.error?.status ?? 500, view.error?.code ?? null);
     }
     if (view.state === "cancelled") throw new ApiError("Cancelled. Nothing was saved.", 499, "cancelled");
     const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";

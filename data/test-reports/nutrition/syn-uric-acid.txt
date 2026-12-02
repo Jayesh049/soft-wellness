@@ -1,0 +1,14 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0105 | Age: 49 | Gender: Male
+Report Date: 2026-10-10 | Lab: Synthetic Diagnostics
+
+===========================================================
+URIC ACID AND KIDNEY SCREEN
+===========================================================
+
+Serum Uric Acid:                       8.9 mg/dL    [HIGH]           Normal: 3.5-7.2 mg/dL
+Serum Creatinine:                      1.0 mg/dL    [NORMAL]         Normal: 0.7-1.3 mg/dL
+Blood Urea:                            30 mg/dL     [NORMAL]         Normal: 17-43 mg/dL
+
+IMPRESSION:
+- Hyperuricaemia.

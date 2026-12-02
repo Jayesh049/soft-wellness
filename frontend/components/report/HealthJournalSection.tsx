@@ -62,6 +62,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
         onToggle={onToggle}
         vegOnly={vegOnly}
         patient={patient}
+        labCatalog={result.labCatalog}
       />
     );
   }
@@ -79,7 +80,7 @@ export function HealthJournalSection({ section }: { section: NavId }) {
   }
 
   if (section === "nutrition") {
-    return <NutritionView needs={needs} normals={normals} vegOnly={vegOnly} patient={patient} />;
+    return <NutritionView needs={needs} normals={normals} vegOnly={vegOnly} patient={patient} labCatalog={result.labCatalog} />;
   }
 
   if (section === "lifestyle") {

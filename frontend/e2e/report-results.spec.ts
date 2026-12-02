@@ -25,6 +25,8 @@ import { API } from "./platform-session";
  *  - the shipped sample: a count's range in the count's own unit, no Lungs or
  *    Eyes status from a blood panel, and /care/yoga leaves out what the plan
  *    leaves out for the heart results;
+ *  - the journal's first paint is its own loader, without the app's brand
+ *    words (Willow, settle);
  *  - "Download Report" prints every section, not only the open one.
  */
 
@@ -163,7 +165,9 @@ test.describe("results pages after a report is analysed", () => {
     expect(foods.join(" | ")).toMatch(/fish/i);
     expect(foods.filter((n) => HERBS.test(n))).toEqual([]);
     expect(await texts(page, ".hj-nut-food-row strong")).not.toContainEqual(expect.stringMatching(HERBS));
-    await expect(page.locator(".hj-nut-medical-note")).toContainText(/talk to your doctor/i);
+    // The herb line is the semen results' shared note, shown once for the group (it was the
+    // removed medical-note box, DESIGN 5.2); herbs are still never a food.
+    await expect(page.locator(".hj-nut-group-note").filter({ hasText: /talk to your doctor/i }).first()).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/bromelain/i);
 
     await page.getByRole("button", { name: "7-day plan" }).click();
@@ -275,10 +279,12 @@ test.describe("results pages after a report is analysed", () => {
     await page.getByRole("button", { name: /^All results/ }).click();
     await expect(page.getByText(/4000 to 10000 cells\/cu\.mm/).first()).toBeVisible();
 
-    // A low haemoglobin is not a lung result, a high HbA1c is not an eye result.
+    // A low haemoglobin is not a lung result, a high HbA1c is not an eye result, and a
+    // system with no test of its own (the gallbladder, from bilirubin or the lipids) is
+    // not marked from loosely related tests: each reads "Not tested in this report".
     await page.goto("/report/results/bodymap");
-    for (const name of ["Lungs", "Eyes"]) {
-      await expect(page.locator(".hj-cinema-rail-item").filter({ hasText: name }).locator(".hj-cinema-rail-status")).toHaveText("Not tested");
+    for (const name of ["Lungs", "Eyes", "Gallbladder", "Stomach", "Muscles", "Joints", "Skin"]) {
+      await expect(page.locator(".hj-cinema-rail-item").filter({ hasText: name }).locator(".hj-cinema-rail-status")).toHaveText("Not tested in this report");
     }
 
     // The heart results need attention, so the plan leaves Kapalabhati and Viparita Karani out; so does /care/yoga.
@@ -287,6 +293,21 @@ test.describe("results pages after a report is analysed", () => {
     const practices = await texts(page, ".yg-item b");
     expect(practices.length).toBeGreaterThan(0);
     expect(practices.filter((p) => /kapal|viparita/i.test(p))).toEqual([]);
+  });
+
+  test("the journal's first paint is its own loader, with no app brand words", async ({ browser, baseURL }) => {
+    // What a reader sees before the saved report is read: the server-rendered page, scripts off.
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto("/report/results/overview");
+      const root = page.locator(".hj-root.hj-loading");
+      await expect(root.locator(".hj-module-loader--fill")).toBeVisible();
+      await expect(root).toContainText("Opening your Health Journal");
+      expect(await root.innerText()).not.toMatch(/\bWillow\b|\bsettle\b|lab journal/i);
+    } finally {
+      await context.close();
+    }
   });
 
   test("Download Report prints every journal section", async ({ page, request }) => {

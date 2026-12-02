@@ -583,6 +583,10 @@ export function resolveBands(
   if (range.variants?.length && patient?.sex) {
     for (const v of range.variants) {
       if (v.sex && v.sex !== patient.sex) continue;
+      // A report does not say which cycle day the sample was taken, so a phase's
+      // own interval is never picked: a cycling woman gets the whole-cycle range
+      // listed after them (the postmenopausal one is picked by age instead).
+      if (v.phase && v.phase !== "postmenopausal") continue;
       if (v.ageMin !== undefined && (patient.age ?? -1) < v.ageMin) continue;
       if (v.ageMax !== undefined && (patient.age ?? Number.MAX_SAFE_INTEGER) > v.ageMax) continue;
       return { bands: v.bands, source: v.source };

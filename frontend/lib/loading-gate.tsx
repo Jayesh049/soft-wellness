@@ -15,6 +15,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -55,7 +56,9 @@ export function useTrackedLoading(loading: boolean): void {
   // Keep the latest actions in a ref so the unmount cleanup below never needs
   // `actions` as a dependency.
   const actionsRef = useRef<GateActions | null>(actions);
-  actionsRef.current = actions;
+  useLayoutEffect(() => {
+    actionsRef.current = actions;
+  });
 
   useEffect(() => {
     const a = actionsRef.current;

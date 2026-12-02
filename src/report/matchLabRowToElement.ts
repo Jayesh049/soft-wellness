@@ -102,7 +102,78 @@ export function belongsToAnotherTest(namePart: string, elementKey: string, unit?
     if (/^(mg|µg|μg|ug|mcg)\b/i.test(u)) return true;
   }
   if (elementKey === "fasting-glucose" && refLow !== undefined && refLow >= 150) return true;
+  // A urine test (urine sodium, urine creatinine, urine bilirubin) or a count per
+  // microscope field ("/hpf") is never the blood or serum value of the same name:
+  // "Pus Cells (WBC) 25-30 /hpf" was read as the blood white cell count.
+  const urineKey = elementKey.startsWith("urine-");
+  if (!urineKey && /\burin(?:e|ary)\b/.test(namePart)) return true;
+  if (!urineKey && /^\/?[hl]pf$/.test(u.toLowerCase())) return true;
+  // Prothrombin time in seconds is its own test: only an INR row is the INR.
+  if (elementKey === "pt-inr" && !/\binr\b|international normali[sz]ed|\bratio\b/.test(namePart)) return true;
+  if (elementKey === "pt" && /\binr\b|international normali[sz]ed|\bratio\b|partial|aptt|\bptt\b/.test(namePart)) return true;
+  // Platelet indices (MPV, PDW, plateletcrit, P-LCR) are not the platelet count.
+  if (elementKey === "platelets" && /\bmpv\b|\bpdw\b|mean platelet|platelet distribution|plateletcrit|\bpct\b|p lcr|large cell/.test(namePart)) return true;
+  // Plateletcrit (PCT, in %) is not procalcitonin (ng/mL).
+  if (elementKey === "procalcitonin" && (u === "%" || /plateletcrit/.test(namePart))) return true;
+  // VLDL cholesterol is not LDL cholesterol, and pCO2 is not bicarbonate.
+  if (elementKey === "ldl" && /vldl|very low density/.test(namePart)) return true;
+  if (elementKey === "bicarbonate" && /pco2|partial pressure|pressure of co2/.test(namePart)) return true;
+  if (elementKey === "wbc" && /\bpus\b/.test(namePart)) return true;
+  // Thyroglobulin, immunoglobulins and SHBG carry "globulin" in their names.
+  if (elementKey === "globulin" && (!/\bglobulin\b/.test(namePart) || /binding globulin|\bshbg\b|immuno/.test(namePart))) return true;
+  // Free PSA (ng/mL) is not the total PSA; prenatal screening reports AFP and hCG in MoM.
+  if (elementKey === "psa" && /\bfree\b/.test(namePart)) return true;
+  if (elementKey === "free-psa-ratio" && !/\bfree\b/.test(namePart)) return true;
+  if ((elementKey === "afp" || elementKey === "beta-hcg") && (/\bmom\b/.test(namePart) || /^mom$/i.test(u))) return true;
+  if (elementKey === "beta-hcg" && /\bfree\b/.test(namePart)) return true;
+  // "Vitamin B12" contains "vitamin b1"; "vitamin a" and "vitamin e" start other words.
+  if (elementKey === "vitamin-b1" && !/(?:vitamin|vit) b1(?![0-9])|thiamin/.test(namePart)) return true;
+  if (elementKey === "vitamin-a" && !/(?:vitamin|vit) a\b|retinol/.test(namePart)) return true;
+  if (elementKey === "vitamin-e" && !/(?:vitamin|vit) e\b|tocopherol/.test(namePart)) return true;
+  // The library's cortisol range is the morning one: an evening, random, salivary or urine cortisol is another test.
+  if (elementKey === "cortisol-am" && /\bpm\b|evening|midnight|night|random|saliva|free cortisol|24 ?h/.test(namePart)) return true;
+  if (elementKey === "ck-total" && /\bmb\b/.test(namePart)) return true;
+  if (elementKey === "pth" && /\brp\b|related/.test(namePart)) return true;
+  // A sperm count per millilitre is the concentration, not the total count per ejaculate.
+  if (elementKey === "total-sperm-count" && (isPerMl(u) || /concentration|density|per ml/.test(namePart))) return true;
   return false;
+}
+
+/** A unit per millilitre of semen: "million/mL", "10^6/mL", "/ml". */
+function isPerMl(unit: string): boolean {
+  return /\/\s*ml$/i.test(unit.trim());
+}
+
+/**
+ * A urine microscopy row (a count per field, "/hpf") by its name, for the
+ * generic names urine reports print ("RBC", "Pus cells", "Epithelial cells").
+ * Undefined for casts, crystals and anything else this app does not read.
+ */
+function urineMicroscopyKey(namePart: string): string | undefined {
+  if (/\bpus\b|\bwbc\b|leu[ck]ocyte|white (?:blood )?cell/.test(namePart)) return "urine-pus-cells";
+  if (/\brbc\b|red (?:blood )?cell|erythrocyte/.test(namePart)) return "urine-rbc";
+  if (/epithelial/.test(namePart)) return "urine-epithelial";
+  if (/bacteri/.test(namePart)) return "urine-bacteria";
+  return undefined;
+}
+
+/**
+ * The urine test a qualitative finding belongs to ("Nitrite: Positive",
+ * "Urine Albumin: Positive 3+", "Pus cells: Plenty"). A finding without a number
+ * is read only from a urine routine or a row named urine (buildLabCatalog), so it
+ * never binds to a blood test of the same name (urine albumin is not serum
+ * albumin, "C-Reactive Protein: Positive" is not a urine protein). Undefined for
+ * a test this app does not read (ketones, bilirubin, casts, crystals).
+ */
+export function urineKeyForFinding(testName: string): string | undefined {
+  const n = normalizeToken(testName);
+  if (/nitrite/.test(n)) return "urine-nitrite";
+  if (/esterase/.test(n)) return "urine-leukocyte-esterase";
+  if (/\bketone|bilirubin|urobilinogen|\bcasts?\b|crystal|\bblood\b(?!\s+cells?)|haemoglobin|hemoglobin/.test(n)) return undefined;
+  if (/reactive|\bcrp\b|\bserum\b|\bplasma\b/.test(n)) return undefined;
+  if (/protein|albumin/.test(n)) return "urine-protein";
+  if (/glucose|sugar/.test(n)) return "urine-glucose";
+  return urineMicroscopyKey(n);
 }
 
 /** Reject false-positive row ↔ biomarker pairings common in Tata 1mg PDFs. */
@@ -113,7 +184,7 @@ export function rowMatchesElementGuards(
   unit?: string,
   refLow?: number
 ): boolean {
-  if (namePart.includes("non hdl") && (alias.includes("hdl") || elementKey === "ldl")) return false;
+  if (namePart.includes("non hdl") && elementKey !== "non-hdl-cholesterol" && (alias.includes("hdl") || elementKey === "ldl")) return false;
   if (elementKey === "wbc" && !/leucocyte|leukocyte|wbc|tlc/.test(namePart)) return false;
   if (elementKey === "rbc" && !/rbc|erythrocyte/.test(namePart)) return false;
   if (elementKey === "tsh" && !/^tsh\b|thyroid stimulating/.test(namePart)) return false;
@@ -187,12 +258,27 @@ const SEMEN_GENERIC: Record<string, string> = {
   motility: "total-motility",
   "total motility": "total-motility",
   morphology: "sperm-morphology",
-  ph: "semen-ph"
+  ph: "semen-ph",
+  vitality: "sperm-vitality"
 };
+
+/** A bare "pH" row is the urine pH in a urine routine and the blood pH in an arterial blood gas. */
+const PH_GENERIC = new Set(["ph", "reaction", "reaction (ph)", "ph value", "ph (reaction)"]);
+
+/** Tests whose printed name says "ratio" although the result is in another unit ("Free/Total PSA Ratio 11 %", albumin to creatinine in mg/g). */
+const RATIO_NAMED = new Set(["free-psa-ratio", "urine-acr"]);
+
+/**
+ * Which kind of report the row sits in: enables the generic names that kind of
+ * report prints. A stool examination prints the same microscopy names as a urine
+ * routine ("Pus cells 8-10 /hpf"), which are then not urine results.
+ */
+export type ReportContext = { urine?: boolean; bloodGas?: boolean; stool?: boolean };
 
 /**
  * Best organ-panel element for a parsed lab row (longest alias + guards).
- * `semenContext` enables generic semen-row names when the report is a semen analysis.
+ * `semenContext` enables generic semen-row names when the report is a semen analysis;
+ * `context` does the same for a urine routine and an arterial blood gas.
  * `refLow` is the row's printed lower limit, when the caller has it.
  */
 export function scoreRowAgainstIndex(
@@ -201,11 +287,37 @@ export function scoreRowAgainstIndex(
   unit?: string,
   lexiconExact?: Map<string, string>,
   semenContext?: boolean,
-  refLow?: number
+  refLow?: number,
+  context: ReportContext = {}
 ): RowMatchScore | null {
   const lexName = normalizeName(testName);
   const namePart = normalizeToken(testName);
   const isRatio = looksLikeRatioRow(testName, unit);
+  const bareName = namePart.replace(/\s*[(:].*$/, "").trim();
+  // A semen analysis or a stool examination (without a urine routine) prints its
+  // own pus cells, red cells and bacteria: those rows are not urine results.
+  const notUrine = (Boolean(semenContext) || (Boolean(context.stool) && !context.urine)) && !/urin/.test(namePart);
+
+  // A count per microscope field is urine microscopy: "RBC 8-10 /hpf" is the
+  // urine red cell count, never the blood one. A semen or stool report's counts
+  // per field are not a urine result, so they stay unread.
+  if (/^\/?[hl]pf$/i.test((unit ?? "").trim())) {
+    const key = notUrine ? undefined : urineMicroscopyKey(namePart);
+    const el = key ? findElementByKey(key, index) : undefined;
+    return el ? { element: el, matchedAlias: namePart, score: 900 } : null;
+  }
+
+  // A sperm count printed per millilitre is the concentration ("Sperm Count 12 million/mL").
+  if (/\bsperm count\b/.test(namePart) && !/\btotal\b/.test(namePart) && isPerMl(unit ?? "")) {
+    const el = findElementByKey("sperm-concentration", index);
+    if (el) return { element: el, matchedAlias: "sperm count", score: 900 };
+  }
+
+  if (PH_GENERIC.has(namePart) || PH_GENERIC.has(bareName)) {
+    const key = semenContext ? "semen-ph" : context.bloodGas ? "blood-ph" : context.urine ? "urine-ph" : undefined;
+    const el = key ? findElementByKey(key, index) : undefined;
+    if (el) return { element: el, matchedAlias: bareName, score: 900 };
+  }
 
   const lexKey = lexiconExact?.get(lexName) ?? lexiconExact?.get(namePart);
   if (lexKey) {
@@ -233,7 +345,9 @@ export function scoreRowAgainstIndex(
 
   for (const [alias, element] of index) {
     // A ratio/derived value must not bind to a non-ratio (concentration) marker.
-    if (isRatio && !/ratio/i.test(element.unit)) continue;
+    if (isRatio && !/ratio/i.test(element.unit) && !RATIO_NAMED.has(element.key)) continue;
+    // A semen or stool report's own rows ("Pus cells", "Bacteria") are not a urine routine.
+    if (notUrine && element.key.startsWith("urine-")) continue;
     if (!rowMatchesElementGuards(namePart, alias, element.key, unit, refLow)) continue;
 
     let score = alias.length * 10;

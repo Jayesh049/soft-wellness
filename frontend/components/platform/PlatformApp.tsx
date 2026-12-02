@@ -71,6 +71,7 @@ import {
 } from "../../lib/consult-socket";
 import { loadReportOrganSession } from "../../lib/report-organ-session";
 import { nutritionForReport, foodsSummaryText } from "../../lib/nutrition-kb";
+import { reportNutritionContext } from "../report/ElementFoods";
 import { MARKETPLACE_ENABLED, PLATFORM_LABEL } from "../../lib/features";
 import type { NotifRow, DashStats, EarningsAgg, RenderMsg, ConsultStatus, ConsultApiRow, ConsultDetail, ConsultState } from "./views/types";
 import { PtShell, type PtNavItem } from "./pt/PtShell";
@@ -473,6 +474,7 @@ function PlatformAppInner() {
 
   useEffect(() => {
     if (!user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the notifications on sign-in and subscribes to new ones from the socket
     void loadNotifications();
     const off = onNotification((raw) => {
       const n = raw as unknown as NotifRow;
@@ -493,6 +495,7 @@ function PlatformAppInner() {
   }, []);
   useEffect(() => {
     if (!signedInId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- signed out there is no payments answer; signed in, this effect fetches it with retries
       applyPayments(NO_PAYMENTS);
       return;
     }
@@ -573,6 +576,7 @@ function PlatformAppInner() {
 
   useEffect(() => {
     if (!user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the open panel's figures; the loaders set state when the reply arrives
     if (panel === "dashboard") void loadDashboard();
     if (panel === "earnings") void loadEarningsAgg();
   }, [user, panel, loadDashboard, loadEarningsAgg]);
@@ -708,6 +712,7 @@ function PlatformAppInner() {
     const billing = params.get("billing");
     const panelParam = params.get("panel");
     const sessionId = params.get("session_id");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the Stripe return parameters from the URL once, after mount
     if (panelParam === "billing" || billing) setPanel("billing");
     if (billing === "success" && sessionId) {
       setBillingVerifySession(sessionId);
@@ -1083,6 +1088,7 @@ function PlatformAppInner() {
     // A direct URL to a parked panel falls back to home.
     const urlPanel = panelFromPathname(pathname);
     if (urlPanel && isParked(urlPanel)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the URL (links, back, forward) into the panel state, which the panel buttons also set
       setPanel("dashboard");
       router.replace("/platform");
       return;
@@ -1247,7 +1253,10 @@ function PlatformAppInner() {
       `${r.organsWithData} organ system(s) measured · ${r.totalMeasured} values.`,
       flagged.length ? `Flagged: ${flagged.join(", ")}` : "No out-of-range organ systems.",
     ];
-    const foods = foodsSummaryText(nutritionForReport(r, null));
+    // The same foods, help levels and context (age, pregnancy, kidneys and the rest) as the Health Journal.
+    const foods = foodsSummaryText(
+      nutritionForReport(r, session.detectedDiseases ?? null, { ctx: reportNutritionContext(session) })
+    );
     if (foods) lines.push("", foods);
     const text = lines.join("\n");
     const clientId =
@@ -1386,6 +1395,7 @@ function PlatformAppInner() {
     let cancelled = false;
 
     void joinConsult(cid);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes the socket's state as this subscription starts; its presence events update it after
     setOtherOnline(isSocketConnected());
 
     const offMsg = onMessage((m: LiveMessage) => {
@@ -1447,6 +1457,7 @@ function PlatformAppInner() {
   useEffect(() => {
     if (panel === "consult" && user && consultView === "chat") {
       void ensureConsultLoaded();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the conversation list when the consult chat opens
       void loadConversations();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

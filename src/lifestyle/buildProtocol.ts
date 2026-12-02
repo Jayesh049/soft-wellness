@@ -67,11 +67,38 @@ export type Protocol = {
  * Kept conservative: we only exclude when the practice's own caution text
  * names the risk.
  */
+/** "Avoid ... in pregnancy" or "... in late pregnancy" in a practice's cautions, never "Gentle in pregnancy". */
+const PREGNANCY_CAUTION = /\bavoid\b[^.;]*\bpregnancy\b/i;
+
 const ORGAN_CONTRAINDICATIONS: Record<string, RegExp> = {
   heart: /high blood pressure|hypertension|heart disease/i,
   brain: /glaucoma|epilepsy/i,
-  lungs: /asthma|respiratory infection/i
+  lungs: /asthma|respiratory infection/i,
+  // Not an organ: a report that states a pregnancy (review 2026-10-24). The registry's own
+  // "Avoid ... in pregnancy" cautions: lying on the belly, deep twists, pressure on the abdomen,
+  // forceful breathing. /care/yoga and the Ayurveda card read it; no report organ is "pregnancy".
+  pregnancy: PREGNANCY_CAUTION
 };
+
+/** Letters only, without "a", as frontend/lib/practice-safety.ts matches names ("Kapalabhati", "Kapalbhati"). */
+const practiceNameKey = (text: string): string => text.toLowerCase().replace(/[^a-z]/g, "").replace(/a/g, "");
+
+/**
+ * True when a free-text practice name ("Mandukasana (Frog Pose)") is a registry practice whose
+ * caution says to avoid it in pregnancy: the Ayurveda card leaves it out for a pregnancy.
+ */
+export function avoidInPregnancy(practiceName: string): boolean {
+  const key = practiceNameKey(practiceName);
+  if (!key) return false;
+  return PRACTICES.some(
+    (p) =>
+      PREGNANCY_CAUTION.test(p.cautions.join(" ")) &&
+      [...p.name.split("/"), p.english]
+        .map(practiceNameKey)
+        .filter((k) => k.length >= 4)
+        .some((k) => key.includes(k))
+  );
+}
 
 const PHASES = [
   { week: 1, name: "Foundation", goal: "Build the habit. Gentle practices, short holds, no strain." },

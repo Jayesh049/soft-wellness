@@ -15,13 +15,12 @@ export default tseslint.config(
       "**/out/**",
       "**/coverage/**",
       "**/*.min.js",
-      "forher/**",
       "files (*)/**",
       "Loader/**",
       "media/**",
       "public/**",
-      // The Next app is not linted yet (Next 16 removed `next lint`); it has the react-hooks and
-      // @next plugins that its inline disable comments refer to.
+      // The Next app has its own flat config with eslint-config-next (frontend/eslint.config.mjs,
+      // `npm run lint` in frontend); it carries the react-hooks and @next plugins its comments name.
       "frontend/**",
       "ml/**",
       "data/**",

@@ -8,7 +8,7 @@
  * Same data and actions as the Soft Wellness home: consultations, reminders, the daily hero,
  * plus the amount due (patients) and visit requests (doctors).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { platformApi, type DoctorCard, type Role } from "../platform-api";
 import { useTrackedLoading } from "../../../lib/loading-gate";
 import { getDailyHero, type DailyHeroConfig, type DailyHeroIntent } from "../../../lib/daily-heroes";
@@ -189,13 +189,16 @@ export function HomeView({
   }, [role, paymentsActions]);
 
   const onLoadDoctorsRef = useRef(onLoadDoctors);
-  onLoadDoctorsRef.current = onLoadDoctors;
+  useLayoutEffect(() => {
+    onLoadDoctorsRef.current = onLoadDoctors;
+  });
   useEffect(() => {
     if (!active) return;
     if (!loadedOnceRef.current) {
       loadedOnceRef.current = true;
       onLoadDoctorsRef.current();
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the home figures each time the section is shown; load() marks the first load as loading
     void load();
   }, [active, load]);
 
@@ -204,6 +207,7 @@ export function HomeView({
   // The latest line from the other person in the next visit (one small request).
   useEffect(() => {
     if (!active || !MARKETPLACE_ENABLED || !nextRow || !nextRow.messageCount) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no next visit with messages means no latest line; otherwise this effect fetches it
       setLatest(null);
       return;
     }

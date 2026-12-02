@@ -194,33 +194,33 @@ export const EXERCISE_POOL: Record<string, ExerciseTemplate[]> = {
     { name: "Cycling or swimming",    description: "Low-impact aerobic alternatives.",                                  frequency: "30 min, 3-5x/week", intensity: "moderate" },
     { name: "Post-meal walks",        description: "10-minute walks after meals to blunt glucose spikes.",              frequency: "After each main meal", intensity: "low" },
     { name: "Mobility / stretching",  description: "Daily mobility for foot care and circulation.",                     frequency: "10 min daily", intensity: "low", cautions: ["Inspect feet daily"] },
-    { name: "Mandukasana (Frog Pose)", description: "Press navel with fists while bending forward — stimulates pancreatic secretion (Charaka Samhita).", frequency: "Hold 30 sec, 3-5 reps", intensity: "low", cautions: ["Avoid in acute abdominal pain"] },
-    { name: "Paschimottanasana (Forward Fold)", description: "Full forward bend massages abdominal organs and improves insulin sensitivity.", frequency: "Hold 30-60 sec, 3 reps", intensity: "low" },
-    { name: "Kapalabhati Pranayama", description: "Rhythmic abdominal pumping energizes the pancreas and supports glucose metabolism (Hatha Yoga Pradipika).", frequency: "50 pumps, 2-3 rounds daily", intensity: "moderate", cautions: ["Avoid if BP > 160 systolic"] }
+    { name: "Mandukasana (Frog Pose)", description: "Seated forward bend with the fists at the navel; a gentle stretch for the belly and back.", frequency: "Hold 30 sec, 3-5 reps", intensity: "low", cautions: ["Avoid in acute abdominal pain"] },
+    { name: "Paschimottanasana (Forward Fold)", description: "Seated forward bend that stretches the back of the body; may help you relax.", frequency: "Hold 30-60 sec, 3 reps", intensity: "low" },
+    { name: "Kapalabhati Pranayama", description: "Short, rhythmic out-breaths pumped from the belly; start gently.", frequency: "50 pumps, 2-3 rounds daily", intensity: "moderate", cautions: ["Avoid if BP > 160 systolic"] }
   ],
   "heart-disease": [
     { name: "Cardiac-rehab walking",  description: "Supervised walking to build aerobic capacity.",            frequency: "30 min, 3-5x/week", intensity: "moderate", cautions: ["Stop if chest pain"] },
     { name: "Light cycling",          description: "Stationary bike at conversational effort.",               frequency: "20-30 min, 3x/week", intensity: "moderate" },
     { name: "Resistance training",    description: "Light weights with controlled breathing.",                 frequency: "2 sets x 10, 2x/week", intensity: "low",      cautions: ["Avoid Valsalva"] },
-    { name: "Bhramari Pranayama (Humming Bee Breath)", description: "Nasal humming reduces heart rate, blood pressure, and cardiac stress hormones (Hatha Yoga Pradipika).", frequency: "10 rounds, 2-3x/day", intensity: "low" },
-    { name: "Anulom Vilom Pranayama", description: "Alternate nostril breathing balances autonomic nervous system and lowers BP (Siva Samhita).", frequency: "15 min, 2x/day", intensity: "low" },
-    { name: "Shavasana (Corpse Pose)", description: "Complete conscious relaxation for post-exercise recovery and systemic stress relief.", frequency: "15-20 min daily", intensity: "low" }
+    { name: "Bhramari Pranayama (Humming Bee Breath)", description: "Slow breathing with a soft hum on the out-breath; may help you relax and may slow the heart rate a little.", frequency: "10 rounds, 2-3x/day", intensity: "low" },
+    { name: "Anulom Vilom Pranayama", description: "Alternate nostril breathing; may help you relax and may help lower blood pressure a little.", frequency: "15 min, 2x/day", intensity: "low" },
+    { name: "Shavasana (Corpse Pose)", description: "Complete conscious relaxation for recovery after exercise and to ease stress.", frequency: "15-20 min daily", intensity: "low" }
   ],
   "hypertension": [
     { name: "Aerobic exercise",       description: "Walking, cycling, swimming.",                              frequency: "30 min, 5x/week",   intensity: "moderate" },
     { name: "Isometric handgrip",     description: "4 x 2-min handgrip holds at 30% MVC.",                     frequency: "3x/week",            intensity: "moderate" },
     { name: "Resistance training",    description: "Light-to-moderate full-body resistance.",                   frequency: "2-3x/week",          intensity: "moderate" },
-    { name: "Shavasana (Corpse Pose)", description: "Complete relaxation reduces sympathetic tone and systolic blood pressure.", frequency: "20 min, 2x/day", intensity: "low" },
-    { name: "Nadi Shodhana Pranayama", description: "Alternate nostril breathing — most studied breath for lowering hypertension (Gheranda Samhita Ch.5).", frequency: "15 min, 2x/day", intensity: "low" },
-    { name: "Sitali Pranayama (Cooling Breath)", description: "Inhale through rolled tongue cools the body and calms the nervous system.", frequency: "10 rounds, 2x/day", intensity: "low" }
+    { name: "Shavasana (Corpse Pose)", description: "Complete relaxation; may help ease stress and lower blood pressure a little.", frequency: "20 min, 2x/day", intensity: "low" },
+    { name: "Nadi Shodhana Pranayama", description: "Alternate nostril breathing; may help lower blood pressure a little.", frequency: "15 min, 2x/day", intensity: "low" },
+    { name: "Sitali Pranayama (Cooling Breath)", description: "Breathing in through a rolled tongue; feels cooling and calming.", frequency: "10 rounds, 2x/day", intensity: "low" }
   ],
   "kidney-disease": [
     { name: "Low-impact aerobic",     description: "Walking or stationary cycling.",                            frequency: "20-30 min, 3-5x/week", intensity: "low" },
     { name: "Resistance training",    description: "Bodyweight or banded resistance.",                          frequency: "2-3x/week",            intensity: "low" },
     { name: "Balance work",           description: "Single-leg stands, tandem walks for fall prevention.",      frequency: "10 min, 3x/week",      intensity: "low" },
-    { name: "Pawanmuktasana (Wind-Relieving Pose)", description: "Supine knee-to-chest gently massages kidneys and reduces lower-back tension (Sushruta Samhita).", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
-    { name: "Ardha Matsyendrasana (Half Spinal Twist)", description: "Seated twist stimulates kidney function and detoxification pathways.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
-    { name: "Sheetali Pranayama", description: "Cooling breath reduces inflammation and oxidative stress in the kidneys.", frequency: "10 rounds, 2x/day", intensity: "low", cautions: ["Modify with Sheetkari if sinusitis present"] }
+    { name: "Pawanmuktasana (Wind-Relieving Pose)", description: "Lying on the back with the knees drawn to the chest; may ease lower-back tension.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
+    { name: "Ardha Matsyendrasana (Half Spinal Twist)", description: "Seated twist that gently stretches the spine and back.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
+    { name: "Sheetali Pranayama", description: "Cooling breath through a rolled tongue; may help you relax.", frequency: "10 rounds, 2x/day", intensity: "low", cautions: ["Modify with Sheetkari if sinusitis present"] }
   ],
   "stroke": [
     { name: "Task-specific gait practice", description: "Repetitive stepping drills with assistance as needed.", frequency: "30 min, 5x/week", intensity: "moderate" },
@@ -255,11 +255,11 @@ export const EXERCISE_POOL: Record<string, ExerciseTemplate[]> = {
     { name: "Suptabaddhakonasana (Reclining Butterfly)", description: "Supported chest opening that optimizes airway anatomy and calms the mind before sleep.", frequency: "10-15 min before bed", intensity: "low" }
   ],
   "liver-disease": [
-    { name: "Dhanurasana (Bow Pose)", description: "Lying back-bend massages the liver and stimulates digestive fire (Charaka Samhita).", frequency: "Hold 3-5 breaths, 2-3 reps", intensity: "moderate", cautions: ["Avoid in acute hepatitis or severe ascites"] },
-    { name: "Ardha Matsyendrasana (Half Spinal Twist)", description: "Seated spinal twist that compresses and releases the liver, promoting detoxification.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
-    { name: "Kapalbhati Pranayama", description: "Forced rhythmic exhalation stimulates agni (digestive fire) and liver function.", frequency: "50-100 pumps, 2 rounds daily", intensity: "moderate", cautions: ["Avoid in hernia; reduce if hypertensive"] },
-    { name: "Pawanmuktasana (Wind-Relieving)", description: "Supine knee-to-chest compresses abdomen and stimulates liver and bowel.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
-    { name: "Gentle walking", description: "Daily walks to improve metabolism, reduce hepatic fat, and support NAFLD management.", frequency: "30 min daily", intensity: "low" }
+    { name: "Dhanurasana (Bow Pose)", description: "Lying back-bend that stretches the front of the body.", frequency: "Hold 3-5 breaths, 2-3 reps", intensity: "moderate", cautions: ["Avoid in acute hepatitis or severe ascites"] },
+    { name: "Ardha Matsyendrasana (Half Spinal Twist)", description: "Seated spinal twist that gently stretches the spine and back.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
+    { name: "Kapalabhati Pranayama", description: "Short, rhythmic out-breaths pumped from the belly; start gently.", frequency: "50-100 pumps, 2 rounds daily", intensity: "moderate", cautions: ["Avoid in hernia; reduce if hypertensive"] },
+    { name: "Pawanmuktasana (Wind-Relieving)", description: "Lying on the back with the knees drawn to the chest; may ease trapped wind and lower-back tension.", frequency: "Hold 30 sec each side, 2x", intensity: "low" },
+    { name: "Gentle walking", description: "Daily walks; regular activity can help lower fat in the liver.", frequency: "30 min daily", intensity: "low" }
   ],
   "tuberculosis": [
     { name: "Ujjayi Pranayama (Ocean Breath)", description: "Slow nasal breathing with gentle throat constriction builds respiratory capacity (Hatha Yoga Pradipika Ch.2).", frequency: "10 min, 2x/day", intensity: "low" },
@@ -330,7 +330,7 @@ export const GENERIC_EXERCISE_POOL: ExerciseTemplate[] = [
   { name: "Strength basics",        description: "Sit-to-stands, wall push-ups, banded rows.",          frequency: "2-3 sets x 10, 2-3x/week", intensity: "low" },
   { name: "Mobility & stretching",  description: "Full-body stretches focused on hips, shoulders, neck.", frequency: "10 min daily", intensity: "low" },
   { name: "Anulom Vilom Pranayama", description: "Alternate nostril breathing for balance, calm, and stress reduction.", frequency: "10 min, 2x/day", intensity: "low" },
-  { name: "Shavasana (Corpse Pose)", description: "Full conscious relaxation — foundation of all yoga-based healing.", frequency: "15-20 min daily", intensity: "low" }
+  { name: "Shavasana (Corpse Pose)", description: "Full conscious relaxation to ease stress.", frequency: "15-20 min daily", intensity: "low" }
 ];
 
 /** Affirmations for the parent or caregiver of a child. */

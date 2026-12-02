@@ -56,6 +56,7 @@ export function PassagePageViewer({
   useEffect(() => {
     let cancelled = false;
     const sid = passage.sourceId;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the last page as this effect fetches the passage's page
     setData(null);
     setFailed(null);
     if (!sid) {

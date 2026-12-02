@@ -399,6 +399,7 @@ export function PoseFigure({
       role="img"
       aria-label={`${practiceId} figure`}
     >
+      {/* eslint-disable-next-line react-hooks/static-components -- resolvePoseFigure returns one of the module-level figure components above; nothing is created during render */}
       <Figure />
     </span>
   );

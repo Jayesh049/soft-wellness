@@ -16,7 +16,7 @@
  * calls the chat side panel makes) and a search / specialty filter over the lists.
  * Book → onBook, Message → onMessage, exactly as before.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { platformApi, type DoctorCard, type PatientCard, type Role } from "../platform-api";
 import { fetchDiseases } from "../../../lib/api";
 import { specialtyForOrgan } from "../../../lib/care-team-art";
@@ -405,6 +405,8 @@ type Finder = {
 function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
   const on = active && isPatient;
   const [origin, setOrigin] = useState<Geo | null>(null);
+  // The location hospitals were last matched for (see the watchPosition note below).
+  const [matchOrigin, setMatchOrigin] = useState<Geo | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoSettled, setGeoSettled] = useState(false);
   const [rag, setRag] = useState<CareMatchPayload | null>(null);
@@ -465,6 +467,7 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
   useEffect(() => {
     if (!on) return;
     if (!navigator.geolocation) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reports a browser without geolocation; otherwise this effect watches the position
       setGeoError(GEO_NONE);
       setGeoSettled(true);
       return;
@@ -476,7 +479,9 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
     }
     const watch = navigator.geolocation.watchPosition(
       (pos) => {
-        setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setOrigin(here);
+        setMatchOrigin((prev) => (prev && haversineKm(prev, here) < REMATCH_KM ? prev : here));
         setGeoError(null);
         setGeoSettled(true);
       },
@@ -513,6 +518,7 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
     if (!on || viewMode !== "broader") return;
     const q = query.trim();
     if (q.length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a query too short to search clears the last answer; longer ones are searched after a debounce
       setIntentHit(null);
       setIntentSuggestions([]);
       setIntentEmpty(null);
@@ -603,20 +609,14 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
 
   useEffect(() => {
     zoomPickRef.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- drops the picked hospital whenever the list's filters change, from any of the four controls
     setSelectedLocId(null);
   }, [organKey, coverage, indiaState, viewMode]);
 
   // watchPosition reports every small GPS change. Hospitals are matched again only
-  // when the person has really moved, and only for the "near you" list (All India
-  // and condition search do not send a location at all).
-  const matchOriginRef = useRef<Geo | null>(null);
-  const matchOrigin = useMemo(() => {
-    if (!origin) return null;
-    const prev = matchOriginRef.current;
-    if (prev && haversineKm(prev, origin) < REMATCH_KM) return prev;
-    matchOriginRef.current = origin;
-    return origin;
-  }, [origin]);
+  // when the person has really moved (matchOrigin, moved on in the watchPosition
+  // callback above), and only for the "near you" list (All India and condition
+  // search do not send a location at all).
   const nearbyMatch = viewMode === "organ" && coverage === "nearby";
   const oLat = nearbyMatch ? matchOrigin?.lat : undefined;
   const oLng = nearbyMatch ? matchOrigin?.lng : undefined;
@@ -634,6 +634,7 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
       if (coverage === "nearby" && !here) {
         // Still waiting on the browser's location answer — keep loading rather than flash an empty list.
         if (!geoSettled) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- part of the hospital match this effect runs; it waits here for the browser's location answer
           settleRag(null);
           return;
         }
@@ -672,6 +673,7 @@ function useHospitalFinder(active: boolean, isPatient: boolean): Finder {
     if (viewMode === "organ" && coverage === "nearby" && !geoSettled) return;
     if (matchBusy) return;
     if (viewMode === "organ") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a latch: set once the first answer arrives, so later reloads keep the section on screen
       if (rag !== null || matchError) setHydrated(true);
       return;
     }
@@ -1251,6 +1253,7 @@ function HospitalMark({ loc }: { loc: Place }) {
   useEffect(() => {
     let dead = false;
     let objectUrl = "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new hospital drops the last photo while this effect fetches its own
     setSrc(null);
     setFailed(false);
     const q = new URLSearchParams({ name, city, lat: String(lat), lng: String(lng) });
@@ -1380,9 +1383,11 @@ function CareMap({ f, theme, id }: { f: Finder; theme: PtThemeId; id: string }) 
   const nearby = !broader && f.coverage === "nearby";
   // Read inside map handlers, so a parent re-render does not rebuild the markers.
   const selectRef = useRef(f.select);
-  selectRef.current = f.select;
   const selectedIdRef = useRef(selected?.id);
-  selectedIdRef.current = selected?.id;
+  useLayoutEffect(() => {
+    selectRef.current = f.select;
+    selectedIdRef.current = selected?.id;
+  });
   const youFill = theme === "harbor" ? "#6ee7c8" : theme === "sage" ? "#3d5a4a" : "#20262b";
 
   const iconFor = useCallback(

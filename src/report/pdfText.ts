@@ -188,7 +188,7 @@ export async function extractTextFromPdfBuffer(buf: Buffer, opts?: PdfExtractOpt
       console.error("[report/pdf] the scan reader (OCR) could not run:", ocr.reason);
       if (strict) {
         throw new OcrUnavailableError(
-          "Scanned pages cannot be read on the server right now, so nothing was analysed. Try again later, or upload the lab's original PDF."
+          "Scanned pages cannot be read on the server right now, so nothing was analyzed. Try again later, or upload the lab's original PDF."
         );
       }
     } else if (strict) {
@@ -196,7 +196,7 @@ export async function extractTextFromPdfBuffer(buf: Buffer, opts?: PdfExtractOpt
       // only a stamp) is refused, never analysed as the report.
       throw new UnprocessableInputError(
         ocr.status === "disabled"
-          ? `This PDF has ${textLayerEmpty ? "no text layer" : "almost no text"} (it looks like a scan) and the server's text reader is switched off, so nothing was analysed. Upload the lab's original PDF.`
+          ? `This PDF has ${textLayerEmpty ? "no text layer" : "almost no text"} (it looks like a scan) and the server's text reader is switched off, so nothing was analyzed. Upload the lab's original PDF.`
           : `No ${textLayerEmpty ? "text" : "lab values"} could be read from this scan. ${RESCAN_ADVICE}`
       );
     }

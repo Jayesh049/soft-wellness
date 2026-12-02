@@ -9,12 +9,14 @@ import { MIN_LOADER_MS } from "./min-loader";
  */
 export function useMinLoader(loading: boolean, minMs: number = MIN_LOADER_MS): boolean {
   const [visible, setVisible] = useState(loading);
-  const startedAt = useRef<number | null>(loading ? Date.now() : null);
+  // Shown in the very render where loading turns true (as usePresence in components/ds/Overlay.tsx does).
+  if (loading && !visible) setVisible(true);
+  // Stamped by the effect below when loading starts: Date.now() during render is impure.
+  const startedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (loading) {
       if (startedAt.current == null) startedAt.current = Date.now();
-      setVisible(true);
       return;
     }
 

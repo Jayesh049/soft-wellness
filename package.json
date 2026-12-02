@@ -106,11 +106,6 @@
     "theme:mockups": "python scripts/export-theme-mockups.py",
     "verify:flow": "node scripts/full-flow-check.mjs",
     "verify:all": "node scripts/full-flow-check.mjs --backend",
-    "career:pdf": "node scripts/career/generate-90day-plan.mjs",
-    "career:sheets": "node scripts/career/generate-daily-sheets.mjs",
-    "career:scan": "node scripts/career/scan-secrets.mjs",
-    "career:bootstrap": "node scripts/career/bootstrap-public-repo.mjs",
-    "career:day": "node scripts/career/daily-push.mjs",
     "care-team:shuffle": "node scripts/shuffle-care-team-art.mjs",
     "care-team:leaves": "node scripts/shuffle-care-team-art.mjs --preview 1000",
     "up": "docker compose up -d --build postgres api frontend disease-ml imaging-ml",
@@ -134,7 +129,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1090.0",
     "@huggingface/transformers": "^4.3.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "@napi-rs/canvas": "^0.1.80",
     "@prisma/client": "6.18.0",
     "bcryptjs": "^3.0.3",
@@ -148,7 +143,7 @@
     "socket.io": "^4.8.3",
     "tesseract.js": "^7.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -28,11 +28,14 @@ const KEEP_HYPHEN_BEFORE = /^(and|or|nor|to)$/i;
 
 /**
  * Text from a scanned book, made readable: words split across a line break
- * are joined again ("fin- gers" -> "fingers"), stray scan marks (^ ~ | * _)
+ * are joined again ("fin- gers" -> "fingers"), stray scan marks (^ ~ | * _ \)
  * go, list numbers lose their inner spaces ("( 1 )" -> "(1)"), and spacing
  * before punctuation is tidied. Page furniture caught in a passage goes too:
  * a running head in capitals with its page number ("WITH AYURVEDIC, UNANI &
- * HOME REMEDIES. 523-"), and the scanner's "8fc." for "&c." reads "etc.".
+ * HOME REMEDIES. 523-"), a page number with its running head or chapter mark
+ * at the very start ("64 HATHA YOGA. part of", "76 PRINCIPLES OF HYGIENE
+ * [Chap. V. earliest"), a line-end hyphen left before a dash ("time- " then
+ * the dash), and the scanner's "8fc." for "&c." reads "etc.".
  */
 export function cleanScannedText(text: string): string {
   if (!text) return text;
@@ -40,15 +43,18 @@ export function cleanScannedText(text: string): string {
     KEEP_HYPHEN_BEFORE.test(after) ? whole : `${before}${after}`
   );
   let clean = joined
+    .replace(/^\s*(?:\d{1,4}\s+)?(?:[A-Z][A-Z&,'.]+\s+)*\[\s*Chap\.\s+[IVXLC]+\.\s*\]?\s*/, "")
+    .replace(/^\s*\d{1,4}\s+(?:[A-Z][A-Z&,'.]+\s+)+(?=\p{Ll})/u, "")
     .replace(/(?:(?<![\p{L}\d])[A-Z&][A-Z&,.']*\s+){2,}[A-Z&][A-Z&,.']*(?:\s+\d{1,4}-?(?=\s|$))?/gu, " ")
     .replace(/(^|\s)\d{1,4}-(?=\s)/g, "$1")
     .replace(/(^|\s)(?:8fc|&c)\./g, "$1etc.")
     .replace(/\{/g, "(")
     .replace(/\}/g, ")")
-    .replace(/[\^~|*_¬]+/g, " ")
+    .replace(/[\^~|*_¬\\]+/g, " ")
+    .replace(/-\s*([\u2013\u2014])/g, "$1")
     .replace(/\(\s*(\w{1,4})\s*\)/g, "($1)")
-    .replace(/\s+([,.;:!?)])/g, "$1")
-    .replace(/([(])\s+/g, "$1")
+    .replace(/\s+([,.;:!?)\u201d])/g, "$1")
+    .replace(/([(\u201c])\s+/g, "$1")
     .replace(/\s{2,}/g, " ")
     .trim();
   // A passage cut out of a page can keep half of a quotation: an unpaired
@@ -61,10 +67,13 @@ export function cleanScannedText(text: string): string {
   return plainDashes(clean);
 }
 
-/** Cuts long text at a word boundary and adds an ellipsis. */
+/**
+ * Cuts long text at a word boundary and adds an ellipsis. An opening quote
+ * mark or bracket left at the cut goes too, so the text never ends in "the “…".
+ */
 export function clipText(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.(\u201c\u2018"]+$/, "")}…`;
 }

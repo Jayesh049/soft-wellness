@@ -1,0 +1,15 @@
+PATHOLOGY LABORATORY REPORT (synthetic)
+Patient ID: SYN-0123 | Age: 30 | Gender: Female
+Report Date: 2026-10-23 | Lab: Synthetic Diagnostics
+Clinical: 22 weeks pregnant (second trimester), antenatal check
+
+===========================================================
+ANTENATAL PROFILE
+===========================================================
+
+Fasting Blood Glucose:                 118 mg/dL    [HIGH]           Normal: 70-92 mg/dL (pregnancy)
+HbA1c:                                 6.6 %        [HIGH]           Normal: <6.0 %
+Hemoglobin (Hb):                       9.8 g/dL     [LOW]            Normal: 11.0-14.0 g/dL (pregnancy)
+
+IMPRESSION:
+- Raised fasting glucose and HbA1c in pregnancy; anaemia.

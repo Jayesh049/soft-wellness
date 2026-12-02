@@ -15,6 +15,7 @@ import {
 import { organDetailContent, type OrganSupport } from "../../../lib/body-map-organ-detail";
 import { BORROWED_SUMMARY, chipClass, toneLabel, type Tone } from "../../../lib/body-map-status";
 import { isOutOfRange } from "../../../lib/needs-attention";
+import { noDashes } from "./plain-copy";
 
 function SupportIcon({ icon }: { icon: OrganSupport["icon"] }) {
   const common = {
@@ -85,6 +86,8 @@ type FactorRow = {
   value: string;
   tone: Tone;
   hero?: string;
+  /** The test whose value the row shows, so a topic row ("Cycle rhythm") names its test. */
+  test?: string;
 };
 
 type Props = {
@@ -98,6 +101,8 @@ type Props = {
   onClose: () => void;
   onOpenLabs?: () => void;
   sheetRef: RefObject<HTMLElement | null>;
+  /** The report is a child's (under 18): adult habit lines are left out of Everyday support. */
+  child?: boolean;
 };
 
 export function OrganDetailSheet({
@@ -110,9 +115,10 @@ export function OrganDetailSheet({
   factorRows,
   onClose,
   onOpenLabs,
-  sheetRef
+  sheetRef,
+  child = false
 }: Props) {
-  const detail = organDetailContent(def.slug as BodyMapSlug, gender);
+  const detail = organDetailContent(def.slug as BodyMapSlug, gender, child);
   const titleId = `hj-org-title-${def.slug}`;
   // "{n} of {m} results in range": the plain count, never a made-up score.
   const inRange = organEntry?.elements.filter((e) => e.status === "normal").length ?? 0;
@@ -238,7 +244,7 @@ export function OrganDetailSheet({
               />
               <div>
                 <strong>{row.label}</strong>
-                <small>{row.value}</small>
+                <small>{row.test ? `${noDashes(row.test)}: ${row.value}` : row.value}</small>
               </div>
               <em className={`chip ${chipClass(row.tone)}`}>{toneLabel(row.tone)}</em>
             </li>

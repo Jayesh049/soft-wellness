@@ -1,6 +1,7 @@
 import { deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { upload } from "./page-actions";
 import { freshSharedToken } from "./platform-session";
 
 /**
@@ -117,18 +118,6 @@ async function scanPdf(page: Page, pages: number): Promise<Buffer> {
   return assemble(objects);
 }
 
-/**
- * The file input is in the server HTML, so a file can be set before the page
- * has hydrated, and that change is never seen. Retried until the page shows
- * the file it took (its name stays on the file card, error or not).
- */
-async function upload(page: Page, name: string, buffer: Buffer) {
-  await expect(async () => {
-    await page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: "application/pdf", buffer });
-    await expect(page.locator(".ds-file__name").filter({ hasText: name })).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
-}
-
 test.describe("report uploads as background jobs", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/report");
@@ -182,7 +171,15 @@ test.describe("report uploads as background jobs", () => {
 
   test("a file that is not a PDF is refused in the browser", async ({ page }) => {
     await upload(page, "notes.pdf", Buffer.from("these are notes, not a PDF"));
-    await expect(page.getByText("This file is not a PDF. Choose the lab report as a PDF file.")).toBeVisible();
+    // One plain message (it read "This file is not a PDF. Choose the lab report as a PDF file.").
+    await expect(page.getByText("Only PDF files can be uploaded.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Analyze report" })).toBeDisabled();
+  });
+
+  test("an empty file is called empty, not a non-PDF", async ({ page }) => {
+    await upload(page, "empty.pdf", Buffer.alloc(0));
+    await expect(page.getByText("This file is empty. Choose your lab report PDF.")).toBeVisible();
+    await expect(page.getByText("Only PDF files can be uploaded.")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Analyze report" })).toBeDisabled();
   });
 });

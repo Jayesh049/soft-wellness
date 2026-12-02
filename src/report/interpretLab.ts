@@ -29,6 +29,8 @@ export type LabStatus =
   | "high"
   | "critical-low"
   | "critical-high"
+  /** A urine finding printed without a number ("Positive", "Trace", "2+") where the normal is negative: out of range, with no direction. */
+  | "abnormal"
   | "unknown";
 
 /**
@@ -115,6 +117,12 @@ export type Interpretation = {
   status: LabStatus;
   flag: "H" | "L" | "";
   range: InterpretedRange;
+  /**
+   * The library's standard range, set when the lab's printed range decided a
+   * value the standard range calls normal (D13: the printed range wins and the
+   * standard range is shown second).
+   */
+  standardRange?: { low?: number; high?: number; text: string };
   /** Graded band the value fell in (e.g. "Above desirable"), when the trained KB has one. */
   band?: { label: string; status: RefBand["status"] };
   /** Where the trained range came from — shown to the user for cross-checking. */
@@ -211,8 +219,42 @@ const HALF_YEAR_DAYS = 182;
  * (assay, temperature, pyridoxal phosphate), so the lab's own printed upper
  * limit decides, inclusive of the limit (CLSI EP28): ALT 56 in a printed
  * 7 - 56 is in range, though the trained KB's Tata interval ends at 49.
+ * D-dimer, CK-MB and the prothrombin time are here for the same reason:
+ * D-dimer cut-offs depend on the assay and its units (FEU or DDU), CK-MB is
+ * printed as a mass (ng/mL) or an activity (U/L), which cannot be converted into
+ * each other, and the seconds of a prothrombin time depend on the lab's reagent.
  */
-const METHOD_DEPENDENT = new Set(["alt", "ast", "alp", "ggt", "ldh", "ck-total", "amylase", "lipase"]);
+const METHOD_DEPENDENT = new Set(["alt", "ast", "alp", "ggt", "ldh", "ck-total", "amylase", "lipase", "d-dimer", "ck-mb", "pt"]);
+
+/**
+ * A printed range that names pregnancy ("11.0-14.0 g/dL (pregnancy)", "0.3-3.0
+ * (third trimester)") is set for the pregnancy, so it decides the badge both
+ * ways (D11): a pregnancy WBC of 12,500 in 6,000-16,000 is normal, a TSH of 3.6
+ * above a third-trimester 3.0 is high.
+ */
+function isPregnancyRange(row: LabRowLike, patient?: Patient): boolean {
+  if (patient?.sex === "M" || !row.refText) return false;
+  if (row.refLow === undefined && row.refHigh === undefined) return false;
+  return /\b(?:pregnan\w*|trimester|antenatal|gestation\w*)\b/i.test(row.refText) && !/\b(?:non|not)[\s-]?pregnan/i.test(row.refText);
+}
+
+/**
+ * True when the lab's printed bounds sit near the library's normal band in the
+ * row's unit (each within a factor of 3), so a printed range read from the
+ * wrong column, or in another unit, never overrides the library (D13).
+ */
+function printedRangeIsPlausible(row: LabRowLike, normal: { min?: number; max?: number } | undefined, kbUnit: string, key: string): boolean {
+  if (!normal) return false;
+  const near = (printed: number | undefined, kb: number | undefined): boolean | undefined => {
+    if (printed === undefined || kb === undefined || kb <= 0 || printed <= 0) return undefined;
+    const inRowUnit = convertUnit(kb, kbUnit, row.unit ?? kbUnit, key);
+    if (inRowUnit === undefined || inRowUnit <= 0) return false;
+    const ratio = printed / inRowUnit;
+    return ratio >= 1 / 3 && ratio <= 3;
+  };
+  const checks = [near(row.refLow, normal.min), near(row.refHigh, normal.max)].filter((c) => c !== undefined);
+  return checks.length > 0 && checks.every(Boolean);
+}
 
 /** Shown for a child's value when the report prints no range for it. */
 export const NO_CHILD_RANGE_TEXT = "No children's range printed on the report";
@@ -342,6 +384,16 @@ const MASS_IN_NG_PER_ML: Record<string, number> = {
   "g/dl": 1e7
 };
 
+/**
+ * International units per volume that are the same quantity under two names:
+ * 1 µIU/mL is 1 mIU/L (TSH, insulin) and 1 mIU/mL is 1 IU/L (FSH, LH). A TSH of
+ * 6.8 mIU/L stood next to a range written in µIU/mL, as if 1000 times apart.
+ */
+const SAME_IU: string[][] = [
+  ["µiu/ml", "uiu/ml", "miu/l"],
+  ["miu/ml", "iu/l"]
+];
+
 /** Monovalent ions, for which one mmol/L is one mEq/L. */
 const MONOVALENT = new Set(["sodium", "potassium", "chloride", "bicarbonate"]);
 
@@ -367,8 +419,34 @@ const MOLAR_MASS: Record<string, number> = {
   "direct-bilirubin": 584.66,
   "indirect-bilirubin": 584.66,
   "uric-acid": 168.11,
-  calcium: 40.08
+  calcium: 40.08,
+  magnesium: 24.305
 };
+
+/**
+ * The kind of quantity a unit measures. Two units of different kinds that
+ * convertUnit cannot bridge (vitamin B6 in nmol/L against a library range in
+ * µg/L, CK-MB in U/L against ng/mL) cannot be compared at all.
+ */
+function unitKind(u: string): "count" | "mass" | "molar" | "activity" | "percent" | "ratio" | undefined {
+  if (!u) return undefined;
+  if (countScale(u) !== undefined) return "count";
+  if (MASS_IN_NG_PER_ML[u] !== undefined) return "mass";
+  if (/^(?:m|µ|n|p)mol\/l$/.test(u)) return "molar";
+  if (/^(?:µ|m)?i?u\/(?:ml|l)$/.test(u)) return "activity";
+  if (u === "%") return "percent";
+  if (u === "ratio") return "ratio";
+  return undefined;
+}
+
+/** True when the row's unit and the library's are both known, of different kinds, and not convertible. */
+function unitsIncompatible(rowUnit: string | undefined, kbUnit: string, key: string): boolean {
+  const m = normUnit(rowUnit ?? "");
+  const k = normUnit(kbUnit);
+  const mk = unitKind(m);
+  const kk = unitKind(k);
+  return mk !== undefined && kk !== undefined && mk !== kk && convertUnit(1, rowUnit, kbUnit, key) === undefined;
+}
 
 /** Lower case, no spaces, one spelling of the micro sign ("ug", "mcg", "umol" and Greek mu all become the micro sign). */
 function normUnit(u: string): string {
@@ -405,6 +483,7 @@ export function convertUnit(
   const m = normUnit(measuredUnit ?? "");
   const k = normUnit(kbUnit);
   if (!m || !k || m === k) return value;
+  if (SAME_IU.some((g) => g.includes(m) && g.includes(k))) return value;
 
   const mCount = countScale(m);
   const kCount = countScale(k);
@@ -540,6 +619,7 @@ function rangeAuthority(row: LabRowLike, el: OrganElement | undefined, patient?:
     if (!inside) return "printed";
     return row.unit ? "default" : "unread";
   }
+  if (isPregnancyRange(row, patient)) return "printed";
   if (!isChildBand(ageBandOf(patient))) return "default";
   if (hasPrinted) return "printed";
   const days = ageInDays(patient);
@@ -556,6 +636,15 @@ export function interpretRow(
     row.refLow !== undefined || row.refHigh !== undefined || row.refText
       ? { low: row.refLow, high: row.refHigh, text: row.refText ?? "—" }
       : undefined;
+
+  // A urine finding with no number (see LabCatalogRow.value): the parser reads
+  // one only when it is present where the normal is negative, so it is out of
+  // range, with the printed normal (or the test's own, "Negative") as the range.
+  if (Number.isNaN(row.value)) {
+    const text = row.refText?.trim() || el?.normalText || "Negative";
+    return { status: "abnormal", flag: "", range: { low: row.refLow, high: row.refHigh, text, source: row.refText ? "printed" : "builtin" }, printedRange };
+  }
+
   const authority = rangeAuthority(row, el, patient);
 
   if (authority === "unread") {
@@ -595,6 +684,16 @@ export function interpretRow(
 
   // Trained KB is the verdict authority for adults (per design).
   const trained = authority === "default" && el ? referenceForKey(el.key) : undefined;
+
+  // A value in a unit of another kind than the library's that cannot be
+  // converted (testosterone or cortisol in nmol/L against ng/dL or µg/dL), with
+  // no range printed beside it: no range can judge it, so it is shown and not
+  // marked high or low, never set against a range in another unit.
+  const libraryUnit = trained?.unit ?? el?.unit;
+  if (el && libraryUnit && row.refLow === undefined && row.refHigh === undefined && unitsIncompatible(row.unit, libraryUnit, el.key)) {
+    return { status: "unknown", flag: "", range: { text: "—", source: "none" }, printedRange };
+  }
+
   if (trained) {
     // Sex-specific analytes (testosterone): the lab already prints the sex-
     // appropriate interval. Prefer that whenever bounds exist: avoids wrong
@@ -606,9 +705,19 @@ export function interpretRow(
     // range made hemoglobin 16.88 in a female read Normal, because nothing could
     // ever exceed an absent upper bound.
     const hasFullPrintedBounds = row.refLow != null && row.refHigh != null;
+    // A blood count (red cells) is only the same test when the row is a count per
+    // volume too: "2 /HPF" is a urine microscopy field, and its printed range must
+    // not decide a blood red cell count, so the library keeps the verdict there.
+    const notACount =
+      countScale(normUnit(trained.unit)) !== undefined &&
+      Boolean(row.unit?.trim()) &&
+      countScale(normUnit(row.unit ?? "")) === undefined;
     // An enzyme's interval is the lab's method's own: its printed upper limit decides.
     const methodLimitPrinted = METHOD_DEPENDENT.has(trained.key) && row.refHigh != null;
-    if ((needsSex && hasFullPrintedBounds) || methodLimitPrinted) {
+    // A value in a unit that cannot be set against the library's (vitamin B6 in
+    // nmol/L against µg/L) is judged by the lab's own printed range, in its own unit.
+    const otherKindPrinted = (row.refLow != null || row.refHigh != null) && unitsIncompatible(row.unit, trained.unit, trained.key);
+    if ((needsSex && hasFullPrintedBounds && !notACount) || methodLimitPrinted || otherKindPrinted) {
       // fall through to printed-range path below
     } else {
       const { bands, source } = resolveBands(trained, patient);
@@ -616,6 +725,33 @@ export function interpretRow(
       const band = classifyValue(value, bands);
       if (band) {
         let status = bandToStatus(band, bands);
+        // D13: the lab's printed range wins for an adult too. A value outside it
+        // needs attention even when the library's standard range calls it
+        // normal (uric acid 6.8 above a printed 2.5 - 6.2); the standard range is
+        // kept as the second range. The printed range never clears a flag the
+        // library raised, and is used only when it is plausible (printedRangeIsPlausible).
+        // A printed limit counts only on a side where the library's normal range
+        // has one, and never from a graded legend: in "Desirable <200, Borderline
+        // 200-239" the 200 is where borderline starts, so a cholesterol of 180 is
+        // not low. The lab's own flag ("[BORDERLINE]") is not a legend.
+        const normalBand = bands.find((b) => b.status === "normal");
+        const legend = /borderline|optimal|desirable|prediabet|insufficien|deficien|\brisk\b|target|therapeutic/i.test(
+          (row.refText ?? "").replace(/\[[^\]]*\]/g, " ")
+        );
+        const abovePrinted = row.refHigh !== undefined && normalBand?.max !== undefined && row.value > row.refHigh;
+        const belowPrinted = row.refLow !== undefined && normalBand?.min !== undefined && normalBand.min > 0 && row.value < row.refLow;
+        if (status === "normal" && !legend && (abovePrinted || belowPrinted) && printedRangeIsPlausible(row, normalBand, trained.unit, trained.key)) {
+          const printedStatus: LabStatus = abovePrinted ? "high" : "low";
+          const text =
+            row.refText && !rangeTextIsNoisy(row.refText, row.value) ? row.refText : formatRange(row.refLow, row.refHigh, row.unit ?? el?.unit);
+          return {
+            status: printedStatus,
+            flag: flagOf(printedStatus),
+            range: { low: row.refLow, high: row.refHigh, text, source: "printed" },
+            standardRange: { low: normalBand?.min, high: normalBand?.max, text: normalTextInRowUnit(bands, trained.unit, row.unit, trained.key) },
+            printedRange
+          };
+        }
         const crit = criticalIn(el, trained.unit);
         if (crit) {
           if (crit.high !== undefined && value > crit.high) status = "critical-high";
@@ -699,7 +835,8 @@ export function isAbnormal(status: LabStatus): boolean {
     status === "low" ||
     status === "high" ||
     status === "critical-low" ||
-    status === "critical-high"
+    status === "critical-high" ||
+    status === "abnormal"
   );
 }
 
@@ -727,6 +864,8 @@ export function toSimpleStatus(
       return "normal";
     case "unknown":
       return "informational";
+    case "abnormal":
+      return "abnormal";
     default:
       return "abnormal";
   }
