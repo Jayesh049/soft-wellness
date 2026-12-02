@@ -872,8 +872,11 @@ async function dispatchApiRequest(
   if (req.method === "GET" && url.pathname === "/api/report/accuracy/baselines") {
     const baselines = loadReportAccuracyBaselines();
     if (!baselines) {
-      sendJson(res, 404, {
-        error: "No accuracy baselines yet. Run: npm run report:gen-corpus && npm run report:score"
+      // "Not scored yet" is a normal state, not a missing route: answer 200 with no baselines so the
+      // report and about pages simply hide their accuracy banner instead of logging a failed request.
+      sendJson(res, 200, {
+        baselines: null,
+        message: "No accuracy baselines yet. Run: npm run report:gen-corpus && npm run report:score"
       });
       return true;
     }

@@ -7,7 +7,8 @@ type Tally = { ok?: number; total?: number; pct?: string };
 
 type BaselinesResponse = {
   summary?: string;
-  baselines?: {
+  /** null until the corpus has been scored (npm run report:score). */
+  baselines?: null | {
     generatedAt?: string;
     corpusMeta?: { count?: number; holdoutFrac?: number };
     metrics?: {
