@@ -15,7 +15,6 @@ export default tseslint.config(
       "**/out/**",
       "**/coverage/**",
       "**/*.min.js",
-      "forher/**",
       "files (*)/**",
       "Loader/**",
       "media/**",
