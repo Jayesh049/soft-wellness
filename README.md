@@ -1,10 +1,27 @@
 # Soft Wellness: a health platform with an MCP server
 
-Soft Wellness is a portfolio project. It is a platform for patients and doctors, built around a TypeScript Model Context Protocol (MCP) server. It reads lab reports, runs disease checks, answers patient questions behind a safety screen, and serves an imaging model only after its held-out results are checked against a fixed gate. Two served models are exceptions kept by the owner's decision, and both are disclosed below.
+**A platform for patients and doctors, built around a TypeScript Model Context Protocol (MCP) server. It reads lab reports, checks chat messages for emergencies before any AI is called, and lets an imaging model answer only after it passes a held-out test.**
 
-It started as SHARP-on-MCP for the Agents Assemble hackathon. Walkthrough of that earlier version (Prompt Opinion, MCP and A2A): [YouTube](https://youtu.be/Qvs_QK4meHc).
+[![CI](https://github.com/Jayesh049/soft-wellness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jayesh049/soft-wellness/actions/workflows/ci.yml)
+
+[Live demo](https://mcp-server-amber-two.vercel.app/) · [Hackathon walkthrough (YouTube)](https://youtu.be/Qvs_QK4meHc) · [Measured results](#measured-results) · [Threat model](THREAT_MODEL.md) · [Disclaimer](DISCLAIMER.md)
+
+![The Health Journal body map with sample data: each organ is coloured by the latest lab results](docs/assets/health-journal-body-map.png)
 
 It is for education and demonstration. It is not a medical device, it does not diagnose, and no regulator has approved it. Read [DISCLAIMER.md](DISCLAIMER.md) before you use it.
+
+## Proof in 60 seconds
+
+| # | Claim | Look here | Checked by |
+| --- | --- | --- | --- |
+| 1 | AI agents can use it through MCP | Tools for care gaps, risk tables, care plans, lab-report analysis and Wikipedia-backed answers; Streamable HTTP at `/mcp` (closed without an API key) or stdio; FHIR context from the call's `_meta` or from headers | [`src/mcp/`](src/mcp), `npm run demo:mcp` (a client lists and calls the tools) |
+| 2 | An imaging model answers only after a held-out test | 5 of 12 imaging tasks answer, AUROC 0.88 to 0.98 on 155 to 1,489 held-out images; the other 7 do not answer, each with its reason. Two served models carry disclosures | [Imaging models](#imaging-models), `npm run imaging:summary:check` in CI |
+| 3 | The lab-report analyzer is measured | 2,000 generated reports in CI: 0 false positives and 0 false negatives on the held-out set; 15 of 15 synthetic test reports | [Lab-report analyzer](#lab-report-analyzer), `npm run report:score:gate` |
+| 4 | Safety comes before any model call | A fixed red-flag screen (English, Hinglish, Hindi) answers emergencies with helpline numbers and stores nothing | [`src/safety/redFlags.ts`](src/safety/redFlags.ts), [`test-chat-safety.ts`](tests/security/test-chat-safety.ts) |
+| 5 | Security was reviewed | A STRIDE threat model, a security policy and a log of hardening findings with their fixes | [THREAT_MODEL.md](THREAT_MODEL.md), [SECURITY.md](SECURITY.md), [FINDINGS](docs/hardening/FINDINGS.md) |
+| 6 | It is tested end to end | Last full run: Playwright 194 passed, ml pytest 621 passed, backend scripts 44 of 44 | [CHANGELOG.md](CHANGELOG.md) (Phase 6b), [CI workflow](.github/workflows/ci.yml) |
+
+It started as SHARP-on-MCP for the Agents Assemble hackathon (Prompt Opinion, MCP and A2A); the walkthrough above shows that earlier version. Every phase since is recorded, with its checks, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contents
 

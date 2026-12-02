@@ -37,8 +37,8 @@ FIX B — WORKAROUND (no admin, use this repo)
 
 From the MCPServer folder in CMD:
 
-  run-npm.cmd start
-  run-npm.cmd run build
+  scripts\windows\run-npm.cmd start
+  scripts\windows\run-npm.cmd run build
 
 Or call npm.cmd directly:
 
@@ -48,7 +48,7 @@ Or call npm.cmd directly:
 FIX C — Start without npm
 -------------------------
 
-After `npx tsc -p tsconfig.json` or `npm run build` via run-npm.cmd:
+After `npx tsc -p tsconfig.json` or `npm run build` via scripts\windows\run-npm.cmd:
 
   "%ProgramFiles%\nodejs\node.exe" dist\index.js
 
