@@ -155,9 +155,11 @@ $env:USE_PRODUCTION_DB = "0"        # PowerShell
 
    ```bash
    git lfs pull
-   npm install
-   npm install --prefix frontend
+   npm ci
+   cd frontend && npm ci && cd ..
    ```
+
+   Install the frontend from inside its folder: running npm install --prefix frontend from the root adds the root package to frontend/package.json.
 
 2. Start the local database. `npm run db:dev` prints the `DATABASE_URL_DEV` line to copy into `.env`. `npm run db:dev:status` checks that it answers queries, and `npm run db:dev:restart` fixes a server that stopped answering.
 
