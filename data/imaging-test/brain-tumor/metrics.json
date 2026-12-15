@@ -3,7 +3,7 @@
   "status": "ok",
   "model": "torchscript:resnet18",
   "artifactSha256": "83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71",
-  "metaSha256": "c2e9d2574fe1f8cbaa8330a54d9674571c1be406cf7b07d70498f6179fedbb08",
+  "metaSha256": "a63516f6689e6728a6a060a6984dfa4711350c94fbc95f973de62118411572dd",
   "testManifestSha256": "3a0e79cb3fd13e01dd261144d40be77911f80749ae5b5ac06e01ceac2f623901",
   "evaluatedAt": "2026-10-08T15:39:16+00:00",
   "samples": 1489,

@@ -166,15 +166,17 @@ check_staged_gate.py on 2026-10-15T03:47:23+00:00: PASSED (ml/artifacts/imaging-
 |---|---|
 | ml/artifacts/imaging-staging/bone-fracture/model.torchscript | bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf |
 | ml/artifacts/imaging-staging/bone-fracture/torch-meta.json | 97a31e2bf3e7c13ebe03167deaf32cbf7f72ac00140b4c2438da6e531607d0ca |
-| data/imaging-test/bone-fracture/metrics.json | 26b4a5af44e0dbddb953c6524d7006a1c025ba87247d115ca70f86bc518382ec |
+| data/imaging-test/bone-fracture/metrics.json | 0359f7b34e833037ed6c9b6f01b7a5b010e05b8b5f6ed592ec8873acdd035804 |
 | data/imaging-test/bone-fracture/predictions.csv | 6a829bfc31ed9e3aa450efc6e416208b84813ea1e412331906d815b6b08b9105 |
 | ml/artifacts/imaging-staging/bone-fracture/gate.json | 689c8612d672a65cf2bb22b919a758804e2782ddcf04ef1e8ffad34b76887bf1 |
 | ml/datasets/bone-fracture.json | d8b8df3ef8c92a838df154bfe97ef9aa567841a745488d3d79ac4d83a1869883 |
 | ml/datasets/training-settings.json | 9810d157f083212cb93d211d88c981620ec8423b3785b36b26a218a01072ca0c |
-| data/imaging-test/bone-fracture/holdout-subsets.json | db348f9692d79911422bdee19be98ce0b3334e87c894981e4c3b5b102c9a2eea |
+| data/imaging-test/bone-fracture/holdout-subsets.json | 6e4a5d0512c6d7489ce28e9952869d29f3207b31a9d30221e8b7a08d0639606a |
 | <data root>/imaging/bone-fracture/split-report.json | f6b9b7dc397e50be01de2ece84efd8e9930cf8a93ae44a75ede07836c4409873 |
 | <data root>/imaging/bone-fracture/split.csv | 543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff |
 | <data root>/imaging/bone-fracture/checks/duplicates.json | 4568495f537284709162177010bd041247802fb2e1232f29ac4cc00d5a2104b1 |
 | <data root>/imaging/bone-fracture/checks/shortcut.json | 68c510d6b4b3bacabaa6dad41301e54798122549176ed0d445449d0ef6b6f76e |
 | <data root>/imaging/bone-fracture/checks/metadata-probe.json | 0be2a05c228472343d810314edebad998c3c1330aa0a58582c1e9fc8499e5aeb |
 | <data root>/imaging/bone-fracture/checks/baselines.json | 6ab82fa12738d6f687848123e38912b68be50fc4975acb8ca44c282ebf8e0a54 |
+
+Public copy (2026-12-15): `trainingSettings.weights.where` in `ml/artifacts/imaging/bone-fracture/torch-meta.json` and `ml/datasets/training-settings.json` named the training machine's Windows account; this copy says `user` instead. Nothing the model reads changed. The served torch-meta.json now has SHA-256 8c2f0bf590a505154a5fc560677608582d3498a0e3c3afdf2569bdda8c48d4d2, and `metrics.json` and `holdout-subsets.json` were bound to it, so their rows above are new. The rows for the staging torch-meta.json and for training-settings.json keep their hashes from promotion. See docs/public-copy.md.

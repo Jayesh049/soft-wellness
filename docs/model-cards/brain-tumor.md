@@ -182,12 +182,12 @@ check_staged_gate.py on 2026-10-13T15:02:39+00:00: PASSED (ml/artifacts/imaging-
 |---|---|
 | ml/artifacts/imaging-staging/brain-tumor/model.torchscript | 83511bbe3e2b85cacdcd969d6e640e6bdc8d809f484abbbb6d7ded47bfb7ef71 |
 | ml/artifacts/imaging-staging/brain-tumor/torch-meta.json | c2e9d2574fe1f8cbaa8330a54d9674571c1be406cf7b07d70498f6179fedbb08 |
-| data/imaging-test/brain-tumor/metrics.json | 3c42bcfe113f752fd4c4f97fb6ea2c354a279766bbe34e6b6aeae1cb22810b12 |
+| data/imaging-test/brain-tumor/metrics.json | 1c676c4f0a8ca3225ea5cf653605635d3eefa69664454f54b1b8b5d5958adfdc |
 | data/imaging-test/brain-tumor/predictions.csv | c2d7552a148ce434c9bbca175aa3b74c85be07404ded29ce64192043d9aea0b0 |
 | ml/artifacts/imaging-staging/brain-tumor/gate.json | 824f3fc9e7978f741c82e6e3e9dade487511d7bbb58183205f24955d135f42b8 |
 | ml/datasets/brain-tumor.json | f190ffca7bd5e3369931ac67a14e36fd195dfdf6138f9b016e98b7ba9ab4a21a |
 | ml/datasets/training-settings.json | 9810d157f083212cb93d211d88c981620ec8423b3785b36b26a218a01072ca0c |
-| data/imaging-test/brain-tumor/holdout-subsets.json | 84374650adae9a8ab4512c8ad347ac288fd10bf1da56907033394f8ddcd53bac |
+| data/imaging-test/brain-tumor/holdout-subsets.json | 8484cd98060b8f47842a2435816e5c04bedf4b67b2ff18b60c191dabde96fdf3 |
 | <data root>/imaging/brain-tumor/split-report.json | 7d6f140946eb70812e216412f57c2d0ee2d2076ed40809ca91396599b70b1454 |
 | <data root>/imaging/brain-tumor/split.csv | 205d947d3a2ec2f69ab6ac5399d2c50bb67f5a64d4169249e565cbe92b3a0c75 |
 | <data root>/imaging/brain-tumor/checks/duplicates.json | 8f749958735be2047a21c710572726776e140fc4bab6046940d7e091d05ae820 |
@@ -195,3 +195,5 @@ check_staged_gate.py on 2026-10-13T15:02:39+00:00: PASSED (ml/artifacts/imaging-
 | <data root>/imaging/brain-tumor/checks/metadata-probe.json | 64e87ebcb358c0aa83223363695bffdf675f5a2b9cfe25c9227b75603ce444af |
 | <data root>/imaging/brain-tumor/checks/volume-duplicates.json | bf503d851ab36f9e9d4cc6a016dd5c08d0e8d572b746bb01d92eb7901e4b8699 |
 | <data root>/imaging/brain-tumor/checks/baselines.json | ffc48450a7e2ab93d798a31217320d4053046ca709f9c19b9d609ff515af792f |
+
+Public copy (2026-12-15): `trainingSettings.weights.where` in `ml/artifacts/imaging/brain-tumor/torch-meta.json` and `ml/datasets/training-settings.json` named the training machine's Windows account; this copy says `user` instead. Nothing the model reads changed. The served torch-meta.json now has SHA-256 a63516f6689e6728a6a060a6984dfa4711350c94fbc95f973de62118411572dd, and `metrics.json` and `holdout-subsets.json` were bound to it, so their rows above are new. The rows for the staging torch-meta.json and for training-settings.json keep their hashes from promotion. See docs/public-copy.md.
