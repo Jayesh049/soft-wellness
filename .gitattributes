@@ -10,3 +10,9 @@ ml/artifacts/imaging/pneumonia/model.torchscript !filter !diff !merge
 ml/artifacts/imaging/skin-cancer/model.torchscript !filter !diff !merge
 ml/artifacts/imaging/tuberculosis/model.torchscript !filter !diff !merge
 ml/artifacts/imaging/*/model.torchscript !text !filter !merge !diff
+
+# GitHub language stats: the 3D organ viewers are large self-contained HTML
+# files, and the implementation log is documentation. Without these lines GitHub
+# reports the project as mostly HTML instead of TypeScript.
+frontend/public/organs-3d/*.html linguist-vendored
+docs/**/*.html linguist-documentation
