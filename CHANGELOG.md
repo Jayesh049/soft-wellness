@@ -2,6 +2,12 @@
 
 Notable changes, newest first. One entry per phase of the hardening roadmap.
 
+## Public copy: imaging records bound to the public metadata (2026-12-15)
+
+- The public copy replaced the training machine's Windows account name in `trainingSettings.weights.where` (a provenance note) in four `torch-meta.json` files and in `ml/datasets/training-settings.json`. That changed the files' SHA-256, so CI on `main` failed on 8 checks in `tests/test-evaluation.ts` and on `python ml/scripts/build_metrics_summary.py --check`.
+- Fix: `metaSha256` in the `metrics.json` of brain-tumor, breast-cancer, lung-cancer and bone-fracture now names the public file; the two `holdout-subsets.json` bindings follow, `data/imaging-test/metrics-summary.json` was written again by the builder (only `generatedAt` and the four hashes change; all four models stay servable), and each model card has a note under Sources. Weights, thresholds, preprocessing, labels, predictions and every measured number are unchanged.
+- Old and new hashes, and what keeps its training-time value: `docs/public-copy.md`.
+
 ## Phase 6: proof for the portfolio (2026-10-17 to 2026-10-29)
 
 - Scope: roadmap Phase 6 (plan Part 3): 6a, the public docs; 6b, frontend lint, five Playwright journeys with axe, the final verification and three adversarial reviews. Routes, data flow, sections, buttons and saved data are unchanged, apart from the two small lint behaviour changes named below.

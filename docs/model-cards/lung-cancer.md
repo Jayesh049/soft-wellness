@@ -153,7 +153,7 @@ The gate honoured it (gate.json facts.holdoutMinimumException): the shortfall 5 
 |---|---|
 | ml/artifacts/imaging-staging/lung-cancer/model.torchscript | be7777f4715fe7f3cae580d5eebcd30f0eacec40c6de1b0ac0233e47b3900c73 |
 | ml/artifacts/imaging-staging/lung-cancer/torch-meta.json | 0ac0e9fb7e243ff7628941a196e6ff09dd99923c579ea39219a2177192e4be63 |
-| data/imaging-test/lung-cancer/metrics.json | 9d4de026f359d5bce6a01902f47b00bb2d57630d5da63cd4cb70f598326ccb48 |
+| data/imaging-test/lung-cancer/metrics.json | 4d69a587d91bb4d54794f50078abdad096120cad0f13ea726b2f3023f97d7ba3 |
 | data/imaging-test/lung-cancer/predictions.csv | 975ccd7ba9739b3915ba672acaecb17874eac8bf09045eea87ca355188226af0 |
 | ml/artifacts/imaging-staging/lung-cancer/gate.json | 087bc78c232426830c87cac37740fd47adb68e97c613eb84c43a82fba2c451b4 |
 | ml/datasets/lung-cancer.json | b3286d42d869d4b1dbe4e82e493e7c0a673f5502f7a56ab970ec1e521d46b610 |
@@ -165,3 +165,5 @@ The gate honoured it (gate.json facts.holdoutMinimumException): the shortfall 5 
 | <data root>/imaging/lung-cancer/checks/same-frame.json | 1eb6bbb6d706c4bef7384de87fd1ea6f9189454ad17402edba18b4a899739e3c |
 | <data root>/imaging/lung-cancer/checks/metadata-probe.json | 031d6168e7dcd7456354a4c0432fdaece49ea6ba165a1951a201a1f95ec23297 |
 | <data root>/imaging/lung-cancer/checks/baselines.json | f06d86e766d409a769484bf2e4f3f010271ffbd61c183d273255f477648db25e |
+
+Public copy (2026-12-15): `trainingSettings.weights.where` in `ml/artifacts/imaging/lung-cancer/torch-meta.json` and `ml/datasets/training-settings.json` named the training machine's Windows account; this copy says `user` instead. Nothing the model reads changed. The served torch-meta.json now has SHA-256 479b1217fae4b6f1d63ac0d9f2d1423f2c279bf278c1fd20f93acfda25eab71a, and `metrics.json` was bound to it, so its row above is new. The rows for the staging torch-meta.json and for training-settings.json keep their hashes from promotion. See docs/public-copy.md.

@@ -137,7 +137,7 @@ check_staged_gate.py on 2026-10-08T06:11:12+00:00: PASSED (ml/artifacts/imaging-
 |---|---|
 | ml/artifacts/imaging-staging/breast-cancer/model.torchscript | 7166d6ed6cd00fa81012dd6aaf3f072709fa2db1b25b35ea48bb14cec047f8c0 |
 | ml/artifacts/imaging-staging/breast-cancer/torch-meta.json | 227eeeb7d733a69565fc23aa2462b15d1ce68d3cc458824b3c1eaa990df35d45 |
-| data/imaging-test/breast-cancer/metrics.json | 24626999a724afada1fc48d4bb154a9feb631170b0202fe188e440435ce9490c |
+| data/imaging-test/breast-cancer/metrics.json | 0f6063020ad16e580dc7eca7ba83df87410957fa83ccd6fa0664a91430db5a42 |
 | data/imaging-test/breast-cancer/predictions.csv | 0d71f10e1ee3cbbd93aaf48b6acf457e2aae885ebe129e6e4070b8e6447e95e1 |
 | ml/artifacts/imaging-staging/breast-cancer/gate.json | 2172d39a0b3973ba999c03355bd3a677aa5d7a337fd84b796d05f3d3a1f0e468 |
 | ml/datasets/breast-cancer.json | ef26f63f14069510663a72ca8c0a52f9048d5a9d9e289b7aa99fd89027661eac |
@@ -148,3 +148,5 @@ check_staged_gate.py on 2026-10-08T06:11:12+00:00: PASSED (ml/artifacts/imaging-
 | <data root>/imaging/breast-cancer/checks/same-frame.json | 31a091f4df32a2ab6c788d8c6d702bead6b399dbe8eb520bef3ae76b3e711f6c |
 | <data root>/imaging/breast-cancer/checks/metadata-probe.json | 254c786b02d5142add5bbae0a06cf213cab37b5c5c013bdfb325c1918684e8c3 |
 | <data root>/imaging/breast-cancer/checks/baselines.json | 9746439d8db2822f45ea3d9efd9c5dab48a5d8be8a656ee7c0f0cd821bb76cfb |
+
+Public copy (2026-12-15): `trainingSettings.weights.where` in `ml/artifacts/imaging/breast-cancer/torch-meta.json` and `ml/datasets/training-settings.json` named the training machine's Windows account; this copy says `user` instead. Nothing the model reads changed. The served torch-meta.json now has SHA-256 2d91760471d4c949a3362aa74db652558e77734a651de9482c3b62363fbaa15c, and `metrics.json` was bound to it, so its row above is new. The rows for the staging torch-meta.json and for training-settings.json keep their hashes from promotion. See docs/public-copy.md.

@@ -10,9 +10,9 @@
   "writtenAt": "2026-10-14T17:13:21+00:00",
   "binding": {
     "artifactSha256": "bb7c6d403087329ee1cf480433adcbffdc6a768d65ab5687f5fdac3346554abf",
-    "metaSha256": "97a31e2bf3e7c13ebe03167deaf32cbf7f72ac00140b4c2438da6e531607d0ca",
+    "metaSha256": "8c2f0bf590a505154a5fc560677608582d3498a0e3c3afdf2569bdda8c48d4d2",
     "inputs": {
-      "metrics.json": "26b4a5af44e0dbddb953c6524d7006a1c025ba87247d115ca70f86bc518382ec",
+      "metrics.json": "0359f7b34e833037ed6c9b6f01b7a5b010e05b8b5f6ed592ec8873acdd035804",
       "predictions.csv": "6a829bfc31ed9e3aa450efc6e416208b84813ea1e412331906d815b6b08b9105",
       "manifest.csv": "dda18fb46b5953c7105fe3ae89fead915fe495cdf42a3030f02178b5672d0cf6",
       "split.csv": "543f2ea934800f9e161f4ea9e5a756d4f09a1e8801649baa2f17f78d8bbdc8ff"
