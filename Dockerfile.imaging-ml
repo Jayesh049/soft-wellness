@@ -1,5 +1,5 @@
 # Imaging inference sidecar + training job image.
-#   server  (default) — Flask app exposing POST /v1/imaging/<slug>/predict on 8091
+#   server  (Compose target) — Flask app exposing POST /v1/imaging/<slug>/predict on 8091
 #   trainer           — adds torch/torchvision for download + transfer training + eval
 
 FROM python:3.12-slim-bookworm AS base
