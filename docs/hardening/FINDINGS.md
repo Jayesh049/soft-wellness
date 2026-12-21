@@ -1,5 +1,7 @@
 # Hardening findings
 
+**OPS-59 update, 21 December 2026.** The local imaging service now sets `target: server`, mounts artifacts read-only and publishes its port on loopback. The trainer remains a separate profile. The original finding below records the earlier state. Verify the running user and health endpoint with the [local Compose checks](../../README.md#local-docker-compose) before closing runtime verification.
+
 Every defect found while working through the roadmap, with where it stands.
 IDs follow the audit's scheme (BE = backend, FE = frontend, OPS = deployment and
 tooling, AI = models and data, TEST = tests, DOC = documentation). "Review" means

@@ -92,14 +92,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.imaging-ml
+      target: server
     environment:
       PORT: "8091"
       # Same value as the api service; when set, every route except /health needs it.
       IMAGING_ML_SECRET: "${IMAGING_ML_SECRET:-}"
     ports:
-      - "8091:8091"
+      - "127.0.0.1:8091:8091"
     volumes:
-      - ./ml/artifacts:/app/ml/artifacts
+      - ./ml/artifacts:/app/ml/artifacts:ro
     restart: unless-stopped
 
   # Batch job, not a long-running service. Downloads datasets, trains, evaluates.

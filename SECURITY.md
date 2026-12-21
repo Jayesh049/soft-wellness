@@ -31,6 +31,10 @@ There is no bug bounty and no promised response time. This is a small portfolio 
 
 ## Supported branch
 
+**Public copy update, 21 December 2026.** This repository uses `main` as its default branch. Check the commit SHA when reporting a problem. The original support table below describes the source project at its review date. It does not establish current support for any hosted deployment or a new support commitment for this copy.
+
+### Historical support table
+
 | Branch or deployment | Status |
 |---|---|
 | `ui-redesign` | Supported. All of the hardening on this page lives here. Security fixes land here first. GitHub's copy of this branch stops at commit 34fbaac7 (see the next row). |
@@ -112,7 +116,7 @@ Each control names the code that implements it, the tests that check it, and the
 
 - The server refuses to start on an unsafe configuration: a missing, short or placeholder `JWT_SECRET`, the imaging research override in production, malformed origins or URLs, or a payment provider without its webhook secret (`src/config/env.ts`).
 - A development process reaches the production database only when `USE_PRODUCTION_DB=1` is given in the shell.
-- Every service image runs as a non-root user, with one exception: the `trainer` stage of `Dockerfile.imaging-ml` has no `USER` line and runs as root. The compose `imaging-ml` service sets no build target, so Docker builds that last stage, and under `npm run up` it runs the training pipeline as root instead of the sidecar. The `server` stage, the real sidecar, runs as the user `imaging`. Every outbound `fetch` has a timeout. Internal error text stays in the server log.
+- Every service image runs as a non-root user, with one exception: the `trainer` stage of `Dockerfile.imaging-ml` has no `USER` line and runs as root. The local Compose service `imaging-ml` explicitly selects `server`. The training job remains opt-in under its separate profile. The `server` stage, the real sidecar, runs as the user `imaging`. Every outbound `fetch` has a timeout. Internal error text stays in the server log.
 
 ### Where each control lives
 
@@ -146,11 +150,10 @@ These are open on purpose or not fixed yet. THREAT_MODEL.md lists them per compo
 | Spreadsheet parsing runs on the event loop | open (BE-55) |
 | Two API instances could create two invoices for one consultation request | open (BE-77) |
 | Refunds are manual | open (BE-78) |
-| The imaging sidecar secret is optional, and compose publishes the sidecar ports with it empty | open, not yet in FINDINGS |
+| The sidecar secrets are optional. Local Compose binds imaging to loopback, but the disease service still publishes its port on all interfaces | open, not yet in FINDINGS |
 | Failed sign-ins can still block an account for up to 15 minutes (100 from any addresses, or 10 through the shared proxy address) | open, not yet in FINDINGS (BE-22 narrowed it) |
 | The per-address sign-in limit (50 requests in 15 minutes, successes included) is shared by every anonymous caller behind the Next proxy, so it can block sign-in and sign-up for everyone for up to 15 minutes | open (BE-115, with OPS-17) |
 | Health data stays in the browser's `localStorage` after the tab closes: past reports with their lab values, notes and reminders (when signed out, or when the journal API fails), disease-check history and the profile name | open (FE-68) |
-| The compose `imaging-ml` service builds the root `trainer` stage instead of the sidecar | open, not yet in FINDINGS (the fix is `target: server` in `docker-compose.yml`) |
 
 ### Accepted trade-offs
 

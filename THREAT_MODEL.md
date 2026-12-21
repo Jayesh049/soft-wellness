@@ -4,6 +4,8 @@ This is a STRIDE threat model of Soft Wellness on the `ui-redesign` branch, writ
 
 Soft Wellness gives health education. It does not diagnose, and it has no legal or regulatory approval. Reporting a vulnerability is covered in [SECURITY.md](SECURITY.md). The history of each fix is in [docs/security-hardening.md](docs/security-hardening.md), and every finding with its status is in [docs/hardening/FINDINGS.md](docs/hardening/FINDINGS.md).
 
+**Local Compose update, 21 December 2026.** The historical rows below describe the reviewed revision. OPS-59 now has an explicit non-root `server` target for imaging, a read-only artifact mount and a loopback host binding on port 8091. Runtime checks remain outstanding. The separate trainer stays opt-in. Other published services, optional secrets and data handling risks still need review.
+
 ## How to read the status column
 
 | Status | Meaning |
